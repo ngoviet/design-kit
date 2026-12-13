@@ -8,6 +8,17 @@ import { fail } from "./errors.js";
 /** Ưu tiên trình duyệt có sẵn trên máy (Playwright Python từng lệch phiên bản Chromium); Chromium của Playwright chỉ là đường lùi. */
 const CHANNELS = ["msedge", "chrome"] as const;
 
+/**
+ * Cách mở Chromium của Playwright (đường lùi). Mặc định `chromium.launch()` chạy headless shell, mà headless shell nắn chữ
+ * hết cỡ (hinting full): mỗi bước chữ làm tròn theo điểm ảnh, nên chữ một dòng rộng lệch Edge trung vị 1,3%, p90 4,8%, và dòng
+ * xuống chỗ khác. Đo 13/12/2026 trên image CI, 18 trang khối × 3 hướng × 4 khổ (216 lượt vẽ, 4.680 phần tử chữ) so với Edge 159
+ * trên Windows: mặc định 30 phần tử đổi số dòng, 17 lượt vẽ đổi chiều cao trang; với cờ dưới đây 1 phần tử (đoạn có chữ
+ * `monospace`: Consolas trên Windows, WenQuanYi trên Linux) và 0 lượt.
+ * `channel: "chromium"` (headless mới) cho đúng số đó nhưng cần bản Chromium đầy đủ và chạy test chậm hơn khoảng 35%;
+ * `slight` giống hệt `none`, `medium` gần như mặc định. Lý do: docs/quyet-dinh.md (13/12/2026).
+ */
+export const FALLBACK_LAUNCH = { args: ["--font-render-hinting=none"] };
+
 export type Engine = "chromium" | "webkit";
 
 /**
@@ -39,7 +50,7 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
   // Đường lùi cho máy không có Edge/Chrome (container Linux của CI, máy chủ): Chromium do Playwright tải,
   // đúng phiên bản playwright-core (image mcr.microsoft.com/playwright đã có sẵn).
   try {
-    return { browser: await chromium.launch(), via: "chromium (playwright)" };
+    return { browser: await chromium.launch(FALLBACK_LAUNCH), via: "chromium (playwright)" };
   } catch (e) {
     errors.push(`chromium: ${(e as Error).message.split("\n")[0]}`);
   }

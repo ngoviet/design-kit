@@ -21,9 +21,12 @@
   #cat-clip { width: 9rem; overflow: clip; white-space: nowrap; }
   /* line-height 1 với overflow hidden: dấu chồng của "Ổ" và dấu nặng của "ị" vượt hộp dòng nên bị cắt ("Ön đinh") */
   .chat { display: inline-block; line-height: 1; overflow: hidden; padding: 0 var(--sp-2); }
-  /* Ô ellipsis vừa khít (không có "…") mà vẫn gọt móc dấu hỏi của "Ổ": dấu chồng cao hơn ascent của font 0,25em,
-     line-height 1,5 chưa đủ. Phải báo là overflow hidden cắt dấu, không phải ellipsis. */
-  #vua-khit { width: fit-content; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+  /* Ô ellipsis vừa khít (không có "…") mà vẫn gọt móc dấu hỏi của "Ổ": dấu chồng cao hơn ascent của font 0,17em,
+     line-height 1,5 chưa đủ. Phải báo là overflow hidden cắt dấu, không phải ellipsis.
+     Cỡ 1,5rem: ở 16px mép dấu chỉ vượt hộp dòng 0,75px (đường viền glyph), Edge trên Windows gọt hai hàng điểm ảnh (9 điểm),
+     Chromium không nắn chữ trên Linux (CI) một hàng mờ (4 điểm) nên phép đo không báo; ở 24px vượt 1,1px, Edge gọt 11 điểm,
+     Linux 5 điểm, cả hai đều báo (đo 13/12/2026). */
+  #vua-khit { width: fit-content; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; font-size: 1.5rem; }
   /* Không bị cắt: không được báo */
   #ten-ngan { width: 12rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #kep-ngan { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
