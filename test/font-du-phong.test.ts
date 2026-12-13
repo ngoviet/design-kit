@@ -78,7 +78,8 @@ describe("calibrated fallback fonts", () => {
           for (const m of mat) {
             const font = (fam: string) => `${m.st} ${m.w} ${m.co}px "${fam}"`;
             await document.fonts.load(font(m.ho), text);
-            const loaded = (await document.fonts.load(font(`${m.ho} Fallback`), text)).length > 0;
+            // Mặt mà mọi local() đều thiếu (Consolas trên Linux) làm fonts.load từ chối với NetworkError: ghi là chưa nạp.
+            const loaded = await document.fonts.load(font(`${m.ho} Fallback`), text).then((f) => f.length > 0, () => false);
             const width = (fam: string) => {
               span.style.font = `${font(fam)}, monospace`;
               span.textContent = text;
