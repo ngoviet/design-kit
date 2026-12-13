@@ -237,6 +237,23 @@ describe("text-zoom, text-spacing, font-unit", () => {
   }, 120_000);
 });
 
+describe("virtual-keyboard", () => {
+  it("reports a field a fixed bottom bar covers and a field a fixed box cannot scroll to; leaves a bar that lets go on short screens", async () => {
+    const bad = await check("ban-phim-ao-sai", "--viewports", "390,1280x720");
+    expect(rows(bad, "virtual-keyboard").join("\n")).toMatch(/input#sdt,"with the on-screen keyboard open \(420px left\) the focused field is covered by div\.thanh-duoi \(fixed\)/);
+    expect(rows(bad, "virtual-keyboard").join("\n")).toMatch(/light\/390/);
+    const box = await check("ban-phim-ao-hop", "--viewports", "390");
+    expect(rows(box, "virtual-keyboard").join("\n")).toMatch(/input#mk,.*out of view .*cannot scroll it into view/);
+    expect(await check("ban-phim-ao-hop", "--viewports", "390", "--query", "cuon=1")).toContain("virtual-keyboard,soft,ok");
+    const good = await check("ban-phim-ao-dung", "--viewports", "390,1280x720");
+    expect(rows(good, "virtual-keyboard")).toEqual([]);
+    expect(good).toContain("virtual-keyboard,soft,ok");
+    // Đo xong trang trở về khung đầy đủ: phần dính và tràn ngang không báo gì thêm.
+    expect(rows(good, "sticky")).toEqual([]);
+    expect(await check("ban-phim-ao-sai", "--viewports", "1280x720")).toContain("virtual-keyboard,soft,skipped");
+  }, 240_000);
+});
+
 describe("text-scale", () => {
   it("asks a rem page for <meta name=text-scale>, and a page with it to leave the root font size alone", async () => {
     const thieu = await check("ti-le-chu-thieu", "--viewports", "390");

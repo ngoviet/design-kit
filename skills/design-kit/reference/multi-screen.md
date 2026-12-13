@@ -15,6 +15,9 @@ of a real app on 24/11/2026 (13 screen sizes × 20 screens, about 230 renders).
 
 "4K" is usually 2560 or 1920 CSS px; a Full HD laptop is usually 1536×864 or 1280×720, so 720 px of height is the one to
 test. Phones lose the browser bars: an iPhone 15 shows about 393×659, an iPhone SE 375×553, a small Android 360×640.
+With the keyboard open about 420 px is left: a bar fixed to the bottom then sits on the field being typed in. Let such
+bars go static under `@media (max-height: 30rem)` (or give `html` a matching `scroll-padding`), and let a fixed dialog
+scroll (`max-height: calc(100dvh - 1rem); overflow-y: auto`). `check` measures it as `virtual-keyboard`.
 
 **Both ends break differently.** A "320p" screen is 320 px wide (portrait) or 320 px tall (landscape 480×320, 568×320):
 check both, because a tall dialog, a stuck bar or a pile of toasts only fails on the second. At 100% scaling, 4K to 8K

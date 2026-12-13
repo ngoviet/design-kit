@@ -18,6 +18,10 @@ All notable changes to this project are documented here. The format follows
 - Soft check `text-scale`: a page whose text all follows the reader's font size but has no
   `<meta name="text-scale" content="scale">` (Chrome and Edge 146+ on Android then ignore the phone's text size), or a
   page with it that fixes the root font size. Every block now carries the tag.
+- Soft check `virtual-keyboard`: at phone width with the on-screen keyboard open (420 px left), each typing field is
+  focused the way a tap does it; one that stays out of view (a fixed dialog taller than what is left) or sits under a
+  fixed or sticky bar is reported. A button laid over the field (Show password) does not count; `data-vkeyboard-ok`
+  marks a deliberate one.
 
 ### Changed
 
