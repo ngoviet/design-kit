@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="vi" data-dk="giay">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Còn loại màn nào cổng chưa đo? (13/12/2026)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style data-dk-inline="../tokens/core.css">
+/* design-kit · token lõi, dùng chung cho mọi hướng thẩm mỹ.
+   Màu và font nằm ở tệp hướng (dem.css, giay.css, dam.css); tệp này chỉ có nhịp, thang, chuyển động.
+   Nguồn ngưỡng: docs/tieu-chi.md. */
+:root {
+  /* Khoảng cách: bậc 4px, 9 giá trị. Không dùng số lẻ ngoài thang. */
+  --sp-1: 0.25rem;  --sp-2: 0.5rem;  --sp-3: 0.75rem; --sp-4: 1rem; --sp-5: 1.5rem;
+  --sp-6: 2rem; --sp-7: 3rem; --sp-8: 4rem; --sp-9: 6rem;
+
+  /* Bo góc */
+  --r-sm: 0.375rem; --r-md: 0.625rem; --r-lg: 1rem; --r-full: 999px;
+
+  /* Thang chữ tỉ lệ 1.25, co giãn giữa 360px và 1280px. Nhỏ nhất 12px (nhãn), thân 16px. */
+  --fs-xs:  0.75rem;                                   /* 12px: nhãn, chú thích */
+  --fs-sm:  0.875rem;                                  /* 14px: chữ phụ, ô bảng */
+  --fs-base: 1rem;                                     /* 16px: thân */
+  --fs-md:  1.25rem;                                   /* 20px */
+  --fs-lg:  clamp(1.375rem, 1.2rem + 0.6vw, 1.5625rem);  /* 22 → 25 */
+  --fs-xl:  clamp(1.625rem, 1.35rem + 1.1vw, 1.95rem);   /* 26 → 31 */
+  --fs-2xl: clamp(2rem, 1.55rem + 1.9vw, 2.45rem);       /* 32 → 39 */
+  --fs-3xl: clamp(2.5rem, 1.7rem + 3.4vw, 3.8rem);       /* 40 → 61, chỉ cho hero */
+
+  /* Giãn dòng: tiếng Việt có dấu chồng nên tiêu đề không dưới 1.2 */
+  --lh-tight: 1.2; --lh-snug: 1.35; --lh-body: 1.6;
+
+  /* Độ dài dòng */
+  /* Đo bằng em, không bằng ch: chữ Việt trong Be Vietnam Pro hẹp hơn "0" ~37%, 66ch thành ~90 ký tự/dòng.
+     32em ≈ 65–75 ký tự tiếng Việt ở cả Be Vietnam Pro lẫn Literata. */
+  --measure: 32em;
+
+  /* Chuyển động: ngắn, easing ra, không nảy */
+  --dur-1: 120ms; --dur-2: 200ms; --dur-3: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Vùng bấm (WCAG 2.5.8 ≥ 24px; nút chính 44px) */
+  --hit-min: 1.5rem; --hit: 2.5rem; --hit-lg: 2.75rem;
+
+  --focus-w: 0.125rem;
+}
+
+/* Mọi độ dài trong token và khối tính bằng rem, nên chỉ cần đổi cỡ chữ gốc là cả giao diện (chữ, khoảng cách, vùng bấm,
+   bề rộng khung, lớp Tailwind) lớn theo.
+
+   Màn lớn hơn 2560×1440 điểm CSS (4K, 5K, 8K ở tỉ lệ 100%: TV, tường màn hình, kiosk): không phóng thì nội dung co thành
+   một ô nhỏ giữa màn. 3840×2160 → 22px, 5120×2880 → 28px, 7680×4320 → 40px; 2560 trở xuống giữ nguyên. Cạnh dài so với
+   2560, cạnh ngắn so với 1440 (vmax, vmin), lấy số nhỏ hơn: màn đặt dọc (2160×3840) phóng như màn nằm ngang, còn màn siêu
+   rộng (3440×1440) không bị phóng theo bề ngang.
+   Phần cố định 25% giữ cỡ chữ người dùng chọn và để phóng trình duyệt luôn làm chữ to lên; trần 250% để từ 8K phóng 500%
+   vẫn đạt 200% (WCAG 1.4.4). */
+@media (min-width: 2561px) and (min-height: 1441px), (min-width: 1441px) and (min-height: 2561px) {
+  :root { font-size: clamp(100%, 25% + min(0.46875vmax, 0.8333vmin), 250%); }
+}
+
+/* Màn thấp (điện thoại nằm ngang 480×320, hoặc phóng 400%): đệm và chữ lớn giữa các phần ăn hết chỗ đọc. */
+@media (max-height: 30rem) {
+  :root {
+    --sp-7: 1.5rem; --sp-8: 2rem; --sp-9: 2.5rem;
+    --fs-2xl: 1.875rem; --fs-3xl: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+<style data-dk-inline="../tokens/giay.css">
+/* design-kit · hướng GIẤY: tài liệu, báo cáo, bài viết dài. Sáng trước, có bản tối.
+   Trung tính gần trung hoà (h 240, C ≤ 0.01; không dùng nền kem), màu nhấn xanh mực (h 258).
+   Thân chữ có chân Literata 18px để đọc lâu; tiêu đề không chân.
+   Font dự phòng phải có đủ chữ Việt: Georgia thiếu ắ, ế, ữ…, nên khi Literata không nạp được (trang mở trong pane
+   của app Claude) trình duyệt mượn từng chữ của font khác và dấu trông như vỡ, "Ngắ n" (gặp 10/11/2026). */
+
+[data-dk="giay"] {
+  --font-body: "Literata", "Times New Roman", "Noto Serif", serif;
+  --font-display: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-ui: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --fs-body: 1.125rem;
+  --lh-body: 1.7;
+  --weight-display: 650;
+  --tracking-display: -0.01em;
+
+  color-scheme: light;
+  --bg:          oklch(0.990 0.002 240);
+  --surface:     oklch(1 0 0);
+  --surface-2:   oklch(0.965 0.004 240);
+  --border:      oklch(0.890 0.006 240);
+  --border-strong: oklch(0.60 0.01 240);
+  --text:        oklch(0.210 0.010 240);
+  --text-2:      oklch(0.440 0.010 240);
+  --accent:      oklch(0.480 0.140 258);
+  --accent-text: oklch(0.460 0.140 258);
+  --on-accent:   oklch(0.990 0.004 258);
+  --accent-soft: oklch(0.955 0.020 258);
+  --ok:   oklch(0.480 0.110 150); --ok-soft:   oklch(0.960 0.030 150);
+  --warn: oklch(0.500 0.100 65);  --warn-soft: oklch(0.965 0.030 80);
+  --bad:  oklch(0.510 0.160 25);  --bad-soft:  oklch(0.960 0.018 25);
+  --info: oklch(0.480 0.130 258); --info-soft: oklch(0.955 0.020 258);
+  --focus: oklch(0.480 0.140 258);
+  --shadow-1: 0 1px 2px oklch(0.21 0.01 240 / 0.07);
+  --shadow-2: 0 6px 20px -8px oklch(0.21 0.01 240 / 0.16);
+}
+@media (prefers-color-scheme: dark) {
+  [data-dk="giay"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg:          oklch(0.190 0.006 240);
+    --surface:     oklch(0.220 0.007 240);
+    --surface-2:   oklch(0.260 0.008 240);
+    --border:      oklch(0.350 0.010 240);
+    --border-strong: oklch(0.56 0.01 240);
+    --text:        oklch(0.920 0.005 240);
+    --text-2:      oklch(0.750 0.010 240);
+    --accent:      oklch(0.760 0.110 258);
+    --accent-text: oklch(0.790 0.100 258);
+    --on-accent:   oklch(0.180 0.030 258);
+    --accent-soft: oklch(0.290 0.050 258);
+    --ok:   oklch(0.790 0.120 150); --ok-soft:   oklch(0.280 0.040 150);
+    --warn: oklch(0.830 0.110 80);  --warn-soft: oklch(0.290 0.040 80);
+    --bad:  oklch(0.770 0.120 25);  --bad-soft:  oklch(0.290 0.045 25);
+    --info: oklch(0.790 0.100 258); --info-soft: oklch(0.290 0.050 258);
+    --focus: oklch(0.760 0.110 258);
+    --shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
+    --shadow-2: 0 8px 24px -8px oklch(0 0 0 / 0.55);
+  }
+}
+[data-dk="giay"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg:          oklch(0.190 0.006 240);
+  --surface:     oklch(0.220 0.007 240);
+  --surface-2:   oklch(0.260 0.008 240);
+  --border:      oklch(0.350 0.010 240);
+  --border-strong: oklch(0.56 0.01 240);
+  --text:        oklch(0.920 0.005 240);
+  --text-2:      oklch(0.750 0.010 240);
+  --accent:      oklch(0.760 0.110 258);
+  --accent-text: oklch(0.790 0.100 258);
+  --on-accent:   oklch(0.180 0.030 258);
+  --accent-soft: oklch(0.290 0.050 258);
+  --ok:   oklch(0.790 0.120 150); --ok-soft:   oklch(0.280 0.040 150);
+  --warn: oklch(0.830 0.110 80);  --warn-soft: oklch(0.290 0.040 80);
+  --bad:  oklch(0.770 0.120 25);  --bad-soft:  oklch(0.290 0.045 25);
+  --info: oklch(0.790 0.100 258); --info-soft: oklch(0.290 0.050 258);
+  --focus: oklch(0.760 0.110 258);
+  --shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
+  --shadow-2: 0 8px 24px -8px oklch(0 0 0 / 0.55);
+}
+</style>
+<style data-dk-inline="../blocks/html/_base.css">
+/* design-kit · phần tử nền dùng chung cho mọi khối. Chỉ dùng token (tokens/core.css + một tệp hướng).
+   Chép tệp này cùng tokens/ vào dự án, hoặc lấy từng đoạn cần dùng. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 var(--fs-body) / var(--lh-body) var(--font-body);
+  font-kerning: normal;
+}
+h1, h2, h3, h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--lh-tight);
+  text-wrap: balance;
+}
+h1 { font-size: var(--fs-2xl); }
+h2 { font-size: var(--fs-xl); }
+h3 { font-size: var(--fs-md); letter-spacing: 0; line-height: var(--lh-snug); }
+p { margin: 0 0 var(--sp-4); max-width: var(--measure); text-wrap: pretty; }
+a { color: var(--accent-text); text-underline-offset: 0.1875rem; }
+:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
+button, input, select, textarea { font: inherit; color: inherit; }
+img, svg { max-width: 100%; }
+/* display:grid/flex của lớp khác đè thuộc tính hidden: hai agent A/B đã vấp (09/11/2026) */
+[hidden] { display: none !important; }
+
+/* Màu ép buộc (Windows High Contrast) bỏ nền và bóng: mục đang chọn phải còn một dấu không phải màu. */
+@media (forced-colors: active) {
+  [aria-current]:not([aria-current="false"]) { text-decoration: underline; text-decoration-thickness: 0.1875rem; text-underline-offset: 0.25rem; }
+}
+
+/* Chữ giao diện (nút, nhãn, bảng): hướng Giấy có thân chữ có chân nên tách --font-ui */
+.ui { font-family: var(--font-ui, var(--font-body)); }
+.muted { color: var(--text-2); }
+.small { font-size: var(--fs-sm); line-height: 1.5; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link { position: absolute; left: var(--sp-4); top: -6.25rem; z-index: 10; }
+.skip-link:focus { top: var(--sp-3); }
+
+/* Nút */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: var(--hit-lg); padding: 0 var(--sp-5);
+  border: 1px solid transparent; border-radius: var(--r-md);
+  font: 600 var(--fs-sm) / 1.2 var(--font-ui, var(--font-body));
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+}
+.btn svg { width: 1.125rem; height: 1.125rem; flex: none; }
+/* --accent-border chỉ có ở bộ màu nhấn sáng (tokens/themes.css): mặt nút giữ màu nhấn, viền đậm cho tách khỏi nền. Không có thì
+   viền trong suốt như cũ. Vạch, vòng, thanh tiến độ, công tắc bằng màu nhấn cũng dùng var(--accent-border, var(--accent)). */
+.btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent-border, transparent); }
+.btn-primary:hover { background: color-mix(in oklch, var(--accent), var(--text) 14%); }
+.btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+.btn-secondary:hover { background: var(--surface-2); }
+.btn-ghost { background: transparent; color: var(--text); }
+.btn-ghost:hover { background: var(--surface-2); }
+.btn-danger { background: var(--bad); color: var(--surface); }
+.btn-danger:hover { background: color-mix(in oklch, var(--bad), var(--text) 14%); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.btn-sm { min-height: var(--hit); padding: 0 var(--sp-4); }
+.btn-icon { min-width: var(--hit); min-height: var(--hit); padding: 0; }
+
+/* Máy có chạm (điện thoại, máy tính bảng, laptop màn cảm ứng): đích bấm 44px (WCAG 2.5.5, cỡ mặc định của Apple); máy chỉ có
+   chuột giữ 40. `any-pointer` chứ không `pointer`: laptop có cả chuột lẫn màn chạm thì ngón tay cũng phải trúng. Đặt lại token
+   nên mọi `min-height: var(--hit)` tự theo; chỗ ghi số riêng (thẻ lọc 36, liên kết đứng một mình) có phần của nó trong khối. */
+@media (any-pointer: coarse) {
+  :root { --hit: var(--hit-lg); }
+}
+
+/* Ô nhập */
+.field { display: grid; gap: var(--sp-2); }
+.label { font: 600 var(--fs-sm) / 1.4 var(--font-ui, var(--font-body)); }
+.input {
+  width: 100%; min-height: var(--hit-lg); padding: 0 var(--sp-3);
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--text);
+  font: 400 var(--fs-base) / 1.4 var(--font-ui, var(--font-body));
+}
+.input:focus-visible { outline-offset: 0; border-color: var(--focus); }
+.input[aria-invalid="true"] { border-color: var(--bad); }
+.hint { font: 400 var(--fs-sm) / 1.5 var(--font-ui, var(--font-body)); color: var(--text-2); margin: 0; }
+.error-text { font: 500 var(--fs-sm) / 1.5 var(--font-ui, var(--font-body)); color: var(--bad); margin: 0; display: flex; gap: var(--sp-1); align-items: flex-start; }
+.error-text svg { width: 1rem; height: 1rem; flex: none; margin-top: 0.1875rem; }
+
+/* Huy hiệu trạng thái: luôn có chữ, màu chỉ là tín hiệu phụ */
+.badge {
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  padding: 0.125rem var(--sp-2); border-radius: var(--r-full);
+  font: 600 var(--fs-xs) / 1.5 var(--font-ui, var(--font-body)); white-space: nowrap;
+}
+.badge::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; }
+.badge-ok { background: var(--ok-soft); color: var(--ok); }
+.badge-warn { background: var(--warn-soft); color: var(--warn); }
+.badge-bad { background: var(--bad-soft); color: var(--bad); }
+.badge-info { background: var(--info-soft); color: var(--info); }
+.badge-muted { background: var(--surface-2); color: var(--text-2); }
+
+/* Bề mặt */
+.surface { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+
+/* Khung trình bày khối mẫu (không thuộc khối) */
+.demo { max-width: 72rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-8); }
+.demo > h1 { margin-bottom: var(--sp-2); }
+.demo > p.lede { color: var(--text-2); margin-bottom: var(--sp-6); }
+</style>
+<style>
+  /* Trang báo cáo dựng từ khối bai-viet của design-kit (hướng Giấy): một cột đọc, mục lục dính ở màn rộng. */
+  .wrap { max-width: 72rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-9); display: grid; gap: var(--sp-7); }
+  .toc { display: none; }
+  @media (min-width: 64rem) { .wrap { grid-template-columns: minmax(0, 1fr) 14rem; } .toc { display: block; order: 2; } .toc-m { display: none; } }
+  .toc-m { margin: var(--sp-5) 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .toc-m summary { cursor: pointer; padding: var(--sp-3) 0; min-height: var(--hit-lg); font-weight: 600; }
+  .toc-m ol { list-style: none; padding: 0 0 var(--sp-3); margin: 0; display: grid; gap: var(--sp-1); }
+  .toc-m li { margin: 0; }
+  .toc-m a { display: block; padding: var(--sp-2) 0; min-height: var(--hit); color: var(--accent-text); }
+  .toc nav { font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  @media (min-width: 64rem) { .toc nav { position: sticky; top: var(--sp-6); } }
+  .toc p { font-weight: 600; margin: 0 0 var(--sp-2); }
+  .toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-1); }
+  .toc a { display: block; padding: 0.375rem var(--sp-3); border-radius: var(--r-sm); color: var(--text-2); text-decoration: none; }
+  .toc a:hover { background: var(--surface-2); color: var(--text); }
+
+  article { min-width: 0; }
+  article h1 { font-size: var(--fs-2xl); max-width: 16em; }
+  .meta { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: var(--sp-4) 0 var(--sp-6); color: var(--text-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .lead { font-size: var(--fs-md); line-height: 1.6; color: var(--text-2); }
+  article h2 { font-size: var(--fs-xl); margin: var(--sp-8) 0 var(--sp-3); scroll-margin-top: var(--sp-5); }
+  article p, article li { max-width: var(--measure); }
+  article ul, article ol { padding-left: 1.25em; margin: 0 0 var(--sp-4); }
+  article li + li { margin-top: var(--sp-2); }
+  code { font: 400 0.88em/1.4 var(--font-mono); background: var(--surface-2); padding: 1px 0.3125rem; border-radius: var(--r-sm); overflow-wrap: anywhere; }
+  .note { margin: var(--sp-5) 0; padding: var(--sp-4) var(--sp-5); border-radius: var(--r-md); background: var(--info-soft); max-width: var(--measure); }
+  .note p { margin: 0; }
+  .note p + p { margin-top: var(--sp-2); }
+
+  /* Kết luận: danh sách đánh số, câu đầu mỗi mục là điều cần nhớ */
+  .keys { list-style: none; padding: 0; margin: var(--sp-5) 0; display: grid; gap: var(--sp-5); counter-reset: k; }
+  .keys > li { counter-increment: k; display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); column-gap: var(--sp-3); margin: 0; max-width: none; }
+  .keys > li::before { content: counter(k); font: 600 var(--fs-md)/1.4 var(--font-mono); color: var(--accent-text); }
+  .keys h3 { margin: 0 0 var(--sp-1); }
+  .keys p { margin: 0; }
+
+  /* Bảng: cuộn ngang được ở màn rộng, thành các khối có nhãn dưới 48rem */
+  .tbl { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-md); margin: var(--sp-5) 0; }
+  .tbl table { border-collapse: collapse; width: 100%; font: 400 var(--fs-sm)/1.55 var(--font-ui, var(--font-body)); }
+  .tbl th, .tbl td { padding: var(--sp-3); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+  .tbl tr:last-child td, .tbl tr:last-child th[scope="row"] { border-bottom: 0; }
+  .tbl thead th { background: var(--surface-2); font-weight: 600; }
+  .tbl th[scope="row"] { font-weight: 600; min-width: 9rem; }
+  .lv { display: inline-block; padding: 0 var(--sp-2); border-radius: var(--r-full); font-weight: 600; white-space: nowrap; }
+  .lv.cao { background: var(--bad-soft); color: var(--bad); }
+  .lv.vua { background: var(--warn-soft); color: var(--warn); }
+  .lv.thap { background: var(--surface-2); color: var(--text-2); }
+  @media (max-width: 48rem) {
+    .tbl.stack { border: 0; overflow: visible; }
+    .tbl.stack table, .tbl.stack tbody, .tbl.stack tr, .tbl.stack th, .tbl.stack td { display: block; }
+    .tbl.stack thead { display: none; }
+    .tbl.stack tr { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3); }
+    .tbl.stack th, .tbl.stack td { border: 0; padding: var(--sp-1) 0; }
+    .tbl.stack td::before { content: attr(data-th); display: block; font-weight: 600; color: var(--text-2); font-size: var(--fs-xs); margin-top: var(--sp-2); }
+  }
+
+  /* Biểu mẫu chọn việc */
+  .pick { margin: var(--sp-5) 0; padding: var(--sp-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); max-width: 44rem; font-family: var(--font-ui, var(--font-body)); }
+  .pick fieldset { border: 0; padding: 0; margin: 0 0 var(--sp-4); min-width: 0; }
+  .pick legend { padding: 0; margin-bottom: var(--sp-3); font: 600 var(--fs-md)/1.35 var(--font-display); }
+  .pick .grp { margin: var(--sp-3) 0 var(--sp-2); font: 600 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .pick .chk { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--sp-3); align-items: start; padding: var(--sp-2) 0; min-height: var(--hit); cursor: pointer; font-size: var(--fs-sm); line-height: 1.55; }
+  .pick .chk input { width: 1.25rem; height: 1.25rem; margin: 1px 0 0; accent-color: var(--accent); }
+  .pick .chk b { font: 600 1em/1.5 var(--font-mono); margin-right: var(--sp-1); }
+  .pick .chk small { display: block; color: var(--text-2); font-size: var(--fs-xs); line-height: 1.5; margin-top: var(--sp-1); }
+  .pick .state { margin: 0 0 var(--sp-3); font-size: var(--fs-base); line-height: 1.5; }
+  .pick .after { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); }
+  .pick .queued { margin-top: var(--sp-4); padding: var(--sp-4); border-radius: var(--r-md); background: var(--ok-soft); font-size: var(--fs-base); line-height: 1.55; }
+  .pick .queued p { margin: 0 0 var(--sp-2); }
+  .pick .queued p:last-child { margin-bottom: 0; }
+  .pick .queued strong { color: var(--ok); }
+  .pick .queued.out { background: var(--warn-soft); }
+  .pick .queued.out strong { color: var(--warn); }
+  .pick textarea { width: 100%; min-height: 5.5rem; margin-top: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: 400 max(1rem, 1em)/1.5 var(--font-ui, var(--font-body)); box-sizing: border-box; }
+  article li, article td, article th, .pick .chk span { text-wrap: pretty; }
+  .src { font-size: var(--fs-base); }
+  .src li { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <aside class="toc" aria-label="Mục lục">
+    <nav>
+      <p>Trong trang</p>
+      <ol>
+        <li><a href="#ket-luan">Kết luận</a></li>
+        <li><a href="#da-sua">Đã sửa luôn</a></li>
+        <li><a href="#bang">Từng loại màn</a></li>
+        <li><a href="#bay">Điều đáng biết</a></li>
+        <li><a href="#chon">Chọn việc tiếp</a></li>
+        <li><a href="#nguon">Nguồn</a></li>
+      </ol>
+    </nav>
+  </aside>
+  <article>
+    <h1>Còn loại màn nào cổng chưa đo?</h1>
+    <div class="meta"><span>13/12/2026</span><span>Nhánh <code>man-320p-den-8k</code></span><span>4 nhánh nghiên cứu, đo trên PC1 bằng Edge 159</span></div>
+    <p class="lead">Dải 320p tới 8K giờ đã phủ các khổ mà điện thoại, laptop và màn bàn báo ra. Phần còn hở phần lớn không nằm ở khổ màn, mà ở những thứ khổ màn không nói lên: mật độ điểm, bàn phím ảo che nửa màn, TV báo 1920×1080 y như màn máy tính, nếp gập của máy gập. Ngoài ra còn sót vài khổ phổ biến.</p>
+
+    <details class="toc-m">
+      <summary>Trong trang</summary>
+      <ol>
+        <li><a href="#ket-luan">Kết luận</a></li>
+        <li><a href="#da-sua">Đã sửa luôn</a></li>
+        <li><a href="#bang">Từng loại màn</a></li>
+        <li><a href="#bay">Điều đáng biết</a></li>
+        <li><a href="#chon">Chọn việc tiếp</a></li>
+        <li><a href="#nguon">Nguồn</a></li>
+      </ol>
+    </details>
+
+    <h2 id="ket-luan">Kết luận</h2>
+    <ol class="keys">
+      <li><div><h3>Ba chỗ hở đáng làm nhất: mật độ điểm, bàn phím ảo, TV.</h3><p>Cổng vẽ mọi thứ ở mật độ 1, trong khi khoảng 34% lượt duyệt có mật độ từ 2 trở lên. Bàn phím ảo làm iPhone 393×852 chỉ còn 424 điểm chiều cao, cổng chưa thử trạng thái này. TV Samsung, LG báo 1920×1080 nên được đo như màn máy tính: chữ 16–18 điểm nhìn từ 3 m, đi bằng Tab chứ không bằng remote.</p></div></li>
+      <li><div><h3>Còn sót chín khổ, đều thêm rẻ.</h3><p>375×667 và 414×736 (điện thoại 16:9, khoảng 4,7% lượt xem trên điện thoại ở Việt Nam), 800×1280 (máy tính bảng Android dọc, đứng thứ hai thế giới với 7,8%), 1440×900, 1470×956, 1920×1200, màn nhỏ gần vuông 360×400 (màn ngoài máy gập vỏ sò), kiosk dọc 1080×1920, và 320×256 của WCAG.</p></div></li>
+      <li><div><h3>Chromium giả lập được phần lớn, nhưng có một lệnh nói dối.</h3><p><code>Emulation.setEmulatedMedia</code> trả thành công mà không đổi <code>pointer</code>, <code>hover</code>, <code>update</code>, <code>monochrome</code>, <code>dynamic-range</code>. Muốn trang thấy "không có con trỏ" như TV phải mở trình duyệt bằng cờ <code>--blink-settings</code>; đi bằng phím mũi tên thì có <code>--enable-spatial-navigation</code>. Cả hai đã chạy thử được.</p></div></li>
+      <li><div><h3>Không đáng làm lúc này: điện thoại phím, đồng hồ, mực điện tử, HDR, xe, máy chơi game, máy chiếu.</h3><p>KaiOS chiếm 0% lượt xem web ở Việt Nam (tháng 11/2026); trang đạt ở 320 thì đã hiện được trên Apple Watch; chưa máy mực điện tử nào báo <code>update: slow</code>; trình duyệt trên xe chỉ chạy khi đỗ, lúc đó màn xe là một máy tính bảng.</p></div></li>
+    </ol>
+
+    <h2 id="da-sua">Đã sửa luôn trong nhánh</h2>
+    <p>Đo lại các khổ nghi hở thì lộ hai lỗi trong chính phần vừa làm, chạy lại test thì thêm một test đỏ. Cả ba thuộc việc 320p–8K anh giao nên em sửa luôn; hai lỗi giao diện đã chụp lại để kiểm.</p>
+    <ul>
+      <li><strong>Màn 4K xoay dọc (2160×3840) không được phóng chữ.</strong> Luật cũ đòi màn nằm ngang. Nay tính theo cạnh dài và cạnh ngắn (<code>vmax</code>, <code>vmin</code>): 2160×3840 lên 22 điểm như 3840×2160, còn 2560×1440 và 1440×2560 vẫn giữ 16. Cổng tính hệ số màn cùng cách và quét thêm khổ 2160×3840.</li>
+      <li><strong>Thanh đầu trang vẫn xuống hai hàng ở 320.</strong> Tên app cùng ba nút cần khoảng 344 điểm, nên thu khoảng cách thôi chưa đủ. Dưới 22rem chỉ giữ biểu tượng, nhãn của liên kết vẫn đọc đủ tên app. Ở 320×256 thanh từng chiếm gần nửa màn.</li>
+      <li><strong>Một test băm bộ màu đỏ</strong> vì bán kính của bộ "sân chơi" đổi từ px sang rem. Quy rem về px thì ra đúng hai mã băm cũ, nên test giờ quy đổi trước khi băm chứ không thay mã.</li>
+    </ul>
+
+    <h2 id="bang">Từng loại màn</h2>
+    <p>Mức là đề xuất của em, xét theo số người dùng, lỗi thật có thể xảy ra và chi phí làm. "Đã thử" là chạy thật trên PC1 hôm nay.</p>
+    <div class="tbl stack" role="region" aria-label="Bảng các loại màn" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Loại màn</th><th scope="col">Khổ, đầu vào</th><th scope="col">Cổng hiện tại</th><th scope="col">Giả lập trong Chromium</th><th scope="col">Mức</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Mật độ điểm cao</th><td data-th="Khổ, đầu vào">Điện thoại mật độ 2–3, laptop Windows phóng 125–150%. 34% lượt duyệt có mật độ ≥ 2; 82% iPhone là 3</td><td data-th="Cổng hiện tại">Mọi lượt vẽ ở mật độ 1; ảnh mờ chỉ đo từng tệp bằng <code>check-image</code></td><td data-th="Giả lập trong Chromium">Được, vẽ thật. Đã thử: ở 125%, viền 1px nằm ở toạ độ lẻ thành hai hàng xám nhoè</td><td data-th="Mức"><span class="lv cao">Cao</span></td></tr>
+          <tr><th scope="row">Bàn phím ảo</th><td data-th="Khổ, đầu vào">iPhone 393×852 còn 424 điểm cao khi bàn phím mở</td><td data-th="Cổng hiện tại">Không đo; skill cũng chưa nhắc tới bàn phím ảo</td><td data-th="Giả lập trong Chromium">Không có lệnh. Gần đúng: thu khung còn 390×420 rồi focus từng ô</td><td data-th="Mức"><span class="lv cao">Cao</span></td></tr>
+          <tr><th scope="row">Smart TV</th><td data-th="Khổ, đầu vào">Samsung, LG báo 1920×1080 (TV Full HD 1280×720), nhìn từ 3 m, remote 5 phím. LG đòi chữ ≥ 20 điểm, đích 75 điểm; nội dung trong 90% giữa màn</td><td data-th="Cổng hiện tại">Coi như màn máy tính 1080p</td><td data-th="Giả lập trong Chromium">Được, đã thử: không con trỏ và đi bằng phím mũi tên, mỗi hồ sơ một lần mở trình duyệt</td><td data-th="Mức"><span class="lv cao">Cao, việc lớn</span></td></tr>
+          <tr><th scope="row">Khổ phổ biến còn sót</th><td data-th="Khổ, đầu vào">375×667, 414×736, 800×1280, 1440×900, 1470×956, 1920×1200, 5120×1440</td><td data-th="Cổng hiện tại">Khổ gần nhất lệch 7–15%</td><td data-th="Giả lập trong Chromium">Được</td><td data-th="Mức"><span class="lv vua">Vừa, việc nhỏ</span></td></tr>
+          <tr><th scope="row">Màn nhỏ gần vuông</th><td data-th="Khổ, đầu vào">Màn ngoài Galaxy Z Flip7 khoảng 361×399, Razr 402×406, điện thoại có bàn phím thật khoảng 411×457</td><td data-th="Cổng hiện tại">Các khổ hẹp tới 414 đều cao từ 568 trở lên</td><td data-th="Giả lập trong Chromium">Được</td><td data-th="Mức"><span class="lv vua">Vừa</span></td></tr>
+          <tr><th scope="row">Máy gập mở ra</th><td data-th="Khổ, đầu vào">Fold7 trong 750×832, iPhone Duo trong 669×867; nếp gập chia hai vùng (Chrome 138 có Viewport Segments, 132 có Device Posture)</td><td data-th="Cổng hiện tại">Chỉ có khổ 344 của màn ngoài</td><td data-th="Giả lập trong Chromium">Được một phần: lệnh CDP còn thử nghiệm, tư thế gập mất sau khi tải lại</td><td data-th="Mức"><span class="lv vua">Vừa</span></td></tr>
+          <tr><th scope="row">Phóng 400%</th><td data-th="Khổ, đầu vào">WCAG lấy 320×256; laptop 1366×768 phóng 400% còn khoảng 337×159 (ước, trừ thanh tác vụ và giao diện trình duyệt, chưa đo). 17,9% người thị lực kém phóng từ 400% trở lên</td><td data-th="Cổng hiện tại">Thấp nhất là 320. Em đo tay 320×256, 320×180, 480×270: không tràn</td><td data-th="Giả lập trong Chromium">Được</td><td data-th="Mức"><span class="lv vua">Vừa</span></td></tr>
+          <tr><th scope="row">Kiosk dọc cảm ứng</th><td data-th="Khổ, đầu vào">1080×1920, chạm, không bàn phím; nút nên ở nửa dưới (ADA: 380–1220 mm từ sàn)</td><td data-th="Cổng hiện tại">Không có khổ 1080×1920</td><td data-th="Giả lập trong Chromium">Được</td><td data-th="Mức"><span class="lv vua">Vừa, việc nhỏ</span></td></tr>
+          <tr><th scope="row">Cỡ chữ của hệ điều hành</th><td data-th="Khổ, đầu vào">Android: thẻ <code>&lt;meta name="text-scale" content="scale"&gt;</code> cho cỡ chữ hệ điều hành vào <code>rem</code> (Chrome, Edge 146, tháng 3/2026)</td><td data-th="Cổng hiện tại">Khối mẫu chưa có thẻ; <code>text-zoom</code> đo 200% gần tương đương</td><td data-th="Giả lập trong Chromium">Không cần: chỉ cần đọc thẻ</td><td data-th="Mức"><span class="lv vua">Vừa, việc nhỏ</span></td></tr>
+          <tr><th scope="row">Tai thỏ, góc bo</th><td data-th="Khổ, đầu vào">Trang có <code>viewport-fit=cover</code></td><td data-th="Cổng hiện tại">Đọc CSS (<code>safe-area</code>)</td><td data-th="Giả lập trong Chromium">Đo thật được: <code>setSafeAreaInsetsOverride</code> chạy đúng (đã thử)</td><td data-th="Mức"><span class="lv thap">Thấp–vừa</span></td></tr>
+          <tr><th scope="row">Kính thực tế ảo</th><td data-th="Khổ, đầu vào">Quest 1280×670 (nhỏ nhất 500×495); Vision Pro và Android XR không cho trang biết hover; đích 48–60 điểm</td><td data-th="Cổng hiện tại">Khổ đã nằm trong dải; chưa xét việc chỉ làm được bằng hover</td><td data-th="Giả lập trong Chromium">Khổ được; hover ẩn tương đương màn chạm</td><td data-th="Mức"><span class="lv thap">Thấp–vừa</span></td></tr>
+          <tr><th scope="row">Điện thoại phím</th><td data-th="Khổ, đầu vào">KaiOS, Cloud Phone (Viettel Sumo): 240×320, phím D-pad</td><td data-th="Cổng hiện tại">Dưới mốc 320. Em đo: 5 khối tràn ngang 5–33 điểm</td><td data-th="Giả lập trong Chromium">Khổ được, D-pad không</td><td data-th="Mức"><span class="lv thap">Thấp</span></td></tr>
+          <tr><th scope="row">Còn lại</th><td data-th="Khổ, đầu vào">Đồng hồ, mực điện tử, HDR và gam màu rộng, xe, máy chơi game cầm tay, màn thông minh, máy chiếu</td><td data-th="Cổng hiện tại">Khổ phần lớn đã nằm trong dải</td><td data-th="Giả lập trong Chromium">Phần media query (<code>update</code>, <code>monochrome</code>, <code>dynamic-range</code>) thì không</td><td data-th="Mức"><span class="lv thap">Thấp</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="bay">Điều đáng biết</h2>
+    <ul>
+      <li><strong>Số khổ của iPhone trong thống kê không còn đúng.</strong> Từ iOS 26, Safari che khổ thật để chống theo dấu, nên 414×896 phình lên 22% lượt xem điện thoại ở Việt Nam. Các khổ 393, 402, 430, 440 của iPhone mới bị giấu trong số đó. Thống kê màn máy tính ở Việt Nam còn lẫn nhiều bot.</li>
+      <li><strong>Cổng lấy khổ màn làm khung nhìn.</strong> Ngoài đời, thanh tác vụ và giao diện trình duyệt bớt khoảng 130 điểm (ước, chưa đo), nên màn 1280×720 thật chỉ còn khoảng 1280×590. Khổ 1280×720 đang đo gần với laptop 1536×864 hơn.</li>
+      <li><strong>4K phóng 125% (3072×1728) cũng được phóng chữ, lên 18,4 điểm.</strong> Em tính cho màn 27 inch: chữ đó cao khoảng 0,141 inch, còn chữ 16 điểm trên màn 1440p cùng cỡ cao khoảng 0,147 inch. Hai cỡ gần bằng nhau nên em để nguyên. Thêm điều kiện theo mật độ để chặn trường hợp này thì khi người dùng phóng trình duyệt 125%, chữ lại nhỏ đi, trái WCAG 1.4.4.</li>
+      <li><strong>Lệnh giả lập tư thế gập mất hiệu lực sau khi tải lại trang</strong>, và lệnh nếp gập mới không chạy khi Playwright đã đặt khung nhìn. Tham số cũ (đã ghi lỗi thời) thì chạy. Làm phần máy gập phải bọc kỹ chỗ này.</li>
+    </ul>
+
+    <h2 id="chon">Chọn việc tiếp theo</h2>
+    <p>Phần 320p–8K đã nằm trong <a href="https://github.com/ngoviet/design-kit/pull/19">PR #19</a>, chưa merge. Trên máy: 617/617 test đạt; cổng đủ khối 117 trang và trạng thái, hồ sơ thiết bị 39 trang cộng 19 khổ quét, cả hai 0 lỗi cứng; phát hiện mềm chỉ còn hai loại đã có lý do từ trước (khối liên kết token theo đường dẫn, dòng cuối còn một chữ). Các mục anh chọn dưới đây em làm trên nhánh mới sau PR đó, mỗi mục một commit, có test đỏ trước xanh sau. Bấm nút chưa làm thay đổi gì trong repo. Mục đã đánh dấu sẵn là những mục em đề xuất.</p>
+    <form class="pick" id="bieu-mau" data-lavish-question="man-hinh-con-thieu" novalidate>
+      <fieldset>
+        <legend>Anh muốn em làm những mục nào?</legend>
+        <p class="grp">Đề xuất làm ngay (nhỏ đến vừa)</p>
+        <label class="chk"><input type="checkbox" name="muc" value="M1" data-label="Thêm 9 khổ vào lượt quét" checked><span><b>M1</b>Thêm 9 khổ vào lượt quét: 375×667, 360×400, 800×1280, 1440×900, 1470×956, 1920×1200, 1080×1920, 320×256, 5120×1440.<small>Lượt quét từ 22 lên 31 khổ; thời gian thêm chưa đo, em đo khi làm.</small></span></label>
+        <label class="chk"><input type="checkbox" name="muc" value="M2" data-label="Đo ở mật độ điểm 2 và 1,25; phép đo ảnh mờ" checked><span><b>M2</b>Đo thêm ở mật độ 2 (khổ 390) và 1,25 (khổ 1536×864); phép đo mềm ảnh mờ theo công thức của Lighthouse, tính cả ảnh nền CSS mà Lighthouse bỏ qua.<small>Ảnh chụp ở mật độ 2 có số điểm gấp 4; thời gian cổng tăng chưa đo.</small></span></label>
+        <label class="chk"><input type="checkbox" name="muc" value="M3" data-label="Trạng thái bàn phím ảo" checked><span><b>M3</b>Bàn phím ảo: với mỗi ô nhập, thu khung còn 390×420, focus ô, đo ô và nút gửi còn thấy, phần dính không che.<small>Phép đo mềm mới; trang không có ô nhập thì bỏ qua.</small></span></label>
+        <label class="chk"><input type="checkbox" name="muc" value="M4" data-label="Thẻ text-scale cho khối mẫu và luật nhắc" checked><span><b>M4</b>Thêm thẻ <code>text-scale</code> vào 14 khối mẫu; luật mềm nhắc khi trang tính bằng rem mà thiếu thẻ.<small>Chỉ Chrome, Edge Android có tác dụng; trình duyệt khác bỏ qua thẻ.</small></span></label>
+        <p class="grp">Việc lớn hơn, em đề xuất làm sau bốn mục trên</p>
+        <label class="chk"><input type="checkbox" name="muc" value="M5" data-label="Hồ sơ --profile tv và token nhìn xa"><span><b>M5</b>TV: <code>--profile tv</code> (1920×1080, 1280×720, 960×540, không con trỏ, đi bằng phím mũi tên), đo tới được mọi điều khiển bằng phím mũi tên, chữ ≥ 20 điểm, nội dung trong 90% giữa màn; token "nhìn xa" bật bằng thuộc tính <code>data-dk-xa</code>.<small>Không bật theo khổ được vì TV và màn máy tính 1080p báo giống nhau.</small></span></label>
+        <label class="chk"><input type="checkbox" name="muc" value="M6" data-label="Hồ sơ máy gập có nếp gập"><span><b>M6</b>Máy gập: khổ 750×832 và 669×867 có nếp gập giữa; đo không nút hay chữ nào vắt qua nếp.</span></label>
+        <p class="grp">Nhỏ, tuỳ anh</p>
+        <label class="chk"><input type="checkbox" name="muc" value="M7" data-label="Đo vùng an toàn thật bằng CDP"><span><b>M7</b>Tai thỏ: đo thật bằng <code>setSafeAreaInsetsOverride</code> thay cho đọc CSS.</span></label>
+        <label class="chk"><input type="checkbox" name="muc" value="M8" data-label="Luật không phụ thuộc hover và khổ Quest"><span><b>M8</b>Kính thực tế ảo: luật mềm "việc chính làm được khi không có hover", thêm khổ 500×495.</span></label>
+        <label class="chk"><input type="checkbox" name="muc" value="M10" data-label="Sửa lượt giảm chuyển động không xoá localStorage trước khi nạp lại" checked><span><b>M10</b>Sửa lỗi có sẵn của cổng, lộ ra khi chạy lại hôm nay: lượt đo giảm chuyển động nạp lại trang mà giữ <code>localStorage</code>, nên trạng thái <code>#da-lam-1</code> của <code>bat-dau</code> (nút đã ẩn sau lần bấm đầu) không được đo chuyển động.<small>Nhỏ, một test đỏ trước xanh sau.</small></span></label>
+        <label class="chk"><input type="checkbox" name="muc" value="M9" data-label="Sửa 5 khối tràn ở 240×320"><span><b>M9</b>Sửa 5 khối tràn ngang ở 240×320 (điện thoại phím).<small>Em không đề xuất: dưới mốc WCAG, 0% lượt xem ở Việt Nam.</small></span></label>
+      </fieldset>
+      <label for="ghi-chu" class="grp">Ghi chú thêm (không bắt buộc)</label>
+      <textarea id="ghi-chu" name="ghi-chu" placeholder="Ví dụ: làm M5 trước M2"></textarea>
+      <p class="state" id="dang-chon" role="status" aria-live="polite"></p>
+      <button type="submit" class="btn btn-primary">Xếp lựa chọn vào hàng gửi</button>
+      <p class="after">Sau khi nhận, em báo từng mục: đã làm kèm bằng chứng, hoặc hoãn kèm lý do.</p>
+      <div class="queued" id="da-xep" hidden></div>
+    </form>
+
+    <h2 id="nguon">Nguồn</h2>
+    <ul class="src">
+      <li>Thống kê khổ màn: StatCounter tháng 11/2026, gs.statcounter.com/screen-resolution-stats (desktop, mobile, tablet; thế giới và Việt Nam)</li>
+      <li>iOS 26 che khổ màn: visitojs.com/blog/fingerprinting-in-safari-firefox-and-brave-2026</li>
+      <li>Mật độ điểm: web3dsurvey.com/browser/values/devicePixelRatio; deviceatlas.com/blog/viewport-resolution-diagonal-screen-size-and-dpi-most-popular-smartphones</li>
+      <li>Ảnh mờ: github.com/GoogleChrome/lighthouse, core/audits/image-size-responsive.js</li>
+      <li>Bàn phím ảo: github.com/cybersemics/em, docs/ios-safari-viewport.md; developer.chrome.com/blog/viewport-resize-behavior</li>
+      <li>TV: developer.samsung.com/tv (managing-screen-resolution); webostv.developer.lge.com (app-resolution, app-self-checklist); developer.android.com/design/ui/tv; developer.apple.com/design/human-interface-guidelines (typography, layout)</li>
+      <li>Máy gập: web-platform-dx.github.io/web-features-explorer (viewport-segments, device-posture); webkit.org/blog/18486; Chrome DevTools EmulatedDevices.ts</li>
+      <li>Lệnh giả lập: github.com/ChromeDevTools/devtools-protocol, pdl/domains/Emulation.pdl; chromium media_feature_overrides.cc</li>
+      <li>Phóng 400%: w3.org/WAI/WCAG22/Understanding/reflow.html; webaim.org/projects/lowvisionsurvey2</li>
+      <li>Kính thực tế ảo: developers.meta.com/horizon/documentation/web/browser-specs; developer.android.com/design/ui/xr/guides/visual-design; developer.apple.com/design/human-interface-guidelines/eyes</li>
+      <li>Kiosk: access-board.gov/ada/guides/chapter-3-operable-parts</li>
+      <li>Điện thoại phím: developer.cloudfone.com; gs.statcounter.com/os-market-share/mobile/viet-nam</li>
+      <li>Thẻ text-scale: hướng dẫn "respect-os-text-scale" của Modern Web Guidance (Chrome, Edge 146)</li>
+    </ul>
+  </article>
+</main>
+<script>
+(() => {
+  const form = document.getElementById("bieu-mau");
+  const boxes = [...form.querySelectorAll('input[name="muc"]')];
+  const state = document.getElementById("dang-chon");
+  const queued = document.getElementById("da-xep");
+  const picked = () => boxes.filter((b) => b.checked);
+  // Đang chọn (chưa gửi) hiện tách khỏi đã xếp vào hàng gửi.
+  const show = () => {
+    const ids = picked().map((b) => b.value);
+    state.textContent = ids.length ? `Đang chọn ${ids.length} mục: ${ids.join(", ")}.` : "Đang chọn: chưa có mục nào, nghĩa là dừng ở đây.";
+  };
+  form.addEventListener("change", show);
+  show();
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const items = picked().map((b) => ({ id: b.value, label: b.dataset.label }));
+    const note = form.elements["ghi-chu"].value.trim();
+    const text = items.length ? `Làm ${items.map((i) => i.id).join(", ")}` : "Dừng ở đây, chưa làm mục nào";
+    const prompt = items.length
+      ? `Làm các mục sau về màn còn thiếu, báo từng mục (đã làm kèm bằng chứng hoặc hoãn kèm lý do): ${items.map((i) => `${i.id} (${i.label})`).join("; ")}.${note ? ` Ghi chú: ${note}` : ""}`
+      : `Chưa làm mục nào về màn còn thiếu.${note ? ` Ghi chú: ${note}` : ""}`;
+    if (window.lavish?.queuePrompt) {
+      window.lavish.queuePrompt(prompt, { tag: "tracked-batch", text, element: form, queueKey: "man-hinh-con-thieu", data: { question: "man-hinh-con-thieu", items, note } });
+      queued.className = "queued";
+      queued.innerHTML = "";
+      const p = document.createElement("p");
+      p.innerHTML = "<strong>Đã xếp vào hàng gửi.</strong> Bấm Gửi cho agent ở thanh trên để em nhận. Đổi ý thì chọn lại rồi xếp lần nữa, bản mới thay bản cũ.";
+      const q = document.createElement("p");
+      q.textContent = text + ".";
+      queued.append(p, q);
+    } else {
+      queued.className = "queued out";
+      queued.innerHTML = "<p><strong>Trang đang mở ngoài Folio.</strong> Chép lựa chọn của anh vào khung chat.</p>";
+    }
+    queued.hidden = false;
+  });
+})();
+</script>
+</body>
+</html>
