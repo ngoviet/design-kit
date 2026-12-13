@@ -11,17 +11,22 @@ import { type NetWatch, settleAfterChange } from "./settle.js";
  *   cả trang, nên chữ đặt px KHÔNG phải lỗi AA: phần "thân chữ không to lên" là quy ước (theo HIG N40), phần mất chữ là 1.4.4.
  * - `text-spacing` (WCAG 1.4.12, c47): giãn dòng 1,5, cách đoạn 2 em, giãn chữ 0,12 em, giãn từ 0,16 em; báo chữ mới bị cắt hay che.
  * - `font-unit` (WCAG F94, N38): cỡ chữ chỉ theo đơn vị khung nhìn, không có phần rem/em/%: phóng trang cũng không to lên.
+ * - `text-scale` (13/12/2026): `<meta name="text-scale" content="scale">` cho Chrome, Edge 146 trên Android lấy cỡ chữ của hệ
+ *   điều hành làm cỡ chữ gốc. Trang mà mọi thân chữ đã theo cỡ chữ người đọc (rem) thì nên có thẻ; trang có thẻ thì không được
+ *   tự đặt cỡ chữ gốc (đo bằng cùng lượt 200%: cỡ chữ gốc không to lên). Trang chữ px thì thẻ vô ích, `text-zoom` đã báo.
  *
  * `data-zoom-ok="<lý do>"` trên phần tử hay tổ tiên: chữ cố ý không to theo (nhãn trong biểu đồ, huy hiệu).
  */
 export interface ResizeFinding {
-  check: "text-zoom" | "text-spacing" | "font-unit";
+  check: "text-zoom" | "text-spacing" | "font-unit" | "text-scale";
   where: string;
   detail: string;
 }
 
 /** Thân chữ to lên ít hơn mức này khi người dùng đặt cỡ 200% thì coi là không theo. Dưới 2 vì bố cục hẹp hay dùng cỡ chữ nhỏ hơn một nấc. */
 const GROW_MIN = 1.5;
+/** Cỡ chữ gốc to lên ít hơn mức này khi cỡ mặc định gấp đôi: trang đã đặt cỡ gốc cố định. */
+const ROOT_FIXED = 1.2;
 
 /** Ghi cỡ chữ của thân chữ vào trang (giữ chính phần tử để so lại sau khi phóng). */
 function rememberText(): void {
@@ -54,6 +59,15 @@ function stuckText(min: number): Array<{ where: string; value: string }> {
     out.push({ where: `${el.tagName.toLowerCase()}${id}`, value: `${+size.toFixed(1)}px → ${+now.toFixed(1)}px` });
   }
   return out;
+}
+
+/** Thẻ text-scale, cỡ chữ gốc đang tính, số đoạn thân chữ đã ghi (rememberText). Chạy trong trang, hàm tự chứa. */
+function textScaleState(): { meta: boolean; root: number; text: number } {
+  const meta = Array.from(document.querySelectorAll("meta[name]")).some(
+    (m) => m.getAttribute("name")?.trim().toLowerCase() === "text-scale" && (m.getAttribute("content") ?? "").trim().toLowerCase() === "scale",
+  );
+  const text = ((window as unknown as { __dkText?: unknown[] }).__dkText ?? []).length;
+  return { meta, root: parseFloat(getComputedStyle(document.documentElement).fontSize), text };
 }
 
 function pageOverflow(): { s: number; c: number } {
@@ -226,10 +240,20 @@ export async function zoomPass(page: Page, net: NetWatch): Promise<ResizeFinding
   await page.evaluate(rememberText);
   const before = keys(await lostOf(page));
   const base = await page.evaluate(pageOverflow);
+  const scale = await page.evaluate(textScaleState);
   try {
     await set(32, 26);
     await settleText(page, net);
     const stuck = await page.evaluate(stuckText, GROW_MIN);
+    const rootNow = (await page.evaluate(textScaleState)).root;
+    const rootFollows = rootNow >= scale.root * GROW_MIN;
+    // Cỡ gốc gần như đứng yên là px cố định. Cỡ gốc to lên một phần (công thức phóng theo màn lớn: 22 → 32 px ở 4K) không
+    // chặn thẻ; thân chữ to chưa đủ thì text-zoom báo.
+    if (scale.meta && rootNow < scale.root * ROOT_FIXED) {
+      out.push({ check: "text-scale", where: "html", detail: `has <meta name="text-scale"> but sets the root font size (${+scale.root.toFixed(1)}px → ${+rootNow.toFixed(1)}px with the reader's font size at 200%), so the system text size cannot reach rem: leave the font-size of :root and html unset` });
+    } else if (!scale.meta && rootFollows && scale.text > 0 && !stuck.length) {
+      out.push({ check: "text-scale", where: "page", detail: `sizes text in rem but has no <meta name="text-scale" content="scale">: Chrome and Edge on Android (146+) then ignore the system text size; add it to <head>` });
+    }
     // Một dòng cho mỗi bộ chọn: cả trang đặt px thì không cần lặp lại từng đoạn.
     const by = new Map<string, { n: number; value: string }>();
     for (const s of stuck) by.set(s.where, { n: (by.get(s.where)?.n ?? 0) + 1, value: s.value });

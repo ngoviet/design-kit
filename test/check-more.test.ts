@@ -114,7 +114,7 @@ describe("focus: an indicator drawn with border or background counts (q5)", () =
 describe("ids, comparison with the last run, recheck, numbered screenshots (K9)", () => {
   const d = join(root, ".design-kit", "test", "k9");
   const page = (h: string): void => {
-    writeFileSync(join(d, "a.html"), `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>K9</title><style>body{font:1rem/1.6 system-ui;background:#fff;color:#111}</style></head><body><main><h1>Trang thử</h1>${h}</main></body></html>`);
+    writeFileSync(join(d, "a.html"), `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="text-scale" content="scale"><title>K9</title><style>body{font:1rem/1.6 system-ui;background:#fff;color:#111}</style></head><body><main><h1>Trang thử</h1>${h}</main></body></html>`);
   };
   const SMALL = '<p id="nho" style="font-size:10px">Chữ nhỏ quá mức cho phép</p>';
   const GREY = '<p id="mo" style="color:#bbb">Chữ mờ khó đọc trên nền trắng</p>';

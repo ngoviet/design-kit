@@ -15,6 +15,9 @@ All notable changes to this project are documented here. The format follows
   one (320×256 beside 320×568): findings there read `light/320x256`, and `--recheck` sweeps again for them.
 - Soft check `screen-scale`: from 3840×2160, a page whose text stays at desktop size.
 - Soft check `dialog-fit`: an open dialog with a button you cannot reach, or, with three or fewer controls, cannot see.
+- Soft check `text-scale`: a page whose text all follows the reader's font size but has no
+  `<meta name="text-scale" content="scale">` (Chrome and Edge 146+ on Android then ignore the phone's text size), or a
+  page with it that fixes the root font size. Every block now carries the tag.
 
 ### Changed
 
@@ -31,6 +34,9 @@ All notable changes to this project are documented here. The format follows
   color.
 - `check`: the reduced-motion pass reloaded a state with the data the page had saved, so a state whose button hides
   itself after the click (`bat-dau #da-lam-1`) was never measured for motion. The reload now starts with empty storage.
+- Tokens above 2560×1440: a reader who set the browser's text to 200% got only 1.45× on 4K (22 → 32 px), because the
+  screen part of the formula did not follow them. Where the browser can divide a length by a length (Chrome, Edge) the
+  screen factor now multiplies the reader's size (22 → 44 px); other browsers keep the old formula.
 
 ## [0.4.0] - 2026-11-25
 

@@ -42,7 +42,8 @@ design-kit gives the numbers, the tokens, the gated blocks and the gate.
   directions.
 - No `DESIGN.md` → copy `design/<x>/DESIGN.md` to the project root and `tokens/fonts.css`, `tokens/core.css`,
   `tokens/<x>.css` next to the styles; `<html lang="vi" data-dk="<x>">` and
-  `<meta name="viewport" content="width=device-width, initial-scale=1">`.
+  `<meta name="viewport" content="width=device-width, initial-scale=1">`, then `<meta name="text-scale" content="scale">`
+  (the phone's text size reaches `rem`; never set the font-size of `html`/`:root` yourself).
 - Home network, Home Assistant card, offline: `tokens/fonts-local.css` **and** `tokens/fonts/` (self-hosted, ~410 KB)
   instead of `fonts.css`. Load fonts first.
 - A page the user opens from disk in the Claude app's browser pane: link the tokens while you build, then

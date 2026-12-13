@@ -46,9 +46,14 @@
    2560, cạnh ngắn so với 1440 (vmax, vmin), lấy số nhỏ hơn: màn đặt dọc (2160×3840) phóng như màn nằm ngang, còn màn siêu
    rộng (3440×1440) không bị phóng theo bề ngang.
    Phần cố định 25% giữ cỡ chữ người dùng chọn và để phóng trình duyệt luôn làm chữ to lên; trần 250% để từ 8K phóng 500%
-   vẫn đạt 200% (WCAG 1.4.4). */
+   vẫn đạt 200% (WCAG 1.4.4).
+   Trình duyệt chia được độ dài cho độ dài (Chrome, Edge; đo trên Edge 159) thì hệ số thành số thuần rồi nhân vào cỡ chữ người
+   đọc chọn: chọn 200% ở 4K được 22 → 44 px, còn công thức cộng chỉ được 22 → 32 px (phần vmax không theo người đọc). */
 @media (min-width: 2561px) and (min-height: 1441px), (min-width: 1441px) and (min-height: 2561px) {
   :root { font-size: clamp(100%, 25% + min(0.46875vmax, 0.8333vmin), 250%); }
+  @supports (width: calc(1px * (100vw / 1px))) {
+    :root { font-size: calc(100% * clamp(1, 0.25 + min(0.46875vmax, 0.8333vmin) / 16px, 2.5)); }
+  }
 }
 
 /* Màn thấp (điện thoại nằm ngang 480×320, hoặc phóng 400%): đệm và chữ lớn giữa các phần ăn hết chỗ đọc. */

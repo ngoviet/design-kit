@@ -25,8 +25,14 @@ it follows; hairlines, shadows and pill radii stay in px. A page without the tok
 ```css
 @media (min-width: 2561px) and (min-height: 1441px), (min-width: 1441px) and (min-height: 2561px) {
   :root { font-size: clamp(100%, 25% + min(0.46875vmax, 0.8333vmin), 250%); }  /* the 25% keeps zoom and user settings */
+  @supports (width: calc(1px * (100vw / 1px))) {  /* the reader's 200% gives 2x here too, not 1.45x */
+    :root { font-size: calc(100% * clamp(1, 0.25 + min(0.46875vmax, 0.8333vmin) / 16px, 2.5)); }
+  }
 }
 ```
+
+Add `<meta name="text-scale" content="scale">` after the viewport meta so Chrome and Edge on Android apply the phone's
+text size to `rem`, and leave the font-size of `html` and `:root` unset outside that rule (`text-scale`, soft).
 
 ```bash
 design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 29 swept sizes to 8K

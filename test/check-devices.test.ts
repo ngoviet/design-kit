@@ -99,6 +99,8 @@ describe("big and short screens", () => {
     const good = await check("man-lon-dung", ...sizes);
     expect(rows(good, "screen-scale")).toEqual([]);
     expect(rows(good, "dialog-fit")).toEqual([]);
+    // Cỡ chữ người đọc chọn phải đi trọn qua công thức phóng màn lớn: 200% ở 4K là 22 → 44 px, không phải 22 → 32.
+    expect(rows(good, "text-zoom")).toEqual([]);
   }, 120_000);
 });
 
@@ -235,6 +237,18 @@ describe("text-zoom, text-spacing, font-unit", () => {
   }, 120_000);
 });
 
+describe("text-scale", () => {
+  it("asks a rem page for <meta name=text-scale>, and a page with it to leave the root font size alone", async () => {
+    const thieu = await check("ti-le-chu-thieu", "--viewports", "390");
+    expect(rows(thieu, "text-scale").join("\n")).toMatch(/page,"sizes text in rem but has no <meta name=\\"text-scale\\" content=\\"scale\\">/);
+    const goc = await check("ti-le-chu-goc", "--viewports", "390");
+    expect(rows(goc, "text-scale").join("\n")).toMatch(/html,"has <meta name=\\"text-scale\\"> but sets the root font size/);
+    expect(await check("ti-le-chu-dung", "--viewports", "390")).toContain("text-scale,soft,ok");
+    // Chữ px: thẻ không giúp gì, text-zoom đã báo; không nhắc thêm.
+    expect(rows(await check("phong-chu-sai", "--viewports", "390"), "text-scale")).toHaveLength(0);
+  }, 180_000);
+});
+
 describe("nfc and lang-part", () => {
   it("reports letters typed as base + mark (text and alt), Han without lang, and English sentences split across spans", async () => {
     const out = await check("ngon-ngu-sai", "--viewports", "1280");
@@ -298,7 +312,7 @@ describe("motion and focus, corrected 24/11/2026", () => {
     try {
       const page = await browser.newPage();
       const net = watchNetwork(page);
-      await page.setContent('<!doctype html><html lang="vi"><body><p id="p" style="font-size:1rem">Chữ theo người đọc</p></body></html>');
+      await page.setContent('<!doctype html><html lang="vi"><head><meta name="text-scale" content="scale"></head><body><p id="p" style="font-size:1rem">Chữ theo người đọc</p></body></html>');
       expect(await zoomPass(page, net)).toEqual([]);
       expect(await page.evaluate(() => getComputedStyle(document.getElementById("p")!).fontSize)).toBe("16px");
     } finally {
