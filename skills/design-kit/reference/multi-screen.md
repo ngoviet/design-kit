@@ -23,7 +23,10 @@ instead, and then a bar fixed to the bottom sits on the field being typed in: le
 (`max-height: calc(100dvh - 1rem); overflow-y: auto`). `check` measures those pages as `virtual-keyboard`.
 
 **Both ends break differently.** A "320p" screen is 320 px wide (portrait) or 320 px tall (landscape 480×320, 568×320):
-check both, because a tall dialog, a stuck bar or a pile of toasts only fails on the second. At 100% scaling, 4K to 8K
+check both, because a tall dialog, a stuck bar or a pile of toasts only fails on the second. Below that, watches and
+keypad phones (KaiOS) show 240×320: `--viewports 240x320` finds what still scrolls sideways, usually a `white-space:
+nowrap` button label, a `<select>` as wide as its longest option, a `min-width` in rem, or a grid column left at `auto`
+(use `minmax(0, 1fr)`). At 100% scaling, 4K to 8K
 shows a 16 px page as a small block in the middle, and so does a 4K screen turned on its side (2160×3840). `tokens/core.css` handles both: above 2560×1440 it grows the root
 font size (22 px at 4K, 40 px at 8K) and at `max-height: 30rem` it tightens the large spacing. Size everything in rem so
 it follows; hairlines, shadows and pill radii stay in px. A page without the tokens needs its own rule:

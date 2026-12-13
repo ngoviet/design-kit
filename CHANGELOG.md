@@ -86,6 +86,10 @@ All notable changes to this project are documented here. The format follows
 - Screens 320 px tall: the delete dialog cut off its safe button, the article's table of contents filled the first
   screen, toasts covered the focused button.
 - 320 px wide: the app bar wrapped to two rows.
+- 240×320 (watches, keypad phones with KaiOS), below WCAG's 320: five blocks scrolled sideways (`bang-du-lieu` 25 px,
+  `trang-thai` 33, `trinh-tu` 22, React `bang-du-lieu` 5, React `trang-thai` 15). Under 20rem button labels wrap, the
+  sort select and the search field shrink, a plan's price goes under its name, and the hero's diagram becomes a vertical
+  tree. A test opens every block at 240×320 in all three directions.
 - React: `AlertDialogContent` had no maximum height; the destructive action of the confirm dialog showed in the primary
   color.
 - `check`: the reduced-motion pass reloaded a state with the data the page had saved, so a state whose button hides

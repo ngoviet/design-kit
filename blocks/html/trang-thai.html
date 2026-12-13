@@ -18,7 +18,8 @@
   .grid > figure > figcaption { font: 600 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
 
   /* ---- Khối: trạng thái của một vùng dữ liệu ---- */
-  .state { min-height: 16rem; padding: var(--sp-6) var(--sp-5); display: grid; align-content: center; justify-items: start; gap: var(--sp-3); }
+  .state { min-height: 16rem; padding: var(--sp-6) var(--sp-5); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; gap: var(--sp-3); }
+  @media (max-width: 19.99rem) { .state { padding-inline: var(--sp-4); } }
   .state > svg { width: 1.75rem; height: 1.75rem; color: var(--text-2); }
   .state h2 { font-size: var(--fs-md); letter-spacing: 0; line-height: var(--lh-snug); }
   .state p { margin: 0; color: var(--text-2); }

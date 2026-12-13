@@ -57,6 +57,10 @@ img, svg { max-width: 100%; }
   transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
 }
 .btn svg { width: 1.125rem; height: 1.125rem; flex: none; }
+/* Dưới 20rem (đồng hồ, điện thoại bàn phím 240×320): nhãn nút dài xuống dòng thay vì đẩy cả trang tràn ngang. */
+@media (max-width: 19.99rem) {
+  .btn { white-space: normal; text-align: center; padding-block: var(--sp-2); }
+}
 /* --accent-border chỉ có ở bộ màu nhấn sáng (tokens/themes.css): mặt nút giữ màu nhấn, viền đậm cho tách khỏi nền. Không có thì
    viền trong suốt như cũ. Vạch, vòng, thanh tiến độ, công tắc bằng màu nhấn cũng dùng var(--accent-border, var(--accent)). */
 .btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent-border, transparent); }
