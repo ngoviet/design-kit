@@ -224,3 +224,130 @@
   src: url(fonts/literata-normal-400-600-latin.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+/* ---- font dự phòng chỉnh cỡ: sinh bằng node scripts/sinh-font-du-phong.mjs từ data/font-du-phong.json, không sửa tay ---- */
+/* Mỗi font web có họ "<tên> Fallback": font máy được phóng (size-adjust) và chỉnh ascent, descent cho khớp font web,
+   đo trên chữ tiếng Việt. Font máy: Arial, Times New Roman, Consolas; Linux: Liberation; ChromeOS: Arimo, Tinos.
+   Token đặt họ này ngay sau font web, nên chữ vẽ lúc font web chưa về đã chiếm đúng chỗ của nó: font về (font-display:
+   swap) thì bố cục gần như không dịch (CLS). Máy không có font nào trong src thì mặt bị bỏ qua, trình duyệt dùng font kế
+   tiếp trong chuỗi như trước. */
+@font-face {
+  font-family: "Be Vietnam Pro Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 108.02%;
+  ascent-override: 92.58%;
+  descent-override: 24.53%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Be Vietnam Pro Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 109.11%;
+  ascent-override: 91.65%;
+  descent-override: 24.29%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Be Vietnam Pro Fallback";
+  font-style: normal;
+  font-weight: 600;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 102.48%;
+  ascent-override: 97.58%;
+  descent-override: 25.86%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Be Vietnam Pro Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 103.54%;
+  ascent-override: 96.58%;
+  descent-override: 25.59%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif"), local("LiberationSerif"), local("Tinos Regular"), local("Tinos-Regular");
+  size-adjust: 115.72%;
+  ascent-override: 101.71%;
+  descent-override: 26.62%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Fallback";
+  font-style: normal;
+  font-weight: 600;
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold"), local("LiberationSerif-Bold"), local("Tinos Bold"), local("Tinos-Bold");
+  size-adjust: 113.14%;
+  ascent-override: 104.03%;
+  descent-override: 27.22%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Fallback";
+  font-style: italic;
+  font-weight: 400;
+  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Liberation Serif Italic"), local("LiberationSerif-Italic"), local("Tinos Italic"), local("Tinos-Italic");
+  size-adjust: 108.9%;
+  ascent-override: 108.08%;
+  descent-override: 28.28%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Bricolage Grotesque Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 102.89%;
+  ascent-override: 90.39%;
+  descent-override: 26.24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Bricolage Grotesque Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 97.09%;
+  ascent-override: 95.79%;
+  descent-override: 27.81%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Bricolage Grotesque Fallback";
+  font-style: normal;
+  font-weight: 800;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 96.03%;
+  ascent-override: 96.84%;
+  descent-override: 28.12%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Consolas");
+  size-adjust: 109.13%;
+  ascent-override: 93.47%;
+  descent-override: 27.49%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Consolas");
+  size-adjust: 109.13%;
+  ascent-override: 93.47%;
+  descent-override: 27.49%;
+  line-gap-override: 0%;
+}
+/* ---- hết font dự phòng ---- */

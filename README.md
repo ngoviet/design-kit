@@ -422,7 +422,8 @@ had 45 hard failures and the design-kit builds 0. The owner picked the design-ki
 ## Project layout
 
 ```text
-tokens/            fonts-local.css + fonts/ (self-hosted, Latin + Vietnamese), core.css, dem/giay/dam.css,
+tokens/            fonts-local.css + fonts/ (self-hosted, Latin + Vietnamese) or fonts.css (Google Fonts), both ending
+                   in calibrated fallback faces (no layout shift when the web font arrives), core.css, dem/giay/dam.css,
                    themes.css (nine themes) + NOTICE-themes.txt
 design/<dir>/      DESIGN.md per direction, generated from the tokens
 blocks/html/       14 HTML/CSS blocks, each with an optional <block>.steps.json
@@ -430,7 +431,8 @@ blocks/react/      Vite + React + shadcn/ui blocks on the same tokens
 src/               the CLI (check, probe, copy, steps, browser, impeccable, color commands)
 src/mod/           check-mod: shim and generic test, test runner, Ink terminal, desktop page, engine rules
 src/image/         check-image: canvas rendering, shape, color, sharpness, scoring, contact sheets
-data/              copy-tells.json (copy check), NOTICE-third-party.md, themes.json (theme seeds), claude-themes.json (Claude Code theme colors for check-mod)
+data/              copy-tells.json (copy check), NOTICE-third-party.md, themes.json (theme seeds), claude-themes.json (Claude Code theme colors for check-mod),
+                   font-du-phong.json (measured fallback font metrics)
 skills/, hooks/    the Claude Code plugin; .claude-plugin/ holds its manifest and marketplace
 scripts/           color pair check, theme solver, DESIGN.md generator, font download, source export, Claude Code theme colors
 docs/              criteria, sources, decisions (Vietnamese)

@@ -2,9 +2,137 @@
    khi bundler (Vite, lightningcss) gộp CSS, @import nằm trong tệp token rơi xuống giữa và bị bỏ, mất font.
    Nạp tệp này TRƯỚC mọi CSS khác (thẻ <link> đầu tiên, hoặc dòng @import đầu tiên).
 
-   Tệp này nạp font của cả ba hướng (dùng cho khối mẫu). Dự án thật chỉ cần một dòng:
+   Tệp này nạp font của cả ba hướng (dùng cho khối mẫu), rồi khai báo font dự phòng chỉnh cỡ ở cuối tệp (giữ cả khối đó:
+   không có nó thì trang dịch bố cục khi font web về). Dự án thật chỉ cần một dòng @import:
      Đêm:  https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap
      Giấy: https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;500&display=swap
      Đậm:  https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap
    Mọi họ font trên đều có bộ ký tự vietnamese (đã kiểm qua Google Fonts CSS API 09/11/2026). */
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap");
+/* ---- font dự phòng chỉnh cỡ: sinh bằng node scripts/sinh-font-du-phong.mjs từ data/font-du-phong.json, không sửa tay ---- */
+/* Mỗi font web có họ "<tên> Fallback": font máy được phóng (size-adjust) và chỉnh ascent, descent cho khớp font web,
+   đo trên chữ tiếng Việt. Font máy: Arial, Times New Roman, Consolas; Linux: Liberation; ChromeOS: Arimo, Tinos.
+   Token đặt họ này ngay sau font web, nên chữ vẽ lúc font web chưa về đã chiếm đúng chỗ của nó: font về (font-display:
+   swap) thì bố cục gần như không dịch (CLS). Máy không có font nào trong src thì mặt bị bỏ qua, trình duyệt dùng font kế
+   tiếp trong chuỗi như trước. */
+@font-face {
+  font-family: "Be Vietnam Pro Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 108.02%;
+  ascent-override: 92.58%;
+  descent-override: 24.53%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Be Vietnam Pro Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 109.11%;
+  ascent-override: 91.65%;
+  descent-override: 24.29%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Be Vietnam Pro Fallback";
+  font-style: normal;
+  font-weight: 600;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 102.48%;
+  ascent-override: 97.58%;
+  descent-override: 25.86%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Be Vietnam Pro Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 103.54%;
+  ascent-override: 96.58%;
+  descent-override: 25.59%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif"), local("LiberationSerif"), local("Tinos Regular"), local("Tinos-Regular");
+  size-adjust: 115.72%;
+  ascent-override: 101.71%;
+  descent-override: 26.62%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Fallback";
+  font-style: normal;
+  font-weight: 600;
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold"), local("LiberationSerif-Bold"), local("Tinos Bold"), local("Tinos-Bold");
+  size-adjust: 113.14%;
+  ascent-override: 104.03%;
+  descent-override: 27.22%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Fallback";
+  font-style: italic;
+  font-weight: 400;
+  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Liberation Serif Italic"), local("LiberationSerif-Italic"), local("Tinos Italic"), local("Tinos-Italic");
+  size-adjust: 108.9%;
+  ascent-override: 108.08%;
+  descent-override: 28.28%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Bricolage Grotesque Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 102.89%;
+  ascent-override: 90.39%;
+  descent-override: 26.24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Bricolage Grotesque Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 97.09%;
+  ascent-override: 95.79%;
+  descent-override: 27.81%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Bricolage Grotesque Fallback";
+  font-style: normal;
+  font-weight: 800;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 96.03%;
+  ascent-override: 96.84%;
+  descent-override: 28.12%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Consolas");
+  size-adjust: 109.13%;
+  ascent-override: 93.47%;
+  descent-override: 27.49%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Consolas");
+  size-adjust: 109.13%;
+  ascent-override: 93.47%;
+  descent-override: 27.49%;
+  line-gap-override: 0%;
+}
+/* ---- hết font dự phòng ---- */

@@ -18,6 +18,7 @@ Chuẩn và cổng cho giao diện do agent làm.
 
 - `tokens/`
   - `fonts.css` (Google Fonts) hoặc `fonts-local.css` + `fonts/` (tự host, sinh bằng `npm run fonts`): nạp font, **luôn nạp đầu tiên**. Khối mẫu và fixture dùng bản tự host.
+  - Cuối cả hai tệp là khối font dự phòng chỉnh cỡ (họ `"<font> Fallback"`: Arial/Liberation/Arimo, Times New Roman/Liberation Serif/Tinos, Consolas với `size-adjust`, `ascent/descent/line-gap-override`), token đặt ngay sau font web. Số đo ở `data/font-du-phong.json`, đo bằng `node scripts/do-font-du-phong.mjs` (`--ghi` cập nhật tệp; trang đo `scripts/do-font-du-phong.html` chạy được bằng Chrome Linux `--dump-dom`), ghi khối bằng `node scripts/sinh-font-du-phong.mjs` (`--kiem` chỉ kiểm). `tai-font.mjs` giữ nguyên khối. Đổi font hay độ đậm thì đo lại: test so bộ độ đậm của mặt dự phòng với `fonts-local.css`.
   - `core.css`: khoảng cách, thang chữ, chuyển động, cỡ chữ gốc trên màn lớn hơn 2560×1440 và thu gọn ở màn thấp (mọi độ dài tính bằng rem).
   - `dem.css`, `giay.css`, `dam.css`: màu và font, mỗi hướng gắn với một `[data-dk]`, có sáng và tối.
 - `design/<huong>/DESIGN.md`: **sinh** bằng `node scripts/tao-design-md.mjs`, không sửa tay.

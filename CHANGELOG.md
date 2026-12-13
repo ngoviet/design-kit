@@ -26,6 +26,26 @@ All notable changes to this project are documented here. The format follows
   `<img>` or a cover/contain background whose file has fewer pixels than Lighthouse's rule asks (0.75 × the ratio ×
   the drawn size, the full ratio for images up to 64×64) is reported; overflow is measured there too. `--no-density`
   skips the two loads.
+- Calibrated fallback fonts: `tokens/fonts.css` and `tokens/fonts-local.css` now end with `@font-face` rules for
+  `"Be Vietnam Pro Fallback"`, `"Literata Fallback"`, `"Bricolage Grotesque Fallback"` and `"JetBrains Mono Fallback"`
+  (one per weight and style of the web font), and every token font stack names them right after the web font. Each is
+  a system font scaled with `size-adjust` and given the web font's ascent and descent (`ascent-override`,
+  `descent-override`, `line-gap-override`), so text drawn before the web font arrives already takes its room and
+  nothing moves on the swap. Sans: Arial, else Liberation Sans (Linux), else Arimo (ChromeOS); serif: Times New Roman,
+  Liberation Serif, Tinos; mono: Consolas (Windows only; elsewhere `monospace` is already 0.6em wide). The pairs share
+  their metrics, so one set of numbers serves all three. Measured on Vietnamese prose and headings from the repo docs
+  with Edge 159 on Windows 11 and Chrome 158 on Ubuntu 24.04 (fonts-liberation 2.1.5, as in the CI image); not
+  measured on macOS; Android has none of these fonts and keeps the next font in the stack. CLS of two long Giấy pages
+  loading Google Fonts (`check --no-cache`, three runs each, Edge 159): a report page 0.153–0.163 → 0.003–0.037 at
+  1280 px and 0.305–0.308 → 0.002 at 390 px; a page built from the docs 0.010–0.012 → 0.027 at 1280 px (a brief state
+  while the Latin subset of Be Vietnam Pro has arrived and the Vietnamese one has not) and 0.020 → 0.000 at 390 px.
+  With the web fonts blocked, the pages now come out 9–115 px off their final height, instead of 721–1,605 px.
+- `data/font-du-phong.json` (the measured numbers), `scripts/do-font-du-phong.mjs` + `.html` (the measurement, `--ghi`
+  writes the numbers back; the page also runs headless in Linux Chrome without Node), `scripts/sinh-font-du-phong.mjs`
+  (writes the block into both font files, `--kiem` checks). `scripts/tai-font.mjs` keeps the block when it downloads
+  the fonts again. Tests check that both files carry the generated block, that the fallback faces mirror the web
+  font's weights, that every stack names the fallback right after its web font, and, in a real browser, that the local
+  fonts load by name and match the web font's width on Vietnamese text within 1%.
 
 ### Changed
 

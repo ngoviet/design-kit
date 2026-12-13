@@ -326,9 +326,9 @@ export function checkSet(built) {
 // ---------- bộ màu và CSS ----------
 // Phông tiêu đề có chân dự phòng bằng Times New Roman, không Georgia: Georgia thiếu chữ Việt dấu chồng ("Giấy" thành "Giâ´y").
 const FONTS = {
-  viet: '"Be Vietnam Pro", system-ui, sans-serif',
-  chan: '"Literata", "Times New Roman", serif',
-  dam: '"Bricolage Grotesque", "Be Vietnam Pro", sans-serif',
+  viet: '"Be Vietnam Pro", "Be Vietnam Pro Fallback", system-ui, sans-serif',
+  chan: '"Literata", "Literata Fallback", "Times New Roman", serif',
+  dam: '"Bricolage Grotesque", "Bricolage Grotesque Fallback", "Be Vietnam Pro", "Be Vietnam Pro Fallback", sans-serif',
 };
 
 export function loadSeeds(file = join(root, "data", "themes.json")) {
