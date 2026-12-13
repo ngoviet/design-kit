@@ -5,6 +5,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Screens from 320 px (wide or tall) to 8K. `check` accepts sizes up to 8192; `--sweep` reaches 7680×4320 (568×320,
+  3440×1440, 4K, 4K on its side, 5K and 8K added, 22 sizes) and saves viewport screenshots of the very large and very short ones;
+  `--profile devices` adds 480×320.
+- Soft check `screen-scale`: from 3840×2160, a page whose text stays at desktop size.
+- Soft check `dialog-fit`: an open dialog with a button you cannot reach, or, with three or fewer controls, cannot see.
+
+### Changed
+
+- Tokens and blocks size in rem (hairlines, shadows, pill radii and media queries stay px). Above 2560×1440, landscape or
+  portrait, the root font grows to 22 px at 4K and 40 px at 8K; at `max-height: 30rem` the large spacing and type tighten. Apart from the
+  fixes below, screens up to 2560×1440 (either way round) and taller than 480 px look as before.
+
+### Fixed
+
+- Screens 320 px tall: the delete dialog cut off its safe button, the article's table of contents filled the first
+  screen, toasts covered the focused button.
+- 320 px wide: the app bar wrapped to two rows.
+- React: `AlertDialogContent` had no maximum height; the destructive action of the confirm dialog showed in the primary
+  color.
+
 ## [0.4.0] - 2026-11-25
 
 ### Changed

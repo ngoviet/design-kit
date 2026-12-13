@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Màn lớn: chữ px cố định, hộp không cuộn được</title>
+<style>
+body { margin: 0; font: 400 16px/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+/* Hộp đặt fixed giữa màn, không max-height, không cuộn: ở 480×320 nút dưới rơi ra ngoài màn. */
+[role="alertdialog"] { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 400px; padding: 24px; background: #fff; border: 1px solid #555; }
+[role="alertdialog"] p { margin: 0 0 16px; }
+button { font: inherit; min-height: 44px; padding: 0 16px; }
+</style>
+</head>
+<body>
+<main><h1>Thiết bị</h1><p>Trang này giữ nguyên cỡ chữ 16px ở mọi màn hình, kể cả màn 4K.</p></main>
+<div role="alertdialog" aria-labelledby="h" aria-modal="true">
+  <h2 id="h">Xoá thiết bị này?</h2>
+  <p>Thiết bị sẽ biến mất khỏi danh sách theo dõi. Lịch sử lưu lượng và các quy tắc cảnh báo cũng bị xoá, không khôi phục được.</p>
+  <p>Hãy chắc chắn rằng bạn không còn cần số liệu của thiết bị này trong tuần tới.</p>
+  <ul><li>Lịch sử lưu lượng 90 ngày</li><li>Bốn quy tắc cảnh báo</li><li>Tên phòng đã đặt cho thiết bị</li></ul>
+  <button type="button">Giữ lại</button>
+  <button type="button">Xoá thiết bị</button>
+</div>
+</body>
+</html>

@@ -11,7 +11,7 @@ import { installSchemeWatch, installVitals, probeCovered, probeFingerprint, prob
 import type { Runtime } from "../runtime.js";
 import { LATE_MS, type NetWatch, QUIET_CAP_MS, settleAfterChange, settlePage, watchNetwork } from "../settle.js";
 import { inputZoomFinding } from "../zoom.js";
-import { heightFor, lockedOrientation, manifestHref, MAX_WIDTH, MIN_WIDTH, parseSize, probeSticky, PROFILES, type Size, stickyFinding, SWEEP_SIZES, WIDE_FROM } from "../sizes.js";
+import { heightFor, lockedOrientation, LOW_HEIGHT, manifestHref, MAX_WIDTH, MIN_WIDTH, parseSize, probeDialogFit, probeReadingSize, probeSticky, PROFILES, SCALE_FROM, screenFactor, screenScaleFinding, type Size, stickyFinding, SWEEP_SIZES, WIDE_FROM } from "../sizes.js";
 import { installOnload, onloadFinding, readOnload } from "../onload.js";
 import { probeLangParts } from "../langparts.js";
 import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
@@ -36,9 +36,8 @@ flags[25]:
   --query <q,q>: run each page once per query string (e.g. dk=dem,dk=giay,dk=dam for design-kit blocks)
   --steps <file.json|json>: states to reach by clicking/typing, each measured like a page (overrides <page>.steps.json)
   --no-steps: ignore <page>.steps.json files next to the pages
-  --viewports <w,w|WxH>: widths in px, or width x height (default 320,390,1280; every size gets every check)
-  --profile devices: real device sizes instead of --viewports (320x568, 390x844, 768x1024, 1280x720, 1920x1080) plus --sweep; about 1.3 times the default time on the kit blocks
-  --engine <chromium|webkit>: browser engine (default chromium). webkit is Playwright's WebKit, closer to Safari but not iOS Safari: only render, errors and steps stay hard there, checks that need Chromium (text-zoom, standalone) are noted as not measured; install it once with npx playwright install webkit
+  --viewports <w,w|WxH>: widths in px, or width x height, up to 8192 (default 320,390,1280; every size gets every check)
+  --profile devices: real device sizes instead of --viewports (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus --sweep, which reaches 4K, 5K and 8K (7680x4320)  --engine <chromium|webkit>: browser engine (default chromium). webkit is Playwright's WebKit, closer to Safari but not iOS Safari: only render, errors and steps stay hard there, checks that need Chromium (text-zoom, standalone) are noted as not measured; install it once with npx playwright install webkit
   --touch <px>: smallest touch target wanted on a touch screen (default 44, 0 to skip)
   --schemes <light,dark>: color schemes to render (default light,dark)
   --shots <dir>: screenshot folder (default .design-kit/shots); --no-shots to skip
@@ -52,7 +51,7 @@ flags[25]:
   --waivers <file.json>: soft findings reviewed as fine, each with a reason (default .design-kit/waivers.json when it exists); listed under "waived", never hidden; --no-waivers ignores the file
   --no-waivers: show every finding, ignoring the waivers file
   --no-cache: measure every page again (and refresh the cache); by default a local page whose every loaded file is unchanged since its last check (same flags, same design-kit, axe, Impeccable and browser) reuses that result, and the output says how many
-  --sweep: also check horizontal overflow, text painted over, stuck bars (and line length from 1536px) at 16 more sizes from 344 to 2560 px wide, with 640x360 (a 1280x720 screen zoomed to 200%) and 844x390 (a phone on its side), and one pixel to each side of the page's own @media breakpoints, on the open page; about 0.3 s per size
+  --sweep: also check horizontal overflow, text painted over, stuck bars (and line length from 1536px) at 22 more sizes from 344 to 7680 px wide (4K, 5K and 8K at 100% scaling, 4K on its side), with 568x320 (a small phone on its side), 640x360 (a 1280x720 screen zoomed to 200%) and 844x390, and one pixel to each side of the page's own @media breakpoints, on the open page; about 0.3 s per size
   --fresh: load the page again for every width and color scheme (default: load once, resize and switch scheme in place, verified against one fresh load per page and redone fresh when the layout differs)
   --recheck <id,id>: measure again only the pages, states and sizes of these findings (ids from the last run of the same pages) and say which are fixed
   --limit <n>: findings to show (default 25)
@@ -139,7 +138,7 @@ const CHECKS: Array<[string, Gate]> = [
   ["render", "hard"], ["errors", "hard"], ["viewport", "hard"], ["overflow", "hard"], ["axe", "hard"], ["text-min", "hard"], ["heading-lh", "soft"], ["lang", "hard"], ["motion", "hard"],
   ["steps", "hard"], ["impeccable", "hard"], ["body-size", "soft"], ["body-lh", "soft"], ["measure", "soft"], ["font", "soft"],
   ["focus", "soft"], ["inner-scroll", "soft"], ["text-clip", "soft"], ["text-covered", "soft"], ["long-form", "soft"], ["input-zoom", "soft"], ["guide", "soft"], ["copy", "soft"], ["lcp", "soft"], ["cls", "soft"], ["standalone", "soft"], ["axe-bp", "soft"], ["pause", "soft"], ["reveal", "soft"],
-  ["sticky", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
+  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
   ["stress", "soft"], ["contrast-px", "soft"], ["keyboard", "soft"], ["tab-trap", "soft"], ["skip-link", "soft"], ["dialog-focus", "soft"], ["contrast-more", "soft"], ["forced-colors", "soft"], ["offline", "soft"], ["aria-state", "soft"], ["css", "soft"],
 ];
 
@@ -576,6 +575,12 @@ async function measureRender(
     if (stuck) add(r, "soft", "sticky", `${vw}x${vhOf(opts, vw)}`, stuck, render);
   }
   for (const h of await page.evaluate(probeCss)) add(r, "soft", "css", h.where, h.detail, render);
+  // Bố cục không đổi theo chế độ màu nên một chế độ là đủ: màn 4K trở lên có phóng theo không, hộp thoại đang mở có vừa không.
+  if (at.first) {
+    const vh = vhOf(opts, vw);
+    await screenScale(page, r, vw, vh, render);
+    for (const d of await page.evaluate(probeDialogFit)) add(r, "soft", "dialog-fit", d.where, `${d.detail} (${vw}x${vh})`, render);
+  }
   if (p.visibleFields > 12) add(r, "soft", "long-form", "page", `${p.visibleFields} fields on one screen: split into named steps or tuck advanced options away`, render);
   // Ô gõ chữ có chữ nhỏ: chỉ điện thoại phóng to khi chạm (iOS), nên chỉ đo ở khổ điện thoại.
   if (vw <= PHONE_MAX) {
@@ -654,6 +659,13 @@ async function measureRender(
       r.notes.push(`standalone: not measured (${(e as Error).message.split("\n")[0]})`);
     }
   }
+}
+
+/** Phép đo `screen-scale`: chỉ ở khổ từ 1,5 lần 2560×1440 (3840×2160). */
+async function screenScale(page: Page, r: PageReport, w: number, h: number, render: string): Promise<void> {
+  if (screenFactor(w, h) < SCALE_FROM) return;
+  const msg = screenScaleFinding(await page.evaluate(probeReadingSize), w, h);
+  if (msg) add(r, "soft", "screen-scale", "page", msg, render);
 }
 
 /**
@@ -883,6 +895,12 @@ async function checkReuse(browser: Browser, url: string, label: string, widths: 
       const stuck = stickyFinding(await main.page.evaluate(probeSticky), w, h);
       if (stuck) add(r, "soft", "sticky", `${w}x${h}`, stuck, at);
       if (w >= WIDE_FROM) hits(r, "soft", "measure", (await main.page.evaluate(probePage)).measure, "line length", at, 3);
+      await screenScale(main.page, r, w, h, at);
+      // Hai đầu dải (4K trở lên, màn thấp) không có trong khổ chụp thường: chụp khung nhìn để mắt soát được.
+      if (opts.shotsDir && (screenFactor(w, h) >= SCALE_FROM || h < LOW_HEIGHT)) {
+        await main.page.screenshot({ path: join(opts.shotsDir, `${first}-${w}x${h}.png`) });
+        r.shots++;
+      }
     }
     await switchTo(main, widestW, vhOf(opts, widestW), first);
     // Đã đi qua các khổ hẹp (và chế độ màu khác): trang phải về đúng như lần nạp đầu, không thì bản tối và focus ở khổ
@@ -1127,7 +1145,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       // 320 (khổ hẹp nhất là nơi bố cục gãy trước: ở 320 nó bắt được ô số tràn 39px của khối hero, 15/11/2026).
       // Mỗi bề rộng một lần: khổ rộng nhất là 390 thì trước kia chạy cả 390x800 lẫn 390x844 (thừa một tiến trình).
       const widestVp = Math.max(...viewports);
-      const impWidths = [`${widestVp}x800`, ...(viewports.includes(390) && widestVp !== 390 ? ["390x844"] : []), ...(viewports.includes(320) && widestVp !== 320 ? ["320x720"] : [])];
+      // Màn trên 2560 thì Impeccable phải thấy đúng chiều cao, không thì luật phóng theo màn không chạy.
+      const impWidths = [`${widestVp}x${widestVp > 2560 ? heights[widestVp]! : 800}`, ...(viewports.includes(390) && widestVp !== 390 ? ["390x844"] : []), ...(viewports.includes(320) && widestVp !== 320 ? ["320x720"] : [])];
       const imp = impBin && !state
         ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp) })))
         : Promise.resolve([]);
@@ -1204,7 +1223,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   }
   const isSkipped = (id: string): boolean =>
     (id === "impeccable" && !impBin) || (id === "standalone" && !jobs.some((j) => j.standalone)) || (id === "copy" && !copy) || (id === "viewport" && !phoneWidth) ||
-    (id === "input-zoom" && !viewports.some((w) => w <= PHONE_MAX)) || (id === "touch" && !touchSizes.length) || (id === "text-zoom" && engine === "webkit");
+    (id === "input-zoom" && !viewports.some((w) => w <= PHONE_MAX)) || (id === "touch" && !touchSizes.length) || (id === "text-zoom" && engine === "webkit") ||
+    (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM));
   const idOf = (r: PageReport, f: Finding): string => findingId({ page: r.target, check: f.check, where: f.where, detail: f.detail });
   // Trước khi gỡ miễn trừ: thêm hay bớt một dòng miễn trừ không phải là "đã sửa".
   const nowRun: Run = {

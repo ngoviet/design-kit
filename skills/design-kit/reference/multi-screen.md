@@ -1,4 +1,4 @@
-# Checking on every screen: phone, tablet, laptop, 4K
+# Checking on every screen: from 320px phones to 8K
 
 Read this before you say "works on every device", and before you trust a measurement you took yourself. From a full check
 of a real app on 24/11/2026 (13 screen sizes × 20 screens, about 230 renders).
@@ -10,25 +10,41 @@ of a real app on 24/11/2026 (13 screen sizes × 20 screens, about 230 renders).
 | Full HD 1920×1080 | 1920×1080 | 1536×864 | 1280×720 | 960×540 |
 | 2K 2560×1440 | 2560×1440 | 2048×1152 | 1707×960 | 1280×720 |
 | 4K 3840×2160 | 3840×2160 | 3072×1728 | 2560×1440 | 1920×1080 |
+| 5K 5120×2880 | 5120×2880 | 4096×2304 | 3413×1920 | 2560×1440 |
+| 8K 7680×4320 | 7680×4320 | 6144×3456 | 5120×2880 | 3840×2160 |
 
 "4K" is usually 2560 or 1920 CSS px; a Full HD laptop is usually 1536×864 or 1280×720, so 720 px of height is the one to
 test. Phones lose the browser bars: an iPhone 15 shows about 393×659, an iPhone SE 375×553, a small Android 360×640.
 
+**Both ends break differently.** A "320p" screen is 320 px wide (portrait) or 320 px tall (landscape 480×320, 568×320):
+check both, because a tall dialog, a stuck bar or a pile of toasts only fails on the second. At 100% scaling, 4K to 8K
+shows a 16 px page as a small block in the middle, and so does a 4K screen turned on its side (2160×3840). `tokens/core.css` handles both: above 2560×1440 it grows the root
+font size (22 px at 4K, 40 px at 8K) and at `max-height: 30rem` it tightens the large spacing. Size everything in rem so
+it follows; hairlines, shadows and pill radii stay in px. A page without the tokens needs its own rule:
+
+```css
+@media (min-width: 2561px) and (min-height: 1441px), (min-width: 1441px) and (min-height: 2561px) {
+  :root { font-size: clamp(100%, 25% + min(0.46875vmax, 0.8333vmin), 250%); }  /* the 25% keeps zoom and user settings */
+}
+```
+
 ```bash
-design-kit check <page> --profile devices --strict     # 320x568 390x844 768x1024 1280x720 1920x1080 + 14 swept sizes to 2560
+design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 19 swept sizes to 8K
 design-kit check <page> --viewports 375x553,393x659 --strict   # your own sizes
 ```
 
 After a fix, `design-kit check <same pages> --recheck <id,id>` measures only those findings (ids are in the output) and `since_last` says what
 was fixed and what is new; `marked-*.png` numbers the findings on the page. `--engine webkit` runs Playwright's WebKit when it is installed.
 
-The profile adds: overflow, text painted over and stuck bars at every swept size (with 640×360 = 1280×720 zoomed to 200% and
-844×390 = a phone on its side), line length from 1536 px, touch targets on a tablet. The default 320/390/1280 stays for the
-quick loop.
+The profile adds: overflow, text painted over and stuck bars at every swept size (with 568×320, 640×360 = 1280×720 zoomed to
+200% and 844×390 = a phone on its side), line length from 1536 px, `screen-scale` from 3840×2160, touch targets on a tablet.
+Viewport screenshots of the 4K-and-up and under-480-px-tall swept sizes land in `.design-kit/shots/`. The default
+320/390/1280 stays for the quick loop.
 
 ## 2. Three layers, all needed
 
-1. **Sizes**: the profile above, then look at the screenshots: at 2560 does the extra room show more, or only more margin?
+1. **Sizes**: the profile above, then look at the screenshots: at 2560 and 3840 does the extra room show more, or only more
+   margin? At 480×320, is what the person came for on the first screen, or a table of contents?
 2. **Flows**: walk the real path (`<page>.steps.json`) in the state people are in. Most bugs live between screens: a dialog
    that drifts down, Back that does not close it, a tab switch that loses text. Both first time and returning.
 3. **Content, by data**: count what each unit really has; list columns that hold data and no code uses (one app had a spoken
@@ -73,7 +89,7 @@ for a string caught 3 of 14; cutting the whole function out and running it in no
 
 ## Checklist
 
-- [ ] `--profile devices` passes, screenshots at 390, 1280×720 and 1920 opened
+- [ ] `--profile devices` passes, screenshots at 390, 480×320, 1280×720, 1920 and 3840×2160 opened
 - [ ] Every main flow walked, first-time and returning, at the real scroll position
 - [ ] Findings labelled by certainty; what was not checked is written down
 - [ ] Content columns with data and no use listed

@@ -45,7 +45,8 @@ chế độ giảm chuyển động, nút "Tiếp" không nói đi đâu. Làm c
   vòng focus thiếu, bị che hoặc mất trong chế độ màu ép buộc, khung cuộn giấu nội dung, chữ bị cắt (dấu ba chấm hay
   line-clamp giấu chữ, overflow cắt ngang chữ hoặc cắt mất dấu tiếng Việt), chữ bị hộp bên cạnh vẽ đè, ô gõ chữ dưới
   16 px trên điện thoại, hơn 12 ô nhập trên một màn, dẫn đường, chữ trên trang, LCP, CLS, và trang mất CSS (hoặc vỡ
-  dấu tiếng Việt) khi mở trong trình duyệt của app Claude. Khổ nào cũng được đo đủ, kể cả 320 px.
+  dấu tiếng Việt) khi mở trong trình duyệt của app Claude, chữ vẫn nhỏ trên màn 4K hay 8K, và hộp thoại đang mở mà
+  nút không nằm vừa màn. Khổ nào cũng được đo đủ, kể cả 320 px.
 - **Nhìn được vào shadow DOM.** Card Lit và Home Assistant được đo bên trong shadow root mở, nơi engine Impeccable
   hiện không báo gì.
 - **Kiểm cả mod Claude Code.** Mod vẽ bằng `ui.render` (thanh trên ô nhập, khung bên, dòng dưới một lệnh gọi
@@ -79,8 +80,10 @@ chế độ giảm chuyển động, nút "Tiếp" không nói đi đâu. Làm c
 - **Chín bộ màu cho người dùng tự chọn.** `tokens/themes.css` có chín bộ, mỗi bộ bản sáng và bản tối, đã giải để mọi cặp
   chữ/nền đạt cả WCAG 2 lẫn APCA; khối `chon-mau` là màn chọn (Theo máy/Sáng/Tối, xem trước, Hoàn tác, áp trước lần
   vẽ đầu). `scripts/sinh-themes.mjs` giải bảng màu của bạn theo cùng cách.
-- **Khổ màn thật.** `--profile devices` đo từ 320×568 tới 1920×1080 kèm chiều cao và quét tới 2560 px, có cả điện
-  thoại xoay ngang, màn phóng 200% và các bề rộng sát điểm gãy của chính trang.
+- **Từ điện thoại 320px tới màn 8K.** Token tính bằng rem và phóng chữ từ 3840×2160 tới 7680×4320; màn cao 320 px
+  được thu gọn khoảng cách, hộp thoại giữ nút trong tầm thấy. `--profile devices` đo 320×568 và 480×320 tới
+  1920×1080 kèm chiều cao rồi quét tới 7680×4320, có cả điện thoại xoay ngang, màn phóng 200% và các bề rộng sát
+  điểm gãy của chính trang.
 - **Sửa nhanh.** Mỗi phát hiện có mã ổn định, lượt sau nói cái gì đã sửa, cái gì mới; `--recheck` chỉ đo lại chỗ vừa động
   vào; ảnh chụp đánh số chỉ đúng chỗ của từng phát hiện.
 - **Khối mẫu đã qua cổng.** 14 khối HTML/CSS và 4 khối React + shadcn/ui, mỗi khối đã qua cổng ở 3 hướng × sáng/tối,
@@ -263,8 +266,8 @@ Cờ của `check`:
 | --- | --- |
 | `--query <q,q>` | Chạy mỗi trang một lần cho mỗi chuỗi truy vấn, ví dụ `dk=dem,dk=giay,dk=dam` |
 | `--steps <tệp.json\|json>` / `--no-steps` | Các trạng thái cần bấm hay gõ để tới (thay cho `<trang>.steps.json`) / bỏ qua tệp steps |
-| `--viewports <w,w\|RxC>` | Bề rộng tính bằng px, hoặc rộng x cao (mặc định `320,390,1280`; mọi khổ được đo đủ) |
-| `--profile devices` | Khổ của thiết bị thật thay cho `--viewports` (320x568, 390x844, 768x1024, 1280x720, 1920x1080) kèm `--sweep`; chậm hơn mặc định khoảng 1,3 lần trên khối mẫu |
+| `--viewports <w,w\|RxC>` | Bề rộng tính bằng px, hoặc rộng x cao, tới 8192 (mặc định `320,390,1280`; mọi khổ được đo đủ) |
+| `--profile devices` | Khổ của thiết bị thật thay cho `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) kèm `--sweep` |
 | `--touch <px>` | Đích chạm nhỏ nhất trên màn chạm (mặc định 44, 0 là bỏ qua) |
 | `--engine <chromium\|webkit>` | Engine trình duyệt (mặc định chromium). `webkit` là WebKit của Playwright, gần Safari hơn nhưng không phải Safari iOS; cài một lần bằng `npx playwright install webkit`. Ở đó chỉ `render` và `errors` còn cứng |
 | `--schemes <light,dark>` | Chế độ màu cần render (mặc định cả hai) |
@@ -274,7 +277,7 @@ Cờ của `check`:
 | `--focus <n>` | Số điểm dừng Tab cần xem (mặc định 15) |
 | `--strict` | Thoát 1 khi có trang bị lỗi cứng |
 | `--jobs <n>` | Số trang kiểm cùng lúc (mặc định 3, tối đa 8) |
-| `--sweep` | Đo thêm tràn ngang, chữ bị che, phần dính (và độ dài dòng từ 1536 px) ở 16 khổ nữa từ 344 tới 2560 px, có 640x360 và 844x390, khoảng 0,3 giây mỗi khổ |
+| `--sweep` | Đo thêm tràn ngang, chữ bị che, phần dính (và độ dài dòng từ 1536 px) ở 22 khổ nữa từ 344 tới 7680 px (4K, 5K, 8K, 4K đặt dọc), có 568x320, 640x360 và 844x390, khoảng 0,3 giây mỗi khổ |
 | `--waivers <tệp>` / `--no-waivers` | Phát hiện mềm đã xét là ổn, mỗi mục kèm lý do (mặc định `.design-kit/waivers.json`, tối đa 5 mục mỗi trang; liệt kê ở mục `waived`) / hiện mọi phát hiện |
 | `--no-cache` | Đo lại mọi trang. Mặc định trang cục bộ mà mọi tệp nó nạp chưa đổi kể từ lần kiểm trước (cùng cờ) dùng lại kết quả cũ |
 | `--fresh` | Nạp lại trang cho mỗi khổ và mỗi chế độ màu. Mặc định trang được nạp một lần rồi đổi khổ, đổi sang tối ngay tại chỗ; một lần nạp mới mỗi trang phải cho cùng bố cục, trang nào lệch thì đo lại bằng cách nạp mới |
@@ -340,7 +343,7 @@ chấm: nghiên cứu không tìm ra mức tối ưu cho logo); **icon** thu nh�
 1. Tệp cục bộ được phục vụ qua `http://127.0.0.1` từ thư mục gần nhất có `.git` hoặc `package.json`, nên liên kết
    tương đối vẫn đúng. URL thì mở nguyên như vậy.
 2. Mỗi trang và mỗi trạng thái được render bằng playwright-core trong Edge, rồi Chrome, rồi Chromium của Playwright,
-   ở khổ 390 và 1280 px, cả sáng lẫn tối (khổ 320 px để đo tràn ngang).
+   ở khổ 320, 390 và 1280 px, cả sáng lẫn tối.
 3. Trong trang, axe-core chạy bộ luật WCAG 2.2 AA, và một probe đi qua DOM cùng mọi shadow root mở để đo: cỡ chữ đã
    hiển thị (chữ SVG co theo viewBox, chữ bị co bằng `transform`, `scale` hay `zoom`), chiều cao dòng, độ dài dòng tính bằng `em` (`ch` đo sai với tiếng Việt: 68ch
    chứa khoảng 93 ký tự Be Vietnam Pro), font đã nạp, focus bàn phím ở khổ rộng nhất và hẹp nhất, các mẫu dẫn đường.

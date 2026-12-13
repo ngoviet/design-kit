@@ -65,20 +65,20 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
 rounded:
-  sm: 6px
-  md: 10px
-  lg: 16px
+  sm: 0.375rem
+  md: 0.625rem
+  lg: 1rem
   full: 999px
 spacing:
-  1: 4px
-  2: 8px
-  3: 12px
-  4: 16px
-  5: 24px
-  6: 32px
-  7: 48px
-  8: 64px
-  9: 96px
+  1: 0.25rem
+  2: 0.5rem
+  3: 0.75rem
+  4: 1rem
+  5: 1.5rem
+  6: 2rem
+  7: 3rem
+  8: 4rem
+  9: 6rem
 components:
   button-primary:
     backgroundColor: "{colors.primary}"

@@ -1,6 +1,6 @@
 ---
 name: design-kit
-description: Build web or app UI that is beautiful, modern and usable on the first pass, and prove it with a measured gate before calling it done. Use whenever you create or restyle a page, screen, component, dashboard, landing page, form, report page, Home Assistant card or any HTML/CSS/React UI — pick a design direction (DESIGN.md + tokens), reuse gated blocks, then run `design-kit check` (axe WCAG 2.2 AA, overflow at 320px, text size and line height through shadow DOM, reduced motion, focus, Core Web Vitals, Impeccable, states reached by clicking) and show screenshots. Also use when designing any user workflow, sign-up, booking, setup wizard, onboarding or first-run experience: plan a task map and guide the user step by step, just in time, like a good game tutorial. Also use for phone, tablet, laptop and 4K layouts, several color themes users can pick, and language-learning apps (karaoke subtitles). Also use to score or check a logo, icon, symbol or illustration (`design-kit check-image`). Vietnamese: điện thoại, máy tính bảng, màn 4K, nhiều bộ màu, đổi giao diện sáng tối, phụ đề karaoke, học ngoại ngữ, chấm điểm logo, icon, biểu tượng, ký hiệu, hình vẽ, làm giao diện, thiết kế trang web, giao diện đẹp, dashboard, landing page, form, kiểm giao diện, chuẩn giao diện, quy trình dễ dùng, hướng dẫn từng bước, làm đến đâu hướng dẫn đến đó, hướng dẫn người dùng mới.
+description: Build web or app UI that is beautiful, modern and usable on the first pass, and prove it with a measured gate before calling it done. Use whenever you create or restyle a page, screen, component, dashboard, landing page, form, report page, Home Assistant card or any HTML/CSS/React UI — pick a design direction (DESIGN.md + tokens), reuse gated blocks, then run `design-kit check` (axe WCAG 2.2 AA, overflow at 320px, text size and line height through shadow DOM, reduced motion, focus, Core Web Vitals, Impeccable, states reached by clicking) and show screenshots. Also use when designing any user workflow, sign-up, booking, setup wizard, onboarding or first-run experience: plan a task map and guide the user step by step, just in time, like a good game tutorial. Also use for layouts from 320px phones (wide or tall) to 8K screens, several color themes users can pick, and language-learning apps (karaoke subtitles). Also use to score or check a logo, icon, symbol or illustration (`design-kit check-image`). Vietnamese: điện thoại, máy tính bảng, màn 4K, 8K, 320p, nhiều bộ màu, đổi giao diện sáng tối, phụ đề karaoke, học ngoại ngữ, chấm điểm logo, icon, biểu tượng, ký hiệu, hình vẽ, làm giao diện, thiết kế trang web, giao diện đẹp, dashboard, landing page, form, kiểm giao diện, chuẩn giao diện, quy trình dễ dùng, hướng dẫn từng bước, làm đến đâu hướng dẫn đến đó, hướng dẫn người dùng mới.
 ---
 
 # design-kit: chuẩn + cổng cho giao diện do agent làm
@@ -27,7 +27,7 @@ design-kit gives the numbers, the tokens, the gated blocks and the gate.
    phones and narrow widths, tables, focus, states and tips, pages for the Claude app's browser pane,
    shadcn/Tailwind, web components and host apps.
 8. Read the matching reference first: a new page, app or flow → `reference/ux-patterns.md` (page types, 8 questions,
-   32 patterns); "works on every device", phone to 4K → `reference/multi-screen.md`; themes people choose →
+   32 patterns); "works on every device", 320px to 8K → `reference/multi-screen.md`; themes people choose →
    `reference/themes.md`; a language app (subtitles, sound, words, children) → `reference/language-apps.md`.
 
 ## 1. Pick the direction (before any markup)
@@ -149,7 +149,9 @@ design-kit check <file.html|folder|http://localhost:port> --strict
   `tab-trap`, `skip-link`, `dialog-focus`, `forced-colors`, `contrast-more`, `offline`, `aria-state`, `css`.
 - Every finding has an id: after a fix run the same command with `--recheck <id,id>`; `since_last` lists fixed and new,
   `marked-*.png` numbers them on the page.
-- `--profile devices` before you say it works everywhere: 320×568 to 1920×1080 with heights, swept to 2560.
+- `--profile devices` before you say it works everywhere: 320×568 and 480×320 to 1920×1080, swept to 8K (7680×4320).
+  Soft: `screen-scale` (from 3840×2160 the text has to grow) and `dialog-fit` (the buttons of an open dialog are
+  reachable; with three or fewer, visible).
 - Each page is also opened once as a real phone (`isMobile`): no `width=device-width` viewport meta is **hard**.
 - A blank page fails (`render`), and so do uncaught script errors and scripts/stylesheets that fail to load (`errors`).
 - A component that lives in a host app (Home Assistant card, widget) needs a test page that provides what the host
@@ -174,7 +176,8 @@ meta `width=device-width` · no horizontal scroll at 320 px · body ≥ 16 px, n
 viewBox, `transform`/`scale`/`zoom` count), typing fields 16 px on phones · body line-height ≥ 1.5, Vietnamese headings
 ≥ 1.2 (soft) · lines ≤ 75 chars (`--measure` = 32em) · no text clipped or painted over · `lang="vi"` · no movement with
 reduced motion (fades are fine) · visible focus ≥ 2 px, not covered, still there in forced-colors mode · LCP ≤ 2.5 s, INP ≤
-200 ms, CLS ≤ 0.1 · 0 Impeccable slop findings · a page for the app's browser pane keeps its CSS in the page and stays
+200 ms, CLS ≤ 0.1 · text grows from 3840×2160 and dialogs fit a 320 px tall screen (`tokens/core.css` does the
+first) · 0 Impeccable slop findings · a page for the app's browser pane keeps its CSS in the page and stays
 ≤ 400 KB.
 
 ## The traps that bite most (all of them: `reference/traps.md`)

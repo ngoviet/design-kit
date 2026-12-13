@@ -67,7 +67,7 @@ export function FormDangNhap({ onSubmit }: { onSubmit?: (email: string, password
       <CardContent className="grid gap-4">
         {serverError && (
           <div role="alert" className="flex gap-2 rounded-md bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive">
-            <AlertCircle aria-hidden className="mt-0.5 size-[18px] shrink-0" />
+            <AlertCircle aria-hidden className="mt-0.5 size-4.5 shrink-0" />
             <span>Email hoặc mật khẩu chưa đúng. Kiểm tra lại, hoặc đặt lại mật khẩu.</span>
           </div>
         )}
@@ -92,7 +92,7 @@ export function FormDangNhap({ onSubmit }: { onSubmit?: (email: string, password
             {/* Máy có chạm: liên kết cao 44px, lề âm trả bớt chỗ; vùng bấm chạm mép ô mật khẩu chứ không chồng (bản HTML cũng vậy). */}
             <div className="flex items-baseline justify-between gap-3 any-pointer-coarse:-my-2 any-pointer-coarse:items-center">
               <Label htmlFor={`${id}-pw`}>Mật khẩu</Label>
-              <a href="#" className="text-sm font-medium text-primary-text underline underline-offset-[3px] any-pointer-coarse:inline-flex any-pointer-coarse:min-h-11 any-pointer-coarse:items-center">Quên mật khẩu?</a>
+              <a href="#" className="text-sm font-medium text-primary-text underline underline-offset-[0.1875rem] any-pointer-coarse:inline-flex any-pointer-coarse:min-h-11 any-pointer-coarse:items-center">Quên mật khẩu?</a>
             </div>
             <div className="relative">
               <Input
@@ -138,7 +138,7 @@ export function FormDangNhap({ onSubmit }: { onSubmit?: (email: string, password
           </Button>
         </form>
         <p className="text-center text-sm text-muted-foreground">
-          Chưa có tài khoản? <a href="#" className="font-medium text-primary-text underline underline-offset-[3px]">Tạo tài khoản</a>
+          Chưa có tài khoản? <a href="#" className="font-medium text-primary-text underline underline-offset-[0.1875rem]">Tạo tài khoản</a>
         </p>
       </CardContent>
     </Card>
