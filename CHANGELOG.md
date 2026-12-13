@@ -47,6 +47,15 @@ All notable changes to this project are documented here. The format follows
   the fonts again. Tests check that both files carry the generated block, that the fallback faces mirror the web
   font's weights, that every stack names the fallback right after its web font, and, in a real browser, that the local
   fonts load by name and match the web font's width on Vietnamese text within 1%.
+- `--profile tv`: 960×540, 1280×720 and 1920×1080 as TV browsers report them, in a second browser with no pointer or
+  hover that moves with the arrow keys (Chromium spatial navigation). Soft checks `tv-text` (more than 10% of the
+  text under 20 px per 1920 px of width, LG webOS), `tv-safe` (text or a control in the outer 5% a TV may crop; the
+  scrolled-away part of a rail and things hidden above the page do not count) and `tv-nav` (a control the arrow keys
+  cannot reach from the first one; a key that only scrolls is pressed again). `data-tv-ok` marks a deliberate one.
+- Token `data-dk-xa` (for TV) on `<html>`: the root text grows with the width from 1280 (24 px at 1920, times the
+  reader's size; the stepped fallback rounds up), `--fs-xs` rises to `--fs-sm`, the body keeps 5% from each edge, the
+  focus ring is 4 px, sticky bars use `--dk-xa-top`. Blocks take `?xa`; the React blocks map Tailwind `text-xs` and
+  `text-sm` to the tokens. All 18 blocks pass `--profile tv` in the three directions, light and dark.
 
 ### Changed
 

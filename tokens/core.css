@@ -84,3 +84,30 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Nhìn xa (TV, 13/12/2026): bật bằng thuộc tính data-dk-xa trên <html>. TV báo cùng khổ với màn máy tính (Samsung, LG:
+   1920×1080) nên trang không tự nhận ra được. Bật lên thì:
+   - chữ gốc tăng theo bề ngang từ 1280 px: 24 px ở 1920 (tvOS để chữ thân 29 pt, LG webOS đòi mọi chữ từ 20 px, tức 1,04vw),
+     nhân trọn cỡ người đọc chọn; chữ nhỏ nhất là --fs-sm (21 px ở 1920), --fs-xs lên bằng nó. Trình duyệt TV chưa chia được
+     độ dài cho độ dài thì dùng bậc thang làm tròn lên (chữ to hơn một chút chứ không nhỏ hơn mức tối thiểu);
+   - chữ và điều khiển nằm trong 90% giữa màn: TV có thể cắt tới 5% mỗi mép (overscan). Thanh dính dùng
+     top: var(--dk-xa-top, 0) để khi dính vẫn trong vùng đó;
+   - vòng focus dày gấp đôi: đi bằng remote thì vòng focus là thứ duy nhất cho biết đang đứng ở đâu.
+   Đặt sau luật màn lớn để thắng nó (cùng độ ưu tiên). `design-kit check --profile tv` đo ba điều này. */
+[data-dk-xa] {
+  --focus-w: 0.25rem; --dk-xa-top: 5vh; --dk-xa-bottom: 5vh; --dk-xa-side: 5vw;
+  --fs-xs: var(--fs-sm);
+  font-size: 100%;
+}
+@media (min-width: 1281px) { [data-dk-xa] { font-size: 112.5%; } }
+@media (min-width: 1441px) { [data-dk-xa] { font-size: 125%; } }
+@media (min-width: 1601px) { [data-dk-xa] { font-size: 137.5%; } }
+@media (min-width: 1761px) { [data-dk-xa] { font-size: 150%; } }
+@media (min-width: 1921px) { [data-dk-xa] { font-size: 175%; } }
+@media (min-width: 2241px) { [data-dk-xa] { font-size: 200%; } }
+@media (min-width: 2561px) { [data-dk-xa] { font-size: 250%; } }
+@media (min-width: 3201px) { [data-dk-xa] { font-size: 300%; } }
+@supports (width: calc(1px * (100vw / 1px))) {
+  [data-dk-xa] { font-size: calc(100% * max(1, 100vw / 1280px)); }
+}
+[data-dk-xa] body { padding: var(--dk-xa-top) var(--dk-xa-side) var(--dk-xa-bottom); }

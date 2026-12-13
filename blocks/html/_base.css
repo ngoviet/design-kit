@@ -44,6 +44,8 @@ img, svg { max-width: 100%; }
 }
 .skip-link { position: absolute; left: var(--sp-4); top: -6.25rem; z-index: 10; }
 .skip-link:focus { top: var(--sp-3); }
+[data-dk-xa] .skip-link { left: var(--dk-xa-side); }
+[data-dk-xa] .skip-link:focus { top: var(--dk-xa-top); }
 
 /* Nút */
 .btn {

@@ -62,6 +62,26 @@ The profile adds: overflow, text painted over and stuck bars at every swept size
 Viewport screenshots of the 4K-and-up and under-480-px-tall swept sizes land in `.design-kit/shots/`. The default
 320/390/1280 stays for the quick loop.
 
+### TV: read from 3 m, driven by four arrows
+
+A TV browser reports the same sizes as a desktop (Samsung and LG 1920×1080, Android TV 960×540 at density 2), so a
+page cannot tell it is on a TV. A page meant for one opts in with `data-dk-xa` on `<html>`:
+
+- The root text grows with the width from 1280: 24 px at 1920 (tvOS body text is 29 pt; LG webOS wants all text
+  from 20 px, 1.04vw). The smallest size is `--fs-sm`: `--fs-xs` rises to it.
+- The body keeps `5vh 5vw` from each edge: a TV may crop up to 5% on every side. Sticky bars use
+  `top: var(--dk-xa-top)`.
+- The focus ring is 4 px: with a remote the ring is the only cursor.
+- Every control is reachable with the arrows and OK: line controls up with their neighbours, let rails scroll
+  (`overflow-x: auto`, not `hidden` with arrow buttons), reveal nothing only on hover.
+
+```bash
+design-kit check <page> --profile tv --strict   # 960x540 1280x720 1920x1080, no pointer, arrow keys
+```
+
+`tv-nav` uses Chromium's own spatial navigation. TV browsers and app frameworks (LG Enact Spotlight, Samsung) have
+their own, so try the page on the set before shipping.
+
 ## 2. Three layers, all needed
 
 1. **Sizes**: the profile above, then look at the screenshots: at 2560 and 3840 does the extra room show more, or only more
@@ -111,6 +131,7 @@ for a string caught 3 of 14; cutting the whole function out and running it in no
 ## Checklist
 
 - [ ] `--profile devices` passes, screenshots at 390, 480×320, 1280×720, 1920 and 3840×2160 opened
+- [ ] A page for TV: `data-dk-xa` on, `--profile tv` passes, the 1920×1080 screenshot opened
 - [ ] Every main flow walked, first-time and returning, at the real scroll position
 - [ ] Findings labelled by certainty; what was not checked is written down
 - [ ] Content columns with data and no use listed

@@ -83,7 +83,7 @@ chế độ giảm chuyển động, nút "Tiếp" không nói đi đâu. Làm c
 - **Từ điện thoại 320px tới màn 8K.** Token tính bằng rem và phóng chữ từ 3840×2160 tới 7680×4320; màn cao 320 px
   được thu gọn khoảng cách, hộp thoại giữ nút trong tầm thấy. `--profile devices` đo 320×568 và 480×320 tới
   1920×1080 kèm chiều cao rồi quét tới 7680×4320, có cả điện thoại xoay ngang, màn phóng 200% và các bề rộng sát
-  điểm gãy của chính trang.
+  điểm gãy của chính trang. Trang cho TV bật `data-dk-xa` rồi kiểm bằng `--profile tv`.
 - **Sửa nhanh.** Mỗi phát hiện có mã ổn định, lượt sau nói cái gì đã sửa, cái gì mới; `--recheck` chỉ đo lại chỗ vừa động
   vào; ảnh chụp đánh số chỉ đúng chỗ của từng phát hiện.
 - **Khối mẫu đã qua cổng.** 14 khối HTML/CSS và 4 khối React + shadcn/ui, mỗi khối đã qua cổng ở 3 hướng × sáng/tối,
@@ -268,6 +268,7 @@ Cờ của `check`:
 | `--steps <tệp.json\|json>` / `--no-steps` | Các trạng thái cần bấm hay gõ để tới (thay cho `<trang>.steps.json`) / bỏ qua tệp steps |
 | `--viewports <w,w\|RxC>` | Bề rộng tính bằng px, hoặc rộng x cao, tới 8192 (mặc định `320,390,1280`; mọi khổ được đo đủ) |
 | `--profile devices` | Khổ của thiết bị thật thay cho `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) kèm `--sweep` |
+| `--profile tv` | Khổ TV (960x540, 1280x720, 1920x1080) trong trình duyệt không con trỏ, đi bằng phím mũi tên: `tv-text`, `tv-safe`, `tv-nav`. Trang cho TV đặt `data-dk-xa` trên `<html>` |
 | `--touch <px>` | Đích chạm nhỏ nhất trên màn chạm (mặc định 44, 0 là bỏ qua) |
 | `--engine <chromium\|webkit>` | Engine trình duyệt (mặc định chromium). `webkit` là WebKit của Playwright, gần Safari hơn nhưng không phải Safari iOS; cài một lần bằng `npx playwright install webkit`. Ở đó chỉ `render` và `errors` còn cứng |
 | `--schemes <light,dark>` | Chế độ màu cần render (mặc định cả hai) |

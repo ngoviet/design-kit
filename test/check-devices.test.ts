@@ -283,6 +283,25 @@ describe("virtual-keyboard", () => {
   }, 120_000);
 });
 
+describe("tv profile", () => {
+  it("lists TV sizes and stays out of the default run", async () => {
+    expect(PROFILES.tv!.sizes.map((x) => `${x.w}x${x.h}`)).toEqual(["960x540", "1280x720", "1920x1080"]);
+    expect(rows(await check("tv-sai", "--viewports", "1280x720"), "tv-(text|safe|nav)")).toEqual([]);
+  });
+
+  it("reports small text, the 5% edges and controls the arrow keys cannot reach", async () => {
+    const l = rows(await check("tv-sai", "--profile", "tv"), "tv-(text|safe|nav)").join("\n");
+    expect(l).toMatch(/tv-text,page,"?\d+% of the text is under 20px at 1920x1080/);
+    expect(l).not.toMatch(/tv-text.*(960x540|1280x720)/);
+    expect(l).toMatch(/tv-safe,"?a \\?"Trang chủ\\?"[^\n]*left 5% of the screen \(8px from the edge at 960x540\)/);
+    expect(l).toMatch(/tv-nav,"?a \\?"Phim thứ tư\\?"[^\n]*cannot be reached with the arrow keys/);
+  });
+
+  it("passes a page on data-dk-xa with a scrolling rail and a marked footnote", async () => {
+    expect(rows(await check("tv-dung", "--profile", "tv"), "tv-(text|safe|nav)")).toEqual([]);
+  });
+});
+
 describe("text-scale", () => {
   it("asks a rem page for <meta name=text-scale>, and a page with it to leave the root font size alone", async () => {
     const thieu = await check("ti-le-chu-thieu", "--viewports", "390");

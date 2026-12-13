@@ -18,6 +18,7 @@ import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
 import { probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
 import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeyboard.js";
 import { DENSITY_SIZES, densityPass } from "../density.js";
+import { TV_ARGS, tvPass } from "../tv.js";
 import { probeCss, probePaste } from "../csscheck.js";
 import { stressPass } from "../stress.js";
 import { probeBreakpoints, sweepAround } from "../breakpoints.js";
@@ -39,7 +40,8 @@ flags[25]:
   --steps <file.json|json>: states to reach by clicking/typing, each measured like a page (overrides <page>.steps.json)
   --no-steps: ignore <page>.steps.json files next to the pages
   --viewports <w,w|WxH>: widths in px, or width x height, up to 8192 (default 320,390,1280; every size gets every check)
-  --profile devices: real device sizes instead of --viewports (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus --sweep, which reaches 4K, 5K and 8K (7680x4320)  --engine <chromium|webkit>: browser engine (default chromium). webkit is Playwright's WebKit, closer to Safari but not iOS Safari: only render, errors and steps stay hard there, checks that need Chromium (text-zoom, standalone) are noted as not measured; install it once with npx playwright install webkit
+  --profile devices: real device sizes instead of --viewports (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus --sweep, which reaches 4K, 5K and 8K (7680x4320)
+  --profile tv: 960x540, 1280x720 and 1920x1080 as TV browsers report them, plus tv-text (20px at 1920, 1.04vw), tv-safe (text and controls in the middle 90%) and tv-nav (every control reachable with the arrow keys, in a browser with no pointer and spatial navigation); TVs report the same sizes as desktops, so this is opt-in  --engine <chromium|webkit>: browser engine (default chromium). webkit is Playwright's WebKit, closer to Safari but not iOS Safari: only render, errors and steps stay hard there, checks that need Chromium (text-zoom, standalone) are noted as not measured; install it once with npx playwright install webkit
   --touch <px>: smallest touch target wanted on a touch screen (default 44, 0 to skip)
   --schemes <light,dark>: color schemes to render (default light,dark)
   --shots <dir>: screenshot folder (default .design-kit/shots); --no-shots to skip
@@ -142,7 +144,7 @@ const CHECKS: Array<[string, Gate]> = [
   ["render", "hard"], ["errors", "hard"], ["viewport", "hard"], ["overflow", "hard"], ["axe", "hard"], ["text-min", "hard"], ["heading-lh", "soft"], ["lang", "hard"], ["motion", "hard"],
   ["steps", "hard"], ["impeccable", "hard"], ["body-size", "soft"], ["body-lh", "soft"], ["measure", "soft"], ["font", "soft"],
   ["focus", "soft"], ["inner-scroll", "soft"], ["text-clip", "soft"], ["text-covered", "soft"], ["long-form", "soft"], ["input-zoom", "soft"], ["guide", "soft"], ["copy", "soft"], ["lcp", "soft"], ["cls", "soft"], ["standalone", "soft"], ["axe-bp", "soft"], ["pause", "soft"], ["reveal", "soft"],
-  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
+  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["tv-text", "soft"], ["tv-safe", "soft"], ["tv-nav", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
   ["stress", "soft"], ["contrast-px", "soft"], ["keyboard", "soft"], ["tab-trap", "soft"], ["skip-link", "soft"], ["dialog-focus", "soft"], ["contrast-more", "soft"], ["forced-colors", "soft"], ["offline", "soft"], ["aria-state", "soft"], ["css", "soft"],
 ];
 
@@ -1105,6 +1107,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine and --fresh as that run"]);
   }
   const { browser, via } = await launchBrowser(rt.env, engine);
+  // Hồ sơ TV: trình duyệt thứ hai, không con trỏ, đi bằng phím mũi tên (cờ dòng lệnh áp cho cả trình duyệt).
+  const tvBrowser = profile?.tv && engine === "chromium" ? (await launchBrowser(rt.env, "chromium", TV_ARGS)).browser : undefined;
   const servers = new Map<string, { origin: string; close: () => void }>();
   const jobsN = Number(p.str("jobs") ?? 3);
   // Bước 1: danh sách việc (máy chủ tĩnh dựng tuần tự). Bước 2: chạy song song có giới hạn, giữ thứ tự kết quả.
@@ -1124,7 +1128,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const readCache = !p.bool("no-cache");
   const runPrint = {
     v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? (fileSha(impBin) ?? impBin) : null, browser: browser.version(),
-    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"),
+    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: !!tvBrowser,
   };
   let cachedN = 0;
   try {
@@ -1217,6 +1221,14 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           });
         }
       }
+      // TV: mỗi khổ một lần nạp trong trình duyệt TV; trạng thái sau thao tác thì không (như mật độ).
+      if (!state && tvBrowser) {
+        for (const s of given) {
+          await optional(r, "tv", async () => {
+            for (const h of await tvPass(tvBrowser, url, s)) add(r, "soft", h.check, h.where, h.detail, `light/${s.w}x${s.h}`);
+          });
+        }
+      }
       for (const { vp, res } of await imp) {
         if (res.error) r.notes.push(`impeccable ${vp}: ${res.error}`);
         for (const f of res.findings ?? []) {
@@ -1267,6 +1279,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     if (loadFailed.length === jobs.length) fail(loadFailed[0]!, "LOAD_FAILED", ["Check the URL or that the dev server is running"]);
   } finally {
     await browser.close();
+    await tvBrowser?.close();
     for (const s of servers.values()) s.close();
   }
 
@@ -1279,7 +1292,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     (id === "impeccable" && !impBin) || (id === "standalone" && !jobs.some((j) => j.standalone)) || (id === "copy" && !copy) || (id === "viewport" && !phoneWidth) ||
     ((id === "input-zoom" || id === "virtual-keyboard") && !viewports.some((w) => w <= PHONE_MAX)) || (id === "touch" && !touchSizes.length) || ((id === "text-zoom" || id === "text-scale") && engine === "webkit") ||
     (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM)) ||
-    (id === "image-density" && (p.bool("no-density") || !jobs.some((j) => !j.state)));
+    (id === "image-density" && (p.bool("no-density") || !jobs.some((j) => !j.state))) ||
+    (id.startsWith("tv-") && (!tvBrowser || !jobs.some((j) => !j.state)));
   const idOf = (r: PageReport, f: Finding): string => findingId({ page: r.target, check: f.check, where: f.where, detail: f.detail });
   // Trước khi gỡ miễn trừ: thêm hay bớt một dòng miễn trừ không phải là "đã sửa".
   const nowRun: Run = {

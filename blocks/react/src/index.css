@@ -43,6 +43,9 @@
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
   --radius-xl: var(--r-lg);
+  /* Cỡ chữ nhỏ theo token (cùng giá trị mặc định của Tailwind), để chế độ nhìn xa data-dk-xa nâng được chúng. */
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
   --font-sans: var(--font-ui, var(--font-body));
   --font-display: var(--font-display);
   --font-mono: var(--font-mono);

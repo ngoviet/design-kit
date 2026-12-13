@@ -8,7 +8,7 @@ import { launchBrowser } from "../src/browser.js";
 // (khối @supports). Đường dự phòng (Safari, Firefox chưa có phép đó): bỏ khối @supports đi rồi đo lại, bậc thang phần
 // trăm phải nhân đúng cỡ người đọc chọn.
 const css = readFileSync(join(import.meta.dirname, "..", "tokens", "core.css"), "utf8");
-const noTyped = css.replace(/@supports \(width: calc\(1px \* \(100vw \/ 1px\)\)\) \{[^}]*\}\s*\}/, "");
+const noTyped = css.replace(/@supports \(width: calc\(1px \* \(100vw \/ 1px\)\)\) \{[^}]*\}\s*\}/g, "");
 
 let browser: Browser;
 beforeAll(async () => {
@@ -18,13 +18,13 @@ afterAll(async () => {
   await browser?.close();
 });
 
-async function rootPx(sheet: string, w: number, h: number, reader: number): Promise<number> {
+async function rootPx(sheet: string, w: number, h: number, reader: number, xa = false): Promise<number> {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } });
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("Page.enable");
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: reader, fixed: 13 } });
-  await page.setContent(`<!doctype html><html><head><style>${sheet}</style></head><body>x</body></html>`);
+  await page.setContent(`<!doctype html><html${xa ? " data-dk-xa" : ""}><head><style>${sheet}</style></head><body>x</body></html>`);
   const px = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   await ctx.close();
   return px;
@@ -60,6 +60,30 @@ describe("tokens/core.css on big screens", () => {
       const step = await rootPx(noTyped, w, h, 16);
       expect(step, `${w}x${h}`).toBeLessThanOrEqual(fluid + 0.01);
       expect(fluid - step, `${w}x${h}`).toBeLessThan(3.1);
+    }
+  });
+});
+
+// Nhìn xa (TV): chữ gốc tăng theo bề ngang từ 1280, 24px ở 1920; bậc thang dự phòng làm tròn lên, không bao giờ nhỏ hơn
+// đường chính (chữ nhỏ nhất --fs-sm phải giữ được 20px × bề ngang / 1920 của LG webOS).
+describe("tokens/core.css with data-dk-xa (TV)", () => {
+  it("gives 16px up to 1280 and 24px at 1920, times the reader's size", async () => {
+    for (const [w, h, px] of [[960, 540, 16], [1280, 720, 16], [1920, 1080, 24]] as const) {
+      expect(await rootPx(css, w, h, 16, true), `${w}x${h}`).toBeCloseTo(px, 1);
+      expect(await rootPx(css, w, h, 32, true), `${w}x${h} 200%`).toBeCloseTo(px * 2, 1);
+      expect(await rootPx(noTyped, w, h, 16, true), `${w}x${h} fallback`).toBeCloseTo(px, 1);
+    }
+  });
+
+  it("keeps --fs-sm at 20px per 1920 on both paths, the fallback a little above the fluid size", async () => {
+    for (const w of [1300, 1500, 1700, 1800, 2000, 2400, 3000, 3840]) {
+      const h = Math.round((w * 9) / 16);
+      const fluid = await rootPx(css, w, h, 16, true);
+      const step = await rootPx(noTyped, w, h, 16, true);
+      const min = (20 * w) / 1920;
+      expect(fluid * 0.875, `${w} fluid --fs-sm`).toBeGreaterThanOrEqual(min - 0.05);
+      expect(step, `${w} step`).toBeGreaterThanOrEqual(fluid - 0.05);
+      expect(step / fluid, `${w} step / fluid`).toBeLessThan(1.18);
     }
   });
 });

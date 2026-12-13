@@ -155,6 +155,8 @@ design-kit check <file.html|folder|http://localhost:port> --strict
 - `--profile devices` before you say it works everywhere: 320×568 and 480×320 to 1920×1080, swept to 8K (7680×4320).
   Soft: `screen-scale` (from 3840×2160 the text has to grow) and `dialog-fit` (the buttons of an open dialog are
   reachable; with three or fewer, visible).
+- A page for a TV: `data-dk-xa` on `<html>` (text 24 px at 1920, 5% safe edges, 4 px focus ring), then `--profile tv`:
+  soft `tv-text`, `tv-safe`, `tv-nav` (no pointer, arrow keys only; rails scroll, nothing only on hover).
 - Each page is also opened once as a real phone (`isMobile`): no `width=device-width` viewport meta is **hard**.
 - A blank page fails (`render`), and so do uncaught script errors and scripts/stylesheets that fail to load (`errors`).
 - A component that lives in a host app (Home Assistant card, widget) needs a test page that provides what the host

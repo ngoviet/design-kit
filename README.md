@@ -85,7 +85,7 @@ ring, motion that ignores reduced-motion, a "Next" button that does not say wher
 - **From 320px phones to 8K.** Tokens are in rem and grow the text from 3840×2160 up to 7680×4320; screens 320 px
   tall get tighter spacing and dialogs that keep their buttons in view. `--profile devices` checks 320×568 and 480×320
   to 1920×1080 with their heights and sweeps up to 7680×4320, with phones on their side, a screen zoomed to 200% and
-  the widths beside the page's own breakpoints.
+  the widths beside the page's own breakpoints. A page for TV turns on `data-dk-xa` and checks with `--profile tv`.
 - **Fixing is quick.** Every finding has a stable id, the next run says what was fixed and what is new, `--recheck` measures
   only what you touched, and a numbered screenshot shows where each finding is.
 - **Blocks that already passed.** 14 HTML/CSS blocks and 4 React + shadcn/ui blocks, each gated in 3 directions ×
@@ -273,6 +273,7 @@ Flags of `check`:
 | `--steps <file.json\|json>` / `--no-steps` | States to reach by clicking and typing (overrides `<page>.steps.json`) / ignore steps files |
 | `--viewports <w,w\|WxH>` | Widths in px, or width x height, up to 8192 (default `320,390,1280`; every size gets every check) |
 | `--profile devices` | Real device sizes instead of `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus `--sweep` |
+| `--profile tv` | TV sizes (960x540, 1280x720, 1920x1080) in a browser with no pointer that moves with the arrow keys: `tv-text`, `tv-safe`, `tv-nav`. A page for TV puts `data-dk-xa` on `<html>` |
 | `--touch <px>` | Smallest touch target wanted on a touch screen (default 44, 0 to skip) |
 | `--engine <chromium\|webkit>` | Browser engine (default chromium). `webkit` is Playwright's WebKit, closer to Safari but not iOS Safari; install it once with `npx playwright install webkit`. Only `render` and `errors` stay hard there |
 | `--schemes <light,dark>` | Color schemes to render (default both) |

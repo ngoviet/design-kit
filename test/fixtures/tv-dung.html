@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi" data-dk-xa>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>TV: chữ to, trong vùng an toàn, dải phim cuộn được</title>
+<link rel="stylesheet" href="../../tokens/core.css">
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.menu { position: sticky; top: var(--dk-xa-top); }
+.menu a { display: inline-block; padding: 0.5rem 1rem; background: #e8e8e8; color: #1a1a1a; }
+h1 { font-size: 2rem; margin: 1rem 0; }
+/* Dải phim cuộn được: phím mũi tên tự cuộn tới phim kế. Chữ chú thích nhỏ có chủ ý. */
+.rail { overflow-x: auto; white-space: nowrap; padding-bottom: 0.5rem; }
+.rail a { display: inline-block; width: 12rem; padding: 1rem; margin-right: 0.5rem; background: #f0f0f0; color: #1a1a1a; }
+.nho { font-size: 0.75rem; }
+/* Ảnh tràn mép có chủ ý: chỉ trang trí. */
+.tran { margin: 0 calc(-1 * var(--dk-xa-side)); height: 3rem; background: #d8e4ee; }
+</style>
+</head>
+<body>
+<nav class="menu" aria-label="Chính"><a href="#">Trang chủ</a></nav>
+<div class="tran" aria-hidden="true"></div>
+<main>
+  <h1>Phim mới</h1>
+  <p>Chọn một phim để xem. Mọi phim đều có phụ đề tiếng Việt và thuyết minh.</p>
+  <div class="rail">
+    <a href="#a">Phim thứ nhất</a><a href="#b">Phim thứ hai</a><a href="#c">Phim thứ ba</a><a href="#d">Phim thứ tư</a><a href="#e">Phim thứ năm</a><a href="#f">Phim thứ sáu</a>
+  </div>
+  <p class="nho" data-tv-ok="chú thích bản quyền, không cần đọc từ xa">Ảnh phim thuộc nhà phát hành.</p>
+</main>
+</body>
+</html>
