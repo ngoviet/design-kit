@@ -33,9 +33,16 @@ export interface DensityResult {
   images: Array<{ where: string; detail: string }>;
 }
 
-/** Ảnh mờ ở mật độ hiện tại. Chạy trong trang, hàm tự chứa (bất đồng bộ: đọc kích thước tệp thật). */
-export async function probeImageDensity(): Promise<Array<{ where: string; detail: string }>> {
-  const dpr = window.devicePixelRatio;
+/**
+ * Ảnh mờ ở mật độ hiện tại. Chạy trong trang, hàm tự chứa (bất đồng bộ: đọc kích thước tệp thật).
+ *
+ * `assume` (trạng thái sau thao tác, 13/12/2026): trang đang ở mật độ 1, không nạp lại; tính tệp trình duyệt sẽ chọn ở
+ * mật độ `assume` theo `srcset` (của `<img>`, hay `<source>` đầu tiên khớp `media` trong `<picture>`): ứng viên nhỏ nhất
+ * có mật độ ≥ `assume`, không có thì ứng viên lớn nhất. Mật độ của ứng viên `w` là `w / sizes`, và `sizes` đã tính đọc được
+ * từ `naturalWidth` (độ rộng tự nhiên của ảnh chọn theo `w` chính là `sizes`). Kích thước tệp vẫn đọc từ tệp thật.
+ */
+export async function probeImageDensity(assume?: number | void): Promise<Array<{ where: string; detail: string }>> {
+  const dpr = typeof assume === "number" ? assume : window.devicePixelRatio;
   const q = dpr >= 2 ? 2 : dpr >= 1.5 ? 1.5 : 1;
   const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
   const label = (e: Element): string => {
@@ -54,7 +61,36 @@ export async function probeImageDensity(): Promise<Array<{ where: string; detail
     im.src = src;
   });
   const svg = (src: string): boolean => /^data:image\/svg/i.test(src) || /\.svgz?(?:[?#]|$)/i.test(src);
-  type Item = { el: Element; src: string; cw: number; ch: number; fit: string; bg: boolean };
+  // Tệp trình duyệt sẽ chọn ở mật độ `d`; không có srcset thì undefined (giữ tệp đang hiện).
+  const pick = (img: HTMLImageElement, d: number): string | undefined => {
+    let set = img.getAttribute("srcset");
+    const pic = img.parentElement?.tagName === "PICTURE" ? img.parentElement : null;
+    if (pic) {
+      for (const s of Array.from(pic.querySelectorAll(":scope > source"))) {
+        const m = s.getAttribute("media");
+        if (m && !matchMedia(m).matches) continue;
+        set = s.getAttribute("srcset");
+        break;
+      }
+    }
+    if (!set) return undefined;
+    const list: Array<{ url: string; d: number }> = [];
+    for (const part of set.split(/\s*,\s*/)) {
+      const c = /^(\S+)(?:\s+(\d*\.?\d+)([wx]))?$/.exec(part.trim());
+      if (!c || /^data:/i.test(c[1]!)) continue;
+      const v = c[2] ? parseFloat(c[2]) : 1;
+      list.push({ url: new URL(c[1]!, document.baseURI).href, d: c[3] === "w" ? v / (img.naturalWidth || v) : v });
+    }
+    if (!list.length) return undefined;
+    list.sort((a, b) => a.d - b.d);
+    return (list.find((c) => c.d + 1e-3 >= d) ?? list[list.length - 1]!).url;
+  };
+  // `sizes` mà trình duyệt đã tính (ứng viên theo `w`): độ rộng tự nhiên của ảnh chọn theo `w` chính là nó.
+  const sizesOf = (img: HTMLImageElement): number | undefined => {
+    const sets = [img.getAttribute("srcset") ?? "", ...Array.from(img.parentElement?.tagName === "PICTURE" ? img.parentElement.querySelectorAll(":scope > source") : []).map((s) => s.getAttribute("srcset") ?? "")];
+    return sets.some((s) => /\d\s*w\s*(?:,|$)/.test(s)) && img.naturalWidth ? img.naturalWidth : undefined;
+  };
+  type Item = { el: Element; src: string; cw: number; ch: number; fit: string; bg: boolean; sizes?: number };
   const items: Item[] = [];
   const walk = (root: Document | ShadowRoot): void => {
     for (const el of Array.from(root.querySelectorAll("*"))) {
@@ -71,7 +107,8 @@ export async function probeImageDensity(): Promise<Array<{ where: string; detail
         const px = (v: string): number => parseFloat(v) || 0;
         const cw = r.width - px(cs.paddingLeft) - px(cs.paddingRight) - px(cs.borderLeftWidth) - px(cs.borderRightWidth);
         const ch = r.height - px(cs.paddingTop) - px(cs.paddingBottom) - px(cs.borderTopWidth) - px(cs.borderBottomWidth);
-        if (cw >= 2 && ch >= 2) items.push({ el, src, cw, ch, fit: cs.objectFit, bg: false });
+        const sizes = sizesOf(img);
+        if (cw >= 2 && ch >= 2) items.push({ el, src: (typeof assume === "number" && pick(img, assume)) || src, cw, ch, fit: cs.objectFit, bg: false, ...(sizes ? { sizes } : {}) });
         continue;
       }
       if (cs.backgroundImage === "none" || !/^(cover|contain)$/.test(cs.backgroundSize)) continue;
@@ -100,9 +137,13 @@ export async function probeImageDensity(): Promise<Array<{ where: string; detail
     const density = Math.min(f.w / dw, f.h / dh);
     if (density + 1e-3 >= need) continue;
     const want = `${Math.ceil(dw * need)}×${Math.ceil(dh * need)}`;
+    // sizes khai nhỏ hơn chỗ vẽ: trình duyệt chọn tệp nhỏ dù srcset có tệp lớn.
+    const fix = it.sizes && it.sizes < it.cw * 0.8
+      ? `sizes says ${Math.round(it.sizes)}px but it is drawn at ${Math.round(it.cw)}px, so the browser picks a small file: fix sizes`
+      : it.bg ? "image-set() with a larger file" : "srcset/sizes with a larger file";
     out.push({
       where: `${label(it.el)}${it.bg ? " (background)" : ""}`,
-      detail: `blurry at ${+dpr.toFixed(2)}x: the ${f.w}×${f.h} file is drawn at ${Math.round(dw)}×${Math.round(dh)} CSS px and needs ${want} (${it.bg ? "image-set() with a larger file" : "srcset/sizes with a larger file"}, or draw it smaller; data-density-ok when deliberate)`,
+      detail: `blurry at ${+dpr.toFixed(2)}x: the ${f.w}×${f.h} file is drawn at ${Math.round(dw)}×${Math.round(dh)} CSS px and needs ${want} (${fix}, or draw it smaller; data-density-ok when deliberate)`,
     });
   }
   return out;

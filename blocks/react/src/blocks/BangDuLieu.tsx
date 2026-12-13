@@ -62,9 +62,9 @@ export function BangDuLieu({ rows }: { rows: ThietBi[] }) {
   );
 
   return (
-    <section className="grid gap-4" aria-labelledby={`${id}-cap`}>
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-4" aria-labelledby={`${id}-cap`}>
       <div className="flex flex-wrap items-end gap-3">
-        <div className="grid min-w-[14rem] flex-1 gap-2">
+        <div className="grid min-w-[min(14rem,100%)] flex-1 gap-2">
           <Label htmlFor={`${id}-q`}>Tìm thiết bị</Label>
           <Input id={`${id}-q`} type="search" placeholder="Tên hoặc địa chỉ IP" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
@@ -82,7 +82,7 @@ export function BangDuLieu({ rows }: { rows: ThietBi[] }) {
       {/* Khung hẹp (< 40rem): mỗi thiết bị là một khối dọc có nhãn, không phải cuộn ngang trong bảng. */}
       <div className="@container">
       {/* Khung hẹp không có tiêu đề cột để bấm: sắp xếp đi qua ô chọn. */}
-      <div className="mb-3 grid gap-2 @[40rem]:hidden">
+      <div className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2 @[40rem]:hidden">
         <Label htmlFor={`${id}-sx`}>Sắp xếp</Label>
         <select
           id={`${id}-sx`}
@@ -91,7 +91,7 @@ export function BangDuLieu({ rows }: { rows: ThietBi[] }) {
             const [k, dir] = e.target.value.split(":") as [Key, "ascending" | "descending"];
             setSort({ k, dir });
           }}
-          className="h-11 rounded-sm border border-input bg-card px-3 text-base"
+          className="h-11 min-w-0 rounded-sm border border-input bg-card px-3 text-base"
         >
           <option value="ten:ascending">Tên thiết bị (A → Z)</option>
           <option value="xuong:descending">Tải xuống (cao → thấp)</option>

@@ -67,6 +67,31 @@ describe.skipIf(!existsSync(join(root, "blocks", "react", "node_modules", "vite"
   });
 });
 
+// Dưới mốc 320 của WCAG nhưng có thật: đồng hồ, điện thoại bàn phím 240×320 (KaiOS). Năm khối từng tràn ngang ở đây
+// (bang-du-lieu 25 px, trang-thai 33, trinh-tu 22, React bang 5, React trang-thai 15; M9, 13/12/2026).
+describe("every block fits 240x320 without horizontal scroll", () => {
+  const html = ["bai-viet", "bang-du-lieu", "bat-dau", "bo-loc", "chi-so", "chon-mau", "dau-trang", "form-dang-nhap", "hero", "hop-thoai", "thanh-ben", "thong-bao", "trang-thai", "trinh-tu"].map((b) => `blocks/html/${b}.html`);
+  const dist = join(root, "blocks", "react", "dist");
+  const react = existsSync(dist) ? ["bang-du-lieu", "form-dang-nhap", "hop-thoai", "trang-thai"].map((b) => `blocks/react/dist/${b}.html`) : [];
+  it("in all three directions", async () => {
+    const page = await browser.newPage({ viewport: { width: 240, height: 320 } });
+    const wide: string[] = [];
+    try {
+      for (const path of [...html, ...react]) {
+        for (const dk of ["dem", "giay", "dam"]) {
+          await page.goto(`${server.origin}/${path}?dk=${dk}`);
+          await page.evaluate(() => document.fonts.ready.then(() => undefined));
+          const o = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
+          if (o.s > o.c + 1) wide.push(`${path}?dk=${dk}: ${o.s}px`);
+        }
+      }
+    } finally {
+      await page.close();
+    }
+    expect(wide).toEqual([]);
+  }, 180_000);
+});
+
 describe("trinh-tu: the step links", () => {
   const at = (page: Page) =>
     page.evaluate(() => ({

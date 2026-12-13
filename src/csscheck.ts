@@ -27,7 +27,9 @@ export interface CssHit {
 }
 
 /** Đọc, không đổi trang (có gắn rồi gỡ một phần tử thử ẩn, và đổi rồi trả ngay một khai báo khi phải biết luật nào thắng). Chạy trong trang đã yên, đang ở đầu trang. Hàm tự chứa. */
-export function probeCss(): CssHit[] {
+/** `skip`: luật không chạy (safe-area khi cổng đo thật được vùng tai thỏ). */
+export function probeCss(skip?: string[] | void): CssHit[] {
+  const skips: string[] = Array.isArray(skip) ? skip : [];
   const out: CssHit[] = [];
   const IDS = ["vh-full", "transition-all", "vi-hyphen", "scheme", "safe-area", "img-size", "theme-color", "paste"];
   const de = document.documentElement;
@@ -477,7 +479,7 @@ export function probeCss(): CssHit[] {
 
   // ---- safe-area ----
   const metas = document.querySelectorAll('meta[name="viewport" i]');
-  if (!blind && /viewport-fit\s*=\s*cover/i.test(metas[metas.length - 1]?.getAttribute("content") ?? "")) {
+  if (!blind && !skips.includes("safe-area") && /viewport-fit\s*=\s*cover/i.test(metas[metas.length - 1]?.getAttribute("content") ?? "")) {
     const bars: Array<{ el: Element; sides: Array<"top" | "bottom"> }> = [];
     for (const el of all) {
       const cs = getComputedStyle(el);

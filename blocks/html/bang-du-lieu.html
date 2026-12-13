@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: bảng dữ liệu</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
@@ -14,10 +14,12 @@
 <link rel="stylesheet" href="_base.css">
 <style>
   /* ---- Khối: bảng dữ liệu ---- */
-  .dt { container: dt / inline-size; display: grid; gap: var(--sp-4); }
+  /* minmax(0, 1fr), min-width: 0, max-width: 100%: ô chọn rộng theo lựa chọn dài nhất ("Tải xuống (cao → thấp)") không
+     được đẩy trang tràn ngang ở 240 px. */
+  .dt { container: dt / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
   .dt-bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3); }
-  .dt-bar .field { flex: 1 1 14rem; }
-  .dt-bar select.input { width: auto; min-width: 11rem; padding-right: var(--sp-6); }
+  .dt-bar .field { flex: 1 1 14rem; min-width: 0; }
+  .dt-bar select.input { width: auto; min-width: min(11rem, 100%); max-width: 100%; padding-right: var(--sp-6); }
   .dt-sort { display: none; }
   .dt-count { margin: 0 0 0 auto; color: var(--text-2); font: 400 var(--fs-sm)/var(--hit-lg) var(--font-ui, var(--font-body)); }
   .dt-wrap { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }

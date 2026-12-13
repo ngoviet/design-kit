@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: khung ứng dụng có thanh bên</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
@@ -33,6 +33,8 @@
   @media (min-width: 60rem) { .open-side { display: none; } .topbar { padding-inline: var(--sp-6); } }
   .content { padding: var(--sp-6) var(--sp-4); max-width: 60rem; }
   @media (min-width: 60rem) { .content { padding-inline: var(--sp-6); } }
+  /* Máy gập mở như sách (nhỏ hơn 60rem nên thanh bên là ngăn kéo): cột nội dung gọn ở nửa đầu. */
+  @media (horizontal-viewport-segments: 2) { .content { max-width: env(viewport-segment-width 0 0); } }
   .content p { color: var(--text-2); }
   .drawer { margin: 0; width: min(18rem, 85vw); height: 100dvh; max-height: none; padding: var(--sp-4) var(--sp-3); border: 0; border-right: 1px solid var(--border); background: var(--surface); color: var(--text); }
   .drawer::backdrop { background: oklch(0.15 0.01 250 / 0.5); }

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="text-scale" content="scale">
+<title>Bàn phím ảo: hộp cố định vừa màn dọc, không vừa màn nằm ngang</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1rem; }
+.hop { position: fixed; left: 1rem; right: 1rem; top: 50%; transform: translateY(-50%); box-sizing: border-box; height: 18rem; padding: 1rem; background: #fff; border: 1px solid #333; }
+.hop h2 { margin: 0 0 0.5rem; }
+label { display: block; margin-top: 0.75rem; }
+input { box-sizing: border-box; width: 100%; font: inherit; padding: 0.5rem; border: 1px solid #666; }
+.dem { height: 7rem; margin: 0; }
+</style>
+</head>
+<body>
+<main><h1>Tài khoản</h1><p>Hộp đổi tên hiển thị đang mở.</p></main>
+<div class="hop" role="dialog" aria-modal="true" aria-labelledby="tieu-de">
+  <h2 id="tieu-de">Đổi tên hiển thị</h2>
+  <p class="dem">Tên này hiện cạnh bình luận của anh chị. Đổi được ba lần mỗi tháng.</p>
+  <label for="ten">Tên hiển thị</label>
+  <input id="ten" autocomplete="nickname">
+</div>
+</body>
+</html>

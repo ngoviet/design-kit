@@ -16,8 +16,12 @@ import { installOnload, onloadFinding, readOnload } from "../onload.js";
 import { probeLangParts } from "../langparts.js";
 import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
 import { probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
-import { KB_VISIBLE, onscreenKeyboardPass } from "../vkeyboard.js";
-import { DENSITY_SIZES, densityPass } from "../density.js";
+import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeyboard.js";
+import { DENSITY_SIZES, densityPass, probeImageDensity } from "../density.js";
+import { TV_ARGS, tvPass } from "../tv.js";
+import { hoverOnlyPass } from "../hover.js";
+import { coversNotch, safeInsetPass } from "../safearea.js";
+import { foldPass } from "../fold.js";
 import { probeCss, probePaste } from "../csscheck.js";
 import { stressPass } from "../stress.js";
 import { probeBreakpoints, sweepAround } from "../breakpoints.js";
@@ -39,7 +43,8 @@ flags[25]:
   --steps <file.json|json>: states to reach by clicking/typing, each measured like a page (overrides <page>.steps.json)
   --no-steps: ignore <page>.steps.json files next to the pages
   --viewports <w,w|WxH>: widths in px, or width x height, up to 8192 (default 320,390,1280; every size gets every check)
-  --profile devices: real device sizes instead of --viewports (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus --sweep, which reaches 4K, 5K and 8K (7680x4320)  --engine <chromium|webkit>: browser engine (default chromium). webkit is Playwright's WebKit, closer to Safari but not iOS Safari: only render, errors and steps stay hard there, checks that need Chromium (text-zoom, standalone) are noted as not measured; install it once with npx playwright install webkit
+  --profile devices: real device sizes instead of --viewports (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus --sweep, which reaches 4K, 5K and 8K (7680x4320)
+  --profile tv: 960x540, 1280x720 and 1920x1080 as TV browsers report them, plus tv-text (20px at 1920, 1.04vw), tv-safe (text and controls in the middle 90%) and tv-nav (every control reachable with the arrow keys, in a browser with no pointer and spatial navigation); TVs report the same sizes as desktops, so this is opt-in  --engine <chromium|webkit>: browser engine (default chromium). webkit is Playwright's WebKit, closer to Safari but not iOS Safari: only render, errors and steps stay hard there, checks that need Chromium (text-zoom, standalone) are noted as not measured; install it once with npx playwright install webkit
   --touch <px>: smallest touch target wanted on a touch screen (default 44, 0 to skip)
   --schemes <light,dark>: color schemes to render (default light,dark)
   --shots <dir>: screenshot folder (default .design-kit/shots); --no-shots to skip
@@ -48,6 +53,7 @@ flags[25]:
   --no-copy: skip the copy check and the data-assumed list
   --no-standalone: skip opening local files as a data: URL (a page only ever served over http)
   --no-density: skip the two extra loads at device pixel ratio 2 (390x844) and 1.25 (1536x864) that look for blurry images and overflow
+  --no-hover: skip the load in a browser with no pointer or hover (hover-only: a control that appears only while the pointer is over its container, which phones, TVs and headsets never see)
   --focus <n>: Tab stops to inspect (default 15)
   --strict: exit 1 when any page has a hard failure
   --jobs <n>: pages checked at once (default 3, max 8)
@@ -62,7 +68,7 @@ flags[25]:
   --help: this help
 gates[3]:
   hard: a page that shows nothing (no text, image or graphic, also 5 s after the network went idle), an uncaught script error or a script/stylesheet that fails to load, a page a phone lays out wider than its screen and shrinks (no width=device-width viewport meta; measured once with a mobile-emulated render at the widest --viewports width ≤ 480), overflow at 320px, axe serious/critical (contrast, target size, labels…), text < 12px, missing lang="vi", animation that moves, scales or rotates things and ignores reduced motion (fades and color changes are allowed), a step that cannot be done (selector not found), Impeccable slop rules and quality rules a user trips on (low-contrast, tiny-text, overflow, occlusion, script errors)
-  soft: a custom element that is never defined, axe moderate/minor, body text < 16px or line-height < 1.5, heading line-height < 1.2 in Vietnamese, lines > 80ch, a scroll box hiding content (cut-off table), text cut off (an ellipsis or line-clamp hiding words, overflow hidden/clip cutting letters or Vietnamese accents; reports the text still shown and the width), more than 12 fields on one screen, input-zoom (a typing field with small text at phone width: iOS zooms the page in when it is tapped; rule in src/zoom.ts), guide (button that only says "Tiếp"/"Next", empty state with no next action, tour or welcome modal on load), web font not loaded, focus ring missing or hidden, copy (generation 1: stock phrases, template openers, chatbot residue such as "Chắc chắn rồi!", placeholders like [Tên công ty] or {{name}} or lorem ipsum, markdown ## or ** shown as text; generation 2: a row of 3–4 short stats under the hero, a heading in fragments "X. Y.", a link that only says "Xem thêm"/"Learn more"; lists in data/copy-tells.json), sticky (bars that stay stuck take over 30% of the screen height, 40% under 480px high), orientation (the web app manifest or CSS locks portrait or landscape), autoplay (sound started before any tap or key: audio/video play() or autoplay without muted, Web Audio start(), speech), permission (microphone, camera, notification, push or location asked before any tap or key), touch (a target under 44x44 px on a touch screen, links inside a sentence exempt; 24 stays hard through axe), text-zoom (with the reader's font size at 200%: body text that does not grow, text newly cut off or painted over, page wider than the screen; data-zoom-ok marks deliberate px text), text-spacing (text newly cut off or painted over with WCAG 1.4.12 spacing), font-unit (font-size in viewport units with no rem, em or %), image-density (an image whose file is smaller than it is drawn at device pixel ratio 2 (390x844) or 1.25 (1536x864), Lighthouse's rule: 0.75 of the ratio, 1 for images up to 64x64; img and cover/contain backgrounds; data-density-ok), virtual-keyboard (at phone width with the on-screen keyboard open, ${KB_VISIBLE}px left: a focused typing field out of view or covered by a fixed or sticky bar; data-vkeyboard-ok), text-scale (a page whose text all follows the reader's font size but has no <meta name="text-scale" content="scale">, so Chrome and Edge on Android ignore the system text size; or a page with it that sets the root font size), stress (layout that breaks with text 50% longer, a 37-letter word or three more digits; data-stress-ok), contrast-px (text over images and gradients below 4.5:1, large 3:1, at its worst part; data-contrast-ok), keyboard (something to click that Tab never reaches; data-keyboard-ok), tab-trap (Tab circles in one corner), skip-link (a navigation of 5+ links with no working skip link), dialog-focus (an open modal loses focus, lets Tab out, ignores Esc or does not give focus back), contrast-more (a page that has prefers-contrast rules still under 7:1), forced-colors (a control or its selected state disappears in forced-colors mode), offline (a page with a service worker is blank without network), aria-state (a click changes the page but aria-expanded/pressed/selected/checked stays), css (100vh blocks, transition: all, Vietnamese hyphenation, color-scheme, safe-area, image size, theme-color, blocked paste; data-css-ok), nfc (letters typed as letter + combining mark), lang-part (Han characters outside lang zh/ja/ko, an English sentence inside lang="vi"; data-lang-ok marks deliberate ones), LCP > 2.5s, CLS > 0.1, standalone (opened as a file the page loses stylesheets or tokens, is over 400 KB (the pane opens at most 512 KiB), or draws Vietnamese letters from a second font), other Impeccable quality rules and advisories
+  soft: a custom element that is never defined, axe moderate/minor, body text < 16px or line-height < 1.5, heading line-height < 1.2 in Vietnamese, lines > 80ch, a scroll box hiding content (cut-off table), text cut off (an ellipsis or line-clamp hiding words, overflow hidden/clip cutting letters or Vietnamese accents; reports the text still shown and the width), more than 12 fields on one screen, input-zoom (a typing field with small text at phone width: iOS zooms the page in when it is tapped; rule in src/zoom.ts), guide (button that only says "Tiếp"/"Next", empty state with no next action, tour or welcome modal on load), web font not loaded, focus ring missing or hidden, copy (generation 1: stock phrases, template openers, chatbot residue such as "Chắc chắn rồi!", placeholders like [Tên công ty] or {{name}} or lorem ipsum, markdown ## or ** shown as text; generation 2: a row of 3–4 short stats under the hero, a heading in fragments "X. Y.", a link that only says "Xem thêm"/"Learn more"; lists in data/copy-tells.json), sticky (bars that stay stuck take over 30% of the screen height, 40% under 480px high), orientation (the web app manifest or CSS locks portrait or landscape), autoplay (sound started before any tap or key: audio/video play() or autoplay without muted, Web Audio start(), speech), permission (microphone, camera, notification, push or location asked before any tap or key), touch (a target under 44x44 px on a touch screen, links inside a sentence exempt; 24 stays hard through axe), text-zoom (with the reader's font size at 200%: body text that does not grow, text newly cut off or painted over, page wider than the screen; data-zoom-ok marks deliberate px text), text-spacing (text newly cut off or painted over with WCAG 1.4.12 spacing), font-unit (font-size in viewport units with no rem, em or %), image-density (an image whose file is smaller than it is drawn at device pixel ratio 2 (390x844) or 1.25 (1536x864), Lighthouse's rule: 0.75 of the ratio, 1 for images up to 64x64; img and cover/contain backgrounds; data-density-ok), virtual-keyboard (pages with interactive-widget=resizes-content, at phone width with the on-screen keyboard open, ${KB_VISIBLE}px left, then ${KB_VISIBLE_SIDEWAYS}px held sideways: a focused typing field out of view or covered by a fixed or sticky bar; data-vkeyboard-ok), text-scale (a page whose text all follows the reader's font size but has no <meta name="text-scale" content="scale">, so Chrome and Edge on Android ignore the system text size; or a page with it that sets the root font size), stress (layout that breaks with text 50% longer, a 37-letter word or three more digits; data-stress-ok), contrast-px (text over images and gradients below 4.5:1, large 3:1, at its worst part; data-contrast-ok), keyboard (something to click that Tab never reaches; data-keyboard-ok), tab-trap (Tab circles in one corner), skip-link (a navigation of 5+ links with no working skip link), dialog-focus (an open modal loses focus, lets Tab out, ignores Esc or does not give focus back), contrast-more (a page that has prefers-contrast rules still under 7:1), forced-colors (a control or its selected state disappears in forced-colors mode), offline (a page with a service worker is blank without network), aria-state (a click changes the page but aria-expanded/pressed/selected/checked stays), css (100vh blocks, transition: all, Vietnamese hyphenation, color-scheme, safe-area, image size, theme-color, blocked paste; data-css-ok), nfc (letters typed as letter + combining mark), lang-part (Han characters outside lang zh/ja/ko, an English sentence inside lang="vi"; data-lang-ok marks deliberate ones), LCP > 2.5s, CLS > 0.1, standalone (opened as a file the page loses stylesheets or tokens, is over 400 KB (the pane opens at most 512 KiB), or draws Vietnamese letters from a second font), other Impeccable quality rules and advisories
   human: hierarchy and taste, and the task map (every hesitation point has a guide pattern): open the screenshots
 steps:
   ${STEPS_FORMAT}
@@ -95,6 +101,7 @@ const FLAGS: Record<string, FlagSpec> = {
   "no-copy": { type: "boolean", hint: "--no-copy" },
   "no-standalone": { type: "boolean", hint: "--no-standalone" },
   "no-density": { type: "boolean", hint: "--no-density" },
+  "no-hover": { type: "boolean", hint: "--no-hover" },
   focus: { type: "string", hint: "--focus <n>" },
   strict: { type: "boolean", hint: "--strict" },
   jobs: { type: "string", hint: "--jobs <n>" },
@@ -142,7 +149,7 @@ const CHECKS: Array<[string, Gate]> = [
   ["render", "hard"], ["errors", "hard"], ["viewport", "hard"], ["overflow", "hard"], ["axe", "hard"], ["text-min", "hard"], ["heading-lh", "soft"], ["lang", "hard"], ["motion", "hard"],
   ["steps", "hard"], ["impeccable", "hard"], ["body-size", "soft"], ["body-lh", "soft"], ["measure", "soft"], ["font", "soft"],
   ["focus", "soft"], ["inner-scroll", "soft"], ["text-clip", "soft"], ["text-covered", "soft"], ["long-form", "soft"], ["input-zoom", "soft"], ["guide", "soft"], ["copy", "soft"], ["lcp", "soft"], ["cls", "soft"], ["standalone", "soft"], ["axe-bp", "soft"], ["pause", "soft"], ["reveal", "soft"],
-  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
+  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["hover-only", "soft"], ["safe-inset", "soft"], ["fold", "soft"], ["tv-text", "soft"], ["tv-safe", "soft"], ["tv-nav", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
   ["stress", "soft"], ["contrast-px", "soft"], ["keyboard", "soft"], ["tab-trap", "soft"], ["skip-link", "soft"], ["dialog-focus", "soft"], ["contrast-more", "soft"], ["forced-colors", "soft"], ["offline", "soft"], ["aria-state", "soft"], ["css", "soft"],
 ];
 
@@ -348,6 +355,12 @@ async function checkViewport(browser: Browser, url: string, width: number, heigh
     if (href) addDep(r, href, Promise.resolve(body ? sha(body) : res ? "missing" : "unreadable"));
     const locked = body ? lockedOrientation(body.toString("utf8")) : undefined;
     if (locked) add(r, "soft", "orientation", "manifest", `"orientation": "${locked}" locks the installed app to one direction (WCAG 1.3.4): drop it, or use "any"`, `mobile/${width}`);
+    // Tai thỏ, thanh home: đo thật khi trang trải tới mép kính (đổi khổ, nên chạy cuối).
+    if (coversNotch(v.meta)) {
+      await optional(r, "safe-inset", async () => {
+        for (const h of await safeInsetPass(ctx, page, width, height)) add(r, "soft", "safe-inset", h.where, h.detail, h.at);
+      });
+    }
   } finally {
     await ctx.close();
   }
@@ -436,6 +449,10 @@ async function onloadPass(page: Page, r: PageReport, render: string): Promise<vo
 }
 
 interface PageOpts {
+  /** Lần nạp kiểu điện thoại sẽ đo thật vùng tai thỏ (safe-inset): phép đoán safe-area của `css` không chạy. */
+  safeMeasured?: boolean;
+  /** Trạng thái sau thao tác: ở bề rộng `w`, ảnh mờ tính cho mật độ `dpr` từ srcset (không nạp lại trang). */
+  densityState?: Array<{ w: number; dpr: number }>;
   viewports: number[];
   schemes: string[];
   shotsDir?: string;
@@ -578,7 +595,7 @@ async function measureRender(
     const stuck = stickyFinding(await page.evaluate(probeSticky), vw, vhOf(opts, vw));
     if (stuck) add(r, "soft", "sticky", `${vw}x${vhOf(opts, vw)}`, stuck, render);
   }
-  for (const h of await page.evaluate(probeCss)) add(r, "soft", "css", h.where, h.detail, render);
+  for (const h of await page.evaluate(probeCss, opts.safeMeasured ? ["safe-area"] : [])) add(r, "soft", "css", h.where, h.detail, render);
   // Bố cục không đổi theo chế độ màu nên một chế độ là đủ: màn 4K trở lên có phóng theo không, hộp thoại đang mở có vừa không.
   if (at.first) {
     const vh = vhOf(opts, vw);
@@ -650,6 +667,14 @@ async function measureRender(
     hits(r, "soft", "lang-part", lp.han, "", render, 4);
     hits(r, "soft", "lang-part", lp.english, "", render, 4);
     hits(r, "soft", "font-unit", await page.evaluate(probeFontUnit), "font-size only in viewport units, so zooming cannot enlarge it (add a rem part):", render, 4);
+  }
+  // Ảnh mờ ở trạng thái sau thao tác (hộp thoại xem ảnh, thẻ mở rộng): không nạp lại ở mật độ khác mà tính từ srcset tệp
+  // trình duyệt sẽ chọn ở mật độ đó (13/12/2026).
+  const ds = at.actions && at.first ? opts.densityState?.find((d) => d.w === vw) : undefined;
+  if (ds) {
+    await optional(r, "image-density", async () => {
+      for (const h of (await page.evaluate(probeImageDensity, ds.dpr)).slice(0, 8)) add(r, "soft", "image-density", h.where, h.detail, render);
+    });
   }
   // Mở như pane của app Claude (data: URL, không máy chủ) rồi so với bản http vừa đo: một lần mỗi tệp.
   if (at.first && at.widest && !at.actions && opts.standalone) {
@@ -787,7 +812,7 @@ async function wideTail(browser: Browser, L: Loaded, url: string, vw: number, sc
   await optional(r, "text-spacing", async () => addResize(r, await spacingPass(page, net), at));
   await optional(r, "stress", async () => addSoft(r, await stressPass(page, net), at));
   await optional(r, "text-zoom", async () => addResize(r, await zoomPass(page, net), at));
-  if (vw <= PHONE_MAX) await optional(r, "virtual-keyboard", async () => addSoft(r, await onscreenKeyboardPass(page, net), at));
+  if (vw <= PHONE_MAX) await optional(r, "virtual-keyboard", async () => keyboardResult(r, await onscreenKeyboardPass(page, net), at));
   await optional(r, "css paste", async () => {
     for (const h of await page.evaluate(probePaste)) add(r, "soft", "css", h.where, h.detail, at);
   });
@@ -804,7 +829,12 @@ async function narrowTail(L: Loaded, at: string, r: PageReport): Promise<void> {
   await optional(r, "text-spacing", async () => addResize(r, await spacingPass(L.page, L.net), at));
   await optional(r, "stress", async () => addSoft(r, await stressPass(L.page, L.net), at));
   // Sau cùng: đổi chiều cao khung và cuộn trang (rồi trả lại).
-  if ((L.page.viewportSize()?.width ?? Infinity) <= PHONE_MAX) await optional(r, "virtual-keyboard", async () => addSoft(r, await onscreenKeyboardPass(L.page, L.net), at));
+  if ((L.page.viewportSize()?.width ?? Infinity) <= PHONE_MAX) await optional(r, "virtual-keyboard", async () => keyboardResult(r, await onscreenKeyboardPass(L.page, L.net), at));
+}
+
+function keyboardResult(r: PageReport, k: Awaited<ReturnType<typeof onscreenKeyboardPass>>, at: string): void {
+  addSoft(r, k.findings, at);
+  if (k.note && !r.notes.includes(k.note)) r.notes.push(k.note);
 }
 
 /** Khổ được đo focus: rộng nhất và khổ hẹp nhất ngoài 320 (mặc định 390). */
@@ -1100,7 +1130,14 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine and --fresh as that run"]);
   }
   const { browser, via } = await launchBrowser(rt.env, engine);
+  // Trình duyệt thứ hai không con trỏ, không hover, đi bằng phím mũi tên (cờ dòng lệnh áp cho cả trình duyệt): cho
+  // hover-only ở mọi lượt, và cho hồ sơ TV.
+  const wantTv = !!profile?.tv;
+  const wantHover = !p.bool("no-hover");
+  const tvBrowser = (wantTv || wantHover) && engine === "chromium" ? (await launchBrowser(rt.env, "chromium", TV_ARGS)).browser : undefined;
   const servers = new Map<string, { origin: string; close: () => void }>();
+  // Máy gập: chữ vắt qua nếp ở trang không tách hai ô gộp thành một ghi chú cho cả lượt.
+  const foldRun = { pages: [] as string[], lines: 0, failed: false };
   const jobsN = Number(p.str("jobs") ?? 3);
   // Bước 1: danh sách việc (máy chủ tĩnh dựng tuần tự). Bước 2: chạy song song có giới hạn, giữ thứ tự kết quả.
   const jobs: Array<{ url: string; label: string; r: PageReport; shotsDir?: string; state?: StepState; standalone?: string; mobile?: boolean; served?: { root: string; origin: string } }> = [];
@@ -1119,7 +1156,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const readCache = !p.bool("no-cache");
   const runPrint = {
     v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? (fileSha(impBin) ?? impBin) : null, browser: browser.version(),
-    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"),
+    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover && !!tvBrowser,
   };
   let cachedN = 0;
   try {
@@ -1183,13 +1220,18 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       // 320 (khổ hẹp nhất là nơi bố cục gãy trước: ở 320 nó bắt được ô số tràn 39px của khối hero, 15/11/2026).
       // Mỗi bề rộng một lần: khổ rộng nhất là 390 thì trước kia chạy cả 390x800 lẫn 390x844 (thừa một tiến trình).
       const widestVp = Math.max(...viewports);
+      // Trạng thái sau thao tác: ảnh mờ tính từ srcset ở khổ điện thoại (mật độ 2) và khổ rộng nhất (1,25).
+      const phoneVps = viewports.filter((w) => w <= 480);
+      const densityState = state && !p.bool("no-density")
+        ? [...(phoneVps.length ? [{ w: Math.max(...phoneVps), dpr: 2 }] : []), ...(widestVp > 480 ? [{ w: widestVp, dpr: 1.25 }] : [])]
+        : [];
       // Màn trên 2560 thì Impeccable phải thấy đúng chiều cao, không thì luật phóng theo màn không chạy.
       const impWidths = [`${widestVp}x${widestVp > 2560 ? heights[widestVp]! : 800}`, ...(viewports.includes(390) && widestVp !== 390 ? ["390x844"] : []), ...(viewports.includes(320) && widestVp !== 320 ? ["320x720"] : [])];
       const imp = impBin && !state
         ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp) })))
         : Promise.resolve([]);
       try {
-        await checkPage(browser, url, label, { viewports, heights, schemes, focusStops, axeSource, fresh: p.bool("fresh"), ...(sweep.length ? { sweep, sweepFrom } : {}), ...(copy ? { copy } : {}), ...(shotsDir ? { shotsDir } : {}), ...(state ? { state } : {}), ...(standalone ? { standalone } : {}) }, r);
+        await checkPage(browser, url, label, { viewports, heights, schemes, focusStops, axeSource, fresh: p.bool("fresh"), safeMeasured: !!(mobile && phoneWidth && engine === "chromium"), ...(sweep.length ? { sweep, sweepFrom } : {}), ...(copy ? { copy } : {}), ...(shotsDir ? { shotsDir } : {}), ...(state ? { state } : {}), ...(densityState.length ? { densityState } : {}), ...(standalone ? { standalone } : {}) }, r);
       } catch (e) {
         // Một trang không mở được thì chỉ trang đó trượt; các trang khác vẫn đo. Lỗi nào cũng chờ Impeccable xong, để không
         // còn tiến trình con chạy sau khi trình duyệt đã đóng.
@@ -1201,7 +1243,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       }
       if (mobile && phoneWidth) await optional(r, "viewport", () => checkViewport(browser, url, phoneWidth, heights[phoneWidth]!, r));
       if (mobile) for (const size of touchSizes) await optional(r, "touch", () => checkTouch(browser, url, size, touchMin, r));
-      // Mật độ 2 và 1,25: mỗi mật độ một lần nạp; trạng thái sau thao tác thì không (ảnh như trang đầu).
+      // Mật độ 2 và 1,25: mỗi mật độ một lần nạp; trạng thái sau thao tác thì tính từ srcset trong measureRender.
       if (!state && !p.bool("no-density")) {
         for (const s of DENSITY_SIZES) {
           await optional(r, "image-density", async () => {
@@ -1209,6 +1251,31 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
             const at = `light/${s.w}x${s.h}@${s.dpr}x`;
             if (d.overflow) add(r, "hard", "overflow", `${s.w}px`, `${d.overflow} at ${s.dpr}x`, at);
             for (const h of d.images) add(r, "soft", "image-density", h.where, h.detail, at);
+          });
+        }
+      }
+      // TV: mỗi khổ một lần nạp trong trình duyệt TV; trạng thái sau thao tác thì không (như mật độ).
+      // Máy gập mở nửa chừng (hồ sơ devices): hai lần nạp, nếp dọc rồi nếp ngang.
+      if (!state && profile?.fold && engine === "chromium") {
+        await optional(r, "fold", async () => {
+          const f = await foldPass(browser, url);
+          for (const h of f.findings) add(r, "soft", "fold", h.where, h.detail, h.at);
+          if (!f.emulated) foldRun.failed = true;
+          if (f.lines) {
+            foldRun.pages.push(r.target);
+            foldRun.lines += f.lines;
+          }
+        });
+      }
+      if (!state && tvBrowser && wantHover) {
+        await optional(r, "hover-only", async () => {
+          for (const h of await hoverOnlyPass(tvBrowser, url)) add(r, "soft", "hover-only", h.where, h.detail, "nohover/1280");
+        });
+      }
+      if (!state && tvBrowser && wantTv) {
+        for (const s of given) {
+          await optional(r, "tv", async () => {
+            for (const h of await tvPass(tvBrowser, url, s)) add(r, "soft", h.check, h.where, h.detail, `light/${s.w}x${s.h}`);
           });
         }
       }
@@ -1262,6 +1329,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     if (loadFailed.length === jobs.length) fail(loadFailed[0]!, "LOAD_FAILED", ["Check the URL or that the dev server is running"]);
   } finally {
     await browser.close();
+    await tvBrowser?.close();
     for (const s of servers.values()) s.close();
   }
 
@@ -1274,7 +1342,11 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     (id === "impeccable" && !impBin) || (id === "standalone" && !jobs.some((j) => j.standalone)) || (id === "copy" && !copy) || (id === "viewport" && !phoneWidth) ||
     ((id === "input-zoom" || id === "virtual-keyboard") && !viewports.some((w) => w <= PHONE_MAX)) || (id === "touch" && !touchSizes.length) || ((id === "text-zoom" || id === "text-scale") && engine === "webkit") ||
     (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM)) ||
-    (id === "image-density" && (p.bool("no-density") || !jobs.some((j) => !j.state)));
+    (id === "image-density" && p.bool("no-density")) ||
+    (id.startsWith("tv-") && (!wantTv || !tvBrowser || !jobs.some((j) => !j.state))) ||
+    (id === "hover-only" && (!wantHover || !tvBrowser || !jobs.some((j) => !j.state))) ||
+    (id === "safe-inset" && (!phoneWidth || engine !== "chromium")) ||
+    (id === "fold" && (!profile?.fold || engine !== "chromium" || !jobs.some((j) => !j.state)));
   const idOf = (r: PageReport, f: Finding): string => findingId({ page: r.target, check: f.check, where: f.where, detail: f.detail });
   // Trước khi gỡ miễn trừ: thêm hay bớt một dòng miễn trừ không phải là "đã sửa".
   const nowRun: Run = {
@@ -1359,6 +1431,12 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const notes = reports.length === 1
     ? reports[0]!.notes
     : [...new Set(reports.flatMap((r) => r.notes.filter((n) => !n.startsWith("lab vitals") && !n.startsWith("focus stops") && !n.startsWith("screenshots")).map((n) => (perPage(n) ? `${r.target}: ${n}` : n))))];
+  if (foldRun.pages.length) {
+    const n = foldRun.pages.length;
+    const names = reports.length > 1 ? ` (${foldRun.pages.slice(0, 4).join(", ")}${n > 4 ? ", …" : ""})` : "";
+    notes.push(`fold: ${n} page${n > 1 ? "s" : ""}${names} put ${foldRun.lines} lines of text across the fold of a half-folded foldable; fine when the device lies flat, harder to read folded like a book: keep the column on one side or split into two panes with @media (horizontal-viewport-segments: 2) and env(viewport-segment-*)`);
+  }
+  if (foldRun.failed) notes.push("fold: this browser did not take the fold emulation (viewport segments), so some foldable sizes were not measured");
   if (notes.length || ignored.length) out["notes"] = [...ignored, ...notes];
   // Dữ kiện agent tự điền (data-assumed): không phải lỗi, nhưng chủ phải duyệt từng mục trước khi trang ra ngoài.
   // Một mục xuất hiện ở nhiều trạng thái, hay nhiều --query, của cùng trang chỉ ghi một lần.

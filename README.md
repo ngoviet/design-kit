@@ -85,7 +85,7 @@ ring, motion that ignores reduced-motion, a "Next" button that does not say wher
 - **From 320px phones to 8K.** Tokens are in rem and grow the text from 3840×2160 up to 7680×4320; screens 320 px
   tall get tighter spacing and dialogs that keep their buttons in view. `--profile devices` checks 320×568 and 480×320
   to 1920×1080 with their heights and sweeps up to 7680×4320, with phones on their side, a screen zoomed to 200% and
-  the widths beside the page's own breakpoints.
+  the widths beside the page's own breakpoints. A page for TV turns on `data-dk-xa` and checks with `--profile tv`.
 - **Fixing is quick.** Every finding has a stable id, the next run says what was fixed and what is new, `--recheck` measures
   only what you touched, and a numbered screenshot shows where each finding is.
 - **Blocks that already passed.** 14 HTML/CSS blocks and 4 React + shadcn/ui blocks, each gated in 3 directions ×
@@ -272,7 +272,8 @@ Flags of `check`:
 | `--query <q,q>` | Run each page once per query string, e.g. `dk=dem,dk=giay,dk=dam` |
 | `--steps <file.json\|json>` / `--no-steps` | States to reach by clicking and typing (overrides `<page>.steps.json`) / ignore steps files |
 | `--viewports <w,w\|WxH>` | Widths in px, or width x height, up to 8192 (default `320,390,1280`; every size gets every check) |
-| `--profile devices` | Real device sizes instead of `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus `--sweep` |
+| `--profile devices` | Real device sizes instead of `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus `--sweep`, and a foldable half folded (`fold`) |
+| `--profile tv` | TV sizes (960x540, 1280x720, 1920x1080) in a browser with no pointer that moves with the arrow keys: `tv-text`, `tv-safe`, `tv-nav`. A page for TV puts `data-dk-xa` on `<html>` |
 | `--touch <px>` | Smallest touch target wanted on a touch screen (default 44, 0 to skip) |
 | `--engine <chromium\|webkit>` | Browser engine (default chromium). `webkit` is Playwright's WebKit, closer to Safari but not iOS Safari; install it once with `npx playwright install webkit`. Only `render` and `errors` stay hard there |
 | `--schemes <light,dark>` | Color schemes to render (default both) |
@@ -283,7 +284,7 @@ Flags of `check`:
 | `--focus <n>` | Tab stops to inspect (default 15) |
 | `--strict` | Exit 1 when any page has a hard failure |
 | `--jobs <n>` | Pages checked at once (default 3, max 8) |
-| `--sweep` | Also check horizontal overflow, text painted over, stuck bars (and line length from 1536 px) at 31 more sizes from 320 to 7680 px wide (4K, 5K, 8K, 4K on its side, a portrait kiosk, 32:9), with the low 320x256, 360x400, 568x320, 640x360 and 844x390, about 0.3 s per size |
+| `--sweep` | Also check horizontal overflow, text painted over, stuck bars (and line length from 1536 px) at 32 more sizes from 320 to 7680 px wide (4K, 5K, 8K, 4K on its side, a portrait kiosk, 32:9), with the low 320x256, 360x400, 500x495 (a headset's smallest window), 568x320, 640x360 and 844x390, about 0.3 s per size |
 | `--waivers <file>` / `--no-waivers` | Soft findings reviewed as fine, each with a reason (default `.design-kit/waivers.json`, at most 5 per page; listed under `waived`) / show every finding |
 | `--no-cache` | Measure every page again. By default a local page whose loaded files are all unchanged since its last check with the same flags reuses that result |
 | `--fresh` | Load the page again for every width and color scheme. By default a page is loaded once, then resized and switched to dark in place; one fresh load per page must give the same layout, and a page that differs is redone fresh |

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Bàn phím ảo: thanh dưới cố định, trang để mặc định</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+header { position: sticky; top: 0; height: 3.5rem; display: flex; align-items: center; padding: 0 1rem; background: #f4f4f4; border-bottom: 1px solid #ccc; }
+main { padding: 1rem 1rem 6rem; max-width: 40rem; }
+label { display: block; margin-top: 1rem; }
+input, textarea { box-sizing: border-box; width: 100%; font: inherit; padding: 0.5rem; border: 1px solid #666; }
+.thanh-duoi { position: fixed; left: 0; right: 0; bottom: 0; height: 4.5rem; display: flex; align-items: center; justify-content: flex-end; padding: 0 1rem; background: #1a1a1a; }
+.thanh-duoi button { font: inherit; min-height: 44px; padding: 0 1rem; }
+</style>
+</head>
+<body>
+<header><strong>Đặt lịch</strong></header>
+<main>
+  <h1>Đặt lịch lắp đặt</h1>
+  <p>Chọn ngày, để lại số điện thoại, kỹ thuật viên gọi lại trong giờ làm việc.</p>
+  <p>Kỹ thuật viên mang theo thiết bị và dây; anh chị chỉ cần chọn chỗ đặt bộ phát.</p>
+  <label for="ten">Họ và tên</label>
+  <input id="ten" autocomplete="name">
+  <label for="sdt">Số điện thoại</label>
+  <input id="sdt" type="tel" autocomplete="tel">
+  <label for="ghi-chu">Ghi chú cho kỹ thuật viên</label>
+  <textarea id="ghi-chu" rows="3"></textarea>
+</main>
+<div class="thanh-duoi"><button type="button">Gửi yêu cầu</button></div>
+</body>
+</html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: hero trang giới thiệu</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
@@ -17,6 +17,14 @@
   .hero { container: hero / inline-size; max-width: 76rem; margin: 0 auto; padding: var(--sp-8) var(--sp-4) var(--sp-7); }
   .hero-grid { display: grid; gap: var(--sp-7); align-items: center; }
   @container hero (min-width: 56rem) { .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+  /* Máy gập mở như sách: lời mời ở nửa đầu, hình sản phẩm ở nửa sau, khe giữa ôm trọn nếp. */
+  @media (horizontal-viewport-segments: 2) {
+    .hero { max-width: none; }
+    .hero-grid {
+      grid-template-columns: calc(env(viewport-segment-right 0 0) - 2 * var(--sp-4)) calc(env(viewport-segment-width 1 0) - 2 * var(--sp-4));
+      column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 2 * var(--sp-4));
+    }
+  }
   .hero h1 { font-size: var(--fs-3xl); line-height: var(--lh-tight); max-width: 14ch; }
   .hero .lead { font-size: var(--fs-md); line-height: 1.55; color: var(--text-2); margin: var(--sp-5) 0 var(--sp-6); max-width: 30em; }
   .cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
@@ -53,6 +61,17 @@
     .tp .node { padding-inline: var(--sp-2); }
     .shot .m { padding: var(--sp-2); }
     .shot .m b { font-size: var(--fs-base); }
+  }
+  /* Khung ≤ 13,5rem (đồng hồ, điện thoại bàn phím 240×320): ba ô một hàng chỉ còn ~50px, "Camera" không vừa. Sơ đồ
+     thành cây dọc (một trục bên trái, mỗi nhánh một gạch ngang), ba ô số xếp chồng. */
+  @container shot (max-width: 13.5rem) {
+    .tp { justify-items: start; }
+    .tp .root::after { left: 0.75rem; }
+    .tp .kids { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--sp-2); padding-left: 1.75rem; }
+    .tp .kids::before { left: 0.75rem; right: auto; bottom: 1.1rem; border-top: 0; border-left: 0.125rem solid var(--border-strong); }
+    .tp .kids .node::before { left: -1rem; bottom: auto; top: 50%; width: 1rem; height: 0; border-left: 0; border-top: 0.125rem solid var(--border-strong); }
+    .tp .kids .hot::before { border-color: var(--accent-border, var(--accent)); }
+    .shot .row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
   }
   @media (prefers-reduced-motion: no-preference) {
     .shot { animation: len var(--dur-3) var(--ease-out) both 120ms; }
