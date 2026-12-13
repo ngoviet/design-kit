@@ -49,7 +49,15 @@ describe("calibrated fallback fonts", () => {
     let browser: Browser;
     let srv: Awaited<ReturnType<typeof startServer>>;
     beforeAll(async () => {
-      browser = (await launchBrowser(process.env)).browser;
+      const l = await launchBrowser(process.env);
+      browser = l.browser;
+      if (l.via === "chromium (playwright)") {
+        // CI: headless shell của Playwright làm tròn bề rộng chữ theo lưới điểm (hinting full), lệch font web tới 4,3% dù mặt
+        // dự phòng đúng; Chrome thật, Chromium headless mới hay cờ dưới đây cho 0,6% (đo trên image CI, 13/12/2026).
+        await browser.close();
+        const { chromium } = await import("playwright-core");
+        browser = await chromium.launch({ args: ["--font-render-hinting=none"] });
+      }
       srv = await startServer(root);
     });
     afterAll(async () => {
