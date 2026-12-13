@@ -7,9 +7,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- Screens from 320 px (wide or tall) to 8K. `check` accepts sizes up to 8192; `--sweep` reaches 7680×4320 (568×320,
-  3440×1440, 4K, 4K on its side, 5K and 8K added, 22 sizes) and saves viewport screenshots of the very large and very short ones;
-  `--profile devices` adds 480×320.
+- Screens from 320 px (wide or tall) to 8K. `check` accepts sizes up to 8192; `--sweep` reaches 7680×4320 and saves
+  viewport screenshots of the very large and very short ones; `--profile devices` adds 480×320.
+- `--sweep` measures 31 sizes (was 16): the low ends 320×256 (WCAG reflow), 360×400 (a flip phone's cover screen) and
+  568×320; sizes common in StatCounter 11/2026 (375×667, 800×1280, 1440×900, 1470×956, 1920×1200); a portrait kiosk
+  1080×1920; 3440×1440 and 5120×1440; 4K (also on its side), 5K and 8K. A swept size may share its width with a measured
+  one (320×256 beside 320×568): findings there read `light/320x256`, and `--recheck` sweeps again for them.
 - Soft check `screen-scale`: from 3840×2160, a page whose text stays at desktop size.
 - Soft check `dialog-fit`: an open dialog with a button you cannot reach, or, with three or fewer controls, cannot see.
 

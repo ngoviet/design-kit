@@ -51,7 +51,7 @@ flags[25]:
   --waivers <file.json>: soft findings reviewed as fine, each with a reason (default .design-kit/waivers.json when it exists); listed under "waived", never hidden; --no-waivers ignores the file
   --no-waivers: show every finding, ignoring the waivers file
   --no-cache: measure every page again (and refresh the cache); by default a local page whose every loaded file is unchanged since its last check (same flags, same design-kit, axe, Impeccable and browser) reuses that result, and the output says how many
-  --sweep: also check horizontal overflow, text painted over, stuck bars (and line length from 1536px) at 22 more sizes from 344 to 7680 px wide (4K, 5K and 8K at 100% scaling, 4K on its side), with 568x320 (a small phone on its side), 640x360 (a 1280x720 screen zoomed to 200%) and 844x390, and one pixel to each side of the page's own @media breakpoints, on the open page; about 0.3 s per size
+  --sweep: also check horizontal overflow, text painted over, stuck bars (and line length from 1536px) at 31 more sizes from 320 to 7680 px wide (4K, 5K and 8K at 100% scaling, 4K on its side, a 1080x1920 kiosk, 5120x1440), with 320x256 (WCAG reflow), 360x400 (a flip phone's cover screen), 568x320 (a small phone on its side), 640x360 (a 1280x720 screen zoomed to 200%) and 844x390, and one pixel to each side of the page's own @media breakpoints, on the open page; about 0.3 s per size
   --fresh: load the page again for every width and color scheme (default: load once, resize and switch scheme in place, verified against one fresh load per page and redone fresh when the layout differs)
   --recheck <id,id>: measure again only the pages, states and sizes of these findings (ids from the last run of the same pages) and say which are fixed
   --limit <n>: findings to show (default 25)
@@ -917,7 +917,8 @@ async function checkReuse(browser: Browser, url: string, label: string, widths: 
     for (const { w, h } of swept) {
       await switchTo(main, w, h, first);
       await main.page.evaluate(settleAnimations, ENTRANCE_MS);
-      const at = `${first}/${w}`;
+      // Khổ quét ghi cả chiều cao: 320×256 cùng bề rộng với khổ 320 đã đo, --recheck phải biết đó là khổ quét.
+      const at = `${first}/${w}x${h}`;
       const o = await main.page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
       if (o.s > o.c + 1) add(r, "hard", "overflow", `${w}px`, `page is ${o.s}px wide, viewport ${o.c}px`, at);
       hits(r, "soft", "text-covered", await main.page.evaluate(probeCovered), "text", at);
@@ -1099,7 +1100,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   // Khổ điện thoại để mở trang như máy thật (phép đo viewport): khổ lớn nhất ≤ 480 trong --viewports; không có thì bỏ.
   const phones = viewports.filter((w) => w <= PHONE_MAX);
   const sweepFrom = Math.min(...(plan ? prevRun!.sizes.map((z) => parseSize(z)?.w ?? viewports[0]!) : viewports));
-  const sweep = wantSweep ? SWEEP_SIZES.filter((s) => s.w > sweepFrom && !viewports.includes(s.w)) : [];
+  // Khổ quét: không hẹp hơn khổ hẹp nhất đã chọn, và không trùng hẳn (cả bề rộng lẫn chiều cao) một khổ đã đo.
+  const sweep = wantSweep ? SWEEP_SIZES.filter((s) => s.w >= sweepFrom && !(viewports.includes(s.w) && heights[s.w] === s.h)) : [];
   const phoneWidth = phones.length ? Math.max(...phones) : undefined;
   // Đích chạm: khổ điện thoại đó, và khổ máy tính bảng lớn nhất (481–1024) nếu có đo.
   const tablets = viewports.filter((w) => w > PHONE_MAX && w <= TABLET_MAX);

@@ -29,7 +29,7 @@ it follows; hairlines, shadows and pill radii stay in px. A page without the tok
 ```
 
 ```bash
-design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 19 swept sizes to 8K
+design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 29 swept sizes to 8K
 design-kit check <page> --viewports 375x553,393x659 --strict   # your own sizes
 ```
 

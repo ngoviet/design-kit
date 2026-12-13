@@ -282,7 +282,7 @@ Flags of `check`:
 | `--focus <n>` | Tab stops to inspect (default 15) |
 | `--strict` | Exit 1 when any page has a hard failure |
 | `--jobs <n>` | Pages checked at once (default 3, max 8) |
-| `--sweep` | Also check horizontal overflow, text painted over, stuck bars (and line length from 1536 px) at 22 more sizes from 344 to 7680 px wide (4K, 5K, 8K, 4K on its side), with 568x320, 640x360 and 844x390, about 0.3 s per size |
+| `--sweep` | Also check horizontal overflow, text painted over, stuck bars (and line length from 1536 px) at 31 more sizes from 320 to 7680 px wide (4K, 5K, 8K, 4K on its side, a portrait kiosk, 32:9), with the low 320x256, 360x400, 568x320, 640x360 and 844x390, about 0.3 s per size |
 | `--waivers <file>` / `--no-waivers` | Soft findings reviewed as fine, each with a reason (default `.design-kit/waivers.json`, at most 5 per page; listed under `waived`) / show every finding |
 | `--no-cache` | Measure every page again. By default a local page whose loaded files are all unchanged since its last check with the same flags reuses that result |
 | `--fresh` | Load the page again for every width and color scheme. By default a page is loaded once, then resized and switched to dark in place; one fresh load per page must give the same layout, and a page that differs is redone fresh |

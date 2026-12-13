@@ -50,31 +50,43 @@ export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; about: st
 
 /**
  * Khổ quét của `--sweep`: điện thoại hẹp và rộng, máy gập, máy tính bảng dọc và ngang, laptop ở các mức phóng, màn siêu
- * rộng, 4K (cả đặt dọc), 5K và 8K ở tỉ lệ 100%. Kèm ba khổ thấp: 568×320 (điện thoại nhỏ nằm ngang), 640×360 (1280×720 phóng trình
- * duyệt 200%) và 844×390 (điện thoại xoay ngang). Kiểm ở vài khổ gợi ý chỉ thấy 66–81% lỗi bố cục mà quét cả dải tìm ra
- * (ReDeCheck, docs/nguon.md c40); dải này cũng là khổ chọn sẵn, nên không thay được quét đủ từng bước.
+ * rộng, 4K (cả đặt dọc), 5K và 8K ở tỉ lệ 100%. Kèm các khổ thấp: 320×256 (WCAG 1.4.10 cho cuộn dọc, 1280×1024 phóng 400%),
+ * 360×400 (màn ngoài máy gập vỏ sò), 568×320 (điện thoại nhỏ nằm ngang), 640×360 (1280×720 phóng trình duyệt 200%) và 844×390
+ * (điện thoại xoay ngang). Khổ phổ biến theo StatCounter 11/2026: 375×667 (với 414×736 khoảng 4,7% lượt xem điện thoại ở
+ * Việt Nam), 800×1280 (máy tính bảng Android, thứ hai thế giới), 1440×900, 1470×956 (MacBook), 1920×1200; thêm kiosk dọc
+ * 1080×1920 và 5120×1440 (32:9). Kiểm ở vài khổ gợi ý chỉ thấy 66–81% lỗi bố cục mà quét cả dải tìm ra (ReDeCheck,
+ * docs/nguon.md c40); dải này cũng là khổ chọn sẵn, nên không thay được quét đủ từng bước. Xếp theo bề rộng rồi chiều cao.
  */
 export const SWEEP_SIZES: Size[] = [
+  { w: 320, h: 256 },
   { w: 344, h: 882 },
+  { w: 360, h: 400 },
   { w: 360, h: 800 },
+  { w: 375, h: 667 },
   { w: 414, h: 896 },
   { w: 480, h: 900 },
   { w: 568, h: 320 },
   { w: 600, h: 960 },
   { w: 640, h: 360 },
   { w: 768, h: 1024 },
+  { w: 800, h: 1280 },
   { w: 820, h: 1180 },
   { w: 844, h: 390 },
   { w: 900, h: 900 },
   { w: 1024, h: 768 },
+  { w: 1080, h: 1920 },
   { w: 1180, h: 820 },
   { w: 1366, h: 768 },
+  { w: 1440, h: 900 },
+  { w: 1470, h: 956 },
   { w: 1536, h: 864 },
   { w: 1920, h: 1080 },
+  { w: 1920, h: 1200 },
   { w: 2160, h: 3840 },
   { w: 2560, h: 1440 },
   { w: 3440, h: 1440 },
   { w: 3840, h: 2160 },
+  { w: 5120, h: 1440 },
   { w: 5120, h: 2880 },
   { w: 7680, h: 4320 },
 ];

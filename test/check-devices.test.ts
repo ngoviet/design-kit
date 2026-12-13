@@ -48,6 +48,13 @@ describe("sizes", () => {
     expect(SWEEP_SIZES).toContainEqual({ w: 3840, h: 2160 });
     expect(SWEEP_SIZES).toContainEqual({ w: 640, h: 360 });
     expect(SWEEP_SIZES).toContainEqual({ w: 844, h: 390 });
+    // Khổ phổ biến còn sót (StatCounter 11/2026) và hai đầu: WCAG 320×256, màn ngoài máy gập vỏ sò, kiosk dọc, 32:9
+    for (const s of ["375x667", "360x400", "800x1280", "1440x900", "1470x956", "1920x1200", "1080x1920", "320x256", "5120x1440"]) {
+      expect(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).toContain(s);
+    }
+    expect(SWEEP_SIZES).toHaveLength(31);
+    expect(new Set(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).size).toBe(31);
+    expect([...SWEEP_SIZES].sort((x, y) => x.w - y.w || x.h - y.h)).toEqual(SWEEP_SIZES);
   });
   it("rejects an unknown profile, a profile with --viewports, a width given twice and a bad --touch", async () => {
     const bad = async (...a: string[]) => run(["check", "test/fixtures/tot.html", ...a]);
@@ -69,7 +76,7 @@ describe("sizes", () => {
     const d = await run(["check", "test/fixtures/mo-dan.html", "--no-impeccable", "--no-shots", "--no-standalone", "--no-copy", "--no-cache", "--schemes", "light"]);
     expect(d.out).toContain("light × 320/390/1280 px via");
     const p = await check("mo-dan", "--profile", "devices");
-    expect(p).toMatch(/light × 320x568\/390\/480x320\/768x1024\/1280x720\/1920x1080 px \+ 19 swept sizes via/);
+    expect(p).toMatch(/light × 320x568\/390\/480x320\/768x1024\/1280x720\/1920x1080 px \+ 29 swept sizes via/);
     expect(p).toContain("pass: 1 pages");
   }, 120_000);
 });
