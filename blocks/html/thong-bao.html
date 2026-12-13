@@ -22,6 +22,10 @@
     border: 1px solid var(--border); box-shadow: var(--shadow-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body));
   }
   .toast > svg { width: 1.25rem; height: 1.25rem; margin-top: 1px; }
+  /* Máy gập mở như sách: thông báo hiện ở nửa sau, không vắt qua nếp. */
+  @media (horizontal-viewport-segments: 2) {
+    .toasts { left: calc(env(viewport-segment-left 1 0) + var(--sp-4)); }
+  }
   .toast.ok > svg { color: var(--ok); }
   .toast.bad > svg { color: var(--bad); }
   .toast strong { display: block; font-weight: 600; }

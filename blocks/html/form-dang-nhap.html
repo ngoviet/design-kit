@@ -14,6 +14,10 @@
 <link rel="stylesheet" href="_base.css">
 <style>
   body { min-height: 100dvh; display: grid; place-items: center; padding: var(--sp-5) var(--sp-4); }
+  /* Máy gập mở như sách: form gọn ở nửa đầu, nút Đăng nhập không vắt qua nếp. */
+  @media (horizontal-viewport-segments: 2) {
+    body { grid-template-columns: calc(env(viewport-segment-width 0 0) - 2 * var(--sp-4)); justify-content: start; }
+  }
   /* ---- Khối: form đăng nhập ---- */
   .signin { width: 100%; max-width: 26rem; padding: var(--sp-6); display: grid; gap: var(--sp-5); }
   @media (max-width: 30rem) { .signin { padding: var(--sp-5) var(--sp-4); border: 0; background: transparent; } }

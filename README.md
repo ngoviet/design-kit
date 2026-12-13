@@ -272,7 +272,7 @@ Flags of `check`:
 | `--query <q,q>` | Run each page once per query string, e.g. `dk=dem,dk=giay,dk=dam` |
 | `--steps <file.json\|json>` / `--no-steps` | States to reach by clicking and typing (overrides `<page>.steps.json`) / ignore steps files |
 | `--viewports <w,w\|WxH>` | Widths in px, or width x height, up to 8192 (default `320,390,1280`; every size gets every check) |
-| `--profile devices` | Real device sizes instead of `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus `--sweep` |
+| `--profile devices` | Real device sizes instead of `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus `--sweep`, and a foldable half folded (`fold`) |
 | `--profile tv` | TV sizes (960x540, 1280x720, 1920x1080) in a browser with no pointer that moves with the arrow keys: `tv-text`, `tv-safe`, `tv-nav`. A page for TV puts `data-dk-xa` on `<html>` |
 | `--touch <px>` | Smallest touch target wanted on a touch screen (default 44, 0 to skip) |
 | `--engine <chromium\|webkit>` | Browser engine (default chromium). `webkit` is Playwright's WebKit, closer to Safari but not iOS Safari; install it once with `npx playwright install webkit`. Only `render` and `errors` stay hard there |

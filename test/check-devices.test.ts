@@ -283,6 +283,21 @@ describe("virtual-keyboard", () => {
   }, 120_000);
 });
 
+describe("fold", () => {
+  it("reports a control across the fold of a half-folded foldable, with --profile devices only", async () => {
+    const out = await check("gap-sai", "--profile", "devices");
+    expect(rows(out, "fold").join("\n")).toMatch(/button \\?"Chọn giờ\\?"[^\n]*sits across the fold of a 750x832 foldable open like a book/);
+    expect(out).toMatch(/fold: 1 page put \d+ lines of text across the fold/);
+    expect(await check("gap-sai", "--viewports", "390")).toMatch(/fold,soft,skipped/);
+  });
+
+  it("passes a page that lays out two panes on the viewport segments", async () => {
+    const out = await check("gap-dung", "--profile", "devices");
+    expect(rows(out, "fold")).toEqual([]);
+    expect(out).not.toMatch(/fold: \d+ page/);
+  });
+});
+
 describe("safe-inset", () => {
   it("emulates the notch and the home indicator on a viewport-fit=cover page, upright and sideways", async () => {
     const out = await check("tai-tho-sai", "--viewports", "390,1280x720");

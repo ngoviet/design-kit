@@ -21,6 +21,7 @@ import { DENSITY_SIZES, densityPass } from "../density.js";
 import { TV_ARGS, tvPass } from "../tv.js";
 import { hoverOnlyPass } from "../hover.js";
 import { coversNotch, safeInsetPass } from "../safearea.js";
+import { foldPass } from "../fold.js";
 import { probeCss, probePaste } from "../csscheck.js";
 import { stressPass } from "../stress.js";
 import { probeBreakpoints, sweepAround } from "../breakpoints.js";
@@ -148,7 +149,7 @@ const CHECKS: Array<[string, Gate]> = [
   ["render", "hard"], ["errors", "hard"], ["viewport", "hard"], ["overflow", "hard"], ["axe", "hard"], ["text-min", "hard"], ["heading-lh", "soft"], ["lang", "hard"], ["motion", "hard"],
   ["steps", "hard"], ["impeccable", "hard"], ["body-size", "soft"], ["body-lh", "soft"], ["measure", "soft"], ["font", "soft"],
   ["focus", "soft"], ["inner-scroll", "soft"], ["text-clip", "soft"], ["text-covered", "soft"], ["long-form", "soft"], ["input-zoom", "soft"], ["guide", "soft"], ["copy", "soft"], ["lcp", "soft"], ["cls", "soft"], ["standalone", "soft"], ["axe-bp", "soft"], ["pause", "soft"], ["reveal", "soft"],
-  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["hover-only", "soft"], ["safe-inset", "soft"], ["tv-text", "soft"], ["tv-safe", "soft"], ["tv-nav", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
+  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["hover-only", "soft"], ["safe-inset", "soft"], ["fold", "soft"], ["tv-text", "soft"], ["tv-safe", "soft"], ["tv-nav", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
   ["stress", "soft"], ["contrast-px", "soft"], ["keyboard", "soft"], ["tab-trap", "soft"], ["skip-link", "soft"], ["dialog-focus", "soft"], ["contrast-more", "soft"], ["forced-colors", "soft"], ["offline", "soft"], ["aria-state", "soft"], ["css", "soft"],
 ];
 
@@ -1125,6 +1126,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const wantHover = !p.bool("no-hover");
   const tvBrowser = (wantTv || wantHover) && engine === "chromium" ? (await launchBrowser(rt.env, "chromium", TV_ARGS)).browser : undefined;
   const servers = new Map<string, { origin: string; close: () => void }>();
+  // Máy gập: chữ vắt qua nếp ở trang không tách hai ô gộp thành một ghi chú cho cả lượt.
+  const foldRun = { pages: [] as string[], lines: 0, failed: false };
   const jobsN = Number(p.str("jobs") ?? 3);
   // Bước 1: danh sách việc (máy chủ tĩnh dựng tuần tự). Bước 2: chạy song song có giới hạn, giữ thứ tự kết quả.
   const jobs: Array<{ url: string; label: string; r: PageReport; shotsDir?: string; state?: StepState; standalone?: string; mobile?: boolean; served?: { root: string; origin: string } }> = [];
@@ -1237,6 +1240,18 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         }
       }
       // TV: mỗi khổ một lần nạp trong trình duyệt TV; trạng thái sau thao tác thì không (như mật độ).
+      // Máy gập mở nửa chừng (hồ sơ devices): hai lần nạp, nếp dọc rồi nếp ngang.
+      if (!state && profile?.fold && engine === "chromium") {
+        await optional(r, "fold", async () => {
+          const f = await foldPass(browser, url);
+          for (const h of f.findings) add(r, "soft", "fold", h.where, h.detail, h.at);
+          if (!f.emulated) foldRun.failed = true;
+          if (f.lines) {
+            foldRun.pages.push(r.target);
+            foldRun.lines += f.lines;
+          }
+        });
+      }
       if (!state && tvBrowser && wantHover) {
         await optional(r, "hover-only", async () => {
           for (const h of await hoverOnlyPass(tvBrowser, url)) add(r, "soft", "hover-only", h.where, h.detail, "nohover/1280");
@@ -1315,7 +1330,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     (id === "image-density" && (p.bool("no-density") || !jobs.some((j) => !j.state))) ||
     (id.startsWith("tv-") && (!wantTv || !tvBrowser || !jobs.some((j) => !j.state))) ||
     (id === "hover-only" && (!wantHover || !tvBrowser || !jobs.some((j) => !j.state))) ||
-    (id === "safe-inset" && (!phoneWidth || engine !== "chromium"));
+    (id === "safe-inset" && (!phoneWidth || engine !== "chromium")) ||
+    (id === "fold" && (!profile?.fold || engine !== "chromium" || !jobs.some((j) => !j.state)));
   const idOf = (r: PageReport, f: Finding): string => findingId({ page: r.target, check: f.check, where: f.where, detail: f.detail });
   // Trước khi gỡ miễn trừ: thêm hay bớt một dòng miễn trừ không phải là "đã sửa".
   const nowRun: Run = {
@@ -1400,6 +1416,12 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const notes = reports.length === 1
     ? reports[0]!.notes
     : [...new Set(reports.flatMap((r) => r.notes.filter((n) => !n.startsWith("lab vitals") && !n.startsWith("focus stops") && !n.startsWith("screenshots")).map((n) => (perPage(n) ? `${r.target}: ${n}` : n))))];
+  if (foldRun.pages.length) {
+    const n = foldRun.pages.length;
+    const names = reports.length > 1 ? ` (${foldRun.pages.slice(0, 4).join(", ")}${n > 4 ? ", …" : ""})` : "";
+    notes.push(`fold: ${n} page${n > 1 ? "s" : ""}${names} put ${foldRun.lines} lines of text across the fold of a half-folded foldable; fine when the device lies flat, harder to read folded like a book: keep the column on one side or split into two panes with @media (horizontal-viewport-segments: 2) and env(viewport-segment-*)`);
+  }
+  if (foldRun.failed) notes.push("fold: this browser did not take the fold emulation (viewport segments), so some foldable sizes were not measured");
   if (notes.length || ignored.length) out["notes"] = [...ignored, ...notes];
   // Dữ kiện agent tự điền (data-assumed): không phải lỗi, nhưng chủ phải duyệt từng mục trước khi trang ra ngoài.
   // Một mục xuất hiện ở nhiều trạng thái, hay nhiều --query, của cùng trang chỉ ghi một lần.

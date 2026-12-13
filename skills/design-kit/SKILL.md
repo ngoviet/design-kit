@@ -149,7 +149,7 @@ design-kit check <file.html|folder|http://localhost:port> --strict
   `font-unit`, `nfc`, `lang-part`, `orientation`, `stress` (longer content), `contrast-px` (text on images), `keyboard`,
   `tab-trap`, `skip-link`, `dialog-focus`, `forced-colors`, `contrast-more`, `offline`, `aria-state`, `css`,
   `text-scale`, a typing field hidden by a fixed or sticky bar while the phone keyboard is open, on pages with `interactive-widget=resizes-content` (`virtual-keyboard`),
-  images too small for a 2x or 1.25x screen (`image-density`), a control shown only on hover (`hover-only`), text under the notch or home indicator of a `viewport-fit=cover` page (`safe-inset`).
+  images too small for a 2x or 1.25x screen (`image-density`), a control shown only on hover (`hover-only`), text under the notch or home indicator of a `viewport-fit=cover` page (`safe-inset`), a control across the crease of a half-folded foldable (`fold`, `--profile devices`).
 - Every finding has an id: after a fix run the same command with `--recheck <id,id>`; `since_last` lists fixed and new,
   `marked-*.png` numbers them on the page.
 - `--profile devices` before you say it works everywhere: 320×568 and 480×320 to 1920×1080, swept to 8K (7680×4320).

@@ -7,13 +7,13 @@ import { mount } from "./mount";
 const page = document.body.dataset.page;
 if (page === "form-dang-nhap") {
   mount(
-    <main className="grid min-h-dvh place-items-center px-4 py-6">
+    <main className="nua-dau grid min-h-dvh place-items-center px-4 py-6">
       <FormDangNhap />
     </main>,
   );
 } else if (page === "trang-thai") {
   mount(
-    <main className="mx-auto max-w-[72rem] px-4 pt-12 pb-16">
+    <main className="cot-nua mx-auto max-w-[72rem] px-4 pt-12 pb-16">
       <h1 className="mb-2 text-[length:var(--fs-2xl)]">Bốn trạng thái của một vùng dữ liệu</h1>
       <p className="mb-8 max-w-[var(--measure)] text-muted-foreground">
         Mỗi vùng hiện dữ liệu phải có đủ bốn trạng thái. Mỗi trạng thái nói rõ chuyện gì đang xảy ra và người dùng làm gì tiếp theo.
@@ -24,7 +24,7 @@ if (page === "form-dang-nhap") {
 }
 if (page === "bang-du-lieu") {
   mount(
-    <main className="mx-auto max-w-[72rem] px-4 pt-12 pb-16">
+    <main className="cot-nua mx-auto max-w-[72rem] px-4 pt-12 pb-16">
       <h1 className="mb-2 text-[length:var(--fs-2xl)]">Thiết bị trong mạng</h1>
       <p className="mb-8 max-w-[var(--measure)] text-muted-foreground">Bảng sắp xếp được theo cột. Cột số căn phải, dùng chữ số cùng bề rộng. Bộ lọc báo lại số kết quả cho trình đọc màn hình.</p>
       <BangDuLieu rows={MAU_THIET_BI} />
@@ -33,7 +33,7 @@ if (page === "bang-du-lieu") {
 } else if (page === "hop-thoai") {
   const open = new URLSearchParams(location.search).get("mo") === "1";
   mount(
-    <main className="mx-auto max-w-[72rem] px-4 pt-12 pb-16">
+    <main className="cot-nua mx-auto max-w-[72rem] px-4 pt-12 pb-16">
       <h1 className="mb-2 text-[length:var(--fs-2xl)]">Hộp thoại xác nhận</h1>
       <p className="mb-8 max-w-[var(--measure)] text-muted-foreground">Dùng cho hành động khó hoàn tác. Hộp thoại nói rõ mất gì, và nút an toàn được focus trước.</p>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-5 py-4">

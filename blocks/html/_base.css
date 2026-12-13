@@ -113,3 +113,8 @@ img, svg { max-width: 100%; }
 .demo { max-width: 72rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-8); }
 .demo > h1 { margin-bottom: var(--sp-2); }
 .demo > p.lede { color: var(--text-2); margin-bottom: var(--sp-6); }
+/* Máy gập mở như sách (hai nửa màn hai bên nếp, Chrome 138+): cột nội dung nằm gọn ở nửa đầu, không nút hay dòng chữ nào
+   vắt qua nếp. design-kit check --profile devices đo phần này (fold). */
+@media (horizontal-viewport-segments: 2) {
+  body .demo, body .page, body .flow, body .article-wrap { max-width: env(viewport-segment-width 0 0); margin: 0; }
+}

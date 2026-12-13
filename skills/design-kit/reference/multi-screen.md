@@ -82,6 +82,21 @@ design-kit check <page> --profile tv --strict   # 960x540 1280x720 1920x1080, no
 `tv-nav` uses Chromium's own spatial navigation. TV browsers and app frameworks (LG Enact Spotlight, Samsung) have
 their own, so try the page on the set before shipping.
 
+### Foldables: two halves and a crease
+
+A foldable open like a book (Galaxy Z Fold7 inner screen: 750×832 CSS px) has a crease down the middle; stood on a
+table half folded, the crease runs across. Chrome 138+ tells the page: `@media (horizontal-viewport-segments: 2)` for
+the book, `(vertical-viewport-segments: 2)` for the table, and `env(viewport-segment-width 0 0)`,
+`env(viewport-segment-right 0 0)`, `env(viewport-segment-left 1 0)` for where each half starts and ends.
+
+- Keep the reading column in the first half, or lay out two panes with the gap over the crease (the `hero` block: the
+  pitch on the left, the product view on the right). `_base.css` already narrows `.demo`, `.page`, `.flow`,
+  `.article-wrap` to the first half.
+- No button or field across the crease: a tap there is unreliable and the label breaks in two. A field wider than half
+  the screen counts only when its text or a half under 44 px sits on the crease.
+
+`--profile devices` runs `fold` (soft) at both postures; text across the book crease becomes a note naming the pages.
+
 Headsets (Quest, Vision Pro, Android XR) run the page in a window: Quest opens at 1280×670 and shrinks to 500×495
 (in `--sweep`), targets are aimed with the eyes or a ray, so give them 48–60 px, and Vision Pro and Android XR give the
 page no hover: `hover-only` reports a control that only hover reveals.
@@ -136,6 +151,7 @@ for a string caught 3 of 14; cutting the whole function out and running it in no
 
 - [ ] `--profile devices` passes, screenshots at 390, 480×320, 1280×720, 1920 and 3840×2160 opened
 - [ ] A page for TV: `data-dk-xa` on, `--profile tv` passes, the 1920×1080 screenshot opened
+- [ ] `fold` clean in `--profile devices`, and no note about text across the crease (or a reason)
 - [ ] Every main flow walked, first-time and returning, at the real scroll position
 - [ ] Findings labelled by certainty; what was not checked is written down
 - [ ] Content columns with data and no use listed

@@ -52,6 +52,12 @@ All notable changes to this project are documented here. The format follows
   each side and 21 px bottom held sideways), and text or a control under them is reported; the sticky header is checked
   after a scroll too. When it runs, the CSS guess `css` safe-area stands aside; WebKit and runs without a phone width
   keep the guess. `data-safe-ok` marks a deliberate one.
+- Soft check `fold` in `--profile devices`: a foldable's inner screen (750×832, Galaxy Z Fold7) half folded like a book
+  and stood on a table (832×750), emulated through CDP so the page sees `viewport-segments` and `env(viewport-segment-*)`.
+  A control across the crease is reported when it is narrower than half the screen, or its text sits on the crease, or
+  neither half is 44 px; across a horizontal crease only fixed and sticky bars count. Lines of text across the book
+  crease go into a note that names the pages. `data-fold-ok` marks a deliberate one. The blocks keep their column in the
+  first half when folded (`_base.css`, React `cot-nua`, `nua-dau`) and `hero` splits into two panes.
 - Soft check `hover-only`, one load per page in a browser with no pointer or hover: a control that appears only while
   the pointer is over its container (Edit and Delete on a card, a submenu) is reported, since phones, tablets, TVs and
   headsets (Vision Pro and Android XR give pages no hover) never see it. Hover kept inside `@media (hover: hover)`, a

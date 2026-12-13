@@ -68,3 +68,10 @@
   p { text-wrap: pretty; }
   :focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
 }
+
+/* Máy gập mở như sách (hai nửa màn hai bên nếp, Chrome 138+): trang đặt giữa màn và cột nội dung dồn về nửa đầu, không
+   vắt qua nếp. Ngoài lớp (@layer) nên thắng các lớp tiện ích mx-auto, max-w-*. */
+@media (horizontal-viewport-segments: 2) {
+  .nua-dau { grid-template-columns: calc(env(viewport-segment-width 0 0) - 2rem); justify-content: start; }
+  .cot-nua { max-width: env(viewport-segment-width 0 0); margin-inline: 0; }
+}

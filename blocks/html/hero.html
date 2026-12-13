@@ -17,6 +17,14 @@
   .hero { container: hero / inline-size; max-width: 76rem; margin: 0 auto; padding: var(--sp-8) var(--sp-4) var(--sp-7); }
   .hero-grid { display: grid; gap: var(--sp-7); align-items: center; }
   @container hero (min-width: 56rem) { .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+  /* Máy gập mở như sách: lời mời ở nửa đầu, hình sản phẩm ở nửa sau, khe giữa ôm trọn nếp. */
+  @media (horizontal-viewport-segments: 2) {
+    .hero { max-width: none; }
+    .hero-grid {
+      grid-template-columns: calc(env(viewport-segment-right 0 0) - 2 * var(--sp-4)) calc(env(viewport-segment-width 1 0) - 2 * var(--sp-4));
+      column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 2 * var(--sp-4));
+    }
+  }
   .hero h1 { font-size: var(--fs-3xl); line-height: var(--lh-tight); max-width: 14ch; }
   .hero .lead { font-size: var(--fs-md); line-height: 1.55; color: var(--text-2); margin: var(--sp-5) 0 var(--sp-6); max-width: 30em; }
   .cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }

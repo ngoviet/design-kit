@@ -32,6 +32,11 @@
   .tools { display: flex; align-items: center; gap: var(--sp-1); margin-left: auto; }
   .avatar { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); font: 600 var(--fs-xs)/1 var(--font-ui, var(--font-body)); }
   .menu-btn { display: none; }
+  /* Máy gập mở như sách: hàng liên kết xuống dòng hai, gọn ở nửa đầu; tên app và nút công cụ ở hai đầu hàng trên. */
+  @media (horizontal-viewport-segments: 2) {
+    .nav { order: 3; flex-basis: 100%; }
+    .nav ul { flex-wrap: wrap; max-width: calc(env(viewport-segment-right 0 0) - 2 * var(--sp-4)); }
+  }
   @container appbar (max-width: 46rem) {
     .menu-btn { display: inline-flex; }
     .nav { order: 3; flex-basis: 100%; display: none; }

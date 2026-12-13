@@ -33,7 +33,7 @@ export function parseSize(s: string): Size | undefined {
  * (200%); laptop Full HD thường là 1536×864 hoặc 1280×720, nên chiều cao 720 là thứ phải đo. 480×320 là màn "320p" cầm
  * ngang: thanh dính, hộp thoại, thông báo hỏng ở đó trước (13/12/2026); 4K–8K ở tỉ lệ 100% nằm trong lượt quét.
  */
-export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; tv?: boolean; about: string }> = {
+export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; tv?: boolean; fold?: boolean; about: string }> = {
   devices: {
     sizes: [
       { w: 320, h: 568 },
@@ -44,7 +44,8 @@ export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; tv?: bool
       { w: 1920, h: 1080 },
     ],
     sweep: true,
-    about: "320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080 with --sweep (to 7680x4320)",
+    fold: true,
+    about: "320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080 with --sweep (to 7680x4320), and a foldable half folded (fold)",
   },
   // TV (13/12/2026): Samsung, LG báo 1920×1080 như màn máy tính (TV HD 1280×720), Android TV 960×540 ở mật độ 2. Không bật
   // theo khổ được, nên là hồ sơ riêng; tv-text, tv-safe, tv-nav chạy trong một trình duyệt không con trỏ, đi bằng phím mũi tên.
