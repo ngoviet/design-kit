@@ -7,11 +7,25 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- Screens from 320 px (wide or tall) to 8K. `check` accepts sizes up to 8192; `--sweep` reaches 7680×4320 (568×320,
-  3440×1440, 4K, 4K on its side, 5K and 8K added, 22 sizes) and saves viewport screenshots of the very large and very short ones;
-  `--profile devices` adds 480×320.
+- Screens from 320 px (wide or tall) to 8K. `check` accepts sizes up to 8192; `--sweep` reaches 7680×4320 and saves
+  viewport screenshots of the very large and very short ones; `--profile devices` adds 480×320.
+- `--sweep` measures 31 sizes (was 16): the low ends 320×256 (WCAG reflow), 360×400 (a flip phone's cover screen) and
+  568×320; sizes common in StatCounter 11/2026 (375×667, 800×1280, 1440×900, 1470×956, 1920×1200); a portrait kiosk
+  1080×1920; 3440×1440 and 5120×1440; 4K (also on its side), 5K and 8K. A swept size may share its width with a measured
+  one (320×256 beside 320×568): findings there read `light/320x256`, and `--recheck` sweeps again for them.
 - Soft check `screen-scale`: from 3840×2160, a page whose text stays at desktop size.
 - Soft check `dialog-fit`: an open dialog with a button you cannot reach, or, with three or fewer controls, cannot see.
+- Soft check `text-scale`: a page whose text all follows the reader's font size but has no
+  `<meta name="text-scale" content="scale">` (Chrome and Edge 146+ on Android then ignore the phone's text size), or a
+  page with it that fixes the root font size. Every block now carries the tag.
+- Soft check `virtual-keyboard`: at phone width with the on-screen keyboard open (420 px left), each typing field is
+  focused the way a tap does it; one that stays out of view (a fixed dialog taller than what is left) or sits under a
+  fixed or sticky bar is reported. A button laid over the field (Show password) does not count; `data-vkeyboard-ok`
+  marks a deliberate one.
+- Soft check `image-density` and two more loads per page: 390×844 at device pixel ratio 2 and 1536×864 at 1.25. An
+  `<img>` or a cover/contain background whose file has fewer pixels than Lighthouse's rule asks (0.75 × the ratio ×
+  the drawn size, the full ratio for images up to 64×64) is reported; overflow is measured there too. `--no-density`
+  skips the two loads.
 
 ### Changed
 
@@ -26,6 +40,11 @@ All notable changes to this project are documented here. The format follows
 - 320 px wide: the app bar wrapped to two rows.
 - React: `AlertDialogContent` had no maximum height; the destructive action of the confirm dialog showed in the primary
   color.
+- `check`: the reduced-motion pass reloaded a state with the data the page had saved, so a state whose button hides
+  itself after the click (`bat-dau #da-lam-1`) was never measured for motion. The reload now starts with empty storage.
+- Tokens above 2560×1440: a reader who set the browser's text to 200% got only 1.45× on 4K (22 → 32 px), because the
+  screen part of the formula did not follow them. Where the browser can divide a length by a length (Chrome, Edge) the
+  screen factor now multiplies the reader's size (22 → 44 px); other browsers keep the old formula.
 
 ## [0.4.0] - 2026-11-25
 

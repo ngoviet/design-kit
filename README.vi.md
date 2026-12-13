@@ -274,10 +274,11 @@ Cờ của `check`:
 | `--shots <thư mục>` / `--no-shots` | Thư mục ảnh chụp (mặc định `.design-kit/shots`) / không chụp |
 | `--no-impeccable` | Bỏ qua Impeccable (nhanh hơn) |
 | `--no-standalone` | Không mở tệp cục bộ dưới dạng URL `data:` (cho trang chỉ phục vụ qua http) |
+| `--no-density` | Bỏ hai lần nạp thêm ở mật độ điểm 2 (390x844) và 1,25 (1536x864) dùng để tìm ảnh mờ |
 | `--focus <n>` | Số điểm dừng Tab cần xem (mặc định 15) |
 | `--strict` | Thoát 1 khi có trang bị lỗi cứng |
 | `--jobs <n>` | Số trang kiểm cùng lúc (mặc định 3, tối đa 8) |
-| `--sweep` | Đo thêm tràn ngang, chữ bị che, phần dính (và độ dài dòng từ 1536 px) ở 22 khổ nữa từ 344 tới 7680 px (4K, 5K, 8K, 4K đặt dọc), có 568x320, 640x360 và 844x390, khoảng 0,3 giây mỗi khổ |
+| `--sweep` | Đo thêm tràn ngang, chữ bị che, phần dính (và độ dài dòng từ 1536 px) ở 31 khổ nữa từ 320 tới 7680 px (4K, 5K, 8K, 4K đặt dọc, kiosk dọc, 32:9), có các khổ thấp 320x256, 360x400, 568x320, 640x360 và 844x390, khoảng 0,3 giây mỗi khổ |
 | `--waivers <tệp>` / `--no-waivers` | Phát hiện mềm đã xét là ổn, mỗi mục kèm lý do (mặc định `.design-kit/waivers.json`, tối đa 5 mục mỗi trang; liệt kê ở mục `waived`) / hiện mọi phát hiện |
 | `--no-cache` | Đo lại mọi trang. Mặc định trang cục bộ mà mọi tệp nó nạp chưa đổi kể từ lần kiểm trước (cùng cờ) dùng lại kết quả cũ |
 | `--fresh` | Nạp lại trang cho mỗi khổ và mỗi chế độ màu. Mặc định trang được nạp một lần rồi đổi khổ, đổi sang tối ngay tại chỗ; một lần nạp mới mỗi trang phải cho cùng bố cục, trang nào lệch thì đo lại bằng cách nạp mới |

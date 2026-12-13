@@ -48,6 +48,13 @@ describe("sizes", () => {
     expect(SWEEP_SIZES).toContainEqual({ w: 3840, h: 2160 });
     expect(SWEEP_SIZES).toContainEqual({ w: 640, h: 360 });
     expect(SWEEP_SIZES).toContainEqual({ w: 844, h: 390 });
+    // Khổ phổ biến còn sót (StatCounter 11/2026) và hai đầu: WCAG 320×256, màn ngoài máy gập vỏ sò, kiosk dọc, 32:9
+    for (const s of ["375x667", "360x400", "800x1280", "1440x900", "1470x956", "1920x1200", "1080x1920", "320x256", "5120x1440"]) {
+      expect(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).toContain(s);
+    }
+    expect(SWEEP_SIZES).toHaveLength(31);
+    expect(new Set(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).size).toBe(31);
+    expect([...SWEEP_SIZES].sort((x, y) => x.w - y.w || x.h - y.h)).toEqual(SWEEP_SIZES);
   });
   it("rejects an unknown profile, a profile with --viewports, a width given twice and a bad --touch", async () => {
     const bad = async (...a: string[]) => run(["check", "test/fixtures/tot.html", ...a]);
@@ -69,7 +76,7 @@ describe("sizes", () => {
     const d = await run(["check", "test/fixtures/mo-dan.html", "--no-impeccable", "--no-shots", "--no-standalone", "--no-copy", "--no-cache", "--schemes", "light"]);
     expect(d.out).toContain("light × 320/390/1280 px via");
     const p = await check("mo-dan", "--profile", "devices");
-    expect(p).toMatch(/light × 320x568\/390\/480x320\/768x1024\/1280x720\/1920x1080 px \+ 19 swept sizes via/);
+    expect(p).toMatch(/light × 320x568\/390\/480x320\/768x1024\/1280x720\/1920x1080 px \+ 29 swept sizes via/);
     expect(p).toContain("pass: 1 pages");
   }, 120_000);
 });
@@ -92,6 +99,8 @@ describe("big and short screens", () => {
     const good = await check("man-lon-dung", ...sizes);
     expect(rows(good, "screen-scale")).toEqual([]);
     expect(rows(good, "dialog-fit")).toEqual([]);
+    // Cỡ chữ người đọc chọn phải đi trọn qua công thức phóng màn lớn: 200% ở 4K là 22 → 44 px, không phải 22 → 32.
+    expect(rows(good, "text-zoom")).toEqual([]);
   }, 120_000);
 });
 
@@ -228,6 +237,51 @@ describe("text-zoom, text-spacing, font-unit", () => {
   }, 120_000);
 });
 
+describe("image-density", () => {
+  it("reports images whose file is smaller than they are drawn at 2x and 1.25x; leaves srcset, big enough files, pixel art, SVG and marked ones", async () => {
+    const bad = await check("mat-do-sai", "--viewports", "390");
+    const list = rows(bad, "image-density").join("\n");
+    expect(list).toMatch(/img#anh,"blurry at 2x: the 390×220 file is drawn at 358×202 CSS px and needs 537×303 .*light\/390x844@2x/);
+    expect(list).toMatch(/img#anh,"blurry at 1.25x: .*light\/1536x864@1.25x/);
+    // Ảnh không quá 64×64 cần đủ mật độ (hệ số 1): 32 px vẽ 48 px mờ cả ở 1,25.
+    expect(list).toMatch(/img#bieu-tuong,"blurry at 1.25x: the 32×32 file is drawn at 48×48 CSS px and needs 48×48/);
+    expect(list).toMatch(/div#bia \(background\),"blurry at 2x: the 200×120 file/);
+    const good = await check("mat-do-dung", "--viewports", "390");
+    expect(rows(good, "image-density")).toEqual([]);
+    expect(good).toContain("image-density,soft,ok");
+    expect(await check("mat-do-sai", "--viewports", "390", "--no-density")).toContain("image-density,soft,skipped");
+  }, 240_000);
+});
+
+describe("virtual-keyboard", () => {
+  it("reports a field a fixed bottom bar covers and a field a fixed box cannot scroll to; leaves a bar that lets go on short screens", async () => {
+    const bad = await check("ban-phim-ao-sai", "--viewports", "390,1280x720");
+    expect(rows(bad, "virtual-keyboard").join("\n")).toMatch(/input#sdt,"with the on-screen keyboard open \(420px left\) the focused field is covered by div\.thanh-duoi \(fixed\)/);
+    expect(rows(bad, "virtual-keyboard").join("\n")).toMatch(/light\/390/);
+    const box = await check("ban-phim-ao-hop", "--viewports", "390");
+    expect(rows(box, "virtual-keyboard").join("\n")).toMatch(/input#mk,.*out of view .*cannot scroll it into view/);
+    expect(await check("ban-phim-ao-hop", "--viewports", "390", "--query", "cuon=1")).toContain("virtual-keyboard,soft,ok");
+    const good = await check("ban-phim-ao-dung", "--viewports", "390,1280x720");
+    expect(rows(good, "virtual-keyboard")).toEqual([]);
+    expect(good).toContain("virtual-keyboard,soft,ok");
+    // Đo xong trang trở về khung đầy đủ: phần dính và tràn ngang không báo gì thêm.
+    expect(rows(good, "sticky")).toEqual([]);
+    expect(await check("ban-phim-ao-sai", "--viewports", "1280x720")).toContain("virtual-keyboard,soft,skipped");
+  }, 240_000);
+});
+
+describe("text-scale", () => {
+  it("asks a rem page for <meta name=text-scale>, and a page with it to leave the root font size alone", async () => {
+    const thieu = await check("ti-le-chu-thieu", "--viewports", "390");
+    expect(rows(thieu, "text-scale").join("\n")).toMatch(/page,"sizes text in rem but has no <meta name=\\"text-scale\\" content=\\"scale\\">/);
+    const goc = await check("ti-le-chu-goc", "--viewports", "390");
+    expect(rows(goc, "text-scale").join("\n")).toMatch(/html,"has <meta name=\\"text-scale\\"> but sets the root font size/);
+    expect(await check("ti-le-chu-dung", "--viewports", "390")).toContain("text-scale,soft,ok");
+    // Chữ px: thẻ không giúp gì, text-zoom đã báo; không nhắc thêm.
+    expect(rows(await check("phong-chu-sai", "--viewports", "390"), "text-scale")).toHaveLength(0);
+  }, 180_000);
+});
+
 describe("nfc and lang-part", () => {
   it("reports letters typed as base + mark (text and alt), Han without lang, and English sentences split across spans", async () => {
     const out = await check("ngon-ngu-sai", "--viewports", "1280");
@@ -291,7 +345,7 @@ describe("motion and focus, corrected 24/11/2026", () => {
     try {
       const page = await browser.newPage();
       const net = watchNetwork(page);
-      await page.setContent('<!doctype html><html lang="vi"><body><p id="p" style="font-size:1rem">Chữ theo người đọc</p></body></html>');
+      await page.setContent('<!doctype html><html lang="vi"><head><meta name="text-scale" content="scale"></head><body><p id="p" style="font-size:1rem">Chữ theo người đọc</p></body></html>');
       expect(await zoomPass(page, net)).toEqual([]);
       expect(await page.evaluate(() => getComputedStyle(document.getElementById("p")!).fontSize)).toBe("16px");
     } finally {

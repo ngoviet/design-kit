@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Chữ theo rem, có thẻ text-scale</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 40rem; }
+h1 { font-size: 1.75rem; line-height: 1.3; }
+/* Màn lớn hơn 2560×1440 phóng cỡ chữ gốc (như tokens/core.css): không phải đặt cố định, ở khổ đo thường không áp. */
+@media (min-width: 2561px) and (min-height: 1441px) { :root { font-size: clamp(100%, 25% + 0.46875vw, 250%); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chữ đặt bằng rem</h1>
+  <p>Trang này có thẻ text-scale và để trình duyệt quyết định cỡ chữ gốc, nên cỡ chữ của hệ điều hành đi tới mọi chữ.</p>
+</main>
+</body>
+</html>

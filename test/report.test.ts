@@ -142,6 +142,13 @@ describe("recheckPlan", () => {
     expect(recheckPlan(run, [e.id]).items).toEqual([{ page: "a.html", widths: [320, 390, 1280], schemes: ["light", "dark"] }]);
     expect(recheckPlan(run, [s.id]).items).toEqual([{ page: "b.html", widths: [1280], schemes: ["light"], sweep: true }]);
   });
+  it("a swept size with the width of a measured one but another height is still the sweep (320x256 beside 320x720)", () => {
+    const low = F("c.html", "overflow", "320px", "d", ["light/320x256"], "hard");
+    const same = F("c.html", "sticky", "320x720", "d", ["light/320x720"]);
+    const r = R(["c.html"], [low, same]);
+    expect(recheckPlan(r, [low.id]).items).toEqual([{ page: "c.html", widths: [1280], schemes: ["light"], sweep: true }]);
+    expect(recheckPlan(r, [same.id]).items).toEqual([{ page: "c.html", widths: [320], schemes: ["light"] }]);
+  });
   it("a file name with ' #' is not a state: only a name steps files allow is cut off (25/11/2026)", () => {
     const f = F("bao cao #2.html", "touch", "button#x");
     const g = F("bao cao #2.html?dk=dem #mo-ra", "touch", "button#x");

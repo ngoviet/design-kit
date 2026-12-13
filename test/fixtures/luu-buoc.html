@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trạng thái lưu qua lần nạp lại</title>
+<style>
+  body { font: 400 16px/1.5 system-ui, sans-serif; margin: 0; padding: 24px; color: #1a1a1a; background: #fff; }
+  button { font: inherit; min-height: 44px; padding: 0 16px; border: 1px solid #555; border-radius: 6px; background: #fff; color: #1a1a1a; }
+  /* Vòng xoay chạy mãi, cả khi người dùng chọn giảm chuyển động: phép đo motion phải bắt được ở trạng thái #da-luu. */
+  .xoay { width: 24px; height: 24px; border: 3px solid #555; border-top-color: transparent; border-radius: 50%; animation: xoay 1s linear infinite; }
+  @keyframes xoay { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lưu việc đã làm</h1>
+  <p id="trang-thai">Chưa làm việc nào.</p>
+  <button type="button" id="lam">Đánh dấu đã làm</button>
+  <div class="xoay" id="xoay" hidden></div>
+</main>
+<script>
+  // Như khối bat-dau: bấm xong thì nút ẩn và việc được lưu vào localStorage, nên nạp lại trang mà giữ kho thì nút đã ẩn.
+  const nut = document.getElementById("lam");
+  function ve() {
+    const xong = localStorage.getItem("luu-buoc") === "1";
+    nut.hidden = xong;
+    document.getElementById("xoay").hidden = !xong;
+    document.getElementById("trang-thai").textContent = xong ? "Đã làm, đang đồng bộ." : "Chưa làm việc nào.";
+  }
+  nut.addEventListener("click", () => { localStorage.setItem("luu-buoc", "1"); ve(); });
+  ve();
+</script>
+</body>
+</html>

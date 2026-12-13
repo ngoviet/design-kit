@@ -133,17 +133,20 @@ export function recheckPlan(run: Run, ids: string[]): { items: RecheckItem[]; un
   const items = new Map<string, RecheckItem>();
   const unknown: string[] = [];
   const sizes = run.sizes.map((s) => Number(s.split("x")[0]));
+  // Khổ quét ghi cả chiều cao ("light/320x256"): cùng bề rộng với một khổ đo thường mà khác chiều cao thì vẫn là khổ quét.
+  const sized = new Set(run.sizes);
   for (const raw of new Set(ids.map((i) => i.trim().toLowerCase().replace(/^#/, "")).filter(Boolean))) {
     const found = run.findings.filter((f) => f.id === raw);
     if (!found.length) unknown.push(raw);
     for (const f of found) {
       const item = items.get(f.page) ?? { ...splitState(f.page), widths: [], schemes: [] };
       for (const r of f.renders) {
-        const at = /^(light|dark|mobile|touch)\/(\d+)$/.exec(r);
+        const at = /^(light|dark|mobile|touch)\/(\d+)(?:x(\d+))?$/.exec(r);
         // "load" hay dạng lạ: không biết ở đâu thì đo lại đủ.
         const widths = at ? [Number(at[2])] : sizes;
         for (const w of widths) {
-          if (sizes.includes(w)) item.widths.push(w);
+          const inRun = at?.[3] ? sized.has(`${w}x${at[3]}`) : sizes.includes(w);
+          if (inRun) item.widths.push(w);
           else item.sweep = true;
         }
         if (!at) item.schemes.push(...run.schemes);

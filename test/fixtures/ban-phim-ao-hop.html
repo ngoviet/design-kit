@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Bàn phím ảo: hộp cố định căn giữa màn</title>
+<script>if (new URLSearchParams(location.search).get("cuon") === "1") document.documentElement.classList.add("cuon");</script>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1rem; }
+.hop { position: fixed; left: 1rem; right: 1rem; top: 50%; transform: translateY(-50%); box-sizing: border-box; height: 32rem; padding: 1rem; background: #fff; border: 1px solid #333; }
+.cuon .hop { height: auto; max-height: calc(100dvh - 1rem); overflow-y: auto; }
+.hop h2 { margin: 0 0 0.5rem; }
+label { display: block; margin-top: 0.75rem; }
+input { box-sizing: border-box; width: 100%; font: inherit; padding: 0.5rem; border: 1px solid #666; }
+.dem { height: 20rem; }
+</style>
+</head>
+<body>
+<main><h1>Tài khoản</h1><p>Hộp đổi mật khẩu đang mở.</p></main>
+<div class="hop" role="dialog" aria-modal="true" aria-labelledby="tieu-de">
+  <h2 id="tieu-de">Đổi mật khẩu</h2>
+  <p class="dem">Mật khẩu mới cần ít nhất 12 ký tự. Sau khi đổi, các máy khác đang đăng nhập sẽ phải đăng nhập lại.</p>
+  <label for="mk">Mật khẩu mới</label>
+  <input id="mk" type="password" autocomplete="new-password">
+</div>
+</body>
+</html>

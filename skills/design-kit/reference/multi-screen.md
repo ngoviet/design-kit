@@ -15,6 +15,9 @@ of a real app on 24/11/2026 (13 screen sizes × 20 screens, about 230 renders).
 
 "4K" is usually 2560 or 1920 CSS px; a Full HD laptop is usually 1536×864 or 1280×720, so 720 px of height is the one to
 test. Phones lose the browser bars: an iPhone 15 shows about 393×659, an iPhone SE 375×553, a small Android 360×640.
+With the keyboard open about 420 px is left: a bar fixed to the bottom then sits on the field being typed in. Let such
+bars go static under `@media (max-height: 30rem)` (or give `html` a matching `scroll-padding`), and let a fixed dialog
+scroll (`max-height: calc(100dvh - 1rem); overflow-y: auto`). `check` measures it as `virtual-keyboard`.
 
 **Both ends break differently.** A "320p" screen is 320 px wide (portrait) or 320 px tall (landscape 480×320, 568×320):
 check both, because a tall dialog, a stuck bar or a pile of toasts only fails on the second. At 100% scaling, 4K to 8K
@@ -25,11 +28,22 @@ it follows; hairlines, shadows and pill radii stay in px. A page without the tok
 ```css
 @media (min-width: 2561px) and (min-height: 1441px), (min-width: 1441px) and (min-height: 2561px) {
   :root { font-size: clamp(100%, 25% + min(0.46875vmax, 0.8333vmin), 250%); }  /* the 25% keeps zoom and user settings */
+  @supports (width: calc(1px * (100vw / 1px))) {  /* the reader's 200% gives 2x here too, not 1.45x */
+    :root { font-size: calc(100% * clamp(1, 0.25 + min(0.46875vmax, 0.8333vmin) / 16px, 2.5)); }
+  }
 }
 ```
 
+Add `<meta name="text-scale" content="scale">` after the viewport meta so Chrome and Edge on Android apply the phone's
+text size to `rem`, and leave the font-size of `html` and `:root` unset outside that rule (`text-scale`, soft).
+
+Most phones draw 2 or 3 device pixels per CSS px, and many Windows laptops 1.25. `check` loads each page once more at
+390x844 ×2 and 1536x864 ×1.25 (`image-density`): an image needs a file at least 0.75 × that ratio × its drawn size (icons
+up to 64x64: the full ratio). Give photos `srcset` with `w` widths and a matching `sizes`, icons a file twice their size
+or SVG, cover backgrounds `image-set()`.
+
 ```bash
-design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 19 swept sizes to 8K
+design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 29 swept sizes to 8K
 design-kit check <page> --viewports 375x553,393x659 --strict   # your own sizes
 ```
 
