@@ -1,0 +1,36 @@
+{
+  "$mo-ta": "Mặt font dự phòng chỉnh cỡ cho từng font web của token. Số đo: node scripts/do-font-du-phong.mjs (--ghi để cập nhật tệp này); sinh CSS: node scripts/sinh-font-du-phong.mjs. Mỗi mặt: font web (ho, w, st) → font máy (may, khoá của bảng may), cỡ lấy size-adjust (co, px). Overrides = số đo dọc của font web chia size-adjust.",
+  "ghiChuMay": "Arial, Times New Roman, Consolas; Linux: Liberation; ChromeOS: Arimo, Tinos",
+  "do": {
+    "ngay": "2026-12-13",
+    "chu": "Văn xuôi tiếng Việt từ README.vi.md và docs/ (8.000 ký tự, 60 đoạn), tiêu đề và câu ngắn (6.000 ký tự, 80 dòng); số đoạn lệch dòng đo ở bề rộng 288, 358, 576/600, 720/900 px",
+    "may": [
+      "Windows 11 Pro 26200, Edge 159: Arial, Times New Roman, Consolas (local), đủ chữ Việt",
+      "Ubuntu 24.04 (WSL), Google Chrome 158, fonts-liberation 2.1.5 (cùng bản với image Playwright noble của CI): Liberation Sans, Liberation Serif ra đúng tỉ lệ và số đo dọc của Arial, Times New Roman tới 4 chữ số, đủ chữ Việt",
+      "Arimo, Tinos (bộ font test của Chromium) so với Arial, Times New Roman trên Edge: tỉ lệ bề rộng 1,00000, cùng ascent, descent"
+    ],
+    "chuaDo": "macOS: chưa đo, Arial và Times New Roman có sẵn và là cùng bộ số đo của Monotype. Android: không có Arial, Liberation, Consolas nên mặt dự phòng không nạp, trình duyệt dùng font kế tiếp như trước. Mono ngoài Windows: Consolas không có, chuỗi rơi về ui-monospace/monospace, vốn đã rộng 0,6em như JetBrains Mono (Liberation Mono 99,98%, DejaVu Sans Mono 99,66%)"
+  },
+  "may": {
+    "Arial 400": ["Arial", "ArialMT", "Liberation Sans", "LiberationSans", "Arimo Regular", "Arimo-Regular"],
+    "Arial 700": ["Arial Bold", "Arial-BoldMT", "Liberation Sans Bold", "LiberationSans-Bold", "Arimo Bold", "Arimo-Bold"],
+    "Times New Roman 400": ["Times New Roman", "TimesNewRomanPSMT", "Liberation Serif", "LiberationSerif", "Tinos Regular", "Tinos-Regular"],
+    "Times New Roman 700": ["Times New Roman Bold", "TimesNewRomanPS-BoldMT", "Liberation Serif Bold", "LiberationSerif-Bold", "Tinos Bold", "Tinos-Bold"],
+    "Times New Roman i400": ["Times New Roman Italic", "TimesNewRomanPS-ItalicMT", "Liberation Serif Italic", "LiberationSerif-Italic", "Tinos Italic", "Tinos-Italic"],
+    "Consolas 400": ["Consolas"]
+  },
+  "mat": [
+    { "ho": "Be Vietnam Pro", "w": 400, "st": "normal", "may": "Arial 400", "co": 16, "sizeAdjust": "108.02%", "ascentOverride": "92.58%", "descentOverride": "24.53%", "lineGapOverride": "0%", "doanLech": "10/240" },
+    { "ho": "Be Vietnam Pro", "w": 500, "st": "normal", "may": "Arial 400", "co": 14, "sizeAdjust": "109.11%", "ascentOverride": "91.65%", "descentOverride": "24.29%", "lineGapOverride": "0%", "doanLech": "14/240" },
+    { "ho": "Be Vietnam Pro", "w": 600, "st": "normal", "may": "Arial 700", "co": 20, "sizeAdjust": "102.48%", "ascentOverride": "97.58%", "descentOverride": "25.86%", "lineGapOverride": "0%", "doanLech": "4/320" },
+    { "ho": "Be Vietnam Pro", "w": 700, "st": "normal", "may": "Arial 700", "co": 31, "sizeAdjust": "103.54%", "ascentOverride": "96.58%", "descentOverride": "25.59%", "lineGapOverride": "0%", "doanLech": "10/320" },
+    { "ho": "Literata", "w": 400, "st": "normal", "may": "Times New Roman 400", "co": 18, "sizeAdjust": "115.72%", "ascentOverride": "101.71%", "descentOverride": "26.62%", "lineGapOverride": "0%", "doanLech": "20/240" },
+    { "ho": "Literata", "w": 600, "st": "normal", "may": "Times New Roman 700", "co": 18, "sizeAdjust": "113.14%", "ascentOverride": "104.03%", "descentOverride": "27.22%", "lineGapOverride": "0%", "doanLech": "12/240" },
+    { "ho": "Literata", "w": 400, "st": "italic", "may": "Times New Roman i400", "co": 18, "sizeAdjust": "108.9%", "ascentOverride": "108.08%", "descentOverride": "28.28%", "lineGapOverride": "0%", "doanLech": "12/240" },
+    { "ho": "Bricolage Grotesque", "w": 500, "st": "normal", "may": "Arial 400", "co": 20, "sizeAdjust": "102.89%", "ascentOverride": "90.39%", "descentOverride": "26.24%", "lineGapOverride": "0%", "doanLech": "4/320" },
+    { "ho": "Bricolage Grotesque", "w": 700, "st": "normal", "may": "Arial 700", "co": 31, "sizeAdjust": "97.09%", "ascentOverride": "95.79%", "descentOverride": "27.81%", "lineGapOverride": "0%", "doanLech": "9/320" },
+    { "ho": "Bricolage Grotesque", "w": 800, "st": "normal", "may": "Arial 700", "co": 49, "sizeAdjust": "96.03%", "ascentOverride": "96.84%", "descentOverride": "28.12%", "lineGapOverride": "0%", "doanLech": "14/320" },
+    { "ho": "JetBrains Mono", "w": 400, "st": "normal", "may": "Consolas 400", "co": 14, "sizeAdjust": "109.13%", "ascentOverride": "93.47%", "descentOverride": "27.49%", "lineGapOverride": "0%", "doanLech": "0/240" },
+    { "ho": "JetBrains Mono", "w": 500, "st": "normal", "may": "Consolas 400", "co": 14, "sizeAdjust": "109.13%", "ascentOverride": "93.47%", "descentOverride": "27.49%", "lineGapOverride": "0%", "doanLech": "0/240" }
+  ]
+}

@@ -2,9 +2,10 @@
 // Cùng URL với tokens/fonts.css (Google Fonts CSS API), chỉ giữ bộ chữ latin và vietnamese: đủ cho tiếng Việt,
 // nhẹ hơn nhiều so với tải mọi bộ chữ. Chạy lại khi đổi font hay độ đậm trong token.
 // Dùng: node scripts/tai-font.mjs
-import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { layKhoi } from "./font-du-phong-lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CSS_URL =
@@ -58,7 +59,10 @@ const header = `/* design-kit · font tự host (thay cho tokens/fonts.css khi k
    trang chạy offline, riêng tư). Sinh bằng: node scripts/tai-font.mjs, không sửa tay.
    Font: Be Vietnam Pro, Literata, Bricolage Grotesque, JetBrains Mono, giấy phép SIL Open Font License 1.1 (tokens/fonts/OFL.txt).
    Chỉ gồm bộ chữ latin và vietnamese. Nạp tệp này ĐẦU TIÊN, như fonts.css. */\n`;
-writeFileSync(join(root, "tokens", "fonts-local.css"), header + out.join("\n") + "\n");
+// Khối font dự phòng (scripts/sinh-font-du-phong.mjs) giữ nguyên: nó không đến từ Google Fonts.
+const localCss = join(root, "tokens", "fonts-local.css");
+const duPhong = existsSync(localCss) ? layKhoi(readFileSync(localCss, "utf8")) : "";
+writeFileSync(localCss, header + out.join("\n") + "\n" + duPhong);
 writeFileSync(
   join(dir, "OFL.txt"),
   "Be Vietnam Pro, Literata, Bricolage Grotesque và JetBrains Mono được phát hành theo SIL Open Font License, Version 1.1.\n" +

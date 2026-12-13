@@ -24,6 +24,11 @@ Contents:
   the browser borrows each one from Times New Roman and "Ngắn" reads "Ngắ n". Right after the web font, name a fallback
   that has them: `"Times New Roman", "Noto Serif", serif` (Giấy uses this now) or `system-ui, sans-serif`. `standalone`
   names the two fonts when it happens.
+- **A web font with `display=swap` moves the page when it arrives** if the text was first drawn in a narrower system
+  font: Be Vietnam Pro is 8% wider than Arial and Literata 16% wider than Times New Roman on Vietnamese text, so
+  headings and paragraphs gain a line (CLS 0.15–0.16 at 1280 px and 0.31 at 390 px on a long Giấy page). Keep the calibrated block at the
+  end of `tokens/fonts.css` / `fonts-local.css` and the `"<font> Fallback"` family right after the web font, as the
+  tokens do; copying only the Google Fonts `@import` line drops it.
 - **Truncation cuts Vietnamese accents.** `truncate` or `overflow:hidden` cuts more than words: stacked marks in Be
   Vietnam Pro rise 0.25em above the font's ascent, so even `line-height:1.5` trims the hook of "Ổ" and `leading-none`
   turns "Ổn định" into "Ön đinh". Give the clipped box `padding-block: 0.25em`, or clip only the inline axis

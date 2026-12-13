@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đo font dự phòng</title>
+<!-- Trang đo của scripts/do-font-du-phong.mjs: so bề rộng và số đo dọc của font web (tokens/fonts-local.css) với font máy
+     (local()), trên chữ tiếng Việt thật lấy từ README.vi.md và docs/. Không phải giao diện: kết quả là JSON trong #ket-qua.
+     Chạy được cả bằng `google-chrome --headless --dump-dom` (Linux, không cần Node): mọi phép tính nằm trong trang. -->
+<link rel="stylesheet" href="../tokens/fonts-local.css">
+<style>
+  body { margin: 0; font: 14px/1.4 monospace; }
+  main { padding: 1rem; }
+  h1 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* Hộp 0×0 cắt phần tràn: dòng đo nowrap dài 6.000 ký tự (khoảng 67.000 px) mà để tràn thì trang rộng theo, ảnh chụp cả trang
+     của design-kit check làm Edge sập (Skia không cấp nổi bộ nhớ). Bề rộng đo bằng getBoundingClientRect nên không đổi. Giấu bằng
+     cắt và aria-hidden, không bằng visibility: chữ đo không bị tính là chữ ẩn của trang; đo xong thì dọn. */
+  #san { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; contain: layout; }
+  #san span { white-space: nowrap; font-synthesis: none; font-kerning: normal; }
+  #san p { margin: 0; overflow-wrap: break-word; font-synthesis: none; }
+</style>
+</head>
+<body>
+<main>
+<h1>Đo font dự phòng</h1>
+<pre id="ket-qua">đang đo…</pre>
+</main>
+<div id="san" aria-hidden="true"></div>
+<script type="module">
+const baoLoi = (e) => {
+  document.getElementById("ket-qua").textContent = JSON.stringify({ loi: String(e?.stack ?? e) });
+  document.getElementById("ket-qua").dataset.xong = "1";
+};
+window.addEventListener("unhandledrejection", (e) => baoLoi(e.reason));
+window.addEventListener("error", (e) => baoLoi(e.error ?? e.message));
+// Tên local() của font máy, theo độ đậm (i400: nghiêng). Tên đầy đủ trước, tên PostScript sau (Safari khớp theo tên này).
+const MAY = {
+  "Segoe UI": { 400: ["Segoe UI", "SegoeUI"], 600: ["Segoe UI Semibold", "SegoeUI-Semibold"], 700: ["Segoe UI Bold", "SegoeUI-Bold"], 900: ["Segoe UI Black", "SegoeUI-Black"] },
+  Arial: { 400: ["Arial", "ArialMT"], 700: ["Arial Bold", "Arial-BoldMT"], 900: ["Arial Black", "Arial-Black"] },
+  "Liberation Sans": { 400: ["Liberation Sans", "LiberationSans"], 700: ["Liberation Sans Bold", "LiberationSans-Bold"] },
+  "DejaVu Sans": { 400: ["DejaVu Sans", "DejaVuSans"], 700: ["DejaVu Sans Bold", "DejaVuSans-Bold"] },
+  "Times New Roman": { 400: ["Times New Roman", "TimesNewRomanPSMT"], 700: ["Times New Roman Bold", "TimesNewRomanPS-BoldMT"], i400: ["Times New Roman Italic", "TimesNewRomanPS-ItalicMT"] },
+  "Liberation Serif": { 400: ["Liberation Serif", "LiberationSerif"], 700: ["Liberation Serif Bold", "LiberationSerif-Bold"], i400: ["Liberation Serif Italic", "LiberationSerif-Italic"] },
+  Cambria: { 400: ["Cambria"], 700: ["Cambria Bold", "Cambria-Bold"], i400: ["Cambria Italic", "Cambria-Italic"] },
+  "DejaVu Serif": { 400: ["DejaVu Serif", "DejaVuSerif"], 700: ["DejaVu Serif Bold", "DejaVuSerif-Bold"] },
+  Consolas: { 400: ["Consolas"], 700: ["Consolas Bold", "Consolas-Bold"] },
+  "Courier New": { 400: ["Courier New", "CourierNewPSMT"], 700: ["Courier New Bold", "CourierNewPS-BoldMT"] },
+  "Liberation Mono": { 400: ["Liberation Mono", "LiberationMono"], 700: ["Liberation Mono Bold", "LiberationMono-Bold"] },
+  "DejaVu Sans Mono": { 400: ["DejaVu Sans Mono", "DejaVuSansMono"], 700: ["DejaVu Sans Mono Bold", "DejaVuSansMono-Bold"] },
+};
+const LOAI = {
+  sans: ["Segoe UI", "Arial", "Liberation Sans", "DejaVu Sans"],
+  serif: ["Times New Roman", "Liberation Serif", "Cambria", "DejaVu Serif"],
+  mono: ["Consolas", "Courier New", "Liberation Mono", "DejaVu Sans Mono"],
+};
+// Mặt font web token dùng. `co`: cỡ đo (px); font có trục opsz (Literata, Bricolage) đổi bề rộng theo cỡ.
+// `goc`: cỡ lấy size-adjust (cỡ dùng nhiều nhất của mặt đó). `chu`: mẫu chữ (than: đoạn văn, tieu: tiêu đề).
+const WEB = [
+  { ho: "Be Vietnam Pro", w: 400, st: "normal", loai: "sans", co: [14, 16], goc: 16, chu: "than", lh: 1.6 },
+  { ho: "Be Vietnam Pro", w: 500, st: "normal", loai: "sans", co: [14, 16], goc: 14, chu: "than", lh: 1.5 },
+  { ho: "Be Vietnam Pro", w: 600, st: "normal", loai: "sans", co: [14, 20], goc: 20, chu: "tieu", lh: 1.35 },
+  { ho: "Be Vietnam Pro", w: 700, st: "normal", loai: "sans", co: [25, 39], goc: 31, chu: "tieu", lh: 1.2 },
+  { ho: "Literata", w: 400, st: "normal", loai: "serif", co: [14, 16, 18, 20, 25], goc: 18, chu: "than", lh: 1.7 },
+  { ho: "Literata", w: 600, st: "normal", loai: "serif", co: [16, 18, 20], goc: 18, chu: "than", lh: 1.7 },
+  { ho: "Literata", w: 400, st: "italic", loai: "serif", co: [16, 18, 20], goc: 18, chu: "than", lh: 1.7 },
+  { ho: "Bricolage Grotesque", w: 500, st: "normal", loai: "sans", co: [16, 20, 25], goc: 20, chu: "tieu", lh: 1.35 },
+  { ho: "Bricolage Grotesque", w: 700, st: "normal", loai: "sans", co: [20, 25, 31, 39], goc: 31, chu: "tieu", lh: 1.2 },
+  { ho: "Bricolage Grotesque", w: 800, st: "normal", loai: "sans", co: [31, 39, 49, 61], goc: 49, chu: "tieu", lh: 1.1 },
+  { ho: "JetBrains Mono", w: 400, st: "normal", loai: "mono", co: [14], goc: 14, chu: "than", lh: 1.5 },
+  { ho: "JetBrains Mono", w: 500, st: "normal", loai: "mono", co: [14], goc: 14, chu: "than", lh: 1.5 },
+];
+// Cặp độ đậm thử: font web → các độ đậm font máy đáng thử (font máy chỉ có 400, 600, 700, 900).
+const CAP = { 400: [400], 500: [400, 600, 700], 600: [600, 700], 700: [700], 800: [700, 900] };
+const BE_RONG = { than: [288, 358, 576, 720], tieu: [288, 358, 600, 900] };
+
+const out = document.getElementById("ket-qua");
+const san = document.getElementById("san");
+const VI = /[À-ỹ]/;
+
+/** Văn xuôi tiếng Việt từ markdown: bỏ mã, bảng, tiêu đề, liên kết, chữ mã; mỗi đoạn hay mục danh sách một phần tử. */
+function vanXuoi(md) {
+  const sach = md.replace(/```[\s\S]*?```/g, "").replace(/<!--[\s\S]*?-->/g, "");
+  const doan = [];
+  let cur = [];
+  const day = () => {
+    if (cur.length) doan.push(cur.join(" "));
+    cur = [];
+  };
+  for (const raw of sach.split(/\r?\n/)) {
+    const l = raw.trim();
+    if (!l || l.startsWith("|") || l.startsWith("#") || l.startsWith("<") || l.startsWith(">")) {
+      day();
+      continue;
+    }
+    if (/^([-*]|\d+\.)\s/.test(l)) {
+      day();
+      cur.push(l.replace(/^([-*]|\d+\.)\s+/, ""));
+      continue;
+    }
+    cur.push(l);
+  }
+  day();
+  return doan
+    .map((p) =>
+      p
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/`[^`]*`/g, "")
+        .replace(/https?:\/\/\S+/g, "")
+        .replace(/[*_]{1,2}([^*_]+)[*_]{1,2}/g, "$1")
+        .replace(/\s+/g, " ")
+        .replace(/\s([,.:;)])/g, "$1")
+        .trim()
+        .normalize("NFC"),
+    )
+    .filter((p) => p.length >= 60 && (p.match(/[À-ỹ]/g) ?? []).length >= p.length * 0.08);
+}
+/** Tiêu đề thật của tài liệu (bỏ ngày đứng đầu) cộng câu ngắn cắt từ văn xuôi: tiêu đề trong tài liệu quá ít để đo. */
+function tieuDe(md) {
+  return md
+    .split(/\r?\n/)
+    .filter((l) => /^#{1,4}\s/.test(l))
+    .map((l) => l.replace(/^#+\s+/, "").replace(/`/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^[\d/–-]+:\s*/, "").trim().normalize("NFC"))
+    .filter((l) => l.length >= 8 && VI.test(l));
+}
+const cau = (ds) =>
+  ds
+    .flatMap((p) => p.split(/(?<=[.:;!?])\s+/))
+    .map((c) => c.replace(/[.:;]$/, ""))
+    .filter((c) => c.length >= 24 && c.length <= 80 && !/\d{2}\/\d{2}/.test(c));
+
+const nguon = await Promise.all(["../README.vi.md", "../docs/quyet-dinh.md", "../docs/tieu-chi.md", "../docs/nhat-ky.md"].map((u) => fetch(u).then((r) => r.text())));
+const doan = nguon.flatMap(vanXuoi);
+const tieu = [...new Set([...nguon.flatMap(tieuDe), ...cau(doan)])];
+const MAU = {
+  than: { doan: doan.slice(0, 60), dong: doan.join(" ").slice(0, 8000) },
+  tieu: { doan: tieu.slice(0, 80), dong: tieu.join(" · ").slice(0, 6000) },
+};
+
+// Nạp font web: cả bộ latin và vietnamese (unicode-range) cho mọi mặt.
+await Promise.all(WEB.map((f) => document.fonts.load(`${f.st} ${f.w} 16px "${f.ho}"`, MAU.than.dong + MAU.tieu.dong)));
+await document.fonts.ready;
+
+/** Thêm mặt font máy (local) dưới tên riêng; null nếu máy không có. */
+const mayDaNap = new Map();
+async function napMay(ten, key) {
+  const id = `C ${ten} ${key}`;
+  if (mayDaNap.has(id)) return mayDaNap.get(id);
+  const names = MAY[ten]?.[key];
+  let ok = null;
+  if (names) {
+    const face = new FontFace(id, names.map((n) => `local("${n}")`).join(", "), { weight: key === "i400" ? "400" : String(key), style: key === "i400" ? "italic" : "normal" });
+    try {
+      await face.load();
+      document.fonts.add(face);
+      ok = id;
+    } catch {
+      ok = null;
+    }
+  }
+  mayDaNap.set(id, ok);
+  return ok;
+}
+
+const span = document.createElement("span");
+san.append(span);
+function rong(ho, w, st, co, text) {
+  span.style.font = `${st} ${w} ${co}px/1 "${ho}", monospace`;
+  span.textContent = text;
+  return span.getBoundingClientRect().width;
+}
+/** Số đo dọc tính theo cỡ chữ (1 = 1em): ascent, descent từ canvas; lineGap = cao dòng normal − ascent − descent. */
+const ctx = document.createElement("canvas").getContext("2d");
+const khoi = document.createElement("div");
+khoi.style.lineHeight = "normal";
+khoi.textContent = "Ag";
+san.append(khoi);
+function doc(ho, w, st) {
+  const CO = 1000;
+  ctx.font = `${st} ${w} ${CO}px "${ho}", monospace`;
+  const m = ctx.measureText("Ag");
+  khoi.style.font = `${st} ${w} ${CO}px "${ho}", monospace`;
+  khoi.style.lineHeight = "normal";
+  const cao = khoi.getBoundingClientRect().height;
+  const a = m.fontBoundingBoxAscent / CO;
+  const d = m.fontBoundingBoxDescent / CO;
+  return { ascent: +a.toFixed(4), descent: +d.toFixed(4), lineGap: +Math.max(0, cao / CO - a - d).toFixed(4) };
+}
+/** Chữ Việt font máy thiếu: vẽ cạnh hai font lùi khác nhau, bề rộng lệch nghĩa là trình duyệt đã mượn font khác. */
+const CHU_VIET = "aàảãáạăằẳẵắặâầẩẫấậeèẻẽéẹêềểễếệiìỉĩíịoòỏõóọôồổỗốộơờởỡớợuùủũúụưừửữứựyỳỷỹýỵđ";
+const VIET = [...(CHU_VIET + CHU_VIET.toUpperCase())];
+function thieu(ho, w, st) {
+  const miss = [];
+  for (const c of VIET) {
+    span.style.font = `${st} ${w} 40px "${ho}", "Courier New", monospace`;
+    span.textContent = c;
+    const a = span.getBoundingClientRect().width;
+    span.style.font = `${st} ${w} 40px "${ho}", "Times New Roman", serif`;
+    const b = span.getBoundingClientRect().width;
+    if (Math.abs(a - b) > 0.01) miss.push(c);
+  }
+  return miss.join("");
+}
+/** Số dòng của từng đoạn khi đặt trong hộp rộng `be` px. */
+const hop = document.createElement("div");
+san.append(hop);
+function soDong(ho, w, st, co, lh, be, ds) {
+  hop.style.cssText = `width:${be}px;font:${st} ${w} ${co}px/${lh} "${ho}", monospace`;
+  hop.replaceChildren(...ds.map((t) => Object.assign(document.createElement("p"), { textContent: t })));
+  return [...hop.children].map((p) => Math.round(p.getBoundingClientRect().height / (co * lh)));
+}
+
+const pct = (x) => +(x * 100).toFixed(2);
+const ket = { ua: navigator.userAgent, platform: navigator.platform, mau: { doan: MAU.than.doan.length, kyTu: MAU.than.dong.length, tieuDe: MAU.tieu.doan.length }, web: {}, may: {}, cap: [] };
+
+for (const f of WEB) {
+  const kw = `${f.ho} ${f.st === "italic" ? "i" : ""}${f.w}`;
+  ket.web[kw] = doc(f.ho, f.w, f.st);
+  const keys = f.st === "italic" ? ["i400"] : CAP[f.w];
+  for (const ten of LOAI[f.loai]) {
+    for (const key of keys) {
+      const id = await napMay(ten, key);
+      const km = `${ten} ${key}`;
+      if (!id) continue;
+      const wm = key === "i400" ? 400 : key;
+      const stm = key === "i400" ? "italic" : "normal";
+      if (!ket.may[km]) ket.may[km] = { ...doc(id, wm, stm), thieu: thieu(id, wm, stm) };
+      const text = MAU[f.chu].dong;
+      const tiLe = [...new Set([...f.co, f.goc])].sort((a, b) => a - b).map((co) => ({ co, tiLe: +(rong(f.ho, f.w, f.st, co, text) / rong(id, wm, stm, co, text)).toFixed(4) }));
+      const sa = tiLe.find((t) => t.co === f.goc).tiLe;
+      const W = ket.web[kw];
+      const desc = { sizeAdjust: `${pct(sa)}%`, ascentOverride: `${pct(W.ascent / sa)}%`, descentOverride: `${pct(W.descent / sa)}%`, lineGapOverride: `${pct(W.lineGap / sa)}%` };
+      // Mặt dự phòng đã chỉnh: kiểm lại bề rộng, số đo dọc và số dòng so với font web.
+      const fid = `F ${kw} ${km}`;
+      const face = new FontFace(fid, MAY[ten][key].map((n) => `local("${n}")`).join(", "), { weight: String(f.w), style: f.st, ...desc });
+      await face.load();
+      document.fonts.add(face);
+      const sau = doc(fid, f.w, f.st);
+      const lech = { rong: +(rong(fid, f.w, f.st, f.goc, text) / rong(f.ho, f.w, f.st, f.goc, text) - 1).toFixed(4), ascent: +(sau.ascent - W.ascent).toFixed(4), descent: +(sau.descent - W.descent).toFixed(4), lineGap: +(sau.lineGap - W.lineGap).toFixed(4) };
+      let doanLech = 0;
+      let dongLech = 0;
+      let tong = 0;
+      let dongWeb = 0;
+      for (const be of BE_RONG[f.chu]) {
+        const a = soDong(f.ho, f.w, f.st, f.goc, f.lh, be, MAU[f.chu].doan);
+        const b = soDong(fid, f.w, f.st, f.goc, f.lh, be, MAU[f.chu].doan);
+        a.forEach((n, i) => {
+          tong++;
+          dongWeb += n;
+          if (n !== b[i]) doanLech++;
+          dongLech += b[i] - n;
+        });
+      }
+      ket.cap.push({ web: kw, may: km, goc: f.goc, tiLe, ...desc, lech, doanLech: `${doanLech}/${tong}`, dongLech: `${dongLech}/${dongWeb}` });
+    }
+  }
+}
+san.replaceChildren();
+out.textContent = JSON.stringify(ket, null, 1);
+out.dataset.xong = "1";
+document.title = "xong";
+</script>
+</body>
+</html>

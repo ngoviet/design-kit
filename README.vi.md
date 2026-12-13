@@ -413,14 +413,16 @@ chụp nằm trong [`eval/`](eval/).
 ## Cấu trúc dự án
 
 ```text
-tokens/            fonts-local.css + fonts/ (tự host, Latin + tiếng Việt), core.css, dem/giay/dam.css
+tokens/            fonts-local.css + fonts/ (tự host, Latin + tiếng Việt) hoặc fonts.css (Google Fonts), cả hai kết thúc bằng
+                   font dự phòng chỉnh cỡ (bố cục không dịch khi font web về), core.css, dem/giay/dam.css
 design/<huong>/    DESIGN.md của từng hướng, sinh từ token
 blocks/html/       14 khối HTML/CSS, mỗi khối có thể kèm <khoi>.steps.json
 blocks/react/      khối Vite + React + shadcn/ui dùng chung token
 src/               CLI (check, probe, copy, steps, trình duyệt, impeccable, lệnh màu)
 src/mod/           check-mod: lớp chặn và test chung, chạy test, terminal bằng Ink, trang desktop, luật engine
 src/image/         check-image: vẽ trên canvas, đo hình dạng, màu, độ sắc, chấm điểm, tờ soát
-data/              copy-tells.json (phép đo copy), claude-themes.json (màu theme Claude Code cho check-mod)
+data/              copy-tells.json (phép đo copy), claude-themes.json (màu theme Claude Code cho check-mod),
+                   font-du-phong.json (số đo font dự phòng)
 skills/, hooks/    plugin Claude Code; .claude-plugin/ chứa manifest và marketplace
 scripts/           kiểm cặp màu, sinh DESIGN.md, tải font, xuất nguồn, màu theme Claude Code
 docs/              tiêu chí, nguồn, quyết định

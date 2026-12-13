@@ -599,13 +599,13 @@ describe("DESIGN.md", () => {
 describe("font download script", () => {
   // Chạy bản chép của script trong thư mục tạm (nó ghi theo chỗ nó nằm), với fetch giả: không đụng tokens/fonts thật, không cần mạng.
   const FACE = (n: number) => `/* latin */\n@font-face { font-family: 'Phong ${n}'; font-style: normal; font-weight: 400; src: url(https://f.invalid/${n}.woff2) format('woff2'); }\n`;
-  const go = (fetchBody: string) => {
+  const go = (fetchBody: string, oldCss = "/* cũ */") => {
     const d = mkdtempSync(join(tmpdir(), "dk-font-"));
     mkdirSync(join(d, "scripts"));
     mkdirSync(join(d, "tokens", "fonts"), { recursive: true });
     writeFileSync(join(d, "tokens", "fonts", "cu.woff2"), "cũ");
-    writeFileSync(join(d, "tokens", "fonts-local.css"), "/* cũ */");
-    writeFileSync(join(d, "scripts", "tai-font.mjs"), readFileSync(join(root, "scripts", "tai-font.mjs")));
+    writeFileSync(join(d, "tokens", "fonts-local.css"), oldCss);
+    for (const f of ["tai-font.mjs", "font-du-phong-lib.mjs"]) writeFileSync(join(d, "scripts", f), readFileSync(join(root, "scripts", f)));
     writeFileSync(join(d, "gia.mjs"), `const FACES = ${JSON.stringify(FACE(1) + FACE(2))};\nglobalThis.fetch = async (u) => { ${fetchBody} };\n`);
     const r = spawnSync(process.execPath, ["--import", pathToFileURL(join(d, "gia.mjs")).href, join(d, "scripts", "tai-font.mjs")], { encoding: "utf8" });
     return { code: r.status, out: r.stdout + r.stderr, files: readdirSync(join(d, "tokens", "fonts")).sort(), css: readFileSync(join(d, "tokens", "fonts-local.css"), "utf8"), tokens: readdirSync(join(d, "tokens")).sort() };
@@ -618,6 +618,13 @@ describe("font download script", () => {
     expect(r.out).toContain("2 tệp woff2");
     expect(r).toMatchObject({ code: 0, files: ["OFL.txt", "phong-1-normal-400-latin.woff2", "phong-2-normal-400-latin.woff2"], tokens: ["fonts", "fonts-local.css"] });
     expect(r.css).toContain("url(fonts/phong-2-normal-400-latin.woff2)");
+  });
+  it("keeps the calibrated fallback block, which does not come from Google Fonts", () => {
+    const khoi = "/* ---- font dự phòng chỉnh cỡ: thử ---- */\n@font-face { font-family: \"Phong Fallback\"; src: local(\"Arial\"); }\n/* ---- hết font dự phòng ---- */\n";
+    const r = go(`${CSS_OK} return ${WOFF};`, `/* cũ */\n${khoi}`);
+    expect(r.code).toBe(0);
+    expect(r.css.endsWith(khoi)).toBe(true);
+    expect(r.css.split("hết font dự phòng")).toHaveLength(2);
   });
   it.each([
     ["the network drops halfway", `${CSS_OK} if (String(u).includes("2.woff2")) throw new TypeError("fetch failed"); return ${WOFF};`],

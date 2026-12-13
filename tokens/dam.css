@@ -2,9 +2,9 @@
    Trung tính ấm rất nhẹ (h 40, C ≤ 0.015), màu nhấn đỏ son (h 32). Tiêu đề Bricolage Grotesque cỡ lớn. */
 
 [data-dk="dam"] {
-  --font-body: "Be Vietnam Pro", system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque", "Be Vietnam Pro", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-body: "Be Vietnam Pro", "Be Vietnam Pro Fallback", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Bricolage Grotesque Fallback", "Be Vietnam Pro", "Be Vietnam Pro Fallback", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
   --fs-body: 1.0625rem;
   --weight-display: 750;
   --tracking-display: -0.02em;

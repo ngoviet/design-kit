@@ -335,3 +335,33 @@ với chữ 16–18 px, ở 8K còn 5–57%; ở 480×320 hộp xoá mất nút 
 - **Không đổi `check-mod`** (cột terminal 40–200): mod vẽ trong app, không theo khổ màn hình này.
 - **Chưa kiểm trên máy thật** 4K, 8K hay 320p: đo bằng Edge ở khổ tương ứng. Tỉ lệ 100% trên 4K/8K là trường hợp xấu nhất; hệ điều hành phóng 150–300%
   đưa phần lớn máy thật về dải đã đo từ trước.
+
+## 13/12/2026: font dự phòng chỉnh cỡ chống dịch bố cục
+
+Phiên đo màn hình phát hiện trang Giấy dài nạp Google Fonts (`display=swap`) có CLS 0,153–0,176 ở khổ 1280: chữ vẽ trước bằng Segoe UI và Times New Roman,
+hẹp hơn Be Vietnam Pro 8–9% và Literata 12–16%, nên khi font về thì tiêu đề, đoạn văn thêm dòng. Cách sửa: mỗi font web có một họ `"<font> Fallback"` là font máy
+phóng bằng `size-adjust` và mang ascent, descent của font web (`ascent/descent/line-gap-override`), đặt ngay sau font web trong token.
+
+- **Font máy nào:** Arial cho chữ không chân (Be Vietnam Pro, Bricolage Grotesque), Times New Roman cho Literata, Consolas cho JetBrains Mono. Không chọn Segoe UI
+  dù nó là `system-ui` của Windows: Arial có trên Windows và macOS, còn Linux có Liberation Sans, ChromeOS có Arimo, đều trùng số đo với Arial (đo: cùng tỉ lệ tới
+  4 chữ số, cùng ascent, descent), nên một bộ số dùng được cho mọi máy trong cùng một `@font-face`. Độ khớp ngắt dòng của Arial và Segoe UI ngang nhau (số đoạn đổi số
+  dòng, Arial trước, Segoe UI sau: 10/240 và 7/240 ở độ đậm 400, 14/240 và 16–17/240 ở 500, 4/320 và 3–4/320 ở 600, 10/320 và 11/320 ở 700). Bỏ Cambria (chỉ có ở Windows, tỉ lệ nhảy ở cỡ 16px, Literata 600 với Cambria Bold lệch
+  51/240 đoạn). Bỏ Arial Black cho Bricolage 800: thiếu 86 chữ Việt.
+- **Mono chỉ có mặt cho Windows:** JetBrains Mono rộng 0,6em, Consolas 0,55em (109,13%); Liberation Mono, DejaVu Sans Mono, Menlo vốn đã 0,6em nên ngoài Windows
+  chuỗi rơi về `monospace` mà không lệch bề rộng.
+- **Đo trên chữ Việt của repo,** không trên bảng chữ Latin: văn xuôi từ README.vi.md và docs/ cho thân chữ, tiêu đề và câu ngắn cho chữ tiêu đề. Mỗi độ đậm của font
+  web có một mặt dự phòng (cùng bộ độ đậm thì trình duyệt chọn mặt tương ứng; ví dụ `--weight-display: 650` lấy mặt 700 ở cả hai). Font có trục `opsz` đổi bề rộng
+  theo cỡ: Literata gần như không (0,3% từ 14 tới 25px), Bricolage 800 đổi 3,7% từ 31 tới 61px, lấy size-adjust ở 49px nên hai đầu lệch khoảng 1,6%.
+  Mẫu chữ đọc từ tài liệu hiện hành nên đo lại sau khi tài liệu đổi thì số trôi vài phần vạn (sau khi thêm hai mục quyết định ngày 13/12: size-adjust lệch tối
+  đa 0,07%, đã kiểm là không do trang đo). Không ghi lại vì thế; chỉ chạy `--ghi` khi đổi font, độ đậm hay font máy.
+- **Overrides chia cho size-adjust:** Chromium nhân cả ascent/descent-override với size-adjust. Đo lại sau khi chỉnh: ascent, descent, line gap của mặt dự phòng bằng
+  đúng font web (0 chênh tới 4 chữ số), bề rộng lệch dưới 0,1%.
+- **Khối nằm cuối `fonts.css` và `fonts-local.css`,** không ở `core.css`: dự án nạp tệp font nào cũng có khối. Lệnh `inline` giữ tệp font ở dạng liên kết, nên trang mở
+  trong pane của app Claude vẫn không có font web lẫn mặt dự phòng, chuỗi rơi về Times New Roman, system-ui như trước. Một nguồn: `data/font-du-phong.json`, sinh bằng
+  `scripts/sinh-font-du-phong.mjs`; `tai-font.mjs` giữ nguyên khối khi tải lại font.
+- **Kết quả** (`check --no-cache`, ba lượt xen kẽ trước/sau, Edge 159 trên PC1): trang báo cáo Folio hướng Giấy nạp Google Fonts từ 0,153–0,163 xuống 0,003–0,037
+  ở khổ 1280 và từ 0,305–0,308 xuống 0,002 ở khổ 390. Trang dài dựng từ docs/ (nạp qua `fonts.css`) từ 0,010–0,012 lên 0,027 ở 1280: khi bộ chữ `latin` của
+  Be Vietnam Pro về trước bộ `vietnamese`, chữ Việt còn vẽ bằng mặt dự phòng và h1 thêm một dòng rồi bớt lại; ở 390 từ 0,020 xuống 0. CLS chỉ tính phần đang
+  trên màn, nên con số thấp của bản trước là nhờ màn đầu tình cờ ngắt dòng giống nhau. Phép đo không phụ thuộc mạng (chặn font web, so với lúc font đã về): chiều
+  cao trang lệch 721–1.605 px trước, 9–115 px sau. Phần lệch còn lại là chuỗi không ngắt được (URL dài), nơi tỉ lệ đo trên văn xuôi không khớp từng ký tự.
+- **Chưa đo:** macOS (Arial, Times New Roman có sẵn, cùng bộ số đo); Android không có các font này nên mặt dự phòng không nạp và trang vẫn dịch như cũ.
