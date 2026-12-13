@@ -57,7 +57,7 @@ Chuẩn và cổng cho giao diện do agent làm.
 
 ## Lệnh
 
-- Đổi màu: sửa `tokens/<huong>.css`, rồi chạy `node scripts/kiem-cap-mau.mjs` (126 cặp, mọi cặp phải đạt) và `node scripts/tao-design-md.mjs`. Lint bằng `npm run lint:design`.
+- Đổi màu: sửa `tokens/<huong>.css`, rồi chạy `node scripts/kiem-cap-mau.mjs` (126 cặp, mọi cặp phải đạt) và `node scripts/tao-design-md.mjs`. Lint bằng `npm run lint:design`. Sửa `tokens/core.css` (bán kính, khoảng cách, cỡ chữ) cũng phải chạy lại `tao-design-md.mjs`: CI sinh lại ba DESIGN.md rồi so băm, lệch là đỏ (PR #19).
 - Bộ màu cho người dùng chọn: sửa `data/themes.json`, chạy `node scripts/sinh-themes.mjs` (ghi `tokens/themes.css`; `--kiem` chỉ kiểm). Thêm bộ thì thêm thẻ trong `blocks/html/chon-mau.html` và thông báo bản quyền trong `tokens/NOTICE-themes.txt`; `test/themes.test.ts` so cả ba. Kiểm mọi bộ: `design-kit check blocks/html/chon-mau.html --query "chu-de=neon,chu-de=flexoki,…" --strict`.
 - CLI: `npm run check` (tsc, eslint, vitest; test chạy Edge thật), sau đó `npx tsup`. Lệnh toàn cục đi qua `npm link`.
 - Plugin: `claude plugin validate .`. Kiểm gói npm: `npm pack --dry-run --json --ignore-scripts`. Thêm thư mục mới mà gói cần thì phải ghi vào `files`.
