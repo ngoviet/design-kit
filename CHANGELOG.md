@@ -26,6 +26,8 @@ All notable changes to this project are documented here. The format follows
 - 320 px wide: the app bar wrapped to two rows.
 - React: `AlertDialogContent` had no maximum height; the destructive action of the confirm dialog showed in the primary
   color.
+- `check`: the reduced-motion pass reloaded a state with the data the page had saved, so a state whose button hides
+  itself after the click (`bat-dau #da-lam-1`) was never measured for motion. The reload now starts with empty storage.
 
 ## [0.4.0] - 2026-11-25
 

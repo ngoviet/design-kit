@@ -492,6 +492,16 @@ describe("check on real pages", () => {
     expect(code).toBe(1);
   }, 120_000);
 
+  it("measures motion in a state whose page saved itself to localStorage (the reload starts clean)", async () => {
+    // Như bat-dau #da-lam-1: bấm xong nút ẩn và việc được lưu; lượt giảm chuyển động nạp lại trang, phải nạp với kho trống
+    // thì mới bấm lại được và mới đo được vòng xoay của trạng thái đó.
+    const { out, code } = await run(["check", "test/fixtures/luu-buoc.html", ...FAST, "--strict", "--full", "--no-cache"]);
+    expect(out).not.toContain("the steps failed after reloading with reduced motion");
+    expect(out).toMatch(/test\/fixtures\/luu-buoc\.html #da-luu,fail/);
+    expect(out).toMatch(/hard,motion,.*\(luu-buoc\.html #da-luu\)|luu-buoc\.html #da-luu,motion/);
+    expect(code).toBe(1);
+  }, 120_000);
+
   it("measures text shrunk by transform, scale or zoom, through shadow roots and slots", async () => {
     const { out, code } = await run(["check", "test/fixtures/co-gian.html", ...FAST, "--strict", "--full"]);
     expect(out).toContain("text-min,hard,5 hard");

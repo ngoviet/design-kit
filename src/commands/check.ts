@@ -704,10 +704,39 @@ async function focusPass(page: Page, vw: number, scheme: string, focusStops: num
   r.notes.push(`focus stops inspected at ${vw}px: ${seen.size}`);
 }
 
+/**
+ * Xoá dữ liệu trang đã lưu ở origin hiện tại: localStorage, IndexedDB, cookie (CDP), sessionStorage (trong trang, vì
+ * sessionStorage sống theo tab và còn qua lần nạp lại). Service worker và cache để nguyên: phép đo offline dựa vào chúng.
+ */
+async function clearSiteData(page: Page): Promise<void> {
+  const origin = new URL(page.url()).origin;
+  if (!/^https?:/.test(origin)) return;
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Storage.clearDataForOrigin", { origin, storageTypes: "local_storage,indexeddb,cookies" });
+    await cdp.detach();
+  } catch {
+    /* trình duyệt không có CDP: còn sessionStorage và localStorage bên dưới */
+  }
+  await page
+    .evaluate(() => {
+      try {
+        sessionStorage.clear();
+        localStorage.clear();
+      } catch {
+        /* origin không cho đọc kho */
+      }
+    })
+    .catch(() => undefined);
+}
+
 /** Giảm chuyển động: nạp lại với prefers-reduced-motion: reduce, một lần mỗi trang/trạng thái. */
 async function motionPass(L: Loaded, vw: number, scheme: string, actions: StepAction[] | undefined, r: PageReport): Promise<void> {
   const { page, net } = L;
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // Lần nạp đầu đi từ context mới, kho trống. Trang lưu việc đã làm (bat-dau: bấm xong nút ẩn, lưu vào localStorage)
+  // thì nạp lại mà giữ kho sẽ bấm hụt và không đo được trạng thái (13/12/2026). Xoá kho để nạp lại giống lần đầu.
+  await clearSiteData(page);
   try {
     await page.reload({ waitUntil: "load" });
   } catch (e) {
