@@ -47,6 +47,9 @@ All notable changes to this project are documented here. The format follows
   the fonts again. Tests check that both files carry the generated block, that the fallback faces mirror the web
   font's weights, that every stack names the fallback right after its web font, and, in a real browser, that the local
   fonts load by name and match the web font's width on Vietnamese text within 1%.
+  skips the two loads. States after steps (an image viewer that opens on a tap) are worked out without a reload: at
+  the phone width for 2x and the widest for 1.25x, the file the browser would pick from `srcset` and the `sizes` it
+  computed. A `sizes` smaller than the drawn width is named as the cause.
 - Soft check `safe-inset`, measured on a page with `viewport-fit=cover` during the phone load: the notch, Dynamic
   Island and home indicator are emulated through `env(safe-area-inset-*)` (59 px top and 34 px bottom upright, 59 px
   each side and 21 px bottom held sideways), and text or a control under them is reported; the sticky header is checked

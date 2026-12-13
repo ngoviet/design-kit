@@ -47,7 +47,9 @@ text size to `rem`, and leave the font-size of `html` and `:root` unset outside 
 Most phones draw 2 or 3 device pixels per CSS px, and many Windows laptops 1.25. `check` loads each page once more at
 390x844 ×2 and 1536x864 ×1.25 (`image-density`): an image needs a file at least 0.75 × that ratio × its drawn size (icons
 up to 64x64: the full ratio). Give photos `srcset` with `w` widths and a matching `sizes`, icons a file twice their size
-or SVG, cover backgrounds `image-set()`.
+or SVG, cover backgrounds `image-set()`. A `sizes` smaller than the drawn width makes the browser pick a small file even
+when `srcset` has a big one. Images that appear only after a tap (a state in `<page>.steps.json`) are worked out from
+`srcset` at 390 (2x) and the widest size (1.25x).
 
 ```bash
 design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 30 swept sizes to 8K

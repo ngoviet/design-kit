@@ -17,7 +17,7 @@ import { probeLangParts } from "../langparts.js";
 import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
 import { probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
 import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeyboard.js";
-import { DENSITY_SIZES, densityPass } from "../density.js";
+import { DENSITY_SIZES, densityPass, probeImageDensity } from "../density.js";
 import { TV_ARGS, tvPass } from "../tv.js";
 import { hoverOnlyPass } from "../hover.js";
 import { coversNotch, safeInsetPass } from "../safearea.js";
@@ -451,6 +451,8 @@ async function onloadPass(page: Page, r: PageReport, render: string): Promise<vo
 interface PageOpts {
   /** Lần nạp kiểu điện thoại sẽ đo thật vùng tai thỏ (safe-inset): phép đoán safe-area của `css` không chạy. */
   safeMeasured?: boolean;
+  /** Trạng thái sau thao tác: ở bề rộng `w`, ảnh mờ tính cho mật độ `dpr` từ srcset (không nạp lại trang). */
+  densityState?: Array<{ w: number; dpr: number }>;
   viewports: number[];
   schemes: string[];
   shotsDir?: string;
@@ -665,6 +667,14 @@ async function measureRender(
     hits(r, "soft", "lang-part", lp.han, "", render, 4);
     hits(r, "soft", "lang-part", lp.english, "", render, 4);
     hits(r, "soft", "font-unit", await page.evaluate(probeFontUnit), "font-size only in viewport units, so zooming cannot enlarge it (add a rem part):", render, 4);
+  }
+  // Ảnh mờ ở trạng thái sau thao tác (hộp thoại xem ảnh, thẻ mở rộng): không nạp lại ở mật độ khác mà tính từ srcset tệp
+  // trình duyệt sẽ chọn ở mật độ đó (13/12/2026).
+  const ds = at.actions && at.first ? opts.densityState?.find((d) => d.w === vw) : undefined;
+  if (ds) {
+    await optional(r, "image-density", async () => {
+      for (const h of (await page.evaluate(probeImageDensity, ds.dpr)).slice(0, 8)) add(r, "soft", "image-density", h.where, h.detail, render);
+    });
   }
   // Mở như pane của app Claude (data: URL, không máy chủ) rồi so với bản http vừa đo: một lần mỗi tệp.
   if (at.first && at.widest && !at.actions && opts.standalone) {
@@ -1210,13 +1220,18 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       // 320 (khổ hẹp nhất là nơi bố cục gãy trước: ở 320 nó bắt được ô số tràn 39px của khối hero, 15/11/2026).
       // Mỗi bề rộng một lần: khổ rộng nhất là 390 thì trước kia chạy cả 390x800 lẫn 390x844 (thừa một tiến trình).
       const widestVp = Math.max(...viewports);
+      // Trạng thái sau thao tác: ảnh mờ tính từ srcset ở khổ điện thoại (mật độ 2) và khổ rộng nhất (1,25).
+      const phoneVps = viewports.filter((w) => w <= 480);
+      const densityState = state && !p.bool("no-density")
+        ? [...(phoneVps.length ? [{ w: Math.max(...phoneVps), dpr: 2 }] : []), ...(widestVp > 480 ? [{ w: widestVp, dpr: 1.25 }] : [])]
+        : [];
       // Màn trên 2560 thì Impeccable phải thấy đúng chiều cao, không thì luật phóng theo màn không chạy.
       const impWidths = [`${widestVp}x${widestVp > 2560 ? heights[widestVp]! : 800}`, ...(viewports.includes(390) && widestVp !== 390 ? ["390x844"] : []), ...(viewports.includes(320) && widestVp !== 320 ? ["320x720"] : [])];
       const imp = impBin && !state
         ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp) })))
         : Promise.resolve([]);
       try {
-        await checkPage(browser, url, label, { viewports, heights, schemes, focusStops, axeSource, fresh: p.bool("fresh"), safeMeasured: !!(mobile && phoneWidth && engine === "chromium"), ...(sweep.length ? { sweep, sweepFrom } : {}), ...(copy ? { copy } : {}), ...(shotsDir ? { shotsDir } : {}), ...(state ? { state } : {}), ...(standalone ? { standalone } : {}) }, r);
+        await checkPage(browser, url, label, { viewports, heights, schemes, focusStops, axeSource, fresh: p.bool("fresh"), safeMeasured: !!(mobile && phoneWidth && engine === "chromium"), ...(sweep.length ? { sweep, sweepFrom } : {}), ...(copy ? { copy } : {}), ...(shotsDir ? { shotsDir } : {}), ...(state ? { state } : {}), ...(densityState.length ? { densityState } : {}), ...(standalone ? { standalone } : {}) }, r);
       } catch (e) {
         // Một trang không mở được thì chỉ trang đó trượt; các trang khác vẫn đo. Lỗi nào cũng chờ Impeccable xong, để không
         // còn tiến trình con chạy sau khi trình duyệt đã đóng.
@@ -1228,7 +1243,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       }
       if (mobile && phoneWidth) await optional(r, "viewport", () => checkViewport(browser, url, phoneWidth, heights[phoneWidth]!, r));
       if (mobile) for (const size of touchSizes) await optional(r, "touch", () => checkTouch(browser, url, size, touchMin, r));
-      // Mật độ 2 và 1,25: mỗi mật độ một lần nạp; trạng thái sau thao tác thì không (ảnh như trang đầu).
+      // Mật độ 2 và 1,25: mỗi mật độ một lần nạp; trạng thái sau thao tác thì tính từ srcset trong measureRender.
       if (!state && !p.bool("no-density")) {
         for (const s of DENSITY_SIZES) {
           await optional(r, "image-density", async () => {
@@ -1327,7 +1342,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     (id === "impeccable" && !impBin) || (id === "standalone" && !jobs.some((j) => j.standalone)) || (id === "copy" && !copy) || (id === "viewport" && !phoneWidth) ||
     ((id === "input-zoom" || id === "virtual-keyboard") && !viewports.some((w) => w <= PHONE_MAX)) || (id === "touch" && !touchSizes.length) || ((id === "text-zoom" || id === "text-scale") && engine === "webkit") ||
     (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM)) ||
-    (id === "image-density" && (p.bool("no-density") || !jobs.some((j) => !j.state))) ||
+    (id === "image-density" && p.bool("no-density")) ||
     (id.startsWith("tv-") && (!wantTv || !tvBrowser || !jobs.some((j) => !j.state))) ||
     (id === "hover-only" && (!wantHover || !tvBrowser || !jobs.some((j) => !j.state))) ||
     (id === "safe-inset" && (!phoneWidth || engine !== "chromium")) ||

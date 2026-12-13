@@ -251,6 +251,19 @@ describe("image-density", () => {
     expect(good).toContain("image-density,soft,ok");
     expect(await check("mat-do-sai", "--viewports", "390", "--no-density")).toContain("image-density,soft,skipped");
   }, 240_000);
+
+  it("works out blurry images in a state after steps from srcset, and names a sizes that is too small", async () => {
+    const out = await check("mat-do-buoc", "--viewports", "390,1280");
+    // Hai trang (lần nạp đầu và trạng thái): mỗi dòng có thêm cột trang.
+    const list = out.split("\n").filter((l) => l.includes(" #xem,image-density,")).join("\n");
+    expect(out.split("\n").filter((l) => /mat-do-buoc\.html,image-density,/.test(l))).toEqual([]);
+    expect(list).toMatch(/img#nho,"blurry at 2x: the 390×220 file is drawn at 358×202 CSS px and needs 537×303 \(srcset\/sizes with a larger file.*light\/390/);
+    expect(list).toMatch(/img#sai-sizes,"blurry at 2x: .*sizes says 96px but it is drawn at 358px.*light\/390/);
+    expect(list).toMatch(/img#nho,"blurry at 1.25x: .*light\/1280/);
+    // srcset có tệp 1200 và sizes đúng: trình duyệt chọn tệp lớn ở mật độ 2.
+    expect(list).not.toMatch(/img#dung/);
+    expect(await check("mat-do-buoc", "--viewports", "390", "--no-density")).not.toMatch(/image-density,img/);
+  }, 240_000);
 });
 
 describe("virtual-keyboard", () => {
