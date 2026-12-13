@@ -10,14 +10,23 @@
 <link rel="stylesheet" href="../tokens/fonts-local.css">
 <style>
   body { margin: 0; font: 14px/1.4 monospace; }
-  #san { position: absolute; left: 0; top: 0; visibility: hidden; contain: layout; }
+  main { padding: 1rem; }
+  h1 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* Hộp 0×0 cắt phần tràn: dòng đo nowrap dài 6.000 ký tự (khoảng 67.000 px) mà để tràn thì trang rộng theo, ảnh chụp cả trang
+     của design-kit check làm Edge sập (Skia không cấp nổi bộ nhớ). Bề rộng đo bằng getBoundingClientRect nên không đổi. Giấu bằng
+     cắt và aria-hidden, không bằng visibility: chữ đo không bị tính là chữ ẩn của trang; đo xong thì dọn. */
+  #san { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; contain: layout; }
   #san span { white-space: nowrap; font-synthesis: none; font-kerning: normal; }
   #san p { margin: 0; overflow-wrap: break-word; font-synthesis: none; }
 </style>
 </head>
 <body>
+<main>
+<h1>Đo font dự phòng</h1>
 <pre id="ket-qua">đang đo…</pre>
-<div id="san"></div>
+</main>
+<div id="san" aria-hidden="true"></div>
 <script type="module">
 const baoLoi = (e) => {
   document.getElementById("ket-qua").textContent = JSON.stringify({ loi: String(e?.stack ?? e) });
@@ -246,6 +255,7 @@ for (const f of WEB) {
     }
   }
 }
+san.replaceChildren();
 out.textContent = JSON.stringify(ket, null, 1);
 out.dataset.xong = "1";
 document.title = "xong";

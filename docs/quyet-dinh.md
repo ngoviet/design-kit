@@ -352,6 +352,8 @@ phóng bằng `size-adjust` và mang ascent, descent của font web (`ascent/des
 - **Đo trên chữ Việt của repo,** không trên bảng chữ Latin: văn xuôi từ README.vi.md và docs/ cho thân chữ, tiêu đề và câu ngắn cho chữ tiêu đề. Mỗi độ đậm của font
   web có một mặt dự phòng (cùng bộ độ đậm thì trình duyệt chọn mặt tương ứng; ví dụ `--weight-display: 650` lấy mặt 700 ở cả hai). Font có trục `opsz` đổi bề rộng
   theo cỡ: Literata gần như không (0,3% từ 14 tới 25px), Bricolage 800 đổi 3,7% từ 31 tới 61px, lấy size-adjust ở 49px nên hai đầu lệch khoảng 1,6%.
+  Mẫu chữ đọc từ tài liệu hiện hành nên đo lại sau khi tài liệu đổi thì số trôi vài phần vạn (sau khi thêm hai mục quyết định ngày 13/12: size-adjust lệch tối
+  đa 0,07%, đã kiểm là không do trang đo). Không ghi lại vì thế; chỉ chạy `--ghi` khi đổi font, độ đậm hay font máy.
 - **Overrides chia cho size-adjust:** Chromium nhân cả ascent/descent-override với size-adjust. Đo lại sau khi chỉnh: ascent, descent, line gap của mặt dự phòng bằng
   đúng font web (0 chênh tới 4 chữ số), bề rộng lệch dưới 0,1%.
 - **Khối nằm cuối `fonts.css` và `fonts-local.css`,** không ở `core.css`: dự án nạp tệp font nào cũng có khối. Lệnh `inline` giữ tệp font ở dạng liên kết, nên trang mở
