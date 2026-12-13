@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
 <title>Còn loại màn nào cổng chưa đo? (13/12/2026)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -277,6 +278,18 @@ img, svg { max-width: 100%; }
 .demo > p.lede { color: var(--text-2); margin-bottom: var(--sp-6); }
 </style>
 <style>
+  /* Font dự phòng chỉnh bề rộng cho khớp font web (đo trên chính chữ của trang, 13/12/2026: Be Vietnam Pro rộng hơn Segoe UI
+     8,5–8,9%, Literata rộng hơn Times New Roman 12–15%). Khi font web về, số dòng không đổi nên bố cục không bị dịch. */
+  @font-face { font-family: "BVP du phong"; src: local("Segoe UI"), local("SegoeUI"); font-weight: 400; size-adjust: 108.7%; }
+  @font-face { font-family: "BVP du phong"; src: local("Segoe UI Semibold"), local("SegoeUI-Semibold"); font-weight: 500 700; size-adjust: 108.5%; }
+  @font-face { font-family: "Literata du phong"; src: local("Times New Roman"), local("TimesNewRomanPSMT"); font-weight: 400; size-adjust: 114.5%; }
+  @font-face { font-family: "Literata du phong"; src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"); font-weight: 500 700; size-adjust: 112.3%; }
+  @font-face { font-family: "Literata du phong"; src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"); font-style: italic; font-weight: 400; size-adjust: 114.5%; }
+  [data-dk="giay"] {
+    --font-body: "Literata", "Literata du phong", "Times New Roman", "Noto Serif", serif;
+    --font-display: "Be Vietnam Pro", "BVP du phong", system-ui, sans-serif;
+    --font-ui: "Be Vietnam Pro", "BVP du phong", system-ui, sans-serif;
+  }
   /* Trang báo cáo dựng từ khối bai-viet của design-kit (hướng Giấy): một cột đọc, mục lục dính ở màn rộng. */
   .wrap { max-width: 72rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-9); display: grid; gap: var(--sp-7); }
   .toc { display: none; }
@@ -324,6 +337,7 @@ img, svg { max-width: 100%; }
   .lv.cao { background: var(--bad-soft); color: var(--bad); }
   .lv.vua { background: var(--warn-soft); color: var(--warn); }
   .lv.thap { background: var(--surface-2); color: var(--text-2); }
+  .lv.xong { background: var(--ok-soft); color: var(--ok); }
   @media (max-width: 48rem) {
     .tbl.stack { border: 0; overflow: visible; }
     .tbl.stack table, .tbl.stack tbody, .tbl.stack tr, .tbl.stack th, .tbl.stack td { display: block; }
@@ -362,6 +376,7 @@ img, svg { max-width: 100%; }
     <nav>
       <p>Trong trang</p>
       <ol>
+        <li><a href="#ket-qua">Kết quả M1–M4, M10</a></li>
         <li><a href="#ket-luan">Kết luận</a></li>
         <li><a href="#da-sua">Đã sửa luôn</a></li>
         <li><a href="#bang">Từng loại màn</a></li>
@@ -379,6 +394,7 @@ img, svg { max-width: 100%; }
     <details class="toc-m">
       <summary>Trong trang</summary>
       <ol>
+        <li><a href="#ket-qua">Kết quả M1–M4, M10</a></li>
         <li><a href="#ket-luan">Kết luận</a></li>
         <li><a href="#da-sua">Đã sửa luôn</a></li>
         <li><a href="#bang">Từng loại màn</a></li>
@@ -387,6 +403,25 @@ img, svg { max-width: 100%; }
         <li><a href="#nguon">Nguồn</a></li>
       </ol>
     </details>
+
+    <h2 id="ket-qua">Kết quả các mục anh chọn</h2>
+    <p>Cả năm mục đã làm xong, không mục nào hoãn. Em làm trên nhánh <code>man-con-thieu</code> tách từ <a href="https://github.com/ngoviet/design-kit/pull/19">PR #19</a>, đưa vào <a href="https://github.com/ngoviet/design-kit/pull/20">PR #20</a>, chưa merge. Mỗi mục một commit, test thấy đỏ trước khi sửa. Riêng M3 và M2, em viết phép đo trước test, nên đã tạm tắt phép đo để thấy test đỏ rồi bật lại.</p>
+    <div class="tbl stack" role="region" aria-label="Bảng kết quả từng mục" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Mục</th><th scope="col">Đã làm</th><th scope="col">Bằng chứng</th><th scope="col">Trạng thái</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">M10 Lượt giảm chuyển động</th><td data-th="Đã làm">Trước khi nạp lại, xoá <code>localStorage</code>, IndexedDB, cookie và <code>sessionStorage</code> của trang.</td><td data-th="Bằng chứng">Commit <code>711247b</code>. Fixture <code>luu-buoc</code>: test đỏ rồi xanh. Cổng trên <code>bat-dau</code> ba hướng: 6 trang 0 lỗi cứng, <code>#da-lam-1</code> nay đo được chuyển động, ghi chú "steps failed after reloading" không còn.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">M1 Thêm 9 khổ quét</th><td data-th="Đã làm">Lượt quét có 31 khổ (main 16, PR #19 22). Khổ quét ghi cả chiều cao (<code>light/320x256</code>), nên <code>--recheck</code> nhận ra khổ quét dù trùng bề rộng với khổ đã đo.</td><td data-th="Bằng chứng">Commit <code>657f1b3</code>. Hồ sơ thiết bị: 39 trang cộng 29 khổ quét, 0 lỗi cứng, không phát hiện mới. Em xem ảnh 320×256 của 18 khối: không tràn, không chữ bị che. Thời gian: em build tạm một bản chỉ khác danh sách khổ, chạy xen kẽ. 22 khổ mất 102 và 101 giây, 31 khổ mất 100 và 105 giây, chênh lệch nằm trong độ dao động.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">M4 Thẻ text-scale</th><td data-th="Đã làm">18 trang khối có thẻ. Phép đo mềm <code>text-scale</code>: trang chữ theo rem mà thiếu thẻ, hoặc có thẻ nhưng cố định cỡ chữ gốc.</td><td data-th="Bằng chứng">Commit <code>6927c78</code>. Ba fixture: thiếu thẻ, cố định cỡ gốc, đúng. Trang chữ px không bị nhắc, vì <code>text-zoom</code> đã báo rồi.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">M3 Bàn phím ảo</th><td data-th="Đã làm">Phép đo mềm <code>virtual-keyboard</code>: ở khổ điện thoại thu khung còn 420 điểm cao, focus từng ô gõ chữ như khi chạm. Báo ô nằm ngoài khung, hoặc bị thanh <code>fixed</code>/<code>sticky</code> che.</td><td data-th="Bằng chứng">Commit <code>62f2478</code>. Fixture: thanh dưới cố định che ô số điện thoại; hộp cố định cao hơn phần còn lại; bản sửa đúng. Lượt đầu báo nhầm nút "Hiện mật khẩu" của <code>form-dang-nhap</code>, em đã sửa. Mọi khối ở 390, ba hướng: đạt.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">M2 Mật độ 2 và 1,25</th><td data-th="Đã làm">Mỗi trang nạp thêm hai lần: 390×844 mật độ 2, 1536×864 mật độ 1,25. Phép đo mềm <code>image-density</code> theo công thức của Lighthouse, tính cả ảnh nền <code>cover</code>/<code>contain</code>. Cùng lần nạp đo tràn ngang. <code>--no-density</code> để bỏ.</td><td data-th="Bằng chứng">Commit <code>9c1e082</code>. Fixture bắt được ảnh 390 điểm vẽ ở 358 (cần 537), icon 32 vẽ ở 48, ảnh nền 200×120. Không báo srcset, SVG, ảnh pixel cố ý. Cổng đủ 117 trang, đo xen kẽ: không có lượt mật độ 163 và 166 giây, có 170 và 184 giây (thêm 4–11%). Khối mẫu không có phát hiện mới.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <p><strong>M4 lộ thêm một lỗi trong PR #19, em sửa luôn.</strong> Ở 4K, người đọc đặt cỡ chữ 200% thì thân chữ chỉ to lên 1,45 lần (22 → 32 điểm), vì phần theo khổ màn trong công thức không nhân với cỡ người đọc chọn. Nay trình duyệt nào chia được độ dài cho độ dài (Chrome, Edge) thì hệ số màn nhân thẳng vào cỡ người đọc. Đo trên Edge 159: 4K từ 22 lên 44, 8K từ 40 lên 80. Ở cỡ mặc định không đổi gì. Trình duyệt khác vẫn dùng công thức cũ.</p>
+      <p><strong>Giới hạn còn lại.</strong> Bàn phím ảo mới mô phỏng cách Android thu khung; iOS thu phần nhìn thấy nên thanh dưới chui xuống sau bàn phím, còn thứ che thường là thanh trên. Điện thoại nằm ngang khi bàn phím mở (còn khoảng 150 điểm) chưa đo. Lượt mật độ chỉ đo trang đầu ở chế độ sáng, không đo trạng thái sau thao tác. M5–M9 anh không chọn nên em chưa làm.</p>
+    </div>
 
     <h2 id="ket-luan">Kết luận</h2>
     <ol class="keys">
