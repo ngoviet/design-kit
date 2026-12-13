@@ -9,8 +9,8 @@ All notable changes to this project are documented here. The format follows
 
 - Screens from 320 px (wide or tall) to 8K. `check` accepts sizes up to 8192; `--sweep` reaches 7680×4320 and saves
   viewport screenshots of the very large and very short ones; `--profile devices` adds 480×320.
-- `--sweep` measures 31 sizes (was 16): the low ends 320×256 (WCAG reflow), 360×400 (a flip phone's cover screen) and
-  568×320; sizes common in StatCounter 11/2026 (375×667, 800×1280, 1440×900, 1470×956, 1920×1200); a portrait kiosk
+- `--sweep` measures 32 sizes (was 16): the low ends 320×256 (WCAG reflow), 360×400 (a flip phone's cover screen),
+  500×495 (the smallest Quest browser window) and 568×320; sizes common in StatCounter 11/2026 (375×667, 800×1280, 1440×900, 1470×956, 1920×1200); a portrait kiosk
   1080×1920; 3440×1440 and 5120×1440; 4K (also on its side), 5K and 8K. A swept size may share its width with a measured
   one (320×256 beside 320×568): findings there read `light/320x256`, and `--recheck` sweeps again for them.
 - Soft check `screen-scale`: from 3840×2160, a page whose text stays at desktop size.
@@ -47,6 +47,10 @@ All notable changes to this project are documented here. The format follows
   the fonts again. Tests check that both files carry the generated block, that the fallback faces mirror the web
   font's weights, that every stack names the fallback right after its web font, and, in a real browser, that the local
   fonts load by name and match the web font's width on Vietnamese text within 1%.
+- Soft check `hover-only`, one load per page in a browser with no pointer or hover: a control that appears only while
+  the pointer is over its container (Edit and Delete on a card, a submenu) is reported, since phones, tablets, TVs and
+  headsets (Vision Pro and Android XR give pages no hover) never see it. Hover kept inside `@media (hover: hover)`, a
+  region with its own toggle button (`aria-expanded`, `aria-controls`) and `data-hover-ok` pass; `--no-hover` skips it.
 - `--profile tv`: 960×540, 1280×720 and 1920×1080 as TV browsers report them, in a second browser with no pointer or
   hover that moves with the arrow keys (Chromium spatial navigation). Soft checks `tv-text` (more than 10% of the
   text under 20 px per 1920 px of width, LG webOS), `tv-safe` (text or a control in the outer 5% a TV may crop; the

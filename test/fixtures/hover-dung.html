@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Rê chuột chỉ là phần thêm: máy không hover vẫn thấy nút</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.menu { list-style: none; display: flex; gap: 1rem; padding: 0; margin: 0 0 2rem; }
+.menu li { position: relative; }
+.menu button { min-height: 2.75rem; padding: 0 1rem; }
+.menu ul { display: none; position: absolute; top: 100%; left: 0; margin: 0; padding: 0.5rem; list-style: none; background: #f6f6f6; min-width: 10rem; }
+.menu li:hover > ul, .menu button[aria-expanded="true"] + ul { display: block; }
+.menu ul a { display: block; padding: 0.75rem 0.5rem; color: #1a1a1a; }
+.card { position: relative; width: 20rem; padding: 1rem; border: 1px solid #999; }
+.card button { min-height: 2.75rem; padding: 0 1rem; }
+@media (hover: hover) {
+  .card .actions { opacity: 0; }
+  .card:hover .actions, .card:focus-within .actions { opacity: 1; }
+}
+.goc { position: relative; padding: 1rem; border: 1px dashed #999; margin-top: 1rem; }
+.goc a { opacity: 0; }
+.goc:hover a { opacity: 1; }
+</style>
+</head>
+<body>
+<ul class="menu">
+  <li><button type="button" aria-expanded="false" aria-controls="sp">Sản phẩm</button>
+    <ul id="sp"><li><a href="#a">Camera</a></li><li><a href="#b">Bộ phát Wi-Fi</a></li></ul>
+  </li>
+</ul>
+<main>
+  <div class="card">
+    <h2>Camera cổng</h2>
+    <p>Đang ghi hình.</p>
+    <div class="actions"><button type="button">Sửa</button> <button type="button">Xoá</button></div>
+  </div>
+  <div class="goc" data-hover-ok="liên kết neo của tiêu đề, đã có mục lục"><h2 id="neo">Ghi chú</h2><a href="#neo" aria-label="Liên kết tới mục này">#</a></div>
+</main>
+</body>
+</html>

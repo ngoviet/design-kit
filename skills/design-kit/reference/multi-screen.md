@@ -50,7 +50,7 @@ up to 64x64: the full ratio). Give photos `srcset` with `w` widths and a matchin
 or SVG, cover backgrounds `image-set()`.
 
 ```bash
-design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 29 swept sizes to 8K
+design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 30 swept sizes to 8K
 design-kit check <page> --viewports 375x553,393x659 --strict   # your own sizes
 ```
 
@@ -81,6 +81,10 @@ design-kit check <page> --profile tv --strict   # 960x540 1280x720 1920x1080, no
 
 `tv-nav` uses Chromium's own spatial navigation. TV browsers and app frameworks (LG Enact Spotlight, Samsung) have
 their own, so try the page on the set before shipping.
+
+Headsets (Quest, Vision Pro, Android XR) run the page in a window: Quest opens at 1280×670 and shrinks to 500×495
+(in `--sweep`), targets are aimed with the eyes or a ray, so give them 48–60 px, and Vision Pro and Android XR give the
+page no hover: `hover-only` reports a control that only hover reveals.
 
 ## 2. Three layers, all needed
 

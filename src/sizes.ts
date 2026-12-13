@@ -66,7 +66,7 @@ export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; tv?: bool
  * 360×400 (màn ngoài máy gập vỏ sò), 568×320 (điện thoại nhỏ nằm ngang), 640×360 (1280×720 phóng trình duyệt 200%) và 844×390
  * (điện thoại xoay ngang). Khổ phổ biến theo StatCounter 11/2026: 375×667 (với 414×736 khoảng 4,7% lượt xem điện thoại ở
  * Việt Nam), 800×1280 (máy tính bảng Android, thứ hai thế giới), 1440×900, 1470×956 (MacBook), 1920×1200; thêm kiosk dọc
- * 1080×1920 và 5120×1440 (32:9). Kiểm ở vài khổ gợi ý chỉ thấy 66–81% lỗi bố cục mà quét cả dải tìm ra (ReDeCheck,
+ * 1080×1920, 5120×1440 (32:9) và 500×495 (cửa sổ nhỏ nhất của Quest). Kiểm ở vài khổ gợi ý chỉ thấy 66–81% lỗi bố cục mà quét cả dải tìm ra (ReDeCheck,
  * docs/nguon.md c40); dải này cũng là khổ chọn sẵn, nên không thay được quét đủ từng bước. Xếp theo bề rộng rồi chiều cao.
  */
 export const SWEEP_SIZES: Size[] = [
@@ -77,6 +77,7 @@ export const SWEEP_SIZES: Size[] = [
   { w: 375, h: 667 },
   { w: 414, h: 896 },
   { w: 480, h: 900 },
+  { w: 500, h: 495 }, // cửa sổ trình duyệt nhỏ nhất của Quest (kính thực tế ảo; mặc định 1280×670)
   { w: 568, h: 320 },
   { w: 600, h: 960 },
   { w: 640, h: 360 },

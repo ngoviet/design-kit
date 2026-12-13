@@ -49,17 +49,17 @@ describe("sizes", () => {
     expect(SWEEP_SIZES).toContainEqual({ w: 640, h: 360 });
     expect(SWEEP_SIZES).toContainEqual({ w: 844, h: 390 });
     // Khổ phổ biến còn sót (StatCounter 11/2026) và hai đầu: WCAG 320×256, màn ngoài máy gập vỏ sò, kiosk dọc, 32:9
-    for (const s of ["375x667", "360x400", "800x1280", "1440x900", "1470x956", "1920x1200", "1080x1920", "320x256", "5120x1440"]) {
+    for (const s of ["375x667", "360x400", "800x1280", "1440x900", "1470x956", "1920x1200", "1080x1920", "320x256", "5120x1440", "500x495"]) {
       expect(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).toContain(s);
     }
-    expect(SWEEP_SIZES).toHaveLength(31);
-    expect(new Set(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).size).toBe(31);
+    expect(SWEEP_SIZES).toHaveLength(32);
+    expect(new Set(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).size).toBe(32);
     expect([...SWEEP_SIZES].sort((x, y) => x.w - y.w || x.h - y.h)).toEqual(SWEEP_SIZES);
   });
   it("rejects an unknown profile, a profile with --viewports, a width given twice and a bad --touch", async () => {
     const bad = async (...a: string[]) => run(["check", "test/fixtures/tot.html", ...a]);
     for (const [args, msg] of [
-      [["--profile", "tv"], "unknown profile tv"],
+      [["--profile", "watch"], "unknown profile watch"],
       [["--profile", "devices", "--viewports", "390"], "drop --viewports"],
       [["--profile", "devices", "--fresh"], "--profile devices includes --sweep, which needs resize in place: drop --fresh"],
       [["--viewports", "390x844,390x600"], "each width once"],
@@ -76,7 +76,7 @@ describe("sizes", () => {
     const d = await run(["check", "test/fixtures/mo-dan.html", "--no-impeccable", "--no-shots", "--no-standalone", "--no-copy", "--no-cache", "--schemes", "light"]);
     expect(d.out).toContain("light × 320/390/1280 px via");
     const p = await check("mo-dan", "--profile", "devices");
-    expect(p).toMatch(/light × 320x568\/390\/480x320\/768x1024\/1280x720\/1920x1080 px \+ 29 swept sizes via/);
+    expect(p).toMatch(/light × 320x568\/390\/480x320\/768x1024\/1280x720\/1920x1080 px \+ 30 swept sizes via/);
     expect(p).toContain("pass: 1 pages");
   }, 120_000);
 });
@@ -281,6 +281,21 @@ describe("virtual-keyboard", () => {
     expect(l.join("\n")).toMatch(/input#ten,"?with the on-screen keyboard open on a phone held sideways \(844x150 left\) the focused field is out of view/);
     expect(l.join("\n")).not.toMatch(/\(420px left\)/);
   }, 120_000);
+});
+
+describe("hover-only", () => {
+  it("reports controls shown only on hover, in a browser that has no hover", async () => {
+    const l = rows(await check("hover-sai", "--viewports", "1280x720"), "hover-only").join("\n");
+    expect(l).toMatch(/hover-only,"?button \\?"Sửa\\?"[^\n]*appears only while the pointer is over div\.card/);
+    expect(l).toMatch(/hover-only,"?a \\?"Camera\\?"[^\n]*appears only while the pointer is over li/);
+    // Sửa và Xoá cùng một thẻ: một dòng.
+    expect(l).not.toMatch(/Xoá/);
+  });
+
+  it("passes hover kept inside @media (hover: hover), a toggle button and data-hover-ok; --no-hover skips it", async () => {
+    expect(rows(await check("hover-dung", "--viewports", "1280x720"), "hover-only")).toEqual([]);
+    expect(await check("hover-sai", "--viewports", "1280x720", "--no-hover")).toMatch(/hover-only,soft,skipped|hover-only,skipped/);
+  });
 });
 
 describe("tv profile", () => {

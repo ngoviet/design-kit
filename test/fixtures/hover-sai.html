@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Chỉ hiện khi rê chuột: nút trên thẻ và menu con</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.menu { list-style: none; display: flex; gap: 1rem; padding: 0; margin: 0 0 2rem; }
+.menu li { position: relative; padding: 0.75rem 1rem; background: #eee; }
+.menu ul { display: none; position: absolute; top: 100%; left: 0; margin: 0; padding: 0.5rem; list-style: none; background: #f6f6f6; min-width: 10rem; }
+.menu li:hover > ul { display: block; }
+.menu ul a { display: block; padding: 0.75rem 0.5rem; color: #1a1a1a; }
+.card { position: relative; width: 20rem; padding: 1rem; border: 1px solid #999; }
+.card .actions { opacity: 0; }
+.card:hover .actions { opacity: 1; }
+.card button { min-height: 2.75rem; padding: 0 1rem; }
+</style>
+</head>
+<body>
+<ul class="menu">
+  <li>Sản phẩm
+    <ul><li><a href="#a">Camera</a></li><li><a href="#b">Bộ phát Wi-Fi</a></li></ul>
+  </li>
+</ul>
+<main>
+  <div class="card">
+    <h2>Camera cổng</h2>
+    <p>Đang ghi hình.</p>
+    <div class="actions"><button type="button">Sửa</button> <button type="button">Xoá</button></div>
+  </div>
+</main>
+</body>
+</html>

@@ -19,6 +19,7 @@ import { probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../tex
 import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeyboard.js";
 import { DENSITY_SIZES, densityPass } from "../density.js";
 import { TV_ARGS, tvPass } from "../tv.js";
+import { hoverOnlyPass } from "../hover.js";
 import { probeCss, probePaste } from "../csscheck.js";
 import { stressPass } from "../stress.js";
 import { probeBreakpoints, sweepAround } from "../breakpoints.js";
@@ -50,6 +51,7 @@ flags[25]:
   --no-copy: skip the copy check and the data-assumed list
   --no-standalone: skip opening local files as a data: URL (a page only ever served over http)
   --no-density: skip the two extra loads at device pixel ratio 2 (390x844) and 1.25 (1536x864) that look for blurry images and overflow
+  --no-hover: skip the load in a browser with no pointer or hover (hover-only: a control that appears only while the pointer is over its container, which phones, TVs and headsets never see)
   --focus <n>: Tab stops to inspect (default 15)
   --strict: exit 1 when any page has a hard failure
   --jobs <n>: pages checked at once (default 3, max 8)
@@ -97,6 +99,7 @@ const FLAGS: Record<string, FlagSpec> = {
   "no-copy": { type: "boolean", hint: "--no-copy" },
   "no-standalone": { type: "boolean", hint: "--no-standalone" },
   "no-density": { type: "boolean", hint: "--no-density" },
+  "no-hover": { type: "boolean", hint: "--no-hover" },
   focus: { type: "string", hint: "--focus <n>" },
   strict: { type: "boolean", hint: "--strict" },
   jobs: { type: "string", hint: "--jobs <n>" },
@@ -144,7 +147,7 @@ const CHECKS: Array<[string, Gate]> = [
   ["render", "hard"], ["errors", "hard"], ["viewport", "hard"], ["overflow", "hard"], ["axe", "hard"], ["text-min", "hard"], ["heading-lh", "soft"], ["lang", "hard"], ["motion", "hard"],
   ["steps", "hard"], ["impeccable", "hard"], ["body-size", "soft"], ["body-lh", "soft"], ["measure", "soft"], ["font", "soft"],
   ["focus", "soft"], ["inner-scroll", "soft"], ["text-clip", "soft"], ["text-covered", "soft"], ["long-form", "soft"], ["input-zoom", "soft"], ["guide", "soft"], ["copy", "soft"], ["lcp", "soft"], ["cls", "soft"], ["standalone", "soft"], ["axe-bp", "soft"], ["pause", "soft"], ["reveal", "soft"],
-  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["tv-text", "soft"], ["tv-safe", "soft"], ["tv-nav", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
+  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["hover-only", "soft"], ["tv-text", "soft"], ["tv-safe", "soft"], ["tv-nav", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
   ["stress", "soft"], ["contrast-px", "soft"], ["keyboard", "soft"], ["tab-trap", "soft"], ["skip-link", "soft"], ["dialog-focus", "soft"], ["contrast-more", "soft"], ["forced-colors", "soft"], ["offline", "soft"], ["aria-state", "soft"], ["css", "soft"],
 ];
 
@@ -1107,8 +1110,11 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine and --fresh as that run"]);
   }
   const { browser, via } = await launchBrowser(rt.env, engine);
-  // Hồ sơ TV: trình duyệt thứ hai, không con trỏ, đi bằng phím mũi tên (cờ dòng lệnh áp cho cả trình duyệt).
-  const tvBrowser = profile?.tv && engine === "chromium" ? (await launchBrowser(rt.env, "chromium", TV_ARGS)).browser : undefined;
+  // Trình duyệt thứ hai không con trỏ, không hover, đi bằng phím mũi tên (cờ dòng lệnh áp cho cả trình duyệt): cho
+  // hover-only ở mọi lượt, và cho hồ sơ TV.
+  const wantTv = !!profile?.tv;
+  const wantHover = !p.bool("no-hover");
+  const tvBrowser = (wantTv || wantHover) && engine === "chromium" ? (await launchBrowser(rt.env, "chromium", TV_ARGS)).browser : undefined;
   const servers = new Map<string, { origin: string; close: () => void }>();
   const jobsN = Number(p.str("jobs") ?? 3);
   // Bước 1: danh sách việc (máy chủ tĩnh dựng tuần tự). Bước 2: chạy song song có giới hạn, giữ thứ tự kết quả.
@@ -1128,7 +1134,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const readCache = !p.bool("no-cache");
   const runPrint = {
     v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? (fileSha(impBin) ?? impBin) : null, browser: browser.version(),
-    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: !!tvBrowser,
+    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover && !!tvBrowser,
   };
   let cachedN = 0;
   try {
@@ -1222,7 +1228,12 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         }
       }
       // TV: mỗi khổ một lần nạp trong trình duyệt TV; trạng thái sau thao tác thì không (như mật độ).
-      if (!state && tvBrowser) {
+      if (!state && tvBrowser && wantHover) {
+        await optional(r, "hover-only", async () => {
+          for (const h of await hoverOnlyPass(tvBrowser, url)) add(r, "soft", "hover-only", h.where, h.detail, "nohover/1280");
+        });
+      }
+      if (!state && tvBrowser && wantTv) {
         for (const s of given) {
           await optional(r, "tv", async () => {
             for (const h of await tvPass(tvBrowser, url, s)) add(r, "soft", h.check, h.where, h.detail, `light/${s.w}x${s.h}`);
@@ -1293,7 +1304,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     ((id === "input-zoom" || id === "virtual-keyboard") && !viewports.some((w) => w <= PHONE_MAX)) || (id === "touch" && !touchSizes.length) || ((id === "text-zoom" || id === "text-scale") && engine === "webkit") ||
     (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM)) ||
     (id === "image-density" && (p.bool("no-density") || !jobs.some((j) => !j.state))) ||
-    (id.startsWith("tv-") && (!tvBrowser || !jobs.some((j) => !j.state)));
+    (id.startsWith("tv-") && (!wantTv || !tvBrowser || !jobs.some((j) => !j.state))) ||
+    (id === "hover-only" && (!wantHover || !tvBrowser || !jobs.some((j) => !j.state)));
   const idOf = (r: PageReport, f: Finding): string => findingId({ page: r.target, check: f.check, where: f.where, detail: f.detail });
   // Trước khi gỡ miễn trừ: thêm hay bớt một dòng miễn trừ không phải là "đã sửa".
   const nowRun: Run = {
