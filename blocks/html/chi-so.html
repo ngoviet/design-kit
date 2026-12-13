@@ -20,14 +20,14 @@
   .kpi dt { font: 500 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .kpi dd { margin: 0; }
   .kpi .val { font: 500 var(--fs-xl)/1.15 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--text); }
-  .kpi .unit { font: 400 var(--fs-sm)/1 var(--font-ui, var(--font-body)); color: var(--text-2); margin-left: 2px; }
-  .delta { display: inline-flex; align-items: center; gap: 2px; font: 500 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
-  .delta svg { width: 14px; height: 14px; }
+  .kpi .unit { font: 400 var(--fs-sm)/1 var(--font-ui, var(--font-body)); color: var(--text-2); margin-left: 0.125rem; }
+  .delta { display: inline-flex; align-items: center; gap: 0.125rem; font: 500 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .delta svg { width: 0.875rem; height: 0.875rem; }
   .delta.up-good { color: var(--ok); }
   .delta.up-bad { color: var(--bad); }
   /* Máy có chạm: nới vùng bấm bằng ::after (18 + 2×13 = 44), không nâng hộp, để dòng này vẫn thẳng hàng với ô bên cạnh. */
-  @media (any-pointer: coarse) { .delta a { position: relative; } .delta a::after { content: ""; position: absolute; inset: -13px 0; } }
-  .spark { width: 100%; height: 28px; margin-top: var(--sp-1); color: var(--accent-border, var(--accent)); }
+  @media (any-pointer: coarse) { .delta a { position: relative; } .delta a::after { content: ""; position: absolute; inset: -0.8125rem 0; } }
+  .spark { width: 100%; height: 1.75rem; margin-top: var(--sp-1); color: var(--accent-border, var(--accent)); }
   @container kpis (max-width: 44rem) {
     .kpis dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kpi:nth-child(3) { border-left: 0; }

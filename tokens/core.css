@@ -3,11 +3,11 @@
    Nguồn ngưỡng: docs/tieu-chi.md. */
 :root {
   /* Khoảng cách: bậc 4px, 9 giá trị. Không dùng số lẻ ngoài thang. */
-  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
-  --sp-6: 32px; --sp-7: 48px; --sp-8: 64px; --sp-9: 96px;
+  --sp-1: 0.25rem;  --sp-2: 0.5rem;  --sp-3: 0.75rem; --sp-4: 1rem; --sp-5: 1.5rem;
+  --sp-6: 2rem; --sp-7: 3rem; --sp-8: 4rem; --sp-9: 6rem;
 
   /* Bo góc */
-  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-full: 999px;
+  --r-sm: 0.375rem; --r-md: 0.625rem; --r-lg: 1rem; --r-full: 999px;
 
   /* Thang chữ tỉ lệ 1.25, co giãn giữa 360px và 1280px. Nhỏ nhất 12px (nhãn), thân 16px. */
   --fs-xs:  0.75rem;                                   /* 12px: nhãn, chú thích */
@@ -33,9 +33,30 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
   /* Vùng bấm (WCAG 2.5.8 ≥ 24px; nút chính 44px) */
-  --hit-min: 24px; --hit: 40px; --hit-lg: 44px;
+  --hit-min: 1.5rem; --hit: 2.5rem; --hit-lg: 2.75rem;
 
-  --focus-w: 2px;
+  --focus-w: 0.125rem;
+}
+
+/* Mọi độ dài trong token và khối tính bằng rem, nên chỉ cần đổi cỡ chữ gốc là cả giao diện (chữ, khoảng cách, vùng bấm,
+   bề rộng khung, lớp Tailwind) lớn theo.
+
+   Màn lớn hơn 2560×1440 điểm CSS (4K, 5K, 8K ở tỉ lệ 100%: TV, tường màn hình, kiosk): không phóng thì nội dung co thành
+   một ô nhỏ giữa màn. 3840×2160 → 22px, 5120×2880 → 28px, 7680×4320 → 40px; 2560 trở xuống giữ nguyên. Cạnh dài so với
+   2560, cạnh ngắn so với 1440 (vmax, vmin), lấy số nhỏ hơn: màn đặt dọc (2160×3840) phóng như màn nằm ngang, còn màn siêu
+   rộng (3440×1440) không bị phóng theo bề ngang.
+   Phần cố định 25% giữ cỡ chữ người dùng chọn và để phóng trình duyệt luôn làm chữ to lên; trần 250% để từ 8K phóng 500%
+   vẫn đạt 200% (WCAG 1.4.4). */
+@media (min-width: 2561px) and (min-height: 1441px), (min-width: 1441px) and (min-height: 2561px) {
+  :root { font-size: clamp(100%, 25% + min(0.46875vmax, 0.8333vmin), 250%); }
+}
+
+/* Màn thấp (điện thoại nằm ngang 480×320, hoặc phóng 400%): đệm và chữ lớn giữa các phần ăn hết chỗ đọc. */
+@media (max-height: 30rem) {
+  :root {
+    --sp-7: 1.5rem; --sp-8: 2rem; --sp-9: 2.5rem;
+    --fs-2xl: 1.875rem; --fs-3xl: 2.25rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

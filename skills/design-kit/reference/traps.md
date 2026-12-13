@@ -49,6 +49,12 @@ Contents:
   smallest label stays ≥ 12 px, or switch to a vertical layout / scroll region below that width.
 - **The narrowest width breaks first.** Since 15/11/2026 the gate measures 320px fully (before, only overflow). Look at
   the 320 screenshots, not only 390.
+- **A "320p" screen is also 320 px tall.** At 480×320 a `fixed` dialog without `max-height` puts its buttons off screen,
+  toasts cover the focused control, and a table of contents or filter block fills the whole first screen. Cap dialogs at
+  `calc(100dvh - 1rem)` with `overflow-y: auto` and a sticky action row, and collapse secondary blocks. `sticky bottom-0`
+  inside a padded scroll box stops one padding short of the edge: use a negative `bottom` equal to the padding.
+- **4K and 8K at 100% scaling** shrink a px page into a small block. Size in rem and grow the root font
+  (`reference/multi-screen.md`); `screen-scale` reports a page that does not.
 
 ## 3. Tables and data
 
@@ -101,6 +107,9 @@ Contents:
   `outline-hidden` (section 4).
 - **tailwind-merge replaces, not adds**: `className="max-w-md"` on a shadcn dialog drops its `max-w-[calc(100%-2rem)]`
   mobile margin. Use `sm:max-w-md`.
+- **A color passed by `className` to an `asChild` button loses.** `AlertDialogAction` wraps `Button asChild`, which joins the
+  two class strings without merging, so the default variant's `bg-primary` beat `bg-destructive` and a delete button
+  showed as the primary one (until 13/12/2026). Pass `variant="destructive"`.
 - **`npx @google/design.md lint`** silently does nothing: use `npx -p @google/design.md designmd lint DESIGN.md`.
 - **Fix the finding, not the layout.** In the A/B test an agent cleared `nested-cards` by pushing the stock and delivery
   panels below a long table, and lost the dashboard. Compare the 1280 px screenshot before and after each round.

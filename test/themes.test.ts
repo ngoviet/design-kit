@@ -211,9 +211,12 @@ describe("text on the main button", () => {
 describe("prefers-contrast: more", () => {
   it("leaves every color of the normal nine themes as it was", () => {
     // Băm của 456 token thường và của phần CSS cũ, tính từ bản trước khi có cực chữ và tương phản cao (24/11/2026). Cố ý đổi hạt
-    // giống thì cập nhật hai mã này.
-    expect(createHash("sha256").update(JSON.stringify(all.map((b) => [b.id, b.mode, b.tokens]))).digest("hex")).toBe("42b61063f7c7ddcd3dbf9367d7715d9e28a8c3707be0b41e93f19697d88b3a67");
-    const old = lib.themesCss(seeds).replace(/^\/\*[\s\S]*?\*\/\n/, "").replace(MORE, "");
+    // giống thì cập nhật hai mã này. Bán kính chuyển px sang rem ngày 13/12/2026 (cùng số đo ở cỡ chữ gốc 16px) được quy về px
+    // trước khi băm, nên hai mã vẫn là của bản cũ.
+    const px = (v: string): string => v.replace(/(\d*\.?\d+)rem\b/g, (_m, n: string) => `${parseFloat(n) * 16}px`);
+    const tokensPx = all.map((b) => [b.id, b.mode, Object.fromEntries(Object.entries(b.tokens).map(([k, v]) => [k, px(String(v))]))]);
+    expect(createHash("sha256").update(JSON.stringify(tokensPx)).digest("hex")).toBe("42b61063f7c7ddcd3dbf9367d7715d9e28a8c3707be0b41e93f19697d88b3a67");
+    const old = px(lib.themesCss(seeds).replace(/^\/\*[\s\S]*?\*\/\n/, "").replace(MORE, ""));
     expect(createHash("sha256").update(old).digest("hex")).toBe("b398a739d17fe7863f3952fc3b5985bbbf2ddaf28e1f7b74255cfe7145195536");
   });
   it.each(all.map((b) => [b.id, b.mode, b] as const))("%s %s reaches the higher bars and passes its own gate", (_i, mode, b) => {

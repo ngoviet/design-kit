@@ -8,6 +8,9 @@
 
 /* Cùng điều kiện với token: ép tối bằng data-theme, hoặc tối theo máy khi không ép sáng. Trước 25/11/2026 chỉ có vế đầu,
    nên máy ở chế độ tối thì nền tối mà mọi lớp dark: của shadcn không áp (viền nút oklch 0.33 thay vì 0.55). */
+/* Màn thấp (nằm ngang 480×320, phóng 400%): cùng mốc với tokens/core.css. */
+@custom-variant short (@media (max-height: 30rem));
+
 @custom-variant dark {
   &:is([data-theme="dark"] *) { @slot; }
   @media (prefers-color-scheme: dark) {
@@ -60,5 +63,5 @@
     text-wrap: balance;
   }
   p { text-wrap: pretty; }
-  :focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
+  :focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
 }

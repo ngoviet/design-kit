@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { launchBrowser } from "../src/browser.js";
 import { main } from "../src/cli.js";
 import { onloadFinding } from "../src/onload.js";
-import { heightFor, lockedOrientation, parseSize, PROFILES, stickyFinding, SWEEP_SIZES } from "../src/sizes.js";
+import { heightFor, lockedOrientation, parseSize, PROFILES, screenScaleFinding, stickyFinding, SWEEP_SIZES } from "../src/sizes.js";
 import { watchNetwork } from "../src/settle.js";
 import { zoomPass } from "../src/textresize.js";
 import { touchFinding } from "../src/touch.js";
@@ -37,11 +37,15 @@ describe("sizes", () => {
     expect(parseSize(" 1280x720 ")).toEqual({ w: 1280, h: 720 });
     expect(parseSize("844×390")).toEqual({ w: 844, h: 390 });
     expect(heightFor(2560)).toBe(900);
-    for (const bad of ["99", "5000", "390x", "x390", "390x99", "abc", "12.5"]) expect(parseSize(bad)).toBeUndefined();
+    expect(parseSize("7680x4320")).toEqual({ w: 7680, h: 4320 });
+    expect(parseSize("8192x4320")).toEqual({ w: 8192, h: 4320 });
+    for (const bad of ["99", "9000", "390x", "x390", "390x99", "abc", "12.5"]) expect(parseSize(bad)).toBeUndefined();
   });
-  it("the devices profile has real heights, and the sweep reaches 2560 with the two low screens", () => {
-    expect(PROFILES["devices"]!.sizes.map((s) => `${s.w}x${s.h}`)).toEqual(["320x568", "390x844", "768x1024", "1280x720", "1920x1080"]);
-    expect(Math.max(...SWEEP_SIZES.map((s) => s.w))).toBe(2560);
+  it("the devices profile has real heights and a short landscape, and the sweep reaches 8K with the low screens", () => {
+    expect(PROFILES["devices"]!.sizes.map((s) => `${s.w}x${s.h}`)).toEqual(["320x568", "390x844", "480x320", "768x1024", "1280x720", "1920x1080"]);
+    expect(Math.max(...SWEEP_SIZES.map((s) => s.w))).toBe(7680);
+    expect(SWEEP_SIZES).toContainEqual({ w: 568, h: 320 });
+    expect(SWEEP_SIZES).toContainEqual({ w: 3840, h: 2160 });
     expect(SWEEP_SIZES).toContainEqual({ w: 640, h: 360 });
     expect(SWEEP_SIZES).toContainEqual({ w: 844, h: 390 });
   });
@@ -65,8 +69,29 @@ describe("sizes", () => {
     const d = await run(["check", "test/fixtures/mo-dan.html", "--no-impeccable", "--no-shots", "--no-standalone", "--no-copy", "--no-cache", "--schemes", "light"]);
     expect(d.out).toContain("light × 320/390/1280 px via");
     const p = await check("mo-dan", "--profile", "devices");
-    expect(p).toMatch(/light × 320x568\/390\/768x1024\/1280x720\/1920x1080 px \+ 14 swept sizes via/);
+    expect(p).toMatch(/light × 320x568\/390\/480x320\/768x1024\/1280x720\/1920x1080 px \+ 19 swept sizes via/);
     expect(p).toContain("pass: 1 pages");
+  }, 120_000);
+});
+
+describe("big and short screens", () => {
+  it("screen-scale asks for bigger text only from 1.5x of 2560x1440, and only when the page did not grow", () => {
+    expect(screenScaleFinding(16, 3840, 2160)).toContain("need 17.5px");
+    expect(screenScaleFinding(16, 7680, 4320)).toContain("need 28px");
+    expect(screenScaleFinding(22, 3840, 2160)).toBeUndefined();
+    expect(screenScaleFinding(40, 7680, 4320)).toBeUndefined();
+    expect(screenScaleFinding(16, 2160, 3840)).toContain("need 17.5px");
+    for (const [w, h] of [[2560, 1440], [3440, 1440], [1920, 1080], [1440, 2560], [1080, 1920]] as const) expect(screenScaleFinding(16, w, h)).toBeUndefined();
+  });
+  it("fixed px text on a 4K screen and a dialog cut off at 480x320 are reported; a kit page with a scrolling dialog is not", async () => {
+    const sizes = ["--viewports", "480x320,3840x2160"];
+    const bad = await check("man-lon-sai", ...sizes);
+    expect(rows(bad, "screen-scale")).toHaveLength(1);
+    expect(rows(bad, "screen-scale")[0]).toContain("3840x2160");
+    expect(rows(bad, "dialog-fit").join(" ")).toContain("480x320");
+    const good = await check("man-lon-dung", ...sizes);
+    expect(rows(good, "screen-scale")).toEqual([]);
+    expect(rows(good, "dialog-fit")).toEqual([]);
   }, 120_000);
 });
 

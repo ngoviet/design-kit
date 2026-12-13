@@ -18,17 +18,17 @@
 
   /* ---- Khối: trạng thái của một vùng dữ liệu ---- */
   .state { min-height: 16rem; padding: var(--sp-6) var(--sp-5); display: grid; align-content: center; justify-items: start; gap: var(--sp-3); }
-  .state > svg { width: 28px; height: 28px; color: var(--text-2); }
+  .state > svg { width: 1.75rem; height: 1.75rem; color: var(--text-2); }
   .state h2 { font-size: var(--fs-md); letter-spacing: 0; line-height: var(--lh-snug); }
   .state p { margin: 0; color: var(--text-2); }
   .state .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
   .state.is-error > svg { color: var(--bad); }
-  .state code { font: 400 var(--fs-xs)/1.5 var(--font-mono); color: var(--text-2); background: var(--surface-2); padding: 2px var(--sp-2); border-radius: var(--r-sm); }
+  .state code { font: 400 var(--fs-xs)/1.5 var(--font-mono); color: var(--text-2); background: var(--surface-2); padding: 0.125rem var(--sp-2); border-radius: var(--r-sm); }
 
   /* Đang tải: khung xương đúng hình nội dung thật để không nhảy bố cục (CLS) */
   .state.is-loading { align-content: start; justify-items: stretch; gap: var(--sp-4); }
   .sk-row { display: grid; grid-template-columns: 2.5rem 1fr 4rem; gap: var(--sp-3); align-items: center; }
-  .sk { height: 12px; border-radius: var(--r-sm); background: var(--surface-2); }
+  .sk { height: 0.75rem; border-radius: var(--r-sm); background: var(--surface-2); }
   .sk.round { width: 2.5rem; height: 2.5rem; border-radius: 50%; }
   .sk.w60 { width: 60%; margin-top: var(--sp-2); }
   @media (prefers-reduced-motion: no-preference) {

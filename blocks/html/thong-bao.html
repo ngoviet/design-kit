@@ -20,24 +20,32 @@
     padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface); color: var(--text);
     border: 1px solid var(--border); box-shadow: var(--shadow-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body));
   }
-  .toast > svg { width: 20px; height: 20px; margin-top: 1px; }
+  .toast > svg { width: 1.25rem; height: 1.25rem; margin-top: 1px; }
   .toast.ok > svg { color: var(--ok); }
   .toast.bad > svg { color: var(--bad); }
   .toast strong { display: block; font-weight: 600; }
   .toast .tools { display: flex; gap: var(--sp-1); align-items: center; }
-  .toast .btn-sm { min-height: 32px; padding: 0 var(--sp-3); }
-  .toast .x { min-width: 32px; min-height: 32px; padding: 0; }
+  .toast .btn-sm { min-height: 2rem; padding: 0 var(--sp-3); }
+  .toast .x { min-width: 2rem; min-height: 2rem; padding: 0; }
   /* Máy có chạm: nút giữ hình 32px để thông báo không cao thêm và còn chỗ cho chữ ở 320px; vùng bấm nới ra 44px vào phần đệm của
      thông báo, hai nút cách nhau đủ rộng để hai vùng không chồng. */
   @media (any-pointer: coarse) {
     .toast .tools { gap: var(--sp-2); }
     .toast .tools .btn { position: relative; }
-    .toast .tools .btn::after { content: ""; position: absolute; inset: -7px 0; }
-    .toast .tools .x::after { inset-inline: -7px; }
+    .toast .tools .btn::after { content: ""; position: absolute; inset: -0.4375rem 0; }
+    .toast .tools .x::after { inset-inline: -0.4375rem; }
+  }
+  .toast .x svg { width: 1rem; height: 1rem; }
+  /* Màn thấp: chồng thông báo chiếm tối đa 45% và cuộn được; trang chừa đúng phần đó ở đáy (--toasts, đo bằng script), nên
+     nút đang focus luôn cuộn lên trên thông báo thay vì bị che (WCAG 2.4.11). */
+  @media (max-height: 30rem) {
+    .toasts { left: auto; right: var(--sp-2); bottom: var(--sp-2); width: min(100% - 2 * var(--sp-2), 24rem); max-height: 45dvh; overflow-y: auto; pointer-events: auto; }
+    html:has(.toast) { scroll-padding-bottom: calc(var(--toasts, 0px) + var(--sp-4)); }
+    body:has(.toast) .demo { padding-bottom: calc(var(--toasts, 0px) + var(--sp-4)); }
   }
   @media (prefers-reduced-motion: no-preference) {
     .toast { animation: vao var(--dur-2) var(--ease-out); }
-    @keyframes vao { from { opacity: 0; transform: translateY(8px); } }
+    @keyframes vao { from { opacity: 0; transform: translateY(0.5rem); } }
   }
 </style>
 </head>
@@ -62,6 +70,7 @@
       bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>',
     };
     const box = document.querySelector(".toasts");
+    new ResizeObserver(() => document.documentElement.style.setProperty("--toasts", `${box.offsetHeight}px`)).observe(box);
     function toast({ kind, title, body, action }) {
       const li = document.createElement("div");
       li.className = `toast ${kind === "bad" ? "bad" : "ok"}`;

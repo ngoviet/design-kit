@@ -45,7 +45,8 @@ ring, motion that ignores reduced-motion, a "Next" button that does not say wher
   hidden or gone in forced-colors mode, a scroll box hiding content, text cut off (an ellipsis or line clamp hiding
   words, overflow cutting letters or Vietnamese accents), text painted over by the next box, typing fields under
   16 px on phones, more than 12 fields on one screen, guidance, copy, LCP, CLS, and a page that loses its CSS (or its
-  Vietnamese letters) when opened in the Claude app's browser pane. Every width gets every check, 320 px included.
+  Vietnamese letters) when opened in the Claude app's browser pane, text that stays small on a 4K or 8K screen, and an
+  open dialog whose buttons do not fit. Every width gets every check, 320 px included.
 - **Sees inside shadow DOM.** Lit and Home Assistant cards are measured inside open shadow roots, where the
   Impeccable engine currently reports nothing.
 - **Gates Claude Code mods too.** A mod draws with `ui.render` (a band above the prompt, a pane, a row under a
@@ -81,8 +82,10 @@ ring, motion that ignores reduced-motion, a "Next" button that does not say wher
 - **Nine color themes people can pick.** `tokens/themes.css` holds nine themes in light and dark, solved so that every
   text and background pair passes WCAG 2 and APCA; the `chon-mau` block is the picker (Theo máy/Sáng/Tối, preview,
   Undo, applied before first paint). `scripts/sinh-themes.mjs` solves your own palette the same way.
-- **Real screen sizes.** `--profile devices` checks 320×568 to 1920×1080 with their heights and sweeps up to 2560 px,
-  with a phone on its side, a screen zoomed to 200% and the widths beside the page's own breakpoints.
+- **From 320px phones to 8K.** Tokens are in rem and grow the text from 3840×2160 up to 7680×4320; screens 320 px
+  tall get tighter spacing and dialogs that keep their buttons in view. `--profile devices` checks 320×568 and 480×320
+  to 1920×1080 with their heights and sweeps up to 7680×4320, with phones on their side, a screen zoomed to 200% and
+  the widths beside the page's own breakpoints.
 - **Fixing is quick.** Every finding has a stable id, the next run says what was fixed and what is new, `--recheck` measures
   only what you touched, and a numbered screenshot shows where each finding is.
 - **Blocks that already passed.** 14 HTML/CSS blocks and 4 React + shadcn/ui blocks, each gated in 3 directions ×
@@ -268,8 +271,8 @@ Flags of `check`:
 | --- | --- |
 | `--query <q,q>` | Run each page once per query string, e.g. `dk=dem,dk=giay,dk=dam` |
 | `--steps <file.json\|json>` / `--no-steps` | States to reach by clicking and typing (overrides `<page>.steps.json`) / ignore steps files |
-| `--viewports <w,w\|WxH>` | Widths in px, or width x height (default `320,390,1280`; every size gets every check) |
-| `--profile devices` | Real device sizes instead of `--viewports` (320x568, 390x844, 768x1024, 1280x720, 1920x1080) plus `--sweep`; about 1.3 times the default time on the kit's blocks |
+| `--viewports <w,w\|WxH>` | Widths in px, or width x height, up to 8192 (default `320,390,1280`; every size gets every check) |
+| `--profile devices` | Real device sizes instead of `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus `--sweep` |
 | `--touch <px>` | Smallest touch target wanted on a touch screen (default 44, 0 to skip) |
 | `--engine <chromium\|webkit>` | Browser engine (default chromium). `webkit` is Playwright's WebKit, closer to Safari but not iOS Safari; install it once with `npx playwright install webkit`. Only `render` and `errors` stay hard there |
 | `--schemes <light,dark>` | Color schemes to render (default both) |
@@ -279,7 +282,7 @@ Flags of `check`:
 | `--focus <n>` | Tab stops to inspect (default 15) |
 | `--strict` | Exit 1 when any page has a hard failure |
 | `--jobs <n>` | Pages checked at once (default 3, max 8) |
-| `--sweep` | Also check horizontal overflow, text painted over, stuck bars (and line length from 1536 px) at 16 more sizes from 344 to 2560 px wide, with 640x360 and 844x390, about 0.3 s per size |
+| `--sweep` | Also check horizontal overflow, text painted over, stuck bars (and line length from 1536 px) at 22 more sizes from 344 to 7680 px wide (4K, 5K, 8K, 4K on its side), with 568x320, 640x360 and 844x390, about 0.3 s per size |
 | `--waivers <file>` / `--no-waivers` | Soft findings reviewed as fine, each with a reason (default `.design-kit/waivers.json`, at most 5 per page; listed under `waived`) / show every finding |
 | `--no-cache` | Measure every page again. By default a local page whose loaded files are all unchanged since its last check with the same flags reuses that result |
 | `--fresh` | Load the page again for every width and color scheme. By default a page is loaded once, then resized and switched to dark in place; one fresh load per page must give the same layout, and a page that differs is redone fresh |
@@ -345,7 +348,7 @@ file 30.
 1. Local files are served over `http://127.0.0.1` from the nearest folder with `.git` or `package.json`, so relative
    links resolve. URLs are opened as they are.
 2. Each page and each state is rendered with playwright-core in Edge, then Chrome, then Playwright's Chromium, at
-   390 and 1280 px in light and dark (320 px for overflow).
+   320, 390 and 1280 px in light and dark.
 3. In the page, axe-core runs the WCAG 2.2 AA rules, and a probe walks the DOM and every open shadow root: the
    rendered font size (SVG text scaled by its viewBox, text shrunk by `transform`, `scale` or `zoom`), line height, line length in `em` (`ch` is wrong for
    Vietnamese: 68ch holds about 93 characters of Be Vietnam Pro), fonts loaded, keyboard focus at the widest and the

@@ -15,7 +15,8 @@ const DEFAULT_HEIGHT: Record<number, number> = { 320: 720, 390: 844, 1280: 800 }
 export const heightFor = (w: number): number => DEFAULT_HEIGHT[w] ?? 900;
 
 export const MIN_WIDTH = 200;
-export const MAX_WIDTH = 4000;
+/** Tới 8K DCI (8192). Trước 13/12/2026 là 4000, nên không đo được 8K (7680×4320). */
+export const MAX_WIDTH = 8192;
 
 /** "390" hoặc "390x844" (nhận cả "×"). Trả undefined nếu sai. */
 export function parseSize(s: string): Size | undefined {
@@ -29,33 +30,36 @@ export function parseSize(s: string): Size | undefined {
 
 /**
  * Hồ sơ `--profile`. `devices`: điểm ảnh CSS, không phải điểm ảnh vật lý. "Màn 4K" thường là 2560 (150%) hoặc 1920
- * (200%); laptop Full HD thường là 1536×864 hoặc 1280×720, nên chiều cao 720 là thứ phải đo.
+ * (200%); laptop Full HD thường là 1536×864 hoặc 1280×720, nên chiều cao 720 là thứ phải đo. 480×320 là màn "320p" cầm
+ * ngang: thanh dính, hộp thoại, thông báo hỏng ở đó trước (13/12/2026); 4K–8K ở tỉ lệ 100% nằm trong lượt quét.
  */
 export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; about: string }> = {
   devices: {
     sizes: [
       { w: 320, h: 568 },
       { w: 390, h: 844 },
+      { w: 480, h: 320 },
       { w: 768, h: 1024 },
       { w: 1280, h: 720 },
       { w: 1920, h: 1080 },
     ],
     sweep: true,
-    about: "320x568, 390x844, 768x1024, 1280x720, 1920x1080 with --sweep",
+    about: "320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080 with --sweep (to 7680x4320)",
   },
 };
 
 /**
- * Khổ quét của `--sweep`: điện thoại hẹp và rộng, máy gập, máy tính bảng dọc và ngang, laptop ở các mức phóng, tới màn 4K
- * ở 150% (2560). Kèm hai khổ thấp: 640×360 (1280×720 phóng trình duyệt 200%) và 844×390 (điện thoại xoay ngang). Kiểm ở
- * vài khổ gợi ý chỉ thấy 66–81% lỗi bố cục mà quét cả dải tìm ra (ReDeCheck, docs/nguon.md c40); dải này cũng là khổ chọn
- * sẵn, nên không thay được quét đủ từng bước.
+ * Khổ quét của `--sweep`: điện thoại hẹp và rộng, máy gập, máy tính bảng dọc và ngang, laptop ở các mức phóng, màn siêu
+ * rộng, 4K (cả đặt dọc), 5K và 8K ở tỉ lệ 100%. Kèm ba khổ thấp: 568×320 (điện thoại nhỏ nằm ngang), 640×360 (1280×720 phóng trình
+ * duyệt 200%) và 844×390 (điện thoại xoay ngang). Kiểm ở vài khổ gợi ý chỉ thấy 66–81% lỗi bố cục mà quét cả dải tìm ra
+ * (ReDeCheck, docs/nguon.md c40); dải này cũng là khổ chọn sẵn, nên không thay được quét đủ từng bước.
  */
 export const SWEEP_SIZES: Size[] = [
   { w: 344, h: 882 },
   { w: 360, h: 800 },
   { w: 414, h: 896 },
   { w: 480, h: 900 },
+  { w: 568, h: 320 },
   { w: 600, h: 960 },
   { w: 640, h: 360 },
   { w: 768, h: 1024 },
@@ -67,11 +71,92 @@ export const SWEEP_SIZES: Size[] = [
   { w: 1366, h: 768 },
   { w: 1536, h: 864 },
   { w: 1920, h: 1080 },
+  { w: 2160, h: 3840 },
   { w: 2560, h: 1440 },
+  { w: 3440, h: 1440 },
+  { w: 3840, h: 2160 },
+  { w: 5120, h: 2880 },
+  { w: 7680, h: 4320 },
 ];
 
 /** Từ bề rộng này trở lên, lượt quét đo thêm độ dài dòng: màn rộng hay kéo giãn chữ (BC-03). */
 export const WIDE_FROM = 1536;
+
+/**
+ * Màn lớn gấp bao nhiêu lần 2560×1440: cạnh dài so với 2560, cạnh ngắn so với 1440, lấy số nhỏ hơn, nên màn đặt dọc
+ * (2160×3840) bằng màn nằm ngang. Từ 1,5 (3840×2160) trang phải phóng theo (`screen-scale`).
+ */
+export const screenFactor = (w: number, h: number): number => Math.min(Math.max(w, h) / 2560, Math.min(w, h) / 1440);
+export const SCALE_FROM = 1.5;
+
+/**
+ * Cỡ chữ phổ biến nhất (trung vị theo số ký tự) đang hiện trên trang, đã tính `zoom`. Chạy trong trang, hàm tự chứa.
+ */
+export function probeReadingSize(): number {
+  const sizes: Array<[number, number]> = [];
+  const walk = (root: Document | ShadowRoot): void => {
+    for (const el of Array.from(root.querySelectorAll("*"))) {
+      if (el.shadowRoot) walk(el.shadowRoot);
+      if (el instanceof SVGElement || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/.test(el.tagName)) continue;
+      let n = 0;
+      for (const c of Array.from(el.childNodes)) if (c.nodeType === 3) n += (c.textContent ?? "").trim().length;
+      if (!n || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 1 || r.height <= 1) continue;
+      const zoom = (el as Element & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+      sizes.push([parseFloat(getComputedStyle(el).fontSize) * zoom, n]);
+    }
+  };
+  walk(document);
+  sizes.sort((a, b) => a[0] - b[0]);
+  let half = sizes.reduce((s, [, n]) => s + n, 0) / 2;
+  for (const [px, n] of sizes) if ((half -= n) <= 0) return px;
+  return 0;
+}
+
+/**
+ * Lời báo của `screen-scale` (mềm), hoặc undefined. Cần 14px × (1 + hệ số)/2, trần 2: 4K 17,5px, 8K 28px. Mức lỏng hơn
+ * token của kit (22 và 40px) để trang tự phóng theo cách khác vẫn đạt; trang giữ cỡ desktop (14–16px) thì trượt.
+ */
+export function screenScaleFinding(px: number, w: number, h: number): string | undefined {
+  const f = screenFactor(w, h);
+  if (f < SCALE_FROM || px <= 0) return undefined;
+  const need = 14 * Math.min(2, (1 + f) / 2);
+  if (px >= need - 0.1) return undefined;
+  return `most text is ${+px.toFixed(1)}px on a ${w}x${h} screen (need ${+need.toFixed(1)}px): the page does not grow on 4K/8K at 100% scaling and shrinks into a small block; size in rem and scale the root font size above 2560x1440 (tokens/core.css does)`;
+}
+
+/**
+ * Hộp thoại đang mở: nút, liên kết, ô nhập không tới được (nằm ngoài màn mà không cuộn tới được), hoặc hộp ít lựa chọn
+ * (≤ 3) mà một lựa chọn không nằm trọn trong tầm thấy lúc mở. Chạy trong trang, hàm tự chứa.
+ */
+export function probeDialogFit(): Array<{ where: string; detail: string }> {
+  const out: Array<{ where: string; detail: string }> = [];
+  const label = (el: Element): string => `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 28)}"`;
+  const dialogs = Array.from(document.querySelectorAll("dialog[open], [role='dialog'], [role='alertdialog']")).filter(
+    (d) => getComputedStyle(d).position === "fixed" && d.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
+  );
+  for (const dlg of dialogs) {
+    const controls = Array.from(dlg.querySelectorAll("button, a[href], input, select, textarea")).filter((c) => c.checkVisibility({ checkVisibilityCSS: true }) && c.getBoundingClientRect().width > 1);
+    for (const c of controls) {
+      const r = c.getBoundingClientRect();
+      // Phần thấy được: khung nhìn giao với mọi tổ tiên cắt hay cuộn, tới chính hộp thoại. Có tổ tiên cuộn được thì tới được.
+      let [top, bottom, left, right] = [0, innerHeight, 0, innerWidth];
+      let scrollable = false;
+      for (let a: Element | null = c.parentElement; a; a = a === dlg ? null : a.parentElement) {
+        const cs = getComputedStyle(a);
+        if (cs.overflowY === "visible" && cs.overflowX === "visible") continue;
+        const q = a.getBoundingClientRect();
+        [top, bottom, left, right] = [Math.max(top, q.top), Math.min(bottom, q.bottom), Math.max(left, q.left), Math.min(right, q.right)];
+        if (/auto|scroll/.test(cs.overflowY) && a.scrollHeight > a.clientHeight + 1) scrollable = true;
+      }
+      if (r.top >= top - 1 && r.bottom <= bottom + 1 && r.left >= left - 1 && r.right <= right + 1) continue;
+      if (!scrollable) out.push({ where: label(c), detail: "is off screen in the open dialog and nothing scrolls to it: give the dialog max-height and overflow-y: auto" });
+      else if (controls.length <= 3) out.push({ where: label(c), detail: "is not fully visible when the dialog opens: keep the actions in view (sticky footer on short screens)" });
+    }
+  }
+  return out;
+}
 
 /** Khung nhìn thấp hơn mốc này là lớp "compact height" của Android (< 480 dp, N50): phần dính được phép tới 40%. */
 export const LOW_HEIGHT = 480;

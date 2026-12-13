@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi" data-dk="dem">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Màn lớn: token của kit, hộp cuộn được</title>
+<link rel="stylesheet" href="../../tokens/core.css">
+<link rel="stylesheet" href="../../tokens/dem.css">
+<style>
+body { margin: 0; font: 400 var(--fs-base)/1.6 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+main { max-width: 40rem; margin: 0 auto; padding: var(--sp-5) var(--sp-4); }
+[role="alertdialog"] { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: min(25rem, 100% - 2rem); max-height: calc(100dvh - 1rem); overflow-y: auto; padding: var(--sp-4); background: var(--surface); border: 1px solid var(--border-strong); }
+[role="alertdialog"] p { margin: 0 0 var(--sp-3); }
+.nut { position: sticky; bottom: calc(-1 * var(--sp-4)); display: flex; gap: var(--sp-2); margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)); padding: var(--sp-3) var(--sp-4); background: var(--surface); }
+button { font: inherit; min-height: var(--hit-lg); padding: 0 var(--sp-4); }
+</style>
+</head>
+<body>
+<main><h1>Thiết bị</h1><p>Trang này tính bằng rem và nạp token của kit, nên lớn theo màn 4K.</p></main>
+<div role="alertdialog" aria-labelledby="h" aria-modal="true">
+  <h2 id="h">Xoá thiết bị này?</h2>
+  <p>Thiết bị sẽ biến mất khỏi danh sách theo dõi. Lịch sử lưu lượng và các quy tắc cảnh báo cũng bị xoá, không khôi phục được.</p>
+  <p>Hãy chắc chắn rằng bạn không còn cần số liệu của thiết bị này trong tuần tới.</p>
+  <div class="nut"><button type="button">Giữ lại</button><button type="button">Xoá thiết bị</button></div>
+</div>
+</body>
+</html>

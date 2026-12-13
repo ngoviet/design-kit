@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import type { Page } from "playwright-core";
 import { fail } from "./errors.js";
 import { type NetWatch, settlePage } from "./settle.js";
+import { MAX_WIDTH, MIN_WIDTH } from "./sizes.js";
 
 /**
  * Trạng thái sau tương tác (lỗi form, bước 3 của trình tự, hộp thoại mở, mẹo lần đầu…).
@@ -79,8 +80,8 @@ export function parseSteps(raw: string, from: string): StepState[] {
     });
     if (st.viewports === undefined) return { name: st.name, do: actions };
     const vps = st.viewports;
-    if (!Array.isArray(vps) || !vps.length || !vps.every((v) => Number.isInteger(v) && v >= 200 && v <= 3000)) {
-      fail(`${from}: state "${st.name}" "viewports" must list widths between 200 and 3000`, "VALIDATION_ERROR", [STEPS_FORMAT]);
+    if (!Array.isArray(vps) || !vps.length || !vps.every((v) => Number.isInteger(v) && v >= MIN_WIDTH && v <= MAX_WIDTH)) {
+      fail(`${from}: state "${st.name}" "viewports" must list widths between ${MIN_WIDTH} and ${MAX_WIDTH}`, "VALIDATION_ERROR", [STEPS_FORMAT]);
     }
     return { name: st.name, do: actions, viewports: vps as number[] };
   });

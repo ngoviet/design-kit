@@ -187,9 +187,9 @@
   "about": "Vàng nắng, bo tròn",
   "font": "dam",
   "radius": [
-   "12px",
-   "18px",
-   "26px"
+   "0.75rem",
+   "1.125rem",
+   "1.625rem"
   ],
   "light": {
    "bg": "#fff6dd",

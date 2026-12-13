@@ -318,3 +318,20 @@ kèm phép thử. Cổng khối mẫu trước và sau: cùng 23 phát hiện m�
 - **Vẫn để lại:** phím Tab của cổng và `offline` muộn (lý do ở trên); lượt test mod hết giờ chỉ ra ghi chú, status vẫn có thể "pass"; Linux: tiến trình cháu giữ
   ống khi hết giờ (suy luận từ mã); `theme-color` với body gradient, `@media` lồng trong luật ở `contrast-more` (đọc mã, chưa tái hiện).
 - **Phát hiện `steps` chập chờn:** một lượt cổng lúc máy bận có 2 lỗi cứng ở `thanh-ben #ngan-keo` khổ 320 (hết 5 s chờ bấm), các lượt sau sạch; chưa chứng minh là do tải.
+
+## 13/12/2026: phủ màn từ 320p tới 8K
+
+Chủ yêu cầu rà toàn dự án và mở rộng cho màn từ 8K xuống 320p. Hiểu "320p" là cả rộng 320 px (dọc) lẫn cao 320 px (ngang 480×320, 568×320), "8K" là
+7680×4320 điểm CSS ở tỉ lệ 100%. Đo trước khi sửa: không khối nào tràn ngang; hỏng ở hai đầu theo cách khác: ở 4K cột nội dung chỉ chiếm 11–63% bề rộng
+với chữ 16–18 px, ở 8K còn 5–57%; ở 480×320 hộp xoá mất nút "Giữ lại", mục lục bài viết chiếm cả màn đầu, thông báo che nút đang focus, mà cổng vẫn đạt.
+
+- **Phóng bằng cỡ chữ gốc, không bằng breakpoint mới:** mọi độ dài của token và khối đổi sang rem, một luật duy nhất trên 2560×1440, tính theo cạnh dài so với
+  2560 và cạnh ngắn so với 1440 nên màn 4K đặt dọc (2160×3840) cũng phóng, còn màn siêu rộng 3440×1440 thì không. Màn tới 2560×1440, nằm ngang hay
+  dọc, không đổi (20/21 ảnh 1920×1080 trước và sau trùng từng điểm; ảnh khác là dấu gập của mục lục). Đường 1px, bóng đổ, bán kính viên thuốc và điều kiện
+  `@media` giữ px.
+- **`25% +` trong clamp:** phần cỡ chữ theo người dùng và theo phóng trình duyệt; trần 250% để phóng 500% từ 8K vẫn đạt 200% so với trước khi phóng.
+- **Màn thấp `max-height: 30rem`:** giảm khoảng cách lớn và hai cỡ chữ to nhất; hộp thoại giới hạn chiều cao và giữ hàng nút dính đáy.
+- **Hai phép đo mới đều mềm** (`screen-scale`, `dialog-fit`): ngưỡng là quy ước, chưa đủ cơ sở để chặn cứng.
+- **Không đổi `check-mod`** (cột terminal 40–200): mod vẽ trong app, không theo khổ màn hình này.
+- **Chưa kiểm trên máy thật** 4K, 8K hay 320p: đo bằng Edge ở khổ tương ứng. Tỉ lệ 100% trên 4K/8K là trường hợp xấu nhất; hệ điều hành phóng 150–300%
+  đưa phần lớn máy thật về dải đã đo từ trước.
