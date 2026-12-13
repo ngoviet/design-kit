@@ -112,7 +112,7 @@ page no hover: `hover-only` reports a control that only hover reveals.
 
 ## 4. What the machine cannot see
 
-Safari (sound, recording, `100vh`, safe areas), a real touch screen, an installed PWA, a screen reader, a person. Say which of
+Safari (sound, recording, `100vh`; safe areas are emulated in Chromium, `safe-inset`), a real touch screen, an installed PWA, a screen reader, a person. Say which of
 these you did not check. Label every finding: measured, read in code, inferred, needs a real device.
 
 Real-device pass before people use it: iPhone Safari; the installed app on iPhone or iPad, both directions; Android Chrome; a

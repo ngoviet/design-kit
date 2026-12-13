@@ -283,6 +283,25 @@ describe("virtual-keyboard", () => {
   }, 120_000);
 });
 
+describe("safe-inset", () => {
+  it("emulates the notch and the home indicator on a viewport-fit=cover page, upright and sideways", async () => {
+    const out = await check("tai-tho-sai", "--viewports", "390,1280x720");
+    const l = rows(out, "safe-inset").join("\n");
+    expect(l).toMatch(/header \\?"Mạng nhà\\?"[^\n]*14px from the top edge, under the status bar and Dynamic Island \(59px\) on a 390x844 phone/);
+    expect(l).toMatch(/a \\?"Trang chủ\\?"[^\n]*from the bottom edge, under the home indicator \(34px\)/);
+    expect(l).toMatch(/h1 \\?"Thiết bị\\?"[^\n]*16px from the left edge, under the notch \(59px\) on a 844x390 phone held sideways/);
+    // Đo được thì phép đoán theo CSS nhường chỗ.
+    expect(rows(out, "css").join("\n")).not.toMatch(/safe-area:/);
+  });
+
+  it("passes env(safe-area-inset-*) padding and data-safe-ok; without a phone width the CSS guess stays", async () => {
+    expect(rows(await check("tai-tho-dung", "--viewports", "390,1280x720"), "safe-inset")).toEqual([]);
+    const wide = await check("tai-tho-sai", "--viewports", "1280x720");
+    expect(wide).toMatch(/safe-inset,soft,skipped/);
+    expect(rows(wide, "css").join("\n")).toMatch(/safe-area: viewport-fit=cover lets this top bar slide under/);
+  });
+});
+
 describe("hover-only", () => {
   it("reports controls shown only on hover, in a browser that has no hover", async () => {
     const l = rows(await check("hover-sai", "--viewports", "1280x720"), "hover-only").join("\n");

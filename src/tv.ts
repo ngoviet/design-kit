@@ -78,22 +78,35 @@ function probeTvText(min: number): { total: number; small: number; common: numbe
   return { total, small, common, worst: list };
 }
 
-/** Chữ và điều khiển chạm vào dải mép TV cắt. Chạy trong trang ở đầu trang, hàm tự chứa. */
-function probeTvSafe(edge: number): Array<{ where: string; side: string; px: number }> {
+/** Khoảng chừa ở bốn mép: px, hay phần của khung khi `frac`. `ok`: thuộc tính đánh dấu cố ý. */
+export interface Edges {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+  frac: boolean;
+  ok: string;
+}
+
+/**
+ * Chữ và điều khiển chạm vào dải mép (TV cắt mép, tai thỏ và thanh home của điện thoại). Trái, phải: mọi thứ; trên: thanh
+ * cố định/dính, và mọi thứ khi trang ở đầu; dưới: thanh cố định/dính. Chạy trong trang, hàm tự chứa.
+ */
+export function probeEdges(e: Edges): Array<{ where: string; side: string; px: number }> {
   const W = document.documentElement.clientWidth;
   const H = innerHeight;
-  const L = W * edge;
-  const R = W * (1 - edge);
-  const T = H * edge;
-  const B = H * (1 - edge);
+  const L = e.frac ? W * e.left : e.left;
+  const R = W - (e.frac ? W * e.right : e.right);
+  const T = e.frac ? H * e.top : e.top;
+  const B = H - (e.frac ? H * e.bottom : e.bottom);
   const label = (e: Element): string => {
     const id = e.id ? `#${e.id}` : typeof e.className === "string" && e.className.trim() ? `.${e.className.trim().split(/\s+/)[0]}` : "";
     const text = (e.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 24);
     return `${e.tagName.toLowerCase()}${id}${!id && text ? ` "${text}"` : ""}`;
   };
   const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
-  const ok = (e: Element | null): boolean => {
-    for (let a = e; a; a = up(a)) if (a.hasAttribute("data-tv-ok")) return true;
+  const ok = (el: Element | null): boolean => {
+    for (let a = el; a; a = up(a)) if (a.hasAttribute(e.ok)) return true;
     return false;
   };
   const pinned = (e: Element): boolean => {
@@ -310,7 +323,8 @@ export async function tvPass(browser: Browser, url: string, size: { w: number; h
     }
     await page.evaluate(() => window.scrollTo(0, 0));
     await twoFrames(page);
-    for (const s of await page.evaluate(probeTvSafe, TV_OVERSCAN)) {
+    const edges: Edges = { top: TV_OVERSCAN, right: TV_OVERSCAN, bottom: TV_OVERSCAN, left: TV_OVERSCAN, frac: true, ok: "data-tv-ok" };
+    for (const s of await page.evaluate(probeEdges, edges)) {
       out.push({
         check: "tv-safe",
         where: s.where,

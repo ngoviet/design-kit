@@ -20,6 +20,7 @@ import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeybo
 import { DENSITY_SIZES, densityPass } from "../density.js";
 import { TV_ARGS, tvPass } from "../tv.js";
 import { hoverOnlyPass } from "../hover.js";
+import { coversNotch, safeInsetPass } from "../safearea.js";
 import { probeCss, probePaste } from "../csscheck.js";
 import { stressPass } from "../stress.js";
 import { probeBreakpoints, sweepAround } from "../breakpoints.js";
@@ -147,7 +148,7 @@ const CHECKS: Array<[string, Gate]> = [
   ["render", "hard"], ["errors", "hard"], ["viewport", "hard"], ["overflow", "hard"], ["axe", "hard"], ["text-min", "hard"], ["heading-lh", "soft"], ["lang", "hard"], ["motion", "hard"],
   ["steps", "hard"], ["impeccable", "hard"], ["body-size", "soft"], ["body-lh", "soft"], ["measure", "soft"], ["font", "soft"],
   ["focus", "soft"], ["inner-scroll", "soft"], ["text-clip", "soft"], ["text-covered", "soft"], ["long-form", "soft"], ["input-zoom", "soft"], ["guide", "soft"], ["copy", "soft"], ["lcp", "soft"], ["cls", "soft"], ["standalone", "soft"], ["axe-bp", "soft"], ["pause", "soft"], ["reveal", "soft"],
-  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["hover-only", "soft"], ["tv-text", "soft"], ["tv-safe", "soft"], ["tv-nav", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
+  ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["hover-only", "soft"], ["safe-inset", "soft"], ["tv-text", "soft"], ["tv-safe", "soft"], ["tv-nav", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
   ["stress", "soft"], ["contrast-px", "soft"], ["keyboard", "soft"], ["tab-trap", "soft"], ["skip-link", "soft"], ["dialog-focus", "soft"], ["contrast-more", "soft"], ["forced-colors", "soft"], ["offline", "soft"], ["aria-state", "soft"], ["css", "soft"],
 ];
 
@@ -353,6 +354,12 @@ async function checkViewport(browser: Browser, url: string, width: number, heigh
     if (href) addDep(r, href, Promise.resolve(body ? sha(body) : res ? "missing" : "unreadable"));
     const locked = body ? lockedOrientation(body.toString("utf8")) : undefined;
     if (locked) add(r, "soft", "orientation", "manifest", `"orientation": "${locked}" locks the installed app to one direction (WCAG 1.3.4): drop it, or use "any"`, `mobile/${width}`);
+    // Tai thỏ, thanh home: đo thật khi trang trải tới mép kính (đổi khổ, nên chạy cuối).
+    if (coversNotch(v.meta)) {
+      await optional(r, "safe-inset", async () => {
+        for (const h of await safeInsetPass(ctx, page, width, height)) add(r, "soft", "safe-inset", h.where, h.detail, h.at);
+      });
+    }
   } finally {
     await ctx.close();
   }
@@ -441,6 +448,8 @@ async function onloadPass(page: Page, r: PageReport, render: string): Promise<vo
 }
 
 interface PageOpts {
+  /** Lần nạp kiểu điện thoại sẽ đo thật vùng tai thỏ (safe-inset): phép đoán safe-area của `css` không chạy. */
+  safeMeasured?: boolean;
   viewports: number[];
   schemes: string[];
   shotsDir?: string;
@@ -583,7 +592,7 @@ async function measureRender(
     const stuck = stickyFinding(await page.evaluate(probeSticky), vw, vhOf(opts, vw));
     if (stuck) add(r, "soft", "sticky", `${vw}x${vhOf(opts, vw)}`, stuck, render);
   }
-  for (const h of await page.evaluate(probeCss)) add(r, "soft", "css", h.where, h.detail, render);
+  for (const h of await page.evaluate(probeCss, opts.safeMeasured ? ["safe-area"] : [])) add(r, "soft", "css", h.where, h.detail, render);
   // Bố cục không đổi theo chế độ màu nên một chế độ là đủ: màn 4K trở lên có phóng theo không, hộp thoại đang mở có vừa không.
   if (at.first) {
     const vh = vhOf(opts, vw);
@@ -1204,7 +1213,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp) })))
         : Promise.resolve([]);
       try {
-        await checkPage(browser, url, label, { viewports, heights, schemes, focusStops, axeSource, fresh: p.bool("fresh"), ...(sweep.length ? { sweep, sweepFrom } : {}), ...(copy ? { copy } : {}), ...(shotsDir ? { shotsDir } : {}), ...(state ? { state } : {}), ...(standalone ? { standalone } : {}) }, r);
+        await checkPage(browser, url, label, { viewports, heights, schemes, focusStops, axeSource, fresh: p.bool("fresh"), safeMeasured: !!(mobile && phoneWidth && engine === "chromium"), ...(sweep.length ? { sweep, sweepFrom } : {}), ...(copy ? { copy } : {}), ...(shotsDir ? { shotsDir } : {}), ...(state ? { state } : {}), ...(standalone ? { standalone } : {}) }, r);
       } catch (e) {
         // Một trang không mở được thì chỉ trang đó trượt; các trang khác vẫn đo. Lỗi nào cũng chờ Impeccable xong, để không
         // còn tiến trình con chạy sau khi trình duyệt đã đóng.
@@ -1305,7 +1314,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM)) ||
     (id === "image-density" && (p.bool("no-density") || !jobs.some((j) => !j.state))) ||
     (id.startsWith("tv-") && (!wantTv || !tvBrowser || !jobs.some((j) => !j.state))) ||
-    (id === "hover-only" && (!wantHover || !tvBrowser || !jobs.some((j) => !j.state)));
+    (id === "hover-only" && (!wantHover || !tvBrowser || !jobs.some((j) => !j.state))) ||
+    (id === "safe-inset" && (!phoneWidth || engine !== "chromium"));
   const idOf = (r: PageReport, f: Finding): string => findingId({ page: r.target, check: f.check, where: f.where, detail: f.detail });
   // Trước khi gỡ miễn trừ: thêm hay bớt một dòng miễn trừ không phải là "đã sửa".
   const nowRun: Run = {

@@ -47,6 +47,11 @@ All notable changes to this project are documented here. The format follows
   the fonts again. Tests check that both files carry the generated block, that the fallback faces mirror the web
   font's weights, that every stack names the fallback right after its web font, and, in a real browser, that the local
   fonts load by name and match the web font's width on Vietnamese text within 1%.
+- Soft check `safe-inset`, measured on a page with `viewport-fit=cover` during the phone load: the notch, Dynamic
+  Island and home indicator are emulated through `env(safe-area-inset-*)` (59 px top and 34 px bottom upright, 59 px
+  each side and 21 px bottom held sideways), and text or a control under them is reported; the sticky header is checked
+  after a scroll too. When it runs, the CSS guess `css` safe-area stands aside; WebKit and runs without a phone width
+  keep the guess. `data-safe-ok` marks a deliberate one.
 - Soft check `hover-only`, one load per page in a browser with no pointer or hover: a control that appears only while
   the pointer is over its container (Edit and Delete on a card, a submenu) is reported, since phones, tablets, TVs and
   headsets (Vision Pro and Android XR give pages no hover) never see it. Hover kept inside `@media (hover: hover)`, a
