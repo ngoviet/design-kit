@@ -268,6 +268,19 @@ describe("virtual-keyboard", () => {
     expect(rows(good, "sticky")).toEqual([]);
     expect(await check("ban-phim-ao-sai", "--viewports", "1280x720")).toContain("virtual-keyboard,soft,skipped");
   }, 240_000);
+
+  it("measures only pages that ask the keyboard to resize them (Chrome 108+, Firefox 132+ and Safari only cover the page)", async () => {
+    const plain = await check("ban-phim-ao-mac-dinh", "--viewports", "390");
+    expect(rows(plain, "virtual-keyboard")).toEqual([]);
+    expect(plain).toMatch(/virtual-keyboard: the on-screen keyboard covers this page without resizing it/);
+  }, 120_000);
+
+  it("measures a phone held sideways too (150 px left)", async () => {
+    const side = await check("ban-phim-ao-ngang", "--viewports", "390");
+    const l = rows(side, "virtual-keyboard");
+    expect(l.join("\n")).toMatch(/input#ten,"?with the on-screen keyboard open on a phone held sideways \(844x150 left\) the focused field is out of view/);
+    expect(l.join("\n")).not.toMatch(/\(420px left\)/);
+  }, 120_000);
 });
 
 describe("text-scale", () => {

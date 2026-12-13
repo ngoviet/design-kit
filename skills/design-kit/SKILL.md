@@ -148,7 +148,7 @@ design-kit check <file.html|folder|http://localhost:port> --strict
   `permission`), 44 px touch targets (`touch`), the reader's 200% text and spacing (`text-zoom`, `text-spacing`),
   `font-unit`, `nfc`, `lang-part`, `orientation`, `stress` (longer content), `contrast-px` (text on images), `keyboard`,
   `tab-trap`, `skip-link`, `dialog-focus`, `forced-colors`, `contrast-more`, `offline`, `aria-state`, `css`,
-  `text-scale`, a typing field hidden by a fixed or sticky bar while the phone keyboard is open (`virtual-keyboard`),
+  `text-scale`, a typing field hidden by a fixed or sticky bar while the phone keyboard is open, on pages with `interactive-widget=resizes-content` (`virtual-keyboard`),
   images too small for a 2x or 1.25x screen (`image-density`).
 - Every finding has an id: after a fix run the same command with `--recheck <id,id>`; `since_last` lists fixed and new,
   `marked-*.png` numbers them on the page.
