@@ -26,9 +26,13 @@ font size (22 px at 4K, 40 px at 8K) and at `max-height: 30rem` it tightens the 
 it follows; hairlines, shadows and pill radii stay in px. A page without the tokens needs its own rule:
 
 ```css
+/* Browsers that cannot divide a length by a length (Safari, Firefox): steps in percent, which multiply the reader's
+   size. 4K and 8K shown; tokens/core.css has nine steps (0.25 + 0.75 × the screen factor). */
+@media (min-width: 3840px) and (min-height: 2160px), (min-width: 2160px) and (min-height: 3840px) { :root { font-size: 137.5%; } }
+@media (min-width: 7680px) and (min-height: 4320px), (min-width: 4320px) and (min-height: 7680px) { :root { font-size: 250%; } }
+/* Chrome, Edge: fluid, and the reader's 200% gives 2x. Keep it after the steps. */
 @media (min-width: 2561px) and (min-height: 1441px), (min-width: 1441px) and (min-height: 2561px) {
-  :root { font-size: clamp(100%, 25% + min(0.46875vmax, 0.8333vmin), 250%); }  /* the 25% keeps zoom and user settings */
-  @supports (width: calc(1px * (100vw / 1px))) {  /* the reader's 200% gives 2x here too, not 1.45x */
+  @supports (width: calc(1px * (100vw / 1px))) {
     :root { font-size: calc(100% * clamp(1, 0.25 + min(0.46875vmax, 0.8333vmin) / 16px, 2.5)); }
   }
 }

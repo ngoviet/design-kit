@@ -64,7 +64,9 @@ All notable changes to this project are documented here. The format follows
   itself after the click (`bat-dau #da-lam-1`) was never measured for motion. The reload now starts with empty storage.
 - Tokens above 2560×1440: a reader who set the browser's text to 200% got only 1.45× on 4K (22 → 32 px), because the
   screen part of the formula did not follow them. Where the browser can divide a length by a length (Chrome, Edge) the
-  screen factor now multiplies the reader's size (22 → 44 px); other browsers keep the old formula.
+  screen factor now multiplies the reader's size (22 → 44 px). Other browsers (Safari, Firefox) get steps in percent,
+  which multiply the reader's size too: 22 → 44 px at 4K, 40 → 80 px at 8K, at most 3 px under the fluid size between
+  steps.
 
 ## [0.4.0] - 2026-11-25
 

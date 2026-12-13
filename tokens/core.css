@@ -48,9 +48,20 @@
    Phần cố định 25% giữ cỡ chữ người dùng chọn và để phóng trình duyệt luôn làm chữ to lên; trần 250% để từ 8K phóng 500%
    vẫn đạt 200% (WCAG 1.4.4).
    Trình duyệt chia được độ dài cho độ dài (Chrome, Edge; đo trên Edge 159) thì hệ số thành số thuần rồi nhân vào cỡ chữ người
-   đọc chọn: chọn 200% ở 4K được 22 → 44 px, còn công thức cộng chỉ được 22 → 32 px (phần vmax không theo người đọc). */
+   đọc chọn: chọn 200% ở 4K được 22 → 44 px. Công thức cộng kiểu cũ (25% + vmax) chỉ được 22 → 32 px, vì phần vmax không
+   theo người đọc; nên trình duyệt chưa có phép chia đó dùng bậc thang phần trăm ở dưới: phần trăm nhân đúng cỡ người đọc
+   chọn, mỗi bậc là hệ số 0,25 + 0,75 × f ở mốc f = 1,125; 1,25; 1,5; 1,75; 2; 2,25; 2,5; 2,75; 3 (lệch tối đa một bậc, 3 px ở cỡ 16, so với đường
+   liền, thấp hơn chứ không cao hơn; test/tokens-4k.test.ts). */
+@media (min-width: 2880px) and (min-height: 1620px), (min-width: 1620px) and (min-height: 2880px) { :root { font-size: 109.375%; } }
+@media (min-width: 3200px) and (min-height: 1800px), (min-width: 1800px) and (min-height: 3200px) { :root { font-size: 118.75%; } }
+@media (min-width: 3840px) and (min-height: 2160px), (min-width: 2160px) and (min-height: 3840px) { :root { font-size: 137.5%; } }
+@media (min-width: 4480px) and (min-height: 2520px), (min-width: 2520px) and (min-height: 4480px) { :root { font-size: 156.25%; } }
+@media (min-width: 5120px) and (min-height: 2880px), (min-width: 2880px) and (min-height: 5120px) { :root { font-size: 175%; } }
+@media (min-width: 5760px) and (min-height: 3240px), (min-width: 3240px) and (min-height: 5760px) { :root { font-size: 193.75%; } }
+@media (min-width: 6400px) and (min-height: 3600px), (min-width: 3600px) and (min-height: 6400px) { :root { font-size: 212.5%; } }
+@media (min-width: 7040px) and (min-height: 3960px), (min-width: 3960px) and (min-height: 7040px) { :root { font-size: 231.25%; } }
+@media (min-width: 7680px) and (min-height: 4320px), (min-width: 4320px) and (min-height: 7680px) { :root { font-size: 250%; } }
 @media (min-width: 2561px) and (min-height: 1441px), (min-width: 1441px) and (min-height: 2561px) {
-  :root { font-size: clamp(100%, 25% + min(0.46875vmax, 0.8333vmin), 250%); }
   @supports (width: calc(1px * (100vw / 1px))) {
     :root { font-size: calc(100% * clamp(1, 0.25 + min(0.46875vmax, 0.8333vmin) / 16px, 2.5)); }
   }
