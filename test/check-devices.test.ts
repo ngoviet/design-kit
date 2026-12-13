@@ -237,6 +237,22 @@ describe("text-zoom, text-spacing, font-unit", () => {
   }, 120_000);
 });
 
+describe("image-density", () => {
+  it("reports images whose file is smaller than they are drawn at 2x and 1.25x; leaves srcset, big enough files, pixel art, SVG and marked ones", async () => {
+    const bad = await check("mat-do-sai", "--viewports", "390");
+    const list = rows(bad, "image-density").join("\n");
+    expect(list).toMatch(/img#anh,"blurry at 2x: the 390×220 file is drawn at 358×202 CSS px and needs 537×303 .*light\/390x844@2x/);
+    expect(list).toMatch(/img#anh,"blurry at 1.25x: .*light\/1536x864@1.25x/);
+    // Ảnh không quá 64×64 cần đủ mật độ (hệ số 1): 32 px vẽ 48 px mờ cả ở 1,25.
+    expect(list).toMatch(/img#bieu-tuong,"blurry at 1.25x: the 32×32 file is drawn at 48×48 CSS px and needs 48×48/);
+    expect(list).toMatch(/div#bia \(background\),"blurry at 2x: the 200×120 file/);
+    const good = await check("mat-do-dung", "--viewports", "390");
+    expect(rows(good, "image-density")).toEqual([]);
+    expect(good).toContain("image-density,soft,ok");
+    expect(await check("mat-do-sai", "--viewports", "390", "--no-density")).toContain("image-density,soft,skipped");
+  }, 240_000);
+});
+
 describe("virtual-keyboard", () => {
   it("reports a field a fixed bottom bar covers and a field a fixed box cannot scroll to; leaves a bar that lets go on short screens", async () => {
     const bad = await check("ban-phim-ao-sai", "--viewports", "390,1280x720");

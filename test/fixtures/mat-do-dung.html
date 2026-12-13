@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Ảnh nét trên màn mật độ cao</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1rem; max-width: 40rem; margin: 0 auto; }
+img { display: block; }
+#anh, .diem-anh, .xem-truoc { width: 100%; height: auto; }
+.diem-anh { image-rendering: pixelated; }
+#bieu-tuong, #hinh { width: 3rem; height: 3rem; }
+#bia { height: 12.5rem; background: url("mat-do/nen-1200.png") center / cover no-repeat; }
+#vua { width: 100%; height: 10rem; object-fit: cover; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thiết bị trong mạng</h1>
+  <img id="anh" src="mat-do/anh-390.png" srcset="mat-do/anh-390.png 390w, mat-do/anh-1200.png 1200w" sizes="(min-width: 42rem) 40rem, 100vw" alt="Sơ đồ bộ phát và các phòng">
+  <p><img id="bieu-tuong" src="mat-do/icon-96.png" alt="Bộ phát"> Bộ phát tầng 2.</p>
+  <p><img id="hinh" src="mat-do/hinh.svg" alt="Trạng thái: đang chạy"> Đang chạy.</p>
+  <img class="diem-anh" src="mat-do/icon-32.png" alt="Ảnh điểm phóng to có chủ ý">
+  <img class="xem-truoc" src="mat-do/nen-200.png" alt="Ảnh xem trước" data-density-ok="ảnh xem trước tải nhanh, bấm mở bản đầy đủ">
+  <img id="vua" src="mat-do/anh-1200.png" alt="Phòng khách">
+  <div id="bia" role="img" aria-label="Ảnh bìa: mặt trước bộ phát"></div>
+</main>
+</body>
+</html>

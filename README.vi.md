@@ -274,6 +274,7 @@ Cờ của `check`:
 | `--shots <thư mục>` / `--no-shots` | Thư mục ảnh chụp (mặc định `.design-kit/shots`) / không chụp |
 | `--no-impeccable` | Bỏ qua Impeccable (nhanh hơn) |
 | `--no-standalone` | Không mở tệp cục bộ dưới dạng URL `data:` (cho trang chỉ phục vụ qua http) |
+| `--no-density` | Bỏ hai lần nạp thêm ở mật độ điểm 2 (390x844) và 1,25 (1536x864) dùng để tìm ảnh mờ |
 | `--focus <n>` | Số điểm dừng Tab cần xem (mặc định 15) |
 | `--strict` | Thoát 1 khi có trang bị lỗi cứng |
 | `--jobs <n>` | Số trang kiểm cùng lúc (mặc định 3, tối đa 8) |

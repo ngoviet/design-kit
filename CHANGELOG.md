@@ -22,6 +22,10 @@ All notable changes to this project are documented here. The format follows
   focused the way a tap does it; one that stays out of view (a fixed dialog taller than what is left) or sits under a
   fixed or sticky bar is reported. A button laid over the field (Show password) does not count; `data-vkeyboard-ok`
   marks a deliberate one.
+- Soft check `image-density` and two more loads per page: 390×844 at device pixel ratio 2 and 1536×864 at 1.25. An
+  `<img>` or a cover/contain background whose file has fewer pixels than Lighthouse's rule asks (0.75 × the ratio ×
+  the drawn size, the full ratio for images up to 64×64) is reported; overflow is measured there too. `--no-density`
+  skips the two loads.
 
 ### Changed
 

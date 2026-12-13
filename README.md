@@ -279,6 +279,7 @@ Flags of `check`:
 | `--shots <dir>` / `--no-shots` | Screenshot folder (default `.design-kit/shots`) / no screenshots |
 | `--no-impeccable` | Skip the Impeccable detector (faster) |
 | `--no-standalone` | Do not open local files as a `data:` URL (for a page only ever served over http) |
+| `--no-density` | Skip the two extra loads at device pixel ratio 2 (390x844) and 1.25 (1536x864) that look for blurry images |
 | `--focus <n>` | Tab stops to inspect (default 15) |
 | `--strict` | Exit 1 when any page has a hard failure |
 | `--jobs <n>` | Pages checked at once (default 3, max 8) |

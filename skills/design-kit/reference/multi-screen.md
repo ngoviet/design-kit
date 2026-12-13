@@ -37,6 +37,11 @@ it follows; hairlines, shadows and pill radii stay in px. A page without the tok
 Add `<meta name="text-scale" content="scale">` after the viewport meta so Chrome and Edge on Android apply the phone's
 text size to `rem`, and leave the font-size of `html` and `:root` unset outside that rule (`text-scale`, soft).
 
+Most phones draw 2 or 3 device pixels per CSS px, and many Windows laptops 1.25. `check` loads each page once more at
+390x844 ×2 and 1536x864 ×1.25 (`image-density`): an image needs a file at least 0.75 × that ratio × its drawn size (icons
+up to 64x64: the full ratio). Give photos `srcset` with `w` widths and a matching `sizes`, icons a file twice their size
+or SVG, cover backgrounds `image-set()`.
+
 ```bash
 design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 29 swept sizes to 8K
 design-kit check <page> --viewports 375x553,393x659 --strict   # your own sizes
