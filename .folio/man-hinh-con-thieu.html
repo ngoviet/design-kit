@@ -376,6 +376,7 @@ img, svg { max-width: 100%; }
     <nav>
       <p>Trong trang</p>
       <ol>
+        <li><a href="#dot-3">Đợt 3: phần còn lại</a></li>
         <li><a href="#ket-qua">Kết quả M1–M4, M10</a></li>
         <li><a href="#ket-luan">Kết luận</a></li>
         <li><a href="#da-sua">Đã sửa luôn</a></li>
@@ -388,12 +389,13 @@ img, svg { max-width: 100%; }
   </aside>
   <article>
     <h1>Còn loại màn nào cổng chưa đo?</h1>
-    <div class="meta"><span>13/12/2026</span><span>Nhánh <code>man-320p-den-8k</code></span><span>4 nhánh nghiên cứu, đo trên PC1 bằng Edge 159</span></div>
+    <div class="meta"><span>13/12/2026, cập nhật đợt 3</span><span>Nhánh <code>man-320p-den-8k</code>, <code>man-con-thieu</code>, <code>man-con-lai</code></span><span>4 nhánh nghiên cứu, đo trên PC1 bằng Edge 159</span></div>
     <p class="lead">Dải 320p tới 8K giờ đã phủ các khổ mà điện thoại, laptop và màn bàn báo ra. Phần còn hở phần lớn không nằm ở khổ màn, mà ở những thứ khổ màn không nói lên: mật độ điểm, bàn phím ảo che nửa màn, TV báo 1920×1080 y như màn máy tính, nếp gập của máy gập. Ngoài ra còn sót vài khổ phổ biến.</p>
 
     <details class="toc-m">
       <summary>Trong trang</summary>
       <ol>
+        <li><a href="#dot-3">Đợt 3: phần còn lại</a></li>
         <li><a href="#ket-qua">Kết quả M1–M4, M10</a></li>
         <li><a href="#ket-luan">Kết luận</a></li>
         <li><a href="#da-sua">Đã sửa luôn</a></li>
@@ -404,8 +406,31 @@ img, svg { max-width: 100%; }
       </ol>
     </details>
 
+    <h2 id="dot-3">Đợt 3: làm nốt phần còn thiếu</h2>
+    <p>Anh giao "làm nốt những phần còn lại đang bị thiếu sót" lúc 22:23 ngày 13/12. Em làm M5–M9 và mọi giới hạn đã nêu ở đợt trước, trên nhánh <code>man-con-lai</code>, đưa vào <a href="https://github.com/ngoviet/design-kit/pull/23">PR #23</a> (CI đạt, đã merge 14/12 lúc 06:18, commit <code>c726ac2</code>). Mỗi mục một commit, test chạy đỏ trên mã cũ rồi xanh trên mã mới. Không mục nào hoãn.</p>
+    <div class="tbl stack" role="region" aria-label="Bảng kết quả đợt 3" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Mục</th><th scope="col">Đã làm</th><th scope="col">Bằng chứng</th><th scope="col">Trạng thái</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Cỡ chữ 4K ở Safari, Firefox</th><td data-th="Đã làm">Trình duyệt chưa chia được độ dài cho độ dài nay dùng bậc thang phần trăm, cũng nhân theo cỡ chữ người đọc chọn.</td><td data-th="Bằng chứng">Commit <code>efd9857</code>, test <code>tokens-4k</code>: người đọc đặt 200% thì 4K 22 → 44 điểm, 8K 40 → 80; giữa hai bậc lệch tối đa 3 điểm so với công thức liên tục.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">Bàn phím ảo (sửa M3)</th><td data-th="Đã làm">Chỉ đo trang xin thu khung (<code>interactive-widget=resizes-content</code>); trang khác có ghi chú. Thêm lượt cầm ngang, còn 150 điểm cao.</td><td data-th="Bằng chứng">Commit <code>04f2d18</code>. Hai fixture mới: trang mặc định (không báo), trang cầm ngang (báo ô bị thanh che). <code>form-dang-nhap</code> và <code>trinh-tu</code> ở 390: đạt kèm ghi chú.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">M5 TV</th><td data-th="Đã làm"><code>--profile tv</code>: 960×540, 1280×720, 1920×1080 trong trình duyệt không con trỏ, đi bằng phím mũi tên. Phép đo mềm <code>tv-text</code> (chữ dưới 20 điểm trên 1920), <code>tv-safe</code> (5% mép TV có thể cắt), <code>tv-nav</code> (điều khiển phím mũi tên không tới được). Token <code>data-dk-xa</code>: chữ gốc 24 điểm ở 1920, lề 5%, vòng focus 4 điểm.</td><td data-th="Bằng chứng">Commit <code>8bc20a6</code>. Fixture sai và đúng. 18 khối × 3 hướng × sáng/tối với <code>?xa</code>: 54 trang, 0 lỗi cứng, ba phép đo TV đều đạt. Em đã xem ảnh hero và bài viết ở 1920.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">M8 Kính thực tế ảo</th><td data-th="Đã làm">Phép đo mềm <code>hover-only</code>: điều khiển chỉ hiện khi rê chuột lên vùng chứa nó. Lượt quét thêm 500×495 (cửa sổ nhỏ nhất của Quest), thành 32 khổ.</td><td data-th="Bằng chứng">Commit <code>1e5a698</code>. Fixture: nút Sửa, Xoá trên thẻ chỉ hiện khi rê chuột (báo); bản đặt hover trong <code>@media (hover: hover)</code> (không báo). 18 khối: đạt.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">M7 Tai thỏ đo thật</th><td data-th="Đã làm">Phép đo mềm <code>safe-inset</code>: trang có <code>viewport-fit=cover</code> được giả lập phần kính bị che bằng CDP, cầm dọc (trên 59, dưới 34) rồi cầm ngang. Khi phép đo chạy, phép đoán từ CSS đứng ngoài.</td><td data-th="Bằng chứng">Commit <code>1ba5029</code>. Fixture: thanh đầu trang nằm dưới tai thỏ, thanh điều hướng cố định ở đáy nằm đè vạch home (báo); bản dùng <code>env(safe-area-inset-*)</code> (không báo).</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">M6 Máy gập</th><td data-th="Đã làm">Phép đo mềm <code>fold</code> trong <code>--profile devices</code>: màn trong Galaxy Z Fold7 (750×832) mở như sách và đặt lên bàn (832×750). Báo điều khiển vắt qua nếp; dòng chữ vắt qua nếp thành ghi chú kèm tên trang. Khối dồn cột về nửa đầu khi gập; hero tách hai ô: lời mời bên trái, hình sản phẩm bên phải.</td><td data-th="Bằng chứng">Commit <code>e0a4223</code>. Fixture: nút "Chọn giờ" giữa màn (báo), trang tách hai ô (không báo). Lượt đầu trên khối báo 17 chỗ, em siết luật (ô rộng chia đều hai nửa chạm được) rồi sửa khối: 54 trang 0 phát hiện, không còn ghi chú. Em đã xem ảnh khi gập của form, đầu trang, bộ lọc, hero.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">Ảnh mờ trong trạng thái</th><td data-th="Đã làm">Trạng thái sau thao tác (ảnh hiện sau khi bấm) không nạp lại mà tính tệp trình duyệt sẽ chọn trong <code>srcset</code>: khổ điện thoại mật độ 2, khổ rộng nhất 1,25. <code>sizes</code> khai nhỏ hơn chỗ vẽ thì câu báo nói sửa <code>sizes</code>.</td><td data-th="Bằng chứng">Commit <code>941c2c5</code>. Fixture có ba ảnh: thiếu srcset (báo), srcset đúng (không báo), <code>sizes</code> khai 96 điểm mà vẽ 358 (báo đúng nguyên nhân). 39 trang khối có trạng thái: 0 phát hiện.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+          <tr><th scope="row">M9 Khổ 240×320</th><td data-th="Đã làm">Năm khối hết tràn ngang. Dưới 20rem nhãn nút xuống dòng, ô chọn sắp xếp và ô tìm co lại, giá gói xuống dưới tên, sơ đồ hero thành cây dọc.</td><td data-th="Bằng chứng">Commit <code>7c0003a</code>. Test mở mọi khối ở 240×320 cả ba hướng: mã cũ đỏ 14 tổ hợp, mã mới xanh. Em đã xem ảnh 240 của năm khối.</td><td data-th="Trạng thái"><span class="lv xong">Xong</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <p><strong>Hai chỗ em đính chính.</strong> Một: ở đợt trước em giả lập bàn phím ảo bằng cách thu khung mọi trang. Sai: mặc định Chrome 108+, Firefox 132+ và Safari chỉ phủ bàn phím lên trang, không thu khung, nên phép đo cũ báo những thứ người dùng không gặp. Nay chỉ đo trang tự xin thu khung. Hai: bảng nghiên cứu ghi "iPhone Duo 669×867" là máy gập. Danh sách thiết bị của DevTools không có máy này; em bỏ, giữ 750×832 tính từ màn trong Fold7 (2184×1968 chia mật độ 2,625).</p>
+      <p><strong>Kiểm cuối.</strong> Sau khi rebase lên main có font dự phòng của PR #21: <code>npm run check</code> 645/645 test đạt (686 giây). Cổng đủ khối ba hướng, không bộ đệm: 117 trang (63 trạng thái), 0 lỗi cứng, 234 giây. Hồ sơ <code>devices</code> ba hướng: 117 trang, 0 lỗi cứng, 398 giây; các phép đo mới đều đạt. Hồ sơ <code>tv</code>: 54 trang, 0 lỗi cứng, 107 giây. Cả ba lượt còn đúng 23 phát hiện mềm nền đã có lý do từ trước: 18 <code>standalone</code> (khối liên kết token theo đường dẫn), 5 chữ đứng một mình ở dòng cuối (Impeccable).</p>
+      <p><strong>Máy vẫn không thay được.</strong> TV thật: trình duyệt TV và khung ứng dụng (LG Enact, Samsung) có cách đi bằng phím mũi tên riêng. iPhone: bàn phím của Safari, vùng an toàn thật. Máy gập thật: giả lập dùng tham số CDP đã ghi lỗi thời mà còn chạy. Điện thoại bàn phím: mới đo khổ, chưa đo đi bằng D-pad.</p>
+    </div>
+
     <h2 id="ket-qua">Kết quả các mục anh chọn</h2>
-    <p>Cả năm mục đã làm xong, không mục nào hoãn. Em làm trên nhánh <code>man-con-thieu</code> tách từ <a href="https://github.com/ngoviet/design-kit/pull/19">PR #19</a>, đưa vào <a href="https://github.com/ngoviet/design-kit/pull/20">PR #20</a>, chưa merge. Mỗi mục một commit, test thấy đỏ trước khi sửa. Riêng M3 và M2, em viết phép đo trước test, nên đã tạm tắt phép đo để thấy test đỏ rồi bật lại.</p>
+    <p>Cả năm mục đã làm xong, không mục nào hoãn. Em làm trên nhánh <code>man-con-thieu</code> tách từ <a href="https://github.com/ngoviet/design-kit/pull/19">PR #19</a>, đưa vào <a href="https://github.com/ngoviet/design-kit/pull/20">PR #20</a> (đã merge 13/12 lúc 21:25). Mỗi mục một commit, test thấy đỏ trước khi sửa. Riêng M3 và M2, em viết phép đo trước test, nên đã tạm tắt phép đo để thấy test đỏ rồi bật lại.</p>
     <div class="tbl stack" role="region" aria-label="Bảng kết quả từng mục" tabindex="0">
       <table>
         <thead><tr><th scope="col">Mục</th><th scope="col">Đã làm</th><th scope="col">Bằng chứng</th><th scope="col">Trạng thái</th></tr></thead>
@@ -420,7 +445,7 @@ img, svg { max-width: 100%; }
     </div>
     <div class="note">
       <p><strong>M4 lộ thêm một lỗi trong PR #19, em sửa luôn.</strong> Ở 4K, người đọc đặt cỡ chữ 200% thì thân chữ chỉ to lên 1,45 lần (22 → 32 điểm), vì phần theo khổ màn trong công thức không nhân với cỡ người đọc chọn. Nay trình duyệt nào chia được độ dài cho độ dài (Chrome, Edge) thì hệ số màn nhân thẳng vào cỡ người đọc. Đo trên Edge 159: 4K từ 22 lên 44, 8K từ 40 lên 80. Ở cỡ mặc định không đổi gì. Trình duyệt khác vẫn dùng công thức cũ.</p>
-      <p><strong>Giới hạn còn lại.</strong> Bàn phím ảo mới mô phỏng cách Android thu khung; iOS thu phần nhìn thấy nên thanh dưới chui xuống sau bàn phím, còn thứ che thường là thanh trên. Điện thoại nằm ngang khi bàn phím mở (còn khoảng 150 điểm) chưa đo. Lượt mật độ chỉ đo trang đầu ở chế độ sáng, không đo trạng thái sau thao tác. M5–M9 anh không chọn nên em chưa làm.</p>
+      <p><strong>Giới hạn còn lại.</strong> Bàn phím ảo mới mô phỏng cách Android thu khung; iOS thu phần nhìn thấy nên thanh dưới chui xuống sau bàn phím, còn thứ che thường là thanh trên. Điện thoại nằm ngang khi bàn phím mở (còn khoảng 150 điểm) chưa đo. Lượt mật độ chỉ đo trang đầu ở chế độ sáng, không đo trạng thái sau thao tác. M5–M9 anh không chọn nên em chưa làm. <em>Cập nhật: đợt 3 (mục <a href="#dot-3">Đợt 3</a>) đã làm hết các giới hạn này và M5–M9; giả định bàn phím ảo ở trên hoá ra sai, đã sửa.</em></p>
     </div>
 
     <h2 id="ket-luan">Kết luận</h2>
@@ -450,7 +475,7 @@ img, svg { max-width: 100%; }
           <tr><th scope="row">Smart TV</th><td data-th="Khổ, đầu vào">Samsung, LG báo 1920×1080 (TV Full HD 1280×720), nhìn từ 3 m, remote 5 phím. LG đòi chữ ≥ 20 điểm, đích 75 điểm; nội dung trong 90% giữa màn</td><td data-th="Cổng hiện tại">Coi như màn máy tính 1080p</td><td data-th="Giả lập trong Chromium">Được, đã thử: không con trỏ và đi bằng phím mũi tên, mỗi hồ sơ một lần mở trình duyệt</td><td data-th="Mức"><span class="lv cao">Cao, việc lớn</span></td></tr>
           <tr><th scope="row">Khổ phổ biến còn sót</th><td data-th="Khổ, đầu vào">375×667, 414×736, 800×1280, 1440×900, 1470×956, 1920×1200, 5120×1440</td><td data-th="Cổng hiện tại">Khổ gần nhất lệch 7–15%</td><td data-th="Giả lập trong Chromium">Được</td><td data-th="Mức"><span class="lv vua">Vừa, việc nhỏ</span></td></tr>
           <tr><th scope="row">Màn nhỏ gần vuông</th><td data-th="Khổ, đầu vào">Màn ngoài Galaxy Z Flip7 khoảng 361×399, Razr 402×406, điện thoại có bàn phím thật khoảng 411×457</td><td data-th="Cổng hiện tại">Các khổ hẹp tới 414 đều cao từ 568 trở lên</td><td data-th="Giả lập trong Chromium">Được</td><td data-th="Mức"><span class="lv vua">Vừa</span></td></tr>
-          <tr><th scope="row">Máy gập mở ra</th><td data-th="Khổ, đầu vào">Fold7 trong 750×832, iPhone Duo trong 669×867; nếp gập chia hai vùng (Chrome 138 có Viewport Segments, 132 có Device Posture)</td><td data-th="Cổng hiện tại">Chỉ có khổ 344 của màn ngoài</td><td data-th="Giả lập trong Chromium">Được một phần: lệnh CDP còn thử nghiệm, tư thế gập mất sau khi tải lại</td><td data-th="Mức"><span class="lv vua">Vừa</span></td></tr>
+          <tr><th scope="row">Máy gập mở ra</th><td data-th="Khổ, đầu vào">Fold7 trong 750×832 (bản trước ghi thêm "iPhone Duo 669×867": sai, danh sách thiết bị của DevTools không có máy này); nếp gập chia hai vùng (Chrome 138 có Viewport Segments, 132 có Device Posture)</td><td data-th="Cổng hiện tại">Chỉ có khổ 344 của màn ngoài</td><td data-th="Giả lập trong Chromium">Được một phần: lệnh CDP còn thử nghiệm, tư thế gập mất sau khi tải lại</td><td data-th="Mức"><span class="lv vua">Vừa</span></td></tr>
           <tr><th scope="row">Phóng 400%</th><td data-th="Khổ, đầu vào">WCAG lấy 320×256; laptop 1366×768 phóng 400% còn khoảng 337×159 (ước, trừ thanh tác vụ và giao diện trình duyệt, chưa đo). 17,9% người thị lực kém phóng từ 400% trở lên</td><td data-th="Cổng hiện tại">Thấp nhất là 320. Em đo tay 320×256, 320×180, 480×270: không tràn</td><td data-th="Giả lập trong Chromium">Được</td><td data-th="Mức"><span class="lv vua">Vừa</span></td></tr>
           <tr><th scope="row">Kiosk dọc cảm ứng</th><td data-th="Khổ, đầu vào">1080×1920, chạm, không bàn phím; nút nên ở nửa dưới (ADA: 380–1220 mm từ sàn)</td><td data-th="Cổng hiện tại">Không có khổ 1080×1920</td><td data-th="Giả lập trong Chromium">Được</td><td data-th="Mức"><span class="lv vua">Vừa, việc nhỏ</span></td></tr>
           <tr><th scope="row">Cỡ chữ của hệ điều hành</th><td data-th="Khổ, đầu vào">Android: thẻ <code>&lt;meta name="text-scale" content="scale"&gt;</code> cho cỡ chữ hệ điều hành vào <code>rem</code> (Chrome, Edge 146, tháng 3/2026)</td><td data-th="Cổng hiện tại">Khối mẫu chưa có thẻ; <code>text-zoom</code> đo 200% gần tương đương</td><td data-th="Giả lập trong Chromium">Không cần: chỉ cần đọc thẻ</td><td data-th="Mức"><span class="lv vua">Vừa, việc nhỏ</span></td></tr>
@@ -471,7 +496,8 @@ img, svg { max-width: 100%; }
     </ul>
 
     <h2 id="chon">Chọn việc tiếp theo</h2>
-    <p>Phần 320p–8K đã nằm trong <a href="https://github.com/ngoviet/design-kit/pull/19">PR #19</a>, chưa merge. Trên máy: 617/617 test đạt; cổng đủ khối 117 trang và trạng thái, hồ sơ thiết bị 39 trang cộng 19 khổ quét, cả hai 0 lỗi cứng; phát hiện mềm chỉ còn hai loại đã có lý do từ trước (khối liên kết token theo đường dẫn, dòng cuối còn một chữ). Các mục anh chọn dưới đây em làm trên nhánh mới sau PR đó, mỗi mục một commit, có test đỏ trước xanh sau. Bấm nút chưa làm thay đổi gì trong repo. Mục đã đánh dấu sẵn là những mục em đề xuất.</p>
+    <p><em>Đã trả lời 13/12: anh chọn M1–M4 và M10 (kết quả ở trên), rồi giao làm nốt M5–M9 ở đợt 3 (mục đầu trang). Biểu mẫu dưới giữ để đối chiếu, không cần gửi lại.</em></p>
+    <p>Phần 320p–8K đã nằm trong <a href="https://github.com/ngoviet/design-kit/pull/19">PR #19</a> (nay đã merge). Trên máy: 617/617 test đạt; cổng đủ khối 117 trang và trạng thái, hồ sơ thiết bị 39 trang cộng 19 khổ quét, cả hai 0 lỗi cứng; phát hiện mềm chỉ còn hai loại đã có lý do từ trước (khối liên kết token theo đường dẫn, dòng cuối còn một chữ). Các mục anh chọn dưới đây em làm trên nhánh mới sau PR đó, mỗi mục một commit, có test đỏ trước xanh sau. Bấm nút chưa làm thay đổi gì trong repo. Mục đã đánh dấu sẵn là những mục em đề xuất.</p>
     <form class="pick" id="bieu-mau" data-lavish-question="man-hinh-con-thieu" novalidate>
       <fieldset>
         <legend>Anh muốn em làm những mục nào?</legend>
