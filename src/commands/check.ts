@@ -11,7 +11,7 @@ import { installSchemeWatch, installVitals, probeCovered, probeFingerprint, prob
 import type { Runtime } from "../runtime.js";
 import { LATE_MS, type NetWatch, QUIET_CAP_MS, settleAfterChange, settlePage, watchNetwork } from "../settle.js";
 import { inputZoomFinding } from "../zoom.js";
-import { heightFor, lockedOrientation, LOW_HEIGHT, manifestHref, MAX_WIDTH, MIN_WIDTH, parseSize, probeDialogFit, probeReadingSize, probeSticky, PROFILES, SCALE_FROM, screenFactor, screenScaleFinding, type Size, stickyFinding, SWEEP_SIZES, WIDE_FROM } from "../sizes.js";
+import { heightFor, impViewports, lockedOrientation, LOW_HEIGHT, manifestHref, MAX_WIDTH, MIN_WIDTH, parseSize, probeDialogFit, probeReadingSize, probeSticky, PROFILES, SCALE_FROM, screenFactor, screenScaleFinding, type Size, stickyFinding, SWEEP_SIZES, WIDE_FROM } from "../sizes.js";
 import { installOnload, onloadFinding, readOnload } from "../onload.js";
 import { probeLangParts } from "../langparts.js";
 import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
@@ -1231,7 +1231,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       if (shotsDir) for (const f of readdirSync(shotsDir)) if (/^marked-.*\.png$/.test(f)) rmSync(join(shotsDir, f), { force: true });
       // Impeccable tự mở trang theo URL, không phát lại được thao tác: chỉ chạy ở trạng thái đầu. Khổ rộng nhất, 390 và
       // 320 (khổ hẹp nhất là nơi bố cục gãy trước: ở 320 nó bắt được ô số tràn 39px của khối hero, 15/11/2026).
-      // Mỗi bề rộng một lần: khổ rộng nhất là 390 thì trước kia chạy cả 390x800 lẫn 390x844 (thừa một tiến trình).
+      // Mỗi bề rộng một lần, chiều cao chỉ theo bề rộng (`impViewports`): --recheck ở 390 quét đúng 390x844 như lượt đủ.
       const widestVp = Math.max(...viewports);
       // Trạng thái sau thao tác: ảnh mờ tính từ srcset ở khổ điện thoại (mật độ 2) và khổ rộng nhất (1,25).
       const phoneVps = viewports.filter((w) => w <= 480);
@@ -1239,7 +1239,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         ? [...(phoneVps.length ? [{ w: Math.max(...phoneVps), dpr: 2 }] : []), ...(widestVp > 480 ? [{ w: widestVp, dpr: 1.25 }] : [])]
         : [];
       // Màn trên 2560 thì Impeccable phải thấy đúng chiều cao, không thì luật phóng theo màn không chạy.
-      const impWidths = [`${widestVp}x${widestVp > 2560 ? heights[widestVp]! : 800}`, ...(viewports.includes(390) && widestVp !== 390 ? ["390x844"] : []), ...(viewports.includes(320) && widestVp !== 320 ? ["320x720"] : [])];
+      const impWidths = impViewports(viewports, heights);
       const imp = impBin && !state
         ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp, impEnv) })))
         : Promise.resolve([]);

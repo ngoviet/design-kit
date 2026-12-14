@@ -29,6 +29,17 @@ export function parseSize(s: string): Size | undefined {
 }
 
 /**
+ * Khổ mà engine Impeccable quét trong một lượt: khổ rộng nhất, rồi 390 và 320 nếu lượt có (khổ hẹp nhất là nơi bố cục gãy
+ * trước), mỗi bề rộng một lần. Chiều cao chỉ theo bề rộng: 390 là 844, 320 là 720, màn trên 2560 lấy đúng chiều cao của lượt
+ * (luật phóng theo màn phải thấy màn thật), còn lại 800. Trước 14/12/2026 chiều cao theo việc bề rộng đó có rộng nhất hay không:
+ * `--recheck` một phát hiện ở 390 thu lượt còn mỗi 390 nên engine quét 390x800, trong khi lượt đủ 390,1280 đã quét 390x844.
+ */
+export function impViewports(widths: number[], heights: Record<number, number>): string[] {
+  const height = (w: number): number => (w > 2560 ? heights[w]! : w === 390 ? 844 : w === 320 ? 720 : 800);
+  return [...new Set([Math.max(...widths), ...[390, 320].filter((w) => widths.includes(w))])].map((w) => `${w}x${height(w)}`);
+}
+
+/**
  * Hồ sơ `--profile`. `devices`: điểm ảnh CSS, không phải điểm ảnh vật lý. "Màn 4K" thường là 2560 (150%) hoặc 1920
  * (200%); laptop Full HD thường là 1536×864 hoặc 1280×720, nên chiều cao 720 là thứ phải đo. 480×320 là màn "320p" cầm
  * ngang: thanh dính, hộp thoại, thông báo hỏng ở đó trước (13/12/2026); 4K–8K ở tỉ lệ 100% nằm trong lượt quét.

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { launchBrowser } from "../src/browser.js";
 import { main } from "../src/cli.js";
 import { onloadFinding } from "../src/onload.js";
-import { heightFor, lockedOrientation, parseSize, PROFILES, screenScaleFinding, stickyFinding, SWEEP_SIZES } from "../src/sizes.js";
+import { heightFor, impViewports, lockedOrientation, parseSize, PROFILES, screenScaleFinding, stickyFinding, SWEEP_SIZES } from "../src/sizes.js";
 import { watchNetwork } from "../src/settle.js";
 import { zoomPass } from "../src/textresize.js";
 import { touchFinding } from "../src/touch.js";
@@ -55,6 +55,25 @@ describe("sizes", () => {
     expect(SWEEP_SIZES).toHaveLength(32);
     expect(new Set(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).size).toBe(32);
     expect([...SWEEP_SIZES].sort((x, y) => x.w - y.w || x.h - y.h)).toEqual(SWEEP_SIZES);
+  });
+  it("Impeccable scans a width at one height whether or not it is the widest of the run (14/12/2026)", () => {
+    const hOf = (ws: number[], h: Record<number, number> = {}): Record<number, number> => Object.fromEntries(ws.map((w) => [w, h[w] ?? heightFor(w)]));
+    const imp = (ws: number[], h?: Record<number, number>): string[] => impViewports(ws, hOf(ws, h));
+    expect(imp([320, 390, 1280])).toEqual(["1280x800", "390x844", "320x720"]);
+    // --recheck thu lượt còn đúng khổ của phát hiện: trước kia 390 → 390x800, 320 → 320x800.
+    expect(imp([390])).toEqual(["390x844"]);
+    expect(imp([320])).toEqual(["320x720"]);
+    expect(imp([1280])).toEqual(["1280x800"]);
+    expect(imp([320, 390])).toEqual(["390x844", "320x720"]);
+    expect(imp([768])).toEqual(["768x800"]);
+    // Màn trên 2560: đúng chiều cao của lượt. Hồ sơ devices: 320 vẫn quét 320x720 như trước.
+    expect(imp([390, 3840], { 3840: 2160 })).toEqual(["3840x2160", "390x844"]);
+    const dev = PROFILES["devices"]!.sizes;
+    expect(impViewports(dev.map((s) => s.w), Object.fromEntries(dev.map((s) => [s.w, s.h])))).toEqual(["1920x800", "390x844", "320x720"]);
+    // Bất biến: khổ engine của mỗi bề rộng trong lượt đủ chính là khổ của lượt chỉ có bề rộng đó.
+    for (const ws of [[320, 390, 1280], [390, 1280], [320, 390], [390, 3840]]) {
+      for (const vp of imp(ws, { 3840: 2160 })) expect(imp([Number(vp.split("x")[0])], { 3840: 2160 })).toEqual([vp]);
+    }
   });
   it("rejects an unknown profile, a profile with --viewports, a width given twice and a bad --touch", async () => {
     const bad = async (...a: string[]) => run(["check", "test/fixtures/tot.html", ...a]);

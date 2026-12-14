@@ -99,6 +99,11 @@ All notable changes to this project are documented here. The format follows
   color.
 - `check`: the reduced-motion pass reloaded a state with the data the page had saved, so a state whose button hides
   itself after the click (`bat-dau #da-lam-1`) was never measured for motion. The reload now starts with empty storage.
+- `check --recheck` of an Impeccable finding at 390 px had the engine scan 390x800, while the full run (`--viewports
+  390,1280`) had scanned 390x844: the engine's height depended on whether the width was the widest of the run, and
+  `--recheck` keeps only the finding's width. Content below the fold at one height and not the other could make a
+  finding read as fixed. The engine now scans 390 at 390x844 and 320 at 320x720 in every run, other widths at 800 (the
+  run's own height above 2560), so a run whose widest width is 390 (`--viewports 320,390`) also scans 390x844.
 - Tokens above 2560×1440: a reader who set the browser's text to 200% got only 1.45× on 4K (22 → 32 px), because the
   screen part of the formula did not follow them. Where the browser can divide a length by a length (Chrome, Edge) the
   screen factor now multiplies the reader's size (22 → 44 px). Other browsers (Safari, Firefox) get steps in percent,
