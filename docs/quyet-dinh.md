@@ -365,3 +365,43 @@ phóng bằng `size-adjust` và mang ascent, descent của font web (`ascent/des
   trên màn, nên con số thấp của bản trước là nhờ màn đầu tình cờ ngắt dòng giống nhau. Phép đo không phụ thuộc mạng (chặn font web, so với lúc font đã về): chiều
   cao trang lệch 721–1.605 px trước, 9–115 px sau. Phần lệch còn lại là chuỗi không ngắt được (URL dài), nơi tỉ lệ đo trên văn xuôi không khớp từng ký tự.
 - **Chưa đo:** macOS (Arial, Times New Roman có sẵn, cùng bộ số đo); Android không có các font này nên mặt dự phòng không nạp và trang vẫn dịch như cũ.
+
+## 13/12/2026: Chromium của Playwright mở không nắn chữ (CI, máy chủ)
+
+Test font dự phòng (PR #21) trượt trên CI vì headless shell của Playwright, trình duyệt mà `launchBrowser` dùng khi không có Edge hay Chrome, nắn chữ hết cỡ
+(hinting full): mỗi bước chữ làm tròn theo điểm ảnh. Cổng đo tràn, chữ bị cắt, độ dài dòng, chữ bị che, stress, phóng chữ, vùng chạm, thanh dính, CLS đều dựa vào
+chỗ chữ xuống dòng, nên CI có thể báo khác máy người dùng.
+
+- **Đo bố cục chữ** (`diag/dong-chu.mjs` trên nhánh tạm, đã xoá): 18 trang khối (14 HTML, 4 React) × 3 hướng × 4 khổ (320, 390, 768, 1280) = 216 lượt vẽ,
+  4.680 phần tử chữ; mỗi phần tử ghi số dòng và bề rộng chữ. Mốc là Edge 159 trên PC1; Edge lần hai và Chrome 158 trên PC1 trùng mốc tuyệt đối (0 phần tử lệch).
+  Image CI `mcr.microsoft.com/playwright:v1.65.1-noble`, Chromium 159.0.8154.6:
+
+  | Chế độ | Phần tử đổi số dòng | Bề rộng chữ một dòng lệch Edge (trung vị / p90 / p99) | Lượt vẽ đổi chiều cao trang |
+  |---|---|---|---|
+  | `chromium.launch()` (headless shell, mặc định) | 30 (0,64%) | 1,28% / 4,76% / 4,79% | 17/216, tổng 708 px |
+  | `--font-render-hinting=none` | 1 (0,02%) | 0 / 0 / 1,59% | 0 |
+  | `--font-render-hinting=slight` | 1 | 0 / 0 / 1,59% | 0 |
+  | `--font-render-hinting=medium` | 27 (0,58%) | 1,25% / 4,76% / 4,79% | 14/216, tổng 552 px |
+  | `channel: "chromium"` (headless mới), có hay không `slight` | 1 | 0 / 0 / 1,59% | 0 |
+
+  Phần còn lệch ở chế độ không nắn là font máy chứ không phải làm tròn: chữ `monospace` (Consolas trên Windows, WenQuanYi Zen Hei Mono trên Linux) và dấu gạch
+  nối không ngắt U+2011 trong "Wi‑Fi", chữ mà Be Vietnam Pro không có nên mượn font máy.
+- **Cổng mọi khối** (`check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam --strict --no-cache --no-shots`): cả ba chế độ trên CI và Edge trên PC1 đều
+  `pass: 117 pages, 0 hard failures`, 18 `standalone` mềm như nhau. Khối được dựng có lề nên chưa khối nào nằm sát ngưỡng; chênh còn lại không do chế độ: một CLS
+  mềm 0,199–0,201 ở `bai-viet` 1280 xuất hiện ở cả ba lượt CI, mỗi lượt một hướng khác (nhiễu thời gian nạp font), và 5 straggler của Impeccable chỉ có trên PC1
+  vì trên CI engine Impeccable không chạy (xem dưới).
+- **Chọn `--font-render-hinting=none`** (`FALLBACK_LAUNCH` trong `src/browser.ts`), không chọn headless mới: kết quả như nhau, nhưng headless mới cần bản Chromium
+  đầy đủ (người cài `npx playwright install chromium --only-shell` không có) và chạy chậm hơn: vitest 405 s so với 558 s, cổng 176 s so với 236 s (mỗi chế độ một
+  lượt CI, headless shell mặc định 436 s và 194 s). Cờ chỉ áp cho đường lùi; `DK_BROWSER` là trình duyệt người dùng tự chọn nên giữ nguyên.
+- **Một test phải sửa fixture:** `#vua-khit` trong `test/fixtures/cat-chu.html` (ô ellipsis vừa khít, line-height 1,5, gọt móc dấu hỏi của "Ổ") trượt khi không nắn
+  chữ. Đo bằng điểm ảnh (chụp khi `overflow: hidden` và khi `visible`, so từng điểm): ở 16px viền glyph chỉ vượt hộp dòng 0,75px; Edge gọt hai hàng (9 điểm), Linux
+  không nắn một hàng mờ (4 điểm), headless shell hai hàng. Phép đo mực chữ dùng `measureText().actualBoundingBoxAscent`, số nguyên theo cách máy vẽ: Edge 20,
+  Linux không nắn 19, headless shell 21, viền thật 18,75 (đo ở cỡ ×64). Dung sai 1px của phép đo nên Linux không báo. Không đổi phép đo: số nguyên đó đúng là số
+  hàng điểm ảnh mực chiếm trên máy đang đo, và phóng cỡ để đo chính xác hơn thì sai với font có trục `opsz`. Fixture đổi sang 24px (vượt 1,1px): Edge gọt 11 điểm,
+  Linux 5 điểm, cả hai đều báo, và test vẫn kiểm đúng điều nó muốn (báo "overflow hidden cắt dấu", không phải ellipsis).
+- **Test mới** `test/browser.test.ts`: trong trình duyệt mà cổng dùng ở máy đang chạy, bề rộng một câu tiếng Việt ở cỡ thật bằng bề rộng ở cỡ ×10 chia 10, lệch
+  dưới 0,1% (Be Vietnam Pro 14 và 16px, JetBrains Mono 14px, font không có trục `opsz`). Edge lệch dưới 0,001%, Chromium CI có cờ dưới 0,002%; headless shell
+  mặc định 0,60%, 0,91% và 4,76% (bước chữ mono 8,4px làm tròn thành 8px), nên trượt.
+- **Ngoài phạm vi, ghi lại:** engine Impeccable tự tìm trình duyệt (`IMPECCABLE_BROWSER`, `PUPPETEER_EXECUTABLE_PATH`, `CHROME_PATH`, đường cài Chrome, Edge,
+  Brave), trong image CI không thấy cái nào, nên mọi luật Impeccable (cả luật cứng) chưa từng chạy trên CI dù bảng kiểm ghi `impeccable,hard,ok`.
+  Đã sửa 14/12/2026 ở PR #24: cổng đưa engine bản Chromium đầy đủ của Playwright (engine tự mở với `--headless=new`, không nắn chữ như cờ ở trên).

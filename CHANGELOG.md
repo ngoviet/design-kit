@@ -79,6 +79,12 @@ All notable changes to this project are documented here. The format follows
 - Tokens and blocks size in rem (hairlines, shadows, pill radii and media queries stay px). Above 2560×1440, landscape or
   portrait, the root font grows to 22 px at 4K and 40 px at 8K; at `max-height: 30rem` the large spacing and type tighten. Apart from the
   fixes below, screens up to 2560×1440 (either way round) and taller than 480 px look as before.
+- Without Edge or Chrome (Linux CI, servers), `check`, `check-mod`, `check-image` and `setup` open Playwright's Chromium
+  with `--font-render-hinting=none`. Its headless shell otherwise rounds every glyph advance to whole pixels: one-line
+  text came out a median 1.3% (p90 4.8%) wider or narrower than in Edge, and lines broke elsewhere. Measured on the CI
+  image over every block in 3 directions and 4 widths: 30 of 4,680 text elements wrapped differently and 17 of 216
+  renders changed page height; with the flag, 1 and 0 (the one left is `monospace` text, a different system font).
+  Gate findings on the blocks did not change.
 
 ### Fixed
 
