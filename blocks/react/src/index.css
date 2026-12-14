@@ -43,6 +43,9 @@
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
   --radius-xl: var(--r-lg);
+  /* Cỡ chữ nhỏ theo token (cùng giá trị mặc định của Tailwind), để chế độ nhìn xa data-dk-xa nâng được chúng. */
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
   --font-sans: var(--font-ui, var(--font-body));
   --font-display: var(--font-display);
   --font-mono: var(--font-mono);
@@ -64,4 +67,17 @@
   }
   p { text-wrap: pretty; }
   :focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
+}
+
+/* Dưới 20rem (đồng hồ, điện thoại bàn phím 240×320): nhãn nút dài xuống dòng, nút cao theo chữ, thay vì đẩy cả trang
+   tràn ngang. Ngoài lớp nên thắng whitespace-nowrap và h-11 của Button. */
+@media (max-width: 19.99rem) {
+  [data-slot="button"]:is([data-size="default"], [data-size="lg"]) { white-space: normal; height: auto; min-height: 2.75rem; text-align: center; }
+}
+
+/* Máy gập mở như sách (hai nửa màn hai bên nếp, Chrome 138+): trang đặt giữa màn và cột nội dung dồn về nửa đầu, không
+   vắt qua nếp. Ngoài lớp (@layer) nên thắng các lớp tiện ích mx-auto, max-w-*. */
+@media (horizontal-viewport-segments: 2) {
+  .nua-dau { grid-template-columns: calc(env(viewport-segment-width 0 0) - 2rem); justify-content: start; }
+  .cot-nua { max-width: env(viewport-segment-width 0 0); margin-inline: 0; }
 }

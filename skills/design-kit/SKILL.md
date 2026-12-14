@@ -148,13 +148,15 @@ design-kit check <file.html|folder|http://localhost:port> --strict
   `permission`), 44 px touch targets (`touch`), the reader's 200% text and spacing (`text-zoom`, `text-spacing`),
   `font-unit`, `nfc`, `lang-part`, `orientation`, `stress` (longer content), `contrast-px` (text on images), `keyboard`,
   `tab-trap`, `skip-link`, `dialog-focus`, `forced-colors`, `contrast-more`, `offline`, `aria-state`, `css`,
-  `text-scale`, a typing field hidden by a fixed or sticky bar while the phone keyboard is open (`virtual-keyboard`),
-  images too small for a 2x or 1.25x screen (`image-density`).
+  `text-scale`, a typing field hidden by a fixed or sticky bar while the phone keyboard is open, on pages with `interactive-widget=resizes-content` (`virtual-keyboard`),
+  images too small for a 2x or 1.25x screen (`image-density`), a control shown only on hover (`hover-only`), text under the notch or home indicator of a `viewport-fit=cover` page (`safe-inset`), a control across the crease of a half-folded foldable (`fold`, `--profile devices`).
 - Every finding has an id: after a fix run the same command with `--recheck <id,id>`; `since_last` lists fixed and new,
   `marked-*.png` numbers them on the page.
 - `--profile devices` before you say it works everywhere: 320×568 and 480×320 to 1920×1080, swept to 8K (7680×4320).
   Soft: `screen-scale` (from 3840×2160 the text has to grow) and `dialog-fit` (the buttons of an open dialog are
   reachable; with three or fewer, visible).
+- A page for a TV: `data-dk-xa` on `<html>` (text 24 px at 1920, 5% safe edges, 4 px focus ring), then `--profile tv`:
+  soft `tv-text`, `tv-safe`, `tv-nav` (no pointer, arrow keys only; rails scroll, nothing only on hover).
 - Each page is also opened once as a real phone (`isMobile`): no `width=device-width` viewport meta is **hard**.
 - A blank page fails (`render`), and so do uncaught script errors and scripts/stylesheets that fail to load (`errors`).
 - A component that lives in a host app (Home Assistant card, widget) needs a test page that provides what the host

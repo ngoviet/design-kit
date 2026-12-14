@@ -8,7 +8,7 @@
 <title>Khối: chọn bộ màu</title>
 <!-- Áp TRƯỚC lần vẽ đầu: script ngắn, đứng trước mọi stylesheet. Giá trị lạ bị bỏ qua; hỏng thì trang giữ màu của hướng.
      App có đăng nhập: lưu ở máy chủ theo người, chép một bản vào localStorage để lần mở sau không chớp sai màu. -->
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;let s={};try{s=JSON.parse(localStorage.getItem("giao-dien")||"{}")||{}}catch{}const b=q.get("chu-de")||s.bo,c=q.get("theme")||s.che;if(/^[a-z][a-z0-9-]{0,30}$/.test(b||""))d.dataset.chuDe=b;if(c==="light"||c==="dark")d.dataset.theme=c;})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(q.has("xa"))d.dataset.dkXa="";let s={};try{s=JSON.parse(localStorage.getItem("giao-dien")||"{}")||{}}catch{}const b=q.get("chu-de")||s.bo,c=q.get("theme")||s.che;if(/^[a-z][a-z0-9-]{0,30}$/.test(b||""))d.dataset.chuDe=b;if(c==="light"||c==="dark")d.dataset.theme=c;})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">

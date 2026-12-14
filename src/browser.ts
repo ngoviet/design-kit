@@ -25,7 +25,10 @@ export type Engine = "chromium" | "webkit";
  * `webkit` (tuỳ chọn, chủ duyệt 24/11/2026): bản WebKit của Playwright, gần Safari hơn Chromium nhưng trên Windows không phải
  * Safari iOS thật. Không tự tải: thiếu thì báo lệnh cài.
  */
-export async function launchBrowser(env: Record<string, string | undefined>, engine: Engine = "chromium"): Promise<{ browser: Browser; via: string }> {
+/**
+ * `args`: cờ dòng lệnh thêm cho Chromium (hồ sơ TV: không con trỏ, đi bằng phím mũi tên). WebKit bỏ qua.
+ */
+export async function launchBrowser(env: Record<string, string | undefined>, engine: Engine = "chromium", args: string[] = []): Promise<{ browser: Browser; via: string }> {
   const { chromium, webkit } = await import("playwright-core");
   if (engine === "webkit") {
     try {
@@ -37,12 +40,12 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
   const exe = env["DK_BROWSER"];
   if (exe) {
     if (!existsSync(exe)) fail(`DK_BROWSER does not exist: ${exe}`, "BROWSER_MISSING", ["Unset DK_BROWSER or point it at chrome.exe / msedge.exe"]);
-    return { browser: await chromium.launch({ executablePath: exe }), via: exe };
+    return { browser: await chromium.launch({ executablePath: exe, args }), via: exe };
   }
   const errors: string[] = [];
   for (const channel of CHANNELS) {
     try {
-      return { browser: await chromium.launch({ channel }), via: channel };
+      return { browser: await chromium.launch({ channel, args }), via: channel };
     } catch (e) {
       errors.push(`${channel}: ${(e as Error).message.split("\n")[0]}`);
     }
@@ -50,7 +53,7 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
   // Đường lùi cho máy không có Edge/Chrome (container Linux của CI, máy chủ): Chromium do Playwright tải,
   // đúng phiên bản playwright-core (image mcr.microsoft.com/playwright đã có sẵn).
   try {
-    return { browser: await chromium.launch(FALLBACK_LAUNCH), via: "chromium (playwright)" };
+    return { browser: await chromium.launch({ ...FALLBACK_LAUNCH, args: [...FALLBACK_LAUNCH.args, ...args] }), via: "chromium (playwright)" };
   } catch (e) {
     errors.push(`chromium: ${(e as Error).message.split("\n")[0]}`);
   }

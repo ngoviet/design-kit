@@ -4,11 +4,16 @@ import { type NetWatch, settleAfterChange, twoFrames } from "./settle.js";
 /**
  * Phép đo `virtual-keyboard` (mềm, 13/12/2026): bàn phím ảo của điện thoại mở ra thì ô đang gõ còn thấy không.
  *
- * Bàn phím chiếm gần nửa dưới màn: iPhone 393×852 còn khoảng 424 px nhìn thấy. Trang chỉ được đo với khung đầy đủ nên không
- * lộ ra ô bị thanh dưới cố định che (thanh hành động, khung chat, banner cookie bị đẩy lên trên bàn phím), ô trong hộp cố định
- * cao hơn phần còn lại và không cuộn được (hộp thoại căn giữa màn), ô bị thanh đầu dính che sau khi trình duyệt cuộn tới.
- * Cách đo: ở khổ điện thoại, hạ chiều cao khung còn KB_VISIBLE (như Chrome Android `interactive-widget=resizes-content`), cuộn
- * về đầu, focus từng ô gõ chữ (trình duyệt tự cuộn tới ô như khi chạm), rồi hỏi điểm trên ô xem có phải chính ô không.
+ * Bàn phím chiếm gần nửa dưới màn: iPhone 393×852 còn khoảng 424 px nhìn thấy, cầm ngang còn khoảng 150 px.
+ *
+ * Chỉ trang xin `interactive-widget=resizes-content` mới bị thu khung (13/12/2026, sửa bản đầu đo mọi trang): Chrome Android
+ * từ 108, Firefox Android từ 132 và Safari mặc định chỉ thu phần nhìn thấy (`resizes-visual`), bàn phím phủ lên trang, thanh
+ * dưới cố định nằm sau bàn phím chứ không đè lên ô, và phần nhìn thấy trượt được tới mọi ô. Trang mặc định thì không có gì để
+ * đo; `overlays-content` để trang tự đặt chỗ (env(keyboard-inset-height)), cũng không đo.
+ * Trang thu khung thì lộ ra ô bị thanh dưới cố định che (thanh hành động, khung chat bị đẩy lên trên bàn phím), ô trong hộp
+ * cố định cao hơn phần còn lại và không cuộn được, ô bị thanh đầu dính che sau khi trình duyệt cuộn tới.
+ * Cách đo: ở khổ điện thoại, hạ khung còn bề rộng × KB_VISIBLE, rồi cầm ngang (chiều cao cũ × KB_VISIBLE_SIDEWAYS); mỗi lần
+ * cuộn về đầu, focus từng ô gõ chữ (trình duyệt tự cuộn tới ô như khi chạm), rồi hỏi điểm trên ô xem có phải chính ô không.
  * Trả khung, cuộn, focus về như cũ.
  *
  * `data-vkeyboard-ok="<lý do>"` trên ô hay tổ tiên: ô cố ý nằm sau lớp khác (ô tìm kiếm mở bằng nút).
@@ -21,6 +26,17 @@ export interface OnscreenKeyboardFinding {
 
 /** Chiều cao còn nhìn thấy khi bàn phím mở trên điện thoại dọc (iPhone 393×852: khoảng 424 px). */
 export const KB_VISIBLE = 420;
+
+/** Chiều cao còn nhìn thấy khi bàn phím mở trên điện thoại cầm ngang (khoảng 150 px). */
+export const KB_VISIBLE_SIDEWAYS = 150;
+
+/** Giá trị `interactive-widget` trong thẻ meta viewport ("" khi không có). Chạy trong trang, hàm tự chứa. */
+function readInteractiveWidget(): string {
+  const metas = Array.from(document.querySelectorAll('meta[name="viewport" i]'));
+  const content = metas.length ? (metas[metas.length - 1]!.getAttribute("content") ?? "") : "";
+  const m = /(?:^|[,;\s])interactive-widget\s*=\s*([a-z-]+)/i.exec(content);
+  return m ? m[1]!.toLowerCase() : "";
+}
 
 /** Số ô đo tối đa mỗi trang. */
 const MAX_FIELDS = 12;
@@ -113,30 +129,49 @@ function blurAll(): void {
   window.scrollTo(0, 0);
 }
 
-/** Bàn phím mở ở khổ điện thoại hiện tại. Trang không có ô gõ chữ thì không đổi gì. */
-export async function onscreenKeyboardPass(page: Page, net: NetWatch): Promise<OnscreenKeyboardFinding[]> {
+/**
+ * Bàn phím mở ở khổ điện thoại hiện tại, cầm dọc rồi cầm ngang. Trang không có ô gõ chữ, hay không xin thu khung, thì không
+ * đổi gì; trang có ô mà không xin thu khung thì trả ghi chú.
+ */
+export async function onscreenKeyboardPass(page: Page, net: NetWatch): Promise<{ findings: OnscreenKeyboardFinding[]; note?: string }> {
   const size = page.viewportSize();
-  if (!size) return [];
+  if (!size) return { findings: [] };
   const n = await page.evaluate(markTypingFields, MAX_FIELDS);
-  if (!n) return [];
+  if (!n) return { findings: [] };
+  const mode = await page.evaluate(readInteractiveWidget);
+  if (mode === "overlays-content") {
+    return { findings: [], note: "virtual-keyboard: interactive-widget=overlays-content leaves placing fields above the keyboard to the page (env(keyboard-inset-height)); not measured" };
+  }
+  if (mode !== "resizes-content") {
+    return { findings: [], note: "virtual-keyboard: the on-screen keyboard covers this page without resizing it (resizes-visual, the default in Chrome 108+, Firefox 132+ and Safari), so a bar fixed to the bottom hides behind it and every field can be scrolled to; only pages with interactive-widget=resizes-content are measured" };
+  }
   const out: OnscreenKeyboardFinding[] = [];
-  await page.setViewportSize({ width: size.width, height: KB_VISIBLE });
+  const held = [
+    { width: size.width, height: KB_VISIBLE, how: `(${KB_VISIBLE}px left)` },
+    { width: size.height, height: KB_VISIBLE_SIDEWAYS, how: `on a phone held sideways (${size.height}x${KB_VISIBLE_SIDEWAYS} left)` },
+  ];
   try {
-    await settleAfterChange(page, net);
-    for (let i = 0; i < n; i++) {
-      await page.evaluate(focusField, i);
-      await page.waitForFunction(() => new Promise<boolean>((ok) => {
-        const y = scrollY;
-        requestAnimationFrame(() => requestAnimationFrame(() => ok(scrollY === y)));
-      }), undefined, { timeout: 2_000 }).catch(() => undefined);
-      await twoFrames(page);
-      const f = await page.evaluate(probeField, i);
-      if (f.problem) out.push({ check: "virtual-keyboard", where: f.where, detail: `with the on-screen keyboard open (${KB_VISIBLE}px left) the focused field is ${f.problem}` });
+    for (const h of held) {
+      await page.setViewportSize({ width: h.width, height: h.height });
+      await settleAfterChange(page, net);
+      // Đổi bề rộng thì bố cục đổi: chọn lại ô (ô chỉ có ở khổ dọc thì thôi).
+      const m = h.width === size.width ? n : await page.evaluate(markTypingFields, MAX_FIELDS);
+      for (let i = 0; i < m; i++) {
+        await page.evaluate(focusField, i);
+        await page.waitForFunction(() => new Promise<boolean>((ok) => {
+          const y = scrollY;
+          requestAnimationFrame(() => requestAnimationFrame(() => ok(scrollY === y)));
+        }), undefined, { timeout: 2_000 }).catch(() => undefined);
+        await twoFrames(page);
+        const f = await page.evaluate(probeField, i);
+        if (f.problem) out.push({ check: "virtual-keyboard", where: f.where, detail: `with the on-screen keyboard open ${h.how} the focused field is ${f.problem}` });
+      }
+      await page.evaluate(blurAll).catch(() => undefined);
     }
   } finally {
     await page.evaluate(blurAll).catch(() => undefined);
     await page.setViewportSize(size);
     await settleAfterChange(page, net);
   }
-  return out;
+  return { findings: out };
 }

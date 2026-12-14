@@ -9,8 +9,8 @@ All notable changes to this project are documented here. The format follows
 
 - Screens from 320 px (wide or tall) to 8K. `check` accepts sizes up to 8192; `--sweep` reaches 7680×4320 and saves
   viewport screenshots of the very large and very short ones; `--profile devices` adds 480×320.
-- `--sweep` measures 31 sizes (was 16): the low ends 320×256 (WCAG reflow), 360×400 (a flip phone's cover screen) and
-  568×320; sizes common in StatCounter 11/2026 (375×667, 800×1280, 1440×900, 1470×956, 1920×1200); a portrait kiosk
+- `--sweep` measures 32 sizes (was 16): the low ends 320×256 (WCAG reflow), 360×400 (a flip phone's cover screen),
+  500×495 (the smallest Quest browser window) and 568×320; sizes common in StatCounter 11/2026 (375×667, 800×1280, 1440×900, 1470×956, 1920×1200); a portrait kiosk
   1080×1920; 3440×1440 and 5120×1440; 4K (also on its side), 5K and 8K. A swept size may share its width with a measured
   one (320×256 beside 320×568): findings there read `light/320x256`, and `--recheck` sweeps again for them.
 - Soft check `screen-scale`: from 3840×2160, a page whose text stays at desktop size.
@@ -18,14 +18,17 @@ All notable changes to this project are documented here. The format follows
 - Soft check `text-scale`: a page whose text all follows the reader's font size but has no
   `<meta name="text-scale" content="scale">` (Chrome and Edge 146+ on Android then ignore the phone's text size), or a
   page with it that fixes the root font size. Every block now carries the tag.
-- Soft check `virtual-keyboard`: at phone width with the on-screen keyboard open (420 px left), each typing field is
-  focused the way a tap does it; one that stays out of view (a fixed dialog taller than what is left) or sits under a
+- Soft check `virtual-keyboard`, for pages with `interactive-widget=resizes-content` (by default Chrome 108+, Firefox
+  132+ and Safari only lay the keyboard over the page, and a note says so): at phone width with the on-screen keyboard
+  open (420 px left, then 150 px with the phone held sideways), each typing field is focused the way a tap does it; one that stays out of view (a fixed dialog taller than what is left) or sits under a
   fixed or sticky bar is reported. A button laid over the field (Show password) does not count; `data-vkeyboard-ok`
   marks a deliberate one.
 - Soft check `image-density` and two more loads per page: 390×844 at device pixel ratio 2 and 1536×864 at 1.25. An
   `<img>` or a cover/contain background whose file has fewer pixels than Lighthouse's rule asks (0.75 × the ratio ×
   the drawn size, the full ratio for images up to 64×64) is reported; overflow is measured there too. `--no-density`
-  skips the two loads.
+  skips the two loads. States after steps (an image viewer that opens on a tap) are worked out without a reload: at
+  the phone width for 2x and the widest for 1.25x, the file the browser would pick from `srcset` and the `sizes` it
+  computed. A `sizes` smaller than the drawn width is named as the cause.
 - Calibrated fallback fonts: `tokens/fonts.css` and `tokens/fonts-local.css` now end with `@font-face` rules for
   `"Be Vietnam Pro Fallback"`, `"Literata Fallback"`, `"Bricolage Grotesque Fallback"` and `"JetBrains Mono Fallback"`
   (one per weight and style of the web font), and every token font stack names them right after the web font. Each is
@@ -46,6 +49,30 @@ All notable changes to this project are documented here. The format follows
   the fonts again. Tests check that both files carry the generated block, that the fallback faces mirror the web
   font's weights, that every stack names the fallback right after its web font, and, in a real browser, that the local
   fonts load by name and match the web font's width on Vietnamese text within 1%.
+- Soft check `safe-inset`, measured on a page with `viewport-fit=cover` during the phone load: the notch, Dynamic
+  Island and home indicator are emulated through `env(safe-area-inset-*)` (59 px top and 34 px bottom upright, 59 px
+  each side and 21 px bottom held sideways), and text or a control under them is reported; the sticky header is checked
+  after a scroll too. When it runs, the CSS guess `css` safe-area stands aside; WebKit and runs without a phone width
+  keep the guess. `data-safe-ok` marks a deliberate one.
+- Soft check `fold` in `--profile devices`: a foldable's inner screen (750×832, Galaxy Z Fold7) half folded like a book
+  and stood on a table (832×750), emulated through CDP so the page sees `viewport-segments` and `env(viewport-segment-*)`.
+  A control across the crease is reported when it is narrower than half the screen, or its text sits on the crease, or
+  neither half is 44 px; across a horizontal crease only fixed and sticky bars count. Lines of text across the book
+  crease go into a note that names the pages. `data-fold-ok` marks a deliberate one. The blocks keep their column in the
+  first half when folded (`_base.css`, React `cot-nua`, `nua-dau`) and `hero` splits into two panes.
+- Soft check `hover-only`, one load per page in a browser with no pointer or hover: a control that appears only while
+  the pointer is over its container (Edit and Delete on a card, a submenu) is reported, since phones, tablets, TVs and
+  headsets (Vision Pro and Android XR give pages no hover) never see it. Hover kept inside `@media (hover: hover)`, a
+  region with its own toggle button (`aria-expanded`, `aria-controls`) and `data-hover-ok` pass; `--no-hover` skips it.
+- `--profile tv`: 960×540, 1280×720 and 1920×1080 as TV browsers report them, in a second browser with no pointer or
+  hover that moves with the arrow keys (Chromium spatial navigation). Soft checks `tv-text` (more than 10% of the
+  text under 20 px per 1920 px of width, LG webOS), `tv-safe` (text or a control in the outer 5% a TV may crop; the
+  scrolled-away part of a rail and things hidden above the page do not count) and `tv-nav` (a control the arrow keys
+  cannot reach from the first one; a key that only scrolls is pressed again). `data-tv-ok` marks a deliberate one.
+- Token `data-dk-xa` (for TV) on `<html>`: the root text grows with the width from 1280 (24 px at 1920, times the
+  reader's size; the stepped fallback rounds up), `--fs-xs` rises to `--fs-sm`, the body keeps 5% from each edge, the
+  focus ring is 4 px, sticky bars use `--dk-xa-top`. Blocks take `?xa`; the React blocks map Tailwind `text-xs` and
+  `text-sm` to the tokens. All 18 blocks pass `--profile tv` in the three directions, light and dark.
 
 ### Changed
 
@@ -64,13 +91,19 @@ All notable changes to this project are documented here. The format follows
 - Screens 320 px tall: the delete dialog cut off its safe button, the article's table of contents filled the first
   screen, toasts covered the focused button.
 - 320 px wide: the app bar wrapped to two rows.
+- 240×320 (watches, keypad phones with KaiOS), below WCAG's 320: five blocks scrolled sideways (`bang-du-lieu` 25 px,
+  `trang-thai` 33, `trinh-tu` 22, React `bang-du-lieu` 5, React `trang-thai` 15). Under 20rem button labels wrap, the
+  sort select and the search field shrink, a plan's price goes under its name, and the hero's diagram becomes a vertical
+  tree. A test opens every block at 240×320 in all three directions.
 - React: `AlertDialogContent` had no maximum height; the destructive action of the confirm dialog showed in the primary
   color.
 - `check`: the reduced-motion pass reloaded a state with the data the page had saved, so a state whose button hides
   itself after the click (`bat-dau #da-lam-1`) was never measured for motion. The reload now starts with empty storage.
 - Tokens above 2560×1440: a reader who set the browser's text to 200% got only 1.45× on 4K (22 → 32 px), because the
   screen part of the formula did not follow them. Where the browser can divide a length by a length (Chrome, Edge) the
-  screen factor now multiplies the reader's size (22 → 44 px); other browsers keep the old formula.
+  screen factor now multiplies the reader's size (22 → 44 px). Other browsers (Safari, Firefox) get steps in percent,
+  which multiply the reader's size too: 22 → 44 px at 4K, 40 → 80 px at 8K, at most 3 px under the fluid size between
+  steps.
 
 ## [0.4.0] - 2026-11-25
 

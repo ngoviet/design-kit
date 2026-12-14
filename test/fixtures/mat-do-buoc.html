@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Ảnh chỉ hiện sau khi bấm</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1rem; max-width: 40rem; margin: 0 auto; }
+img { display: block; width: 100%; height: auto; margin-block: 1rem; }
+button { min-height: 2.75rem; padding: 0 1rem; font: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ảnh bộ phát</h1>
+  <button id="mo" type="button" aria-expanded="false" aria-controls="xem">Xem ảnh</button>
+  <!-- Ảnh chỉ hiện sau khi bấm: lần nạp đầu không thấy, trạng thái "xem" (tệp steps) mới thấy. -->
+  <section id="xem" hidden>
+    <!-- Một tệp 390 px, vẽ hết bề rộng: mờ ở mật độ 2. -->
+    <img id="nho" src="mat-do/anh-390.png" alt="Bộ phát nhìn từ trước">
+    <!-- srcset đủ tệp lớn, sizes đúng: ở mật độ 2 trình duyệt chọn tệp 1200. -->
+    <img id="dung" src="mat-do/anh-390.png" srcset="mat-do/anh-390.png 390w, mat-do/anh-1200.png 1200w" sizes="(max-width: 40rem) calc(100vw - 2rem), 38rem" alt="Bộ phát nhìn từ sau">
+    <!-- sizes khai 6rem mà ảnh vẽ hết bề rộng: trình duyệt tưởng tệp 390 đã đủ, nên vẫn mờ. -->
+    <img id="sai-sizes" src="mat-do/anh-390.png" srcset="mat-do/anh-390.png 390w, mat-do/anh-1200.png 1200w" sizes="6rem" alt="Bộ phát nhìn từ bên">
+  </section>
+</main>
+<script>
+  const mo = document.getElementById("mo");
+  mo.addEventListener("click", () => {
+    const xem = document.getElementById("xem");
+    xem.hidden = !xem.hidden;
+    mo.setAttribute("aria-expanded", String(!xem.hidden));
+  });
+</script>
+</body>
+</html>

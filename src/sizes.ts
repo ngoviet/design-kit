@@ -33,7 +33,7 @@ export function parseSize(s: string): Size | undefined {
  * (200%); laptop Full HD thường là 1536×864 hoặc 1280×720, nên chiều cao 720 là thứ phải đo. 480×320 là màn "320p" cầm
  * ngang: thanh dính, hộp thoại, thông báo hỏng ở đó trước (13/12/2026); 4K–8K ở tỉ lệ 100% nằm trong lượt quét.
  */
-export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; about: string }> = {
+export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; tv?: boolean; fold?: boolean; about: string }> = {
   devices: {
     sizes: [
       { w: 320, h: 568 },
@@ -44,7 +44,20 @@ export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; about: st
       { w: 1920, h: 1080 },
     ],
     sweep: true,
-    about: "320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080 with --sweep (to 7680x4320)",
+    fold: true,
+    about: "320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080 with --sweep (to 7680x4320), and a foldable half folded (fold)",
+  },
+  // TV (13/12/2026): Samsung, LG báo 1920×1080 như màn máy tính (TV HD 1280×720), Android TV 960×540 ở mật độ 2. Không bật
+  // theo khổ được, nên là hồ sơ riêng; tv-text, tv-safe, tv-nav chạy trong một trình duyệt không con trỏ, đi bằng phím mũi tên.
+  tv: {
+    sizes: [
+      { w: 960, h: 540 },
+      { w: 1280, h: 720 },
+      { w: 1920, h: 1080 },
+    ],
+    sweep: false,
+    tv: true,
+    about: "960x540, 1280x720, 1920x1080 as TV browsers report them, plus tv-text, tv-safe and tv-nav (no pointer, arrow keys)",
   },
 };
 
@@ -54,7 +67,7 @@ export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; about: st
  * 360×400 (màn ngoài máy gập vỏ sò), 568×320 (điện thoại nhỏ nằm ngang), 640×360 (1280×720 phóng trình duyệt 200%) và 844×390
  * (điện thoại xoay ngang). Khổ phổ biến theo StatCounter 11/2026: 375×667 (với 414×736 khoảng 4,7% lượt xem điện thoại ở
  * Việt Nam), 800×1280 (máy tính bảng Android, thứ hai thế giới), 1440×900, 1470×956 (MacBook), 1920×1200; thêm kiosk dọc
- * 1080×1920 và 5120×1440 (32:9). Kiểm ở vài khổ gợi ý chỉ thấy 66–81% lỗi bố cục mà quét cả dải tìm ra (ReDeCheck,
+ * 1080×1920, 5120×1440 (32:9) và 500×495 (cửa sổ nhỏ nhất của Quest). Kiểm ở vài khổ gợi ý chỉ thấy 66–81% lỗi bố cục mà quét cả dải tìm ra (ReDeCheck,
  * docs/nguon.md c40); dải này cũng là khổ chọn sẵn, nên không thay được quét đủ từng bước. Xếp theo bề rộng rồi chiều cao.
  */
 export const SWEEP_SIZES: Size[] = [
@@ -65,6 +78,7 @@ export const SWEEP_SIZES: Size[] = [
   { w: 375, h: 667 },
   { w: 414, h: 896 },
   { w: 480, h: 900 },
+  { w: 500, h: 495 }, // cửa sổ trình duyệt nhỏ nhất của Quest (kính thực tế ảo; mặc định 1280×670)
   { w: 568, h: 320 },
   { w: 600, h: 960 },
   { w: 640, h: 360 },
