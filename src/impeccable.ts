@@ -89,14 +89,27 @@ export async function downloadEngine(env: Record<string, string | undefined>): P
   return { path, bytes: buf.length, url };
 }
 
+/** Biến mà engine đọc để chọn trình duyệt (0.1.27), trước khi tự tìm Chrome, Chromium, Edge, Brave ở chỗ cài chuẩn. */
+export const ENGINE_BROWSER_VARS = ["IMPECCABLE_BROWSER", "PUPPETEER_EXECUTABLE_PATH", "CHROME_PATH"] as const;
+
+/**
+ * Biến thêm cho engine. Engine tự mở trình duyệt riêng, nên máy chỉ có Chromium của Playwright (container CI) thì nó không thấy
+ * gì: mỗi trang chỉ nhận ghi chú "No Chrome, Chromium, Edge, or Brave installation found", và tới 14/12/2026 luật Impeccable chưa
+ * từng chạy trên CI. Người dùng chưa đặt biến nào thì đưa engine trình duyệt của cổng (`chromiumForTools`). Engine chạy bằng root
+ * (container) tự thêm `--no-sandbox`.
+ */
+export function engineBrowserEnv(env: Record<string, string | undefined>, chromium: string | undefined): Record<string, string> | undefined {
+  return chromium && !ENGINE_BROWSER_VARS.some((k) => env[k]) ? { IMPECCABLE_BROWSER: chromium } : undefined;
+}
+
 /**
  * `detect --json --viewport WxH <url>`. Engine exit 2 = có phát hiện (không phải lỗi); exit 1 = không quét được. Mã lạ (hỏng giữa
  * chừng, bị giết) kèm `[]` không phải trang sạch.
- * Trả undefined khi engine lỗi (ghi lý do vào `error`).
+ * Trả undefined khi engine lỗi (ghi lý do vào `error`). `extraEnv`: biến thêm vào môi trường của tiến trình này.
  */
-export function runImpeccable(bin: string, url: string, viewport: string): Promise<{ findings?: ImpFinding[]; error?: string }> {
+export function runImpeccable(bin: string, url: string, viewport: string, extraEnv?: Record<string, string>): Promise<{ findings?: ImpFinding[]; error?: string }> {
   return new Promise((done) => {
-    const child = spawn(bin, ["detect", "--json", "--viewport", viewport, url], { windowsHide: true, timeout: 240_000, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(bin, ["detect", "--json", "--viewport", viewport, url], { windowsHide: true, timeout: 240_000, stdio: ["ignore", "pipe", "pipe"], ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}) });
     let out = "";
     let err = "";
     child.stdout.setEncoding("utf8").on("data", (d: string) => (out += d));

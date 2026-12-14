@@ -67,9 +67,18 @@ jobs:
           npm run lint:design
 
       # Cổng trên mọi khối, 3 hướng, kể cả trạng thái trong các tệp .steps.json. setup tải engine Impeccable ghim
-      # (bản Linux, kiểm sha256) vào ~/.design-kit trong container.
+      # (bản Linux, kiểm sha256) vào ~/.design-kit trong container. Engine tự mở trình duyệt: cổng đưa nó Chromium đầy đủ của
+      # Playwright (image có sẵn). Tới 14/12/2026 engine không thấy trình duyệt nào mà bảng vẫn ghi "ok", nên luật Impeccable
+      # chưa từng chạy ở đây: bước này trượt khi dòng impeccable không phải đã đo trên mọi trang.
       - name: gate
+        shell: bash
         run: |
+          set -o pipefail
           node dist/bin/design-kit.js setup
           (cd blocks/react && npm run build)
-          node dist/bin/design-kit.js check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam --strict --jobs 4 --no-shots
+          node dist/bin/design-kit.js check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam --strict --jobs 4 --no-shots | tee /tmp/gate.txt
+          row=$(grep -E '^  impeccable,' /tmp/gate.txt || true)
+          if [ -z "$row" ] || grep -Eq 'not measured|skipped' <<< "$row"; then
+            echo "::error::Impeccable did not measure every page: ${row:-no impeccable row}"
+            exit 1
+          fi

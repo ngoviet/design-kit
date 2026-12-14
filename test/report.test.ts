@@ -77,6 +77,17 @@ describe("saveRun and loadRun", () => {
     writeFileSync(bad, JSON.stringify(ok));
     expect(loadRun(bad)).toEqual(ok);
   });
+  it("unmeasured is optional (runs saved before 14/12/2026 have none) but must be well formed", () => {
+    mkdirSync(dir, { recursive: true });
+    const f = join(dir, "do-thieu.json");
+    const ok = R(["a.html"], [], { unmeasured: [{ page: "a.html", check: "impeccable" }] });
+    writeFileSync(f, JSON.stringify(ok));
+    expect(loadRun(f)).toEqual(ok);
+    for (const unmeasured of ["impeccable", [null], [{ page: "a.html" }], [{ page: 1, check: "impeccable" }]]) {
+      writeFileSync(f, JSON.stringify({ ...ok, unmeasured }));
+      expect(loadRun(f), JSON.stringify(unmeasured)).toBeUndefined();
+    }
+  });
 });
 
 describe("diffRuns", () => {
@@ -109,6 +120,17 @@ describe("diffRuns", () => {
   it("a check switched off in either run says nothing", () => {
     expect(diffRuns(R(["a.html"], [x, y]), R(["a.html"], [x], { skipped: ["copy"] }))).toMatchObject({ fixed: [], added: [], same: 1 });
     expect(diffRuns(R(["a.html"], [x], { skipped: ["copy"] }), R(["a.html"], [x, y]))).toMatchObject({ fixed: [], added: [], same: 1 });
+  });
+  it("a check that ran without a result on a page (Impeccable failing at every size) neither fixes nor adds there", () => {
+    const imp = F("a.html", "impeccable", "straggler", "\"đủ.\" alone", ["light/390"]);
+    const impB = F("b.html", "impeccable", "straggler", "\"qua.\" alone", ["light/1280"]);
+    const gap = { unmeasured: [{ page: "a.html", check: "impeccable" }] };
+    // Lượt này engine lỗi ở a.html: phát hiện cũ ở đó không phải đã sửa; b.html vẫn so như thường.
+    expect(diffRuns(R(["a.html", "b.html"], [x, imp, impB]), R(["a.html", "b.html"], [x], gap))).toEqual({ fixed: [impB], added: [], same: 1, pages: 2 });
+    // Lượt trước lỗi ở a.html, lượt này đo được: phát hiện ở đó không phải mới.
+    expect(diffRuns(R(["a.html"], [x], gap), R(["a.html"], [x, imp]))).toEqual({ fixed: [], added: [], same: 1, pages: 1 });
+    // Phép đo khác ở cùng trang vẫn so.
+    expect(diffRuns(R(["a.html"], [x, y]), R(["a.html"], [y], gap)).fixed).toEqual([x]);
   });
   it("a blank page or a state that cannot be reached hides findings, it does not fix them", () => {
     const blank = F("a.html", "render", "page", "nothing visible", ["light/390"], "hard");
