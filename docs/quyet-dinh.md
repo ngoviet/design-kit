@@ -404,3 +404,4 @@ chỗ chữ xuống dòng, nên CI có thể báo khác máy người dùng.
   mặc định 0,60%, 0,91% và 4,76% (bước chữ mono 8,4px làm tròn thành 8px), nên trượt.
 - **Ngoài phạm vi, ghi lại:** engine Impeccable tự tìm trình duyệt (`IMPECCABLE_BROWSER`, `PUPPETEER_EXECUTABLE_PATH`, `CHROME_PATH`, đường cài Chrome, Edge,
   Brave), trong image CI không thấy cái nào, nên mọi luật Impeccable (cả luật cứng) chưa từng chạy trên CI dù bảng kiểm ghi `impeccable,hard,ok`.
+  Đã sửa 14/12/2026 ở PR #24: cổng đưa engine bản Chromium đầy đủ của Playwright (engine tự mở với `--headless=new`, không nắn chữ như cờ ở trên).

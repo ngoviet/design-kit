@@ -62,6 +62,22 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
   ]);
 }
 
+/**
+ * Chromium cho công cụ tự mở trình duyệt riêng (engine Impeccable): DK_BROWSER; khi cổng mở Edge hay Chrome theo kênh thì
+ * undefined (công cụ tự tìm bản cài đó); còn lại (Chromium của Playwright, WebKit) là bản Chromium đầy đủ của Playwright nếu đã
+ * tải. Bản đầy đủ chứ không phải headless shell mà `chromium.launch()` mở: shell nắn chữ theo điểm ảnh (hinting full) mà
+ * công cụ ngoài không cho thêm `--font-render-hinting=none`, còn bản đầy đủ chạy `--headless=new` thì không (đo trên image CI
+ * 14/12/2026: bề rộng chữ khớp Edge tới 0,02 px, shell lệch tới vài phần trăm).
+ */
+export async function chromiumForTools(env: Record<string, string | undefined>, via: string): Promise<string | undefined> {
+  // `--engine webkit` bỏ qua DK_BROWSER, nên DK_BROWSER sai chưa ai báo: không đưa engine đường dẫn không có.
+  if (env["DK_BROWSER"] && existsSync(env["DK_BROWSER"])) return env["DK_BROWSER"];
+  if ((CHANNELS as readonly string[]).includes(via)) return undefined;
+  const { chromium } = await import("playwright-core");
+  const exe = chromium.executablePath();
+  return existsSync(exe) ? exe : undefined;
+}
+
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".mjs": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
