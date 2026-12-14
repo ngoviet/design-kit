@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import { main } from "../src/cli.js";
 import { readEntry, writeEntry } from "../src/cache.js";
 import { impGate, shotSlug } from "../src/commands/check.js";
+import { chromiumForTools } from "../src/browser.js";
+import { ENGINE_BROWSER_VARS, engineBrowserEnv, runImpeccable } from "../src/impeccable.js";
 import { inputZoomFinding } from "../src/zoom.js";
 import { isFontSheet, tagAttrs } from "../src/commands/inline.js";
 import { pageWeight, paneUrl, weightDetail } from "../src/standalone.js";
@@ -312,6 +314,108 @@ describe("a page that fails halfway (25/11/2026)", () => {
     expect(out).toContain("light-390.png");
     expect(existsSync(done)).toBe(true);
   }, 120_000);
+});
+
+describe("Impeccable that cannot scan is not measured, not ok (14/12/2026)", () => {
+  // Trên CI engine không thấy trình duyệt: mỗi trang chỉ có ghi chú lỗi mà bảng vẫn ghi `impeccable,hard,ok`, nên luật Impeccable
+  // chưa từng chạy ở đó. Engine giả: chính node, nạp tệp này qua NODE_OPTIONS; trang khớp FAKE_IMP_FAIL (ở khổ FAKE_IMP_VP, mặc
+  // định mọi khổ) thì in lỗi y như engine thật rồi thoát 1; mỗi lượt gọi ghi trình duyệt nó nhận vào FAKE_IMP_LOG.
+  const d = join(root, ".design-kit", "test", "imp-loi");
+  const NO_CHROME = "Error: No Chrome, Chromium, Edge, or Brave installation found for URL scanning. Install Google Chrome, or point IMPECCABLE_BROWSER at a Chromium-based browser executable.";
+  const fake = (): string => {
+    mkdirSync(d, { recursive: true });
+    const f = join(d, "gia.cjs");
+    writeFileSync(f, `if (/detect$/.test(process.argv[1] ?? "")) {
+  const [vp, url] = process.argv.slice(-2);
+  const e = process.env;
+  if (e.FAKE_IMP_LOG) require("node:fs").appendFileSync(e.FAKE_IMP_LOG, JSON.stringify({ vp, url, browser: e.IMPECCABLE_BROWSER ?? null }) + "\\n");
+  console.log("[]");
+  if (e.FAKE_IMP_FAIL && url.includes(e.FAKE_IMP_FAIL) && (!e.FAKE_IMP_VP || e.FAKE_IMP_VP === vp)) { console.error(${JSON.stringify(NO_CHROME)}); process.exit(1); }
+  process.exit(0);
+}`);
+    return f;
+  };
+  const withFake = async <T>(vars: Record<string, string>, fn: () => Promise<T>): Promise<T> => {
+    const keys = ["NODE_OPTIONS", ...Object.keys(vars)];
+    const old = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+    process.env["NODE_OPTIONS"] = `--require "${fake().replace(/\\/g, "/")}"`;
+    Object.assign(process.env, vars);
+    try {
+      return await fn();
+    } finally {
+      for (const k of keys) {
+        if (old[k] === undefined) delete process.env[k];
+        else process.env[k] = old[k];
+      }
+    }
+  };
+  const gate = async (pages: string[], extra: string[] = []): Promise<string> => {
+    let out = "";
+    const prev = process.exitCode;
+    try {
+      await main({ argv: ["check", ...pages, "--no-standalone", "--no-copy", "--no-shots", "--no-steps", "--viewports", "390,1280", "--schemes", "light", "--full", ...extra], stdout: { write: (c: string) => (out += c) }, runtime: { env: { ...process.env, IMPECCABLE_BIN: process.execPath }, home: "", cwd: root } });
+    } finally {
+      process.exitCode = prev;
+    }
+    return out;
+  };
+  const row = (out: string): string | undefined => /^ {2}impeccable,hard,(.*)$/m.exec(out)?.[1];
+
+  it("fails at every size: the table says not measured, a note says why, nothing is cached", async () => {
+    const log = join(d, "lan-goi.jsonl");
+    rmSync(log, { force: true });
+    const out = await withFake({ FAKE_IMP_FAIL: "mo-dan", FAKE_IMP_LOG: log }, () => gate(["test/fixtures/mo-dan.html"], ["--no-cache"]));
+    expect(row(out)).toBe("not measured");
+    expect(out).toMatch(/via [^"\n]+, impeccable not measured"/);
+    expect(out).toContain("impeccable: not measured on 1 of 1 page, the engine failed at every size (1280x800: Error: No Chrome");
+    expect(out).toContain("set IMPECCABLE_BROWSER or DK_BROWSER to a Chromium executable, or run `npx playwright install chromium`");
+    // Một ghi chú gộp, không lặp lỗi từng khổ.
+    expect(out).not.toMatch(/"impeccable \d+x\d+: /);
+    // Cả hai khổ của Impeccable (rộng nhất và 390) đều đã gọi.
+    expect(readFileSync(log, "utf8").trim().split("\n").map((l) => (JSON.parse(l) as { vp: string }).vp).sort()).toEqual(["1280x800", "390x844"]);
+    // Kết quả chưa đo không vào bộ đệm: lượt sau đo lại chứ không dùng lại.
+    const again = await withFake({ FAKE_IMP_FAIL: "mo-dan" }, () => gate(["test/fixtures/mo-dan.html"]));
+    expect(again).not.toMatch(/^cache: /m);
+    expect(row(again)).toBe("not measured");
+  }, 180_000);
+
+  it("fails on one page of two: not measured on that page only; fails at one size: still measured", async () => {
+    const two = await withFake({ FAKE_IMP_FAIL: "mo-dan" }, () => gate(["test/fixtures/mo-dan.html", "test/fixtures/khong-vong.html"], ["--no-cache"]));
+    expect(row(two)).toBe('"not measured on 1 of 2 pages, ok on the rest"');
+    expect(two).toContain("impeccable: not measured on 1 of 2 pages (test/fixtures/mo-dan.html), the engine failed at every size");
+    expect(two).toMatch(/impeccable on"/);
+    const oneSize = await withFake({ FAKE_IMP_FAIL: "mo-dan", FAKE_IMP_VP: "390x844" }, () => gate(["test/fixtures/mo-dan.html"], ["--no-cache"]));
+    expect(row(oneSize)).toBe("ok");
+    expect(oneSize).toContain("impeccable 390x844: Error: No Chrome");
+    expect(oneSize).not.toContain("not measured on");
+  }, 180_000);
+
+  it("runImpeccable hands the engine the browser it is given, on top of the inherited environment", async () => {
+    const log = join(d, "moi-truong.jsonl");
+    rmSync(log, { force: true });
+    const res = await withFake({ FAKE_IMP_LOG: log }, () => runImpeccable(process.execPath, "http://127.0.0.1:9/a.html", "390x844", { IMPECCABLE_BROWSER: "/opt/chromium/chrome" }));
+    expect(res).toEqual({ findings: [] });
+    expect(JSON.parse(readFileSync(log, "utf8"))).toEqual({ vp: "390x844", url: "http://127.0.0.1:9/a.html", browser: "/opt/chromium/chrome" });
+  });
+
+  it("the engine gets the gate's browser only when nobody chose one for it", async () => {
+    expect(engineBrowserEnv({}, "/c/chrome")).toEqual({ IMPECCABLE_BROWSER: "/c/chrome" });
+    // Biến rỗng coi như không đặt (như DK_HOME).
+    expect(engineBrowserEnv({ IMPECCABLE_BROWSER: "" }, "/c/chrome")).toEqual({ IMPECCABLE_BROWSER: "/c/chrome" });
+    for (const k of ENGINE_BROWSER_VARS) expect(engineBrowserEnv({ [k]: "/mine" }, "/c/chrome"), k).toBeUndefined();
+    expect(engineBrowserEnv({}, undefined)).toBeUndefined();
+    // Cổng mở Edge hay Chrome theo kênh: engine tự tìm bản cài đó. DK_BROWSER: dùng luôn trình duyệt đó.
+    expect(await chromiumForTools({}, "msedge")).toBeUndefined();
+    expect(await chromiumForTools({}, "chrome")).toBeUndefined();
+    expect(await chromiumForTools({ DK_BROWSER: "/b/chrome" }, "/b/chrome")).toBe("/b/chrome");
+    // Chromium của Playwright (CI) hay WebKit: bản Chromium đầy đủ của Playwright, nếu đã tải.
+    const { chromium } = await import("playwright-core");
+    const full = existsSync(chromium.executablePath()) ? chromium.executablePath() : undefined;
+    expect(await chromiumForTools({}, "chromium (playwright)")).toBe(full);
+    expect(await chromiumForTools({}, "webkit (playwright)")).toBe(full);
+    // Trên image CI bản đầy đủ có sẵn: thiếu là đổi image mà quên engine.
+    if (process.env["CI"]) expect(full).toBeDefined();
+  });
 });
 
 describe("pause and reveal: cases from the independent review", () => {

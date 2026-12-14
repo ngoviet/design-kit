@@ -104,7 +104,8 @@ Requirements:
   `npx playwright install chromium`.
 - **The Impeccable detector engine** (on by default, skip with `--no-impeccable`). `design-kit setup` downloads the
   pinned version (0.1.27) and verifies its sha256; the gate uses the pinned engine first and falls back to the one
-  bundled with the Impeccable skill.
+  bundled with the Impeccable skill. The engine opens its own Chromium: Chrome, Edge or Brave where installed;
+  without them the gate hands it `DK_BROWSER` or Playwright's full Chromium (`IMPECCABLE_BROWSER` chooses one).
 
 From the latest release (no clone needed):
 

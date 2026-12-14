@@ -33,6 +33,11 @@ export interface Run {
   opts: string;
   /** Phép đo bị tắt ở lượt này (copy khi --no-copy, impeccable khi thiếu engine…): vắng phát hiện của nó không phải là đã sửa. */
   skipped: string[];
+  /**
+   * Phép đo đã chạy mà không cho kết quả ở một trang (impeccable khi engine lỗi ở mọi khổ): vắng phát hiện của nó ở trang đó không
+   * phải là đã sửa. Không có ở lượt ghi trước 14/12/2026.
+   */
+  unmeasured?: Array<{ page: string; check: string }>;
   findings: RunFinding[];
 }
 
@@ -71,6 +76,7 @@ export function loadRun(file: string): Run | undefined {
     const r = JSON.parse(readFileSync(file, "utf8")) as Partial<Run> | null;
     const lists = [r?.sizes, r?.schemes, r?.pages, r?.skipped];
     if (r?.v !== 1 || typeof r.at !== "string" || typeof r.opts !== "string" || !lists.every((l) => Array.isArray(l) && l.every((x) => typeof x === "string")) || !Array.isArray(r.findings)) return undefined;
+    if (r.unmeasured !== undefined && !(Array.isArray(r.unmeasured) && r.unmeasured.every((u) => u && typeof u.page === "string" && typeof u.check === "string"))) return undefined;
     const ok = r.findings.every((f) => f && typeof f.id === "string" && typeof f.page === "string" && typeof f.check === "string" && typeof f.where === "string" && typeof f.detail === "string" && Array.isArray(f.renders));
     return ok ? (r as Run) : undefined;
   } catch {
@@ -106,8 +112,10 @@ export function diffRuns(prev: Run, now: Run): RunDiff {
   if (!both.size) return none("no page in common");
   const off = new Set([...prev.skipped, ...now.skipped]);
   const lost = new Set([...prev.findings, ...now.findings].filter((f) => f.gate === "hard" && (f.check === "render" || f.check === "steps")).map((f) => f.page));
+  // Phép đo không cho kết quả ở trang đó ở một trong hai lượt: không so phép đo đó ở trang đó.
+  const gap = new Set([...(prev.unmeasured ?? []), ...(now.unmeasured ?? [])].map((u) => `${u.page}\n${u.check}`));
   const of = (run: Run): Map<string, RunFinding> =>
-    new Map(run.findings.filter((f) => both.has(f.page) && !off.has(f.check) && (!lost.has(f.page) || ALWAYS.has(f.check))).map((f) => [f.id, f]));
+    new Map(run.findings.filter((f) => both.has(f.page) && !off.has(f.check) && !gap.has(`${f.page}\n${f.check}`) && (!lost.has(f.page) || ALWAYS.has(f.check))).map((f) => [f.id, f]));
   const a = of(prev);
   const b = of(now);
   return {

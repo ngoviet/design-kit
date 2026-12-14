@@ -240,6 +240,19 @@ describe("color commands: arguments", () => {
 });
 
 describe("Impeccable engine", () => {
+  it("setup says which browser the engine opens, and is not ready when there is none (14/12/2026)", async () => {
+    // Engine có sẵn (chính node), để setup không tải 20 MB trong test.
+    const env = { ...process.env, IMPECCABLE_BIN: process.execPath, IMPECCABLE_BROWSER: undefined, PUPPETEER_EXECUTABLE_PATH: undefined, CHROME_PATH: undefined };
+    const line = (out: string): string => /^impeccable_browser: (.*)$/m.exec(out)?.[1] ?? out;
+    const plain = await run(["setup"], env);
+    expect(plain.code).toBeUndefined();
+    const via = /^browser: (.*)$/m.exec(plain.out)?.[1];
+    if (via === "msedge" || via === "chrome") expect(line(plain.out)).toContain("itself");
+    else expect(line(plain.out)).toContain("(the gate hands it to the engine)");
+    expect(plain.out).toContain("status: \"ready: the gate can run every check on this machine\"");
+    const mine = await run(["setup"], { ...env, CHROME_PATH: process.execPath });
+    expect(line(mine.out)).toMatch(/^"?CHROME_PATH=/);
+  });
   it("IMPECCABLE_BIN that does not exist is an error, not another engine in silence", async () => {
     const env = { ...process.env, IMPECCABLE_BIN: join(tmp, "khong-co.exe") };
     expect(() => findImpeccable(env)).toThrow(/IMPECCABLE_BIN does not exist/);

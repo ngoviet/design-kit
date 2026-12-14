@@ -1,8 +1,8 @@
 import { homedir } from "node:os";
 import { type FlagSpec, parseCommandArgs } from "../args.js";
-import { launchBrowser } from "../browser.js";
+import { chromiumForTools, launchBrowser } from "../browser.js";
 import { fail } from "../errors.js";
-import { downloadEngine, engineAsset, ENGINE_VERSION, findImpeccable } from "../impeccable.js";
+import { downloadEngine, ENGINE_BROWSER_VARS, engineAsset, ENGINE_VERSION, findImpeccable } from "../impeccable.js";
 import type { Runtime } from "../runtime.js";
 import { tilde } from "./home.js";
 
@@ -11,9 +11,10 @@ description: Make the gate run fully on this machine: find a browser and the Imp
 flags[2]:
   --download: download the pinned engine even when one is already found (into the design-kit cache)
   --no-browser: skip the browser check
-notes[2]:
+notes[3]:
   Engine search order: IMPECCABLE_BIN, ~/.impeccable/bin/<version>, ~/.design-kit/impeccable/<version> (the pinned version, sha256 checked), then the impeccable skill's bundled binary (whatever version the skill ships)
   Browser order: DK_BROWSER, Edge, Chrome, Playwright's Chromium (\`npx playwright install chromium\`)
+  The engine opens its own Chromium: IMPECCABLE_BROWSER (or PUPPETEER_EXECUTABLE_PATH, CHROME_PATH), else Chrome, Chromium, Edge or Brave where installed; when the gate runs on DK_BROWSER or Playwright's Chromium, it hands that browser (the full Chromium, not the headless shell) to the engine
 `;
 
 const FLAGS: Record<string, FlagSpec> = {
@@ -40,14 +41,29 @@ export async function setupCommand(args: string[], rt: Runtime): Promise<Record<
       ]);
     }
   }
+  let engineBlind = false;
   if (!p.bool("no-browser")) {
     const { browser, via } = await launchBrowser(rt.env);
     await browser.close();
     out["browser"] = via;
+    // Engine tự mở trình duyệt riêng. Tới 14/12/2026 setup báo "ready" trên CI trong khi engine không thấy trình duyệt nào.
+    const own = ENGINE_BROWSER_VARS.find((k) => rt.env[k]);
+    const handed = own ? undefined : await chromiumForTools(rt.env, via);
+    engineBlind = !own && !handed && via !== "msedge" && via !== "chrome";
+    out["impeccable_browser"] = own
+      ? `${own}=${tilde(rt.env[own]!, homedir())}`
+      : handed
+        ? `${tilde(handed, homedir())} (the gate hands it to the engine)`
+        : engineBlind
+          ? "none: the engine looks for Chrome, Chromium, Edge or Brave, and Playwright's full Chromium is not downloaded"
+          : "the engine finds an installed Chrome, Chromium, Edge or Brave itself";
   }
   return {
-    status: "ready: the gate can run every check on this machine",
+    status: engineBlind ? "partly ready: every check runs except Impeccable, which has no browser" : "ready: the gate can run every check on this machine",
     ...out,
-    help: ["Run `design-kit check <file|dir|url> --strict`"],
+    help: [
+      ...(engineBlind ? ["Run `npx playwright install chromium` (the full Chromium, handed to the engine), or set IMPECCABLE_BROWSER to a Chromium executable"] : []),
+      "Run `design-kit check <file|dir|url> --strict`",
+    ],
   };
 }

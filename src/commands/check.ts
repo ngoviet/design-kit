@@ -3,10 +3,10 @@ import { createRequire } from "node:module";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import { type FlagSpec, listFlag, parseCommandArgs } from "../args.js";
-import { type Engine, launchBrowser, serveRoot, startServer, urlFor } from "../browser.js";
+import { chromiumForTools, type Engine, launchBrowser, serveRoot, startServer, urlFor } from "../browser.js";
 import { fail } from "../errors.js";
 import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../copy.js";
-import { findImpeccable, runImpeccable } from "../impeccable.js";
+import { ENGINE_BROWSER_VARS, engineBrowserEnv, findImpeccable, runImpeccable } from "../impeccable.js";
 import { installSchemeWatch, installVitals, probeCovered, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeReveal, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
 import type { Runtime } from "../runtime.js";
 import { LATE_MS, type NetWatch, QUIET_CAP_MS, settleAfterChange, settlePage, watchNetwork } from "../settle.js";
@@ -79,7 +79,7 @@ notes[5]:
   Local files are served over http://127.0.0.1 from the nearest folder with .git or package.json, so ../ links resolve
   standalone: the Claude app's browser pane opens file:///page.html as data:text/html,… so relative <link>s never load; fix with \`design-kit inline <page>\`
   Exit 0 whenever the pages were checked: read \`status\`. --strict turns hard failures into exit 1
-  Browser: DK_BROWSER, else Edge, else Chrome (channel), else Playwright's Chromium. Impeccable: IMPECCABLE_BIN, else the pinned engine (~/.impeccable, ~/.design-kit), else the skill's bundled engine
+  Browser: DK_BROWSER, else Edge, else Chrome (channel), else Playwright's Chromium. Impeccable: IMPECCABLE_BIN, else the pinned engine (~/.impeccable, ~/.design-kit), else the skill's bundled engine; the engine opens its own Chromium (IMPECCABLE_BROWSER; else, when the gate runs on DK_BROWSER or Playwright's Chromium, the gate hands it that browser, the full Chromium; else Chrome, Edge or Brave where installed), and a page where it fails at every size reads "not measured"
 examples[4]:
   design-kit check index.html
   design-kit check blocks/html --query dk=dem,dk=giay,dk=dam --strict
@@ -136,6 +136,11 @@ interface PageReport {
   deps: Map<string, Array<Promise<string>>>;
   /** Trang có service worker: tệp của worker không nằm trong sổ phụ thuộc, nên kết quả không được đệm. */
   noCache?: boolean;
+  /**
+   * Phép đo đã chạy mà không cho kết quả ở trang này (Impeccable lỗi ở mọi khổ): bảng ghi "not measured" thay cho "ok", và so
+   * với lượt trước thì vắng phát hiện của nó không phải là đã sửa.
+   */
+  unmeasured?: Set<string>;
 }
 
 /** Khổ tối đa còn tính là điện thoại (phép đo input-zoom, viewport). */
@@ -1130,6 +1135,9 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine and --fresh as that run"]);
   }
   const { browser, via } = await launchBrowser(rt.env, engine);
+  // Engine Impeccable tự mở trình duyệt riêng: chưa ai chọn cho nó thì dùng trình duyệt của cổng (CI chỉ có Chromium của Playwright).
+  const impEnv = impBin ? engineBrowserEnv(rt.env, await chromiumForTools(rt.env, via)) : undefined;
+  const impBrowser = impEnv?.["IMPECCABLE_BROWSER"] ?? ENGINE_BROWSER_VARS.map((k) => rt.env[k]).find(Boolean) ?? "auto";
   // Trình duyệt thứ hai không con trỏ, không hover, đi bằng phím mũi tên (cờ dòng lệnh áp cho cả trình duyệt): cho
   // hover-only ở mọi lượt, và cho hồ sơ TV.
   const wantTv = !!profile?.tv;
@@ -1138,6 +1146,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const servers = new Map<string, { origin: string; close: () => void }>();
   // Máy gập: chữ vắt qua nếp ở trang không tách hai ô gộp thành một ghi chú cho cả lượt.
   const foldRun = { pages: [] as string[], lines: 0, failed: false };
+  // Impeccable: số trang đã đo, và trang mà engine lỗi ở mọi khổ (kèm lỗi đầu tiên), gộp thành một ghi chú cho cả lượt.
+  const impRun = { measured: 0, failed: [] as Array<{ page: string; error: string }> };
   const jobsN = Number(p.str("jobs") ?? 3);
   // Bước 1: danh sách việc (máy chủ tĩnh dựng tuần tự). Bước 2: chạy song song có giới hạn, giữ thứ tự kết quả.
   const jobs: Array<{ url: string; label: string; r: PageReport; shotsDir?: string; state?: StepState; standalone?: string; mobile?: boolean; served?: { root: string; origin: string } }> = [];
@@ -1155,7 +1165,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const cacheDir: string | undefined = resolve(rt.cwd, ".design-kit", "cache");
   const readCache = !p.bool("no-cache");
   const runPrint = {
-    v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? (fileSha(impBin) ?? impBin) : null, browser: browser.version(),
+    v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? [fileSha(impBin) ?? impBin, impBrowser] : null, browser: browser.version(),
     engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover && !!tvBrowser,
   };
   let cachedN = 0;
@@ -1211,6 +1221,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         if (e && entryValid(e)) {
           restoreReport(r, e.report);
           cachedN++;
+          // Kết quả có lỗi của Impeccable không vào bộ đệm, nên mục đệm nào cũng đã được Impeccable đo.
+          if (impBin && !state) impRun.measured++;
           return;
         }
       }
@@ -1228,7 +1240,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       // Màn trên 2560 thì Impeccable phải thấy đúng chiều cao, không thì luật phóng theo màn không chạy.
       const impWidths = [`${widestVp}x${widestVp > 2560 ? heights[widestVp]! : 800}`, ...(viewports.includes(390) && widestVp !== 390 ? ["390x844"] : []), ...(viewports.includes(320) && widestVp !== 320 ? ["320x720"] : [])];
       const imp = impBin && !state
-        ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp) })))
+        ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp, impEnv) })))
         : Promise.resolve([]);
       try {
         await checkPage(browser, url, label, { viewports, heights, schemes, focusStops, axeSource, fresh: p.bool("fresh"), safeMeasured: !!(mobile && phoneWidth && engine === "chromium"), ...(sweep.length ? { sweep, sweepFrom } : {}), ...(copy ? { copy } : {}), ...(shotsDir ? { shotsDir } : {}), ...(state ? { state } : {}), ...(densityState.length ? { densityState } : {}), ...(standalone ? { standalone } : {}) }, r);
@@ -1279,8 +1291,15 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           });
         }
       }
-      for (const { vp, res } of await imp) {
-        if (res.error) r.notes.push(`impeccable ${vp}: ${res.error}`);
+      const impRes = await imp;
+      // Lỗi ở mọi khổ: trang này chưa được Impeccable đo (đến 14/12/2026 bảng vẫn ghi "ok", trên CI chưa luật nào từng chạy).
+      // Một ghi chú gộp cho cả lượt thay cho ghi chú từng khổ; lỗi ở vài khổ thì ghi từng khổ.
+      if (impRes.length && impRes.every((x) => x.res.error)) {
+        (r.unmeasured ??= new Set()).add("impeccable");
+        impRun.failed.push({ page: r.target, error: `${impRes[0]!.vp}: ${impRes[0]!.res.error}` });
+      } else if (impRes.length) impRun.measured++;
+      for (const { vp, res } of impRes) {
+        if (res.error && !r.unmeasured?.has("impeccable")) r.notes.push(`impeccable ${vp}: ${res.error}`);
         for (const f of res.findings ?? []) {
           add(r, impGate(f), "impeccable", f.antipattern, (f.snippet ?? f.name ?? "").slice(0, 200), `light/${vp.split("x")[0]}`);
         }
@@ -1290,7 +1309,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       if (shotsDir) r.notes.push(`screenshots: ${relative(rt.cwd, shotsDir).replace(/\\/g, "/")} (${r.shots})`);
       // Không đệm khi kết quả có thể là tạm: Impeccable hỏng, mạng bận, phép đo phụ không chạy được, hay có lỗi cứng
       // `errors`/`render` (tài nguyên ngoài máy không tải được lúc này; trang tự sửa xong thì lần sau phải đo lại).
-      const transient = r.notes.some((n) => /^impeccable \d|^network still busy|not measured/.test(n))
+      const transient = r.notes.some((n) => /^impeccable \d|^network still busy|not measured/.test(n)) || !!r.unmeasured?.size
         || [...r.findings.values()].some((f) => f.gate === "hard" && (f.check === "errors" || f.check === "render"));
       if (key && served && !transient && !r.noCache) {
         // Mỗi URL một nội dung trong cả lượt đo: nhận hai nội dung khác nhau (tệp sửa giữa chừng) hay không đọc được thì
@@ -1357,8 +1376,11 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     opts: optsOf(sweep.length > 0),
     pages: reports.map((r) => r.target),
     skipped: CHECKS.map(([id]) => id).filter(isSkipped),
+    unmeasured: reports.flatMap((r) => [...(r.unmeasured ?? [])].map((check) => ({ page: r.target, check }))),
     findings: reports.flatMap((r) => [...r.findings.values()].map((f) => ({ id: idOf(r, f), gate: f.gate, page: r.target, check: f.check, where: f.where, detail: f.detail, renders: [...f.renders] }))),
   };
+  const impFailed = impRun.failed.length;
+  const impNone = impFailed > 0 && impRun.measured === 0;
   // Miễn trừ có lý do: gỡ phát hiện mềm đã được xét trước khi đếm (N8).
   const wv = applyWaivers(reports, waivers);
   // ---- Tổng hợp TOON ----
@@ -1368,7 +1390,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const ofStates = stateJobs ? ` (${stateJobs} of them states after steps)` : "";
   const out: Record<string, unknown> = {
     status: `${hardPages ? `fail: ${hardPages} of ${reports.length} pages have hard failures${ofStates}` : `pass: ${reports.length} pages${ofStates}, 0 hard failures`}`,
-    renders: `${schemes.join("+")} × ${given.map((v) => (v.h === heightFor(v.w) ? String(v.w) : `${v.w}x${v.h}`)).join("/")} px${sweep.length ? ` + ${sweep.length} swept sizes` : ""} via ${via}${impBin ? ", impeccable on" : ""}`,
+    renders: `${schemes.join("+")} × ${given.map((v) => (v.h === heightFor(v.w) ? String(v.w) : `${v.w}x${v.h}`)).join("/")} px${sweep.length ? ` + ${sweep.length} swept sizes` : ""} via ${via}${impBin ? (impNone ? ", impeccable not measured" : ", impeccable on") : ""}`,
   };
   out["pages"] = reports.map((r) => ({
     page: r.target,
@@ -1383,7 +1405,10 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     const s = of("soft");
     const skipped = isSkipped(id);
     const unused = (id === "steps" || id === "dialog-focus" || id === "aria-state") && !stateJobs;
-    const result = skipped ? "skipped" : unused ? "none: no steps file" : h || s ? [h && `${h} hard`, s && `${s} soft`].filter(Boolean).join(", ") : "ok";
+    const counts = [h && `${h} hard`, s && `${s} soft`].filter(Boolean).join(", ");
+    // Impeccable lỗi ở mọi khổ của một trang: trang đó chưa đo, không phải "ok".
+    const gap = id === "impeccable" && impFailed ? (impNone ? "not measured" : `not measured on ${impFailed} of ${impFailed + impRun.measured} pages${counts ? "" : ", ok on the rest"}`) : "";
+    const result = skipped ? "skipped" : unused ? "none: no steps file" : [counts, gap].filter(Boolean).join(", ") || "ok";
     return { check: id, gate, result };
   });
   out["checks"] = checkRows;
@@ -1410,7 +1435,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     out["recheck"] = recheckIds!.map((raw) => {
       const id = raw.trim().toLowerCase().replace(/^#/, "");
       const was = prevRun!.findings.find((f) => f.id === id);
-      return { id, result: !was ? "unknown id" : left.has(id) ? "still there" : !ran.has(was.page) || lost.has(was.page) || nowRun.skipped.includes(was.check) ? "not measured" : "fixed", page: was?.page ?? "", check: was?.check ?? "", where: was?.where ?? "" };
+      const gone = !!was && (nowRun.unmeasured ?? []).some((u) => u.page === was.page && u.check === was.check);
+      return { id, result: !was ? "unknown id" : left.has(id) ? "still there" : !ran.has(was.page) || lost.has(was.page) || nowRun.skipped.includes(was.check) || gone ? "not measured" : "fixed", page: was?.page ?? "", check: was?.check ?? "", where: was?.where ?? "" };
     });
   } else {
     if (prevRun) {
@@ -1437,6 +1463,16 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     notes.push(`fold: ${n} page${n > 1 ? "s" : ""}${names} put ${foldRun.lines} lines of text across the fold of a half-folded foldable; fine when the device lies flat, harder to read folded like a book: keep the column on one side or split into two panes with @media (horizontal-viewport-segments: 2) and env(viewport-segment-*)`);
   }
   if (foldRun.failed) notes.push("fold: this browser did not take the fold emulation (viewport segments), so some foldable sizes were not measured");
+  if (impFailed) {
+    // Trang xong theo thứ tự chạy song song: xếp theo tên để ghi chú giống nhau giữa các lượt.
+    const failed = [...impRun.failed].sort((a, b) => (a.page < b.page ? -1 : a.page > b.page ? 1 : 0));
+    const first = failed[0]!;
+    const which = reports.length > 1 ? ` (${failed.slice(0, 4).map((f) => f.page).join(", ")}${impFailed > 4 ? ", …" : ""})` : "";
+    const noBrowser = /No Chrome|Browser was not found/i.test(first.error)
+      ? ": set IMPECCABLE_BROWSER or DK_BROWSER to a Chromium executable, or run `npx playwright install chromium` (the gate hands that Chromium to the engine)"
+      : "";
+    notes.push(`impeccable: not measured on ${impFailed} of ${impFailed + impRun.measured} page${impFailed + impRun.measured > 1 ? "s" : ""}${which}, the engine failed at every size (${first.error})${noBrowser}`);
+  }
   if (notes.length || ignored.length) out["notes"] = [...ignored, ...notes];
   // Dữ kiện agent tự điền (data-assumed): không phải lỗi, nhưng chủ phải duyệt từng mục trước khi trang ra ngoài.
   // Một mục xuất hiện ở nhiều trạng thái, hay nhiều --query, của cùng trang chỉ ghi một lần.

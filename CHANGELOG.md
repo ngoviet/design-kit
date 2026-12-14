@@ -98,6 +98,18 @@ All notable changes to this project are documented here. The format follows
   screen factor now multiplies the reader's size (22 → 44 px). Other browsers (Safari, Firefox) get steps in percent,
   which multiply the reader's size too: 22 → 44 px at 4K, 40 → 80 px at 8K, at most 3 px under the fluid size between
   steps.
+- Impeccable never ran on a machine with only Playwright's Chromium (the CI container): the engine opens its own
+  browser and found none, every page got a note "No Chrome, Chromium, Edge, or Brave installation found", and the
+  checks table still read `impeccable ok`. When nobody set `IMPECCABLE_BROWSER` (or `PUPPETEER_EXECUTABLE_PATH`,
+  `CHROME_PATH`) and the gate runs on `DK_BROWSER` or Playwright's Chromium, the gate now hands that browser to the
+  engine: Playwright's full Chromium, not the headless shell, which rounds glyph widths to whole pixels (measured on the
+  CI image: the engine's Chromium matches Edge 159 on Windows to 0.04% on 392 Vietnamese text runs, the shell is up to
+  5.7% off). On CI the gate now reports the same five soft Impeccable findings as Edge.
+- A page where Impeccable fails at every size reads "not measured" in the checks table (`not measured on N of M pages`
+  when only some fail), the run's `renders` line says `impeccable not measured` when no page was measured, and one note
+  names the pages and the first error. Comparing with the last run or `--recheck` no longer calls that page's earlier
+  Impeccable findings fixed. `setup` names the browser the engine will open and is only "partly ready" when it has
+  none. CI fails when the `impeccable` row is not measured on every page.
 
 ## [0.4.0] - 2026-11-25
 
