@@ -6,6 +6,7 @@ import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchBrowser, startServer } from "../src/browser.js";
 import { main } from "../src/cli.js";
+import { engineBrowserLine } from "../src/commands/setup.js";
 import { dkCache, ENGINE_VERSION, findImpeccable, runImpeccable } from "../src/impeccable.js";
 import { probeCovered, probeFocus, probePage, probeStandalone, STANDALONE_TOKENS } from "../src/probe.js";
 import { runStandalone } from "../src/standalone.js";
@@ -240,18 +241,28 @@ describe("color commands: arguments", () => {
 });
 
 describe("Impeccable engine", () => {
-  it("setup says which browser the engine opens, and is not ready when there is none (14/12/2026)", async () => {
+  it("setup says which browser the engine opens (14/12/2026)", async () => {
     // Engine có sẵn (chính node), để setup không tải 20 MB trong test.
     const env = { ...process.env, IMPECCABLE_BIN: process.execPath, IMPECCABLE_BROWSER: undefined, PUPPETEER_EXECUTABLE_PATH: undefined, CHROME_PATH: undefined };
     const line = (out: string): string => /^impeccable_browser: (.*)$/m.exec(out)?.[1] ?? out;
     const plain = await run(["setup"], env);
     expect(plain.code).toBeUndefined();
     const via = /^browser: (.*)$/m.exec(plain.out)?.[1];
+    // PC1: Edge theo kênh, engine tự tìm. CI: Chromium của Playwright, cổng đưa bản đầy đủ cho engine.
     if (via === "msedge" || via === "chrome") expect(line(plain.out)).toContain("itself");
     else expect(line(plain.out)).toContain("(the gate hands it to the engine)");
     expect(plain.out).toContain("status: \"ready: the gate can run every check on this machine\"");
     const mine = await run(["setup"], { ...env, CHROME_PATH: process.execPath });
     expect(line(mine.out)).toMatch(/^"?CHROME_PATH=/);
+  });
+  it("the engine browser line covers every case, and says what to do when the gate has nothing to hand", () => {
+    expect(engineBrowserLine({ name: "CHROME_PATH", value: "/x/chrome" }, undefined, "msedge")).toEqual({ line: "CHROME_PATH=/x/chrome" });
+    expect(engineBrowserLine(undefined, "/ms-playwright/chrome", "chromium (playwright)")).toEqual({ line: "/ms-playwright/chrome (the gate hands it to the engine)" });
+    for (const via of ["msedge", "chrome"]) expect(engineBrowserLine(undefined, undefined, via).line).toContain("itself");
+    // Chỉ có headless shell của Playwright: setup không biết engine có tự tìm được Chromium hay Brave không, nên không nói "none".
+    const blind = engineBrowserLine(undefined, undefined, "chromium (playwright)");
+    expect(blind.line).toMatch(/^not handed \(Playwright's full Chromium is not downloaded\)/);
+    expect(blind.hint).toContain("npx playwright install chromium");
   });
   it("IMPECCABLE_BIN that does not exist is an error, not another engine in silence", async () => {
     const env = { ...process.env, IMPECCABLE_BIN: join(tmp, "khong-co.exe") };

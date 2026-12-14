@@ -59,7 +59,8 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
  * 14/12/2026: bề rộng chữ khớp Edge tới 0,02 px, shell lệch tới vài phần trăm).
  */
 export async function chromiumForTools(env: Record<string, string | undefined>, via: string): Promise<string | undefined> {
-  if (env["DK_BROWSER"]) return env["DK_BROWSER"];
+  // `--engine webkit` bỏ qua DK_BROWSER, nên DK_BROWSER sai chưa ai báo: không đưa engine đường dẫn không có.
+  if (env["DK_BROWSER"] && existsSync(env["DK_BROWSER"])) return env["DK_BROWSER"];
   if ((CHANNELS as readonly string[]).includes(via)) return undefined;
   const { chromium } = await import("playwright-core");
   const exe = chromium.executablePath();

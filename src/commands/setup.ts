@@ -41,29 +41,35 @@ export async function setupCommand(args: string[], rt: Runtime): Promise<Record<
       ]);
     }
   }
-  let engineBlind = false;
+  let hint: string | undefined;
   if (!p.bool("no-browser")) {
     const { browser, via } = await launchBrowser(rt.env);
     await browser.close();
     out["browser"] = via;
     // Engine tự mở trình duyệt riêng. Tới 14/12/2026 setup báo "ready" trên CI trong khi engine không thấy trình duyệt nào.
     const own = ENGINE_BROWSER_VARS.find((k) => rt.env[k]);
-    const handed = own ? undefined : await chromiumForTools(rt.env, via);
-    engineBlind = !own && !handed && via !== "msedge" && via !== "chrome";
-    out["impeccable_browser"] = own
-      ? `${own}=${tilde(rt.env[own]!, homedir())}`
-      : handed
-        ? `${tilde(handed, homedir())} (the gate hands it to the engine)`
-        : engineBlind
-          ? "none: the engine looks for Chrome, Chromium, Edge or Brave, and Playwright's full Chromium is not downloaded"
-          : "the engine finds an installed Chrome, Chromium, Edge or Brave itself";
+    const e = engineBrowserLine(own && { name: own, value: tilde(rt.env[own]!, homedir()) }, own ? undefined : await chromiumForTools(rt.env, via), via);
+    out["impeccable_browser"] = e.line;
+    hint = e.hint;
   }
   return {
-    status: engineBlind ? "partly ready: every check runs except Impeccable, which has no browser" : "ready: the gate can run every check on this machine",
+    status: "ready: the gate can run every check on this machine",
     ...out,
-    help: [
-      ...(engineBlind ? ["Run `npx playwright install chromium` (the full Chromium, handed to the engine), or set IMPECCABLE_BROWSER to a Chromium executable"] : []),
-      "Run `design-kit check <file|dir|url> --strict`",
-    ],
+    help: [...(hint ? [hint] : []), "Run `design-kit check <file|dir|url> --strict`"],
+  };
+}
+
+/**
+ * Dòng `impeccable_browser` của setup: trình duyệt engine sẽ mở. Cổng không đưa được trình duyệt nào (không Edge/Chrome theo kênh,
+ * không DK_BROWSER, chưa tải Chromium đầy đủ của Playwright) thì setup không biết chắc engine có tự tìm được Chromium hay Brave cài
+ * ở chỗ chuẩn không: nói vậy, kèm cách sửa nếu check báo Impeccable "not measured".
+ */
+export function engineBrowserLine(own: { name: string; value: string } | undefined, handed: string | undefined, via: string): { line: string; hint?: string } {
+  if (own) return { line: `${own.name}=${own.value}` };
+  if (handed) return { line: `${tilde(handed, homedir())} (the gate hands it to the engine)` };
+  if (via === "msedge" || via === "chrome") return { line: "the engine finds an installed Chrome, Chromium, Edge or Brave itself" };
+  return {
+    line: "not handed (Playwright's full Chromium is not downloaded): the engine looks for Chrome, Chromium, Edge or Brave where they are usually installed",
+    hint: "If `design-kit check` says Impeccable was not measured, run `npx playwright install chromium` (the gate hands that Chromium to the engine) or set IMPECCABLE_BROWSER",
   };
 }

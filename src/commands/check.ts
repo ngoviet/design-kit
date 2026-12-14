@@ -28,7 +28,7 @@ import { probeBreakpoints, sweepAround } from "../breakpoints.js";
 import { pixelContrastPass } from "../pixelcontrast.js";
 import { dialogFocusPass, focusLogWatch, keyboardPass, tabPass } from "../keyboard.js";
 import { ariaStateWatch, contrastMorePass, forcedColorsPass, offlinePass, registersWorker } from "../emulate.js";
-import { clearMarks, diffRuns, drawMarks, findingId, labelOf, loadRun, locateLabels, recheckPlan, type Run, saveRun } from "../report.js";
+import { clearMarks, diffRuns, drawMarks, findingId, inGap, labelOf, loadRun, locateLabels, recheckPlan, type Run, saveRun } from "../report.js";
 import { applyWaivers, loadWaivers, pageOf, WAIVER_MAX_PER_PAGE } from "../waivers.js";
 import { cacheKey, depPath, entryValid, fileSha, readEntry, sha, writeEntry } from "../cache.js";
 import { VERSION } from "../version.js";
@@ -137,10 +137,10 @@ interface PageReport {
   /** Trang có service worker: tệp của worker không nằm trong sổ phụ thuộc, nên kết quả không được đệm. */
   noCache?: boolean;
   /**
-   * Phép đo đã chạy mà không cho kết quả ở trang này (Impeccable lỗi ở mọi khổ): bảng ghi "not measured" thay cho "ok", và so
-   * với lượt trước thì vắng phát hiện của nó không phải là đã sửa.
+   * Phép đo đã chạy mà không cho kết quả ở trang này (Impeccable lỗi ở mọi khổ), hay chỉ ở một lần vẽ (`render`: lỗi ở một khổ):
+   * bảng ghi "not measured" thay cho "ok", và so với lượt trước thì vắng phát hiện của nó ở đó không phải là đã sửa.
    */
-  unmeasured?: Set<string>;
+  unmeasured?: Array<{ check: string; render?: string }>;
 }
 
 /** Khổ tối đa còn tính là điện thoại (phép đo input-zoom, viewport). */
@@ -1146,8 +1146,9 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const servers = new Map<string, { origin: string; close: () => void }>();
   // Máy gập: chữ vắt qua nếp ở trang không tách hai ô gộp thành một ghi chú cho cả lượt.
   const foldRun = { pages: [] as string[], lines: 0, failed: false };
-  // Impeccable: số trang đã đo, và trang mà engine lỗi ở mọi khổ (kèm lỗi đầu tiên), gộp thành một ghi chú cho cả lượt.
-  const impRun = { measured: 0, failed: [] as Array<{ page: string; error: string }> };
+  // Impeccable: số trang đã đo (`partial`: trong đó, số trang lỗi ở vài khổ), và trang mà engine lỗi ở mọi khổ (kèm lỗi đầu
+  // tiên), gộp thành một ghi chú cho cả lượt.
+  const impRun = { measured: 0, partial: 0, failed: [] as Array<{ page: string; error: string }> };
   const jobsN = Number(p.str("jobs") ?? 3);
   // Bước 1: danh sách việc (máy chủ tĩnh dựng tuần tự). Bước 2: chạy song song có giới hạn, giữ thứ tự kết quả.
   const jobs: Array<{ url: string; label: string; r: PageReport; shotsDir?: string; state?: StepState; standalone?: string; mobile?: boolean; served?: { root: string; origin: string } }> = [];
@@ -1293,13 +1294,20 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       }
       const impRes = await imp;
       // Lỗi ở mọi khổ: trang này chưa được Impeccable đo (đến 14/12/2026 bảng vẫn ghi "ok", trên CI chưa luật nào từng chạy).
-      // Một ghi chú gộp cho cả lượt thay cho ghi chú từng khổ; lỗi ở vài khổ thì ghi từng khổ.
-      if (impRes.length && impRes.every((x) => x.res.error)) {
-        (r.unmeasured ??= new Set()).add("impeccable");
+      // Một ghi chú gộp cho cả lượt thay cho ghi chú từng khổ. Lỗi ở vài khổ: trang đã đo, nhưng khổ đó là chỗ hổng (phát
+      // hiện cũ ở khổ đó không phải đã sửa) và mỗi khổ một ghi chú.
+      const impBad = impRes.filter((x) => x.res.error);
+      const impAll = impRes.length > 0 && impBad.length === impRes.length;
+      if (impAll) {
+        (r.unmeasured ??= []).push({ check: "impeccable" });
         impRun.failed.push({ page: r.target, error: `${impRes[0]!.vp}: ${impRes[0]!.res.error}` });
-      } else if (impRes.length) impRun.measured++;
+      } else if (impRes.length) {
+        impRun.measured++;
+        if (impBad.length) impRun.partial++;
+        for (const x of impBad) (r.unmeasured ??= []).push({ check: "impeccable", render: `light/${x.vp.split("x")[0]}` });
+      }
       for (const { vp, res } of impRes) {
-        if (res.error && !r.unmeasured?.has("impeccable")) r.notes.push(`impeccable ${vp}: ${res.error}`);
+        if (res.error && !impAll) r.notes.push(`impeccable ${vp}: ${res.error}`);
         for (const f of res.findings ?? []) {
           add(r, impGate(f), "impeccable", f.antipattern, (f.snippet ?? f.name ?? "").slice(0, 200), `light/${vp.split("x")[0]}`);
         }
@@ -1309,7 +1317,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       if (shotsDir) r.notes.push(`screenshots: ${relative(rt.cwd, shotsDir).replace(/\\/g, "/")} (${r.shots})`);
       // Không đệm khi kết quả có thể là tạm: Impeccable hỏng, mạng bận, phép đo phụ không chạy được, hay có lỗi cứng
       // `errors`/`render` (tài nguyên ngoài máy không tải được lúc này; trang tự sửa xong thì lần sau phải đo lại).
-      const transient = r.notes.some((n) => /^impeccable \d|^network still busy|not measured/.test(n)) || !!r.unmeasured?.size
+      const transient = r.notes.some((n) => /^impeccable \d|^network still busy|not measured/.test(n)) || !!r.unmeasured?.length
         || [...r.findings.values()].some((f) => f.gate === "hard" && (f.check === "errors" || f.check === "render"));
       if (key && served && !transient && !r.noCache) {
         // Mỗi URL một nội dung trong cả lượt đo: nhận hai nội dung khác nhau (tệp sửa giữa chừng) hay không đọc được thì
@@ -1376,11 +1384,13 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     opts: optsOf(sweep.length > 0),
     pages: reports.map((r) => r.target),
     skipped: CHECKS.map(([id]) => id).filter(isSkipped),
-    unmeasured: reports.flatMap((r) => [...(r.unmeasured ?? [])].map((check) => ({ page: r.target, check }))),
+    unmeasured: reports.flatMap((r) => (r.unmeasured ?? []).map((u) => ({ page: r.target, ...u }))),
     findings: reports.flatMap((r) => [...r.findings.values()].map((f) => ({ id: idOf(r, f), gate: f.gate, page: r.target, check: f.check, where: f.where, detail: f.detail, renders: [...f.renders] }))),
   };
   const impFailed = impRun.failed.length;
   const impNone = impFailed > 0 && impRun.measured === 0;
+  const impPages = impFailed + impRun.measured;
+  const ofPages = `of ${impPages} page${impPages > 1 ? "s" : ""}`;
   // Miễn trừ có lý do: gỡ phát hiện mềm đã được xét trước khi đếm (N8).
   const wv = applyWaivers(reports, waivers);
   // ---- Tổng hợp TOON ----
@@ -1406,8 +1416,9 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     const skipped = isSkipped(id);
     const unused = (id === "steps" || id === "dialog-focus" || id === "aria-state") && !stateJobs;
     const counts = [h && `${h} hard`, s && `${s} soft`].filter(Boolean).join(", ");
-    // Impeccable lỗi ở mọi khổ của một trang: trang đó chưa đo, không phải "ok".
-    const gap = id === "impeccable" && impFailed ? (impNone ? "not measured" : `not measured on ${impFailed} of ${impFailed + impRun.measured} pages${counts ? "" : ", ok on the rest"}`) : "";
+    // Impeccable lỗi ở mọi khổ của một trang: trang đó chưa đo, không phải "ok". Lỗi ở vài khổ: cũng nói ra (CI trượt vì nó).
+    const gaps = id === "impeccable" ? [impFailed && `not measured on ${impFailed} ${ofPages}`, impRun.partial && `some sizes not measured on ${impRun.partial} ${ofPages}`].filter(Boolean) : [];
+    const gap = impNone && id === "impeccable" ? "not measured" : gaps.length ? `${gaps.join(", ")}${counts ? "" : ", ok where measured"}` : "";
     const result = skipped ? "skipped" : unused ? "none: no steps file" : [counts, gap].filter(Boolean).join(", ") || "ok";
     return { check: id, gate, result };
   });
@@ -1435,7 +1446,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     out["recheck"] = recheckIds!.map((raw) => {
       const id = raw.trim().toLowerCase().replace(/^#/, "");
       const was = prevRun!.findings.find((f) => f.id === id);
-      const gone = !!was && (nowRun.unmeasured ?? []).some((u) => u.page === was.page && u.check === was.check);
+      const gone = !!was && inGap(nowRun.unmeasured ?? [], was);
       return { id, result: !was ? "unknown id" : left.has(id) ? "still there" : !ran.has(was.page) || lost.has(was.page) || nowRun.skipped.includes(was.check) || gone ? "not measured" : "fixed", page: was?.page ?? "", check: was?.check ?? "", where: was?.where ?? "" };
     });
   } else {
@@ -1453,7 +1464,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     }
   }
   // Nhiều trang: ghi chú gộp lại, bỏ ghi chú riêng từng trang; ghi chú về một trang cụ thể thì kèm tên trang.
-  const perPage = (n: string) => n.startsWith("resize in place not used") || n.startsWith("motion: not measured");
+  const perPage = (n: string) => n.startsWith("resize in place not used") || n.startsWith("motion: not measured") || /^impeccable \d/.test(n);
   const notes = reports.length === 1
     ? reports[0]!.notes
     : [...new Set(reports.flatMap((r) => r.notes.filter((n) => !n.startsWith("lab vitals") && !n.startsWith("focus stops") && !n.startsWith("screenshots")).map((n) => (perPage(n) ? `${r.target}: ${n}` : n))))];
@@ -1471,7 +1482,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     const noBrowser = /No Chrome|Browser was not found/i.test(first.error)
       ? ": set IMPECCABLE_BROWSER or DK_BROWSER to a Chromium executable, or run `npx playwright install chromium` (the gate hands that Chromium to the engine)"
       : "";
-    notes.push(`impeccable: not measured on ${impFailed} of ${impFailed + impRun.measured} page${impFailed + impRun.measured > 1 ? "s" : ""}${which}, the engine failed at every size (${first.error})${noBrowser}`);
+    notes.push(`impeccable: not measured on ${impFailed} ${ofPages}${which}, the engine failed at every size (${first.error})${noBrowser}`);
   }
   if (notes.length || ignored.length) out["notes"] = [...ignored, ...notes];
   // Dữ kiện agent tự điền (data-assumed): không phải lỗi, nhưng chủ phải duyệt từng mục trước khi trang ra ngoài.

@@ -107,9 +107,10 @@ All notable changes to this project are documented here. The format follows
   5.7% off). On CI the gate now reports the same five soft Impeccable findings as Edge.
 - A page where Impeccable fails at every size reads "not measured" in the checks table (`not measured on N of M pages`
   when only some fail), the run's `renders` line says `impeccable not measured` when no page was measured, and one note
-  names the pages and the first error. Comparing with the last run or `--recheck` no longer calls that page's earlier
-  Impeccable findings fixed. `setup` names the browser the engine will open and is only "partly ready" when it has
-  none. CI fails when the `impeccable` row is not measured on every page.
+  names the pages and the first error. A page where the engine fails at some sizes only reads `some sizes not measured
+  on N of M pages`, with a note per size. Comparing with the last run or `--recheck` no longer calls an earlier
+  Impeccable finding fixed when the engine did not measure that page or that size this time. `setup` names the browser
+  the engine will open (`impeccable_browser`). CI fails when the `impeccable` row has a page or size not measured.
 
 ## [0.4.0] - 2026-11-25
 
