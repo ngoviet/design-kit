@@ -270,6 +270,53 @@ describe("recheck and shots: odd page names (25/11/2026)", () => {
   }, 120_000);
 });
 
+describe("Impeccable scans a width at the same size in a full run and in --recheck (14/12/2026)", () => {
+  // --recheck một phát hiện Impeccable ở 390 thu lượt còn mỗi khổ 390. Chiều cao engine từng tính theo khổ rộng nhất của lượt
+  // (800), nên lượt đủ 390,1280 quét 390x844 còn --recheck quét 390x800: khung khác thì phần dưới nếp gấp khác, phát hiện có
+  // thể khác. Engine giả (chính node, nạp tệp này qua NODE_OPTIONS) ghi khổ nó nhận và chỉ báo straggler khi nhận 390x844.
+  it("--recheck of a finding at 390 scans 390x844, as the full run did, and finds it still there", async () => {
+    const d = join(root, ".design-kit", "test", "imp-kho");
+    rmSync(d, { recursive: true, force: true });
+    mkdirSync(d, { recursive: true });
+    const log = join(d, "lan-goi.txt");
+    writeFileSync(join(d, "gia.cjs"), `if (/detect$/.test(process.argv[1] ?? "")) {
+  const vp = process.argv[process.argv.length - 2];
+  require("node:fs").appendFileSync(${JSON.stringify(log)}, vp + "\\n");
+  console.log(vp === "390x844" ? JSON.stringify([{ antipattern: "straggler", category: "quality", severity: "advisory", snippet: "chữ lẻ" }]) : "[]");
+  process.exit(vp === "390x844" ? 2 : 0);
+}`);
+    writeFileSync(join(d, "a.html"), `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trang thử</title></head><body><main><h1>Trang thử</h1><p>Một đoạn văn ngắn để engine giả có chỗ quét.</p></main></body></html>`);
+    const gate = async (extra: string[]): Promise<string> => {
+      let out = "";
+      const prev = process.exitCode;
+      try {
+        // Mọi lượt --no-cache: khoá bộ đệm không gồm engine giả, kết quả của lần chạy test trước sẽ che lỗi.
+        await main({ argv: ["check", ".design-kit/test/imp-kho/a.html", "--no-standalone", "--no-copy", "--no-shots", "--no-steps", "--no-cache", "--viewports", "390,1280", "--schemes", "light", "--full", ...extra], stdout: { write: (c: string) => (out += c) }, runtime: { env: { ...process.env, IMPECCABLE_BIN: process.execPath }, home: "", cwd: root } });
+      } finally {
+        process.exitCode = prev;
+      }
+      return out;
+    };
+    const sizes = (): string[] => readFileSync(log, "utf8").trim().split("\n");
+    const old = process.env["NODE_OPTIONS"];
+    process.env["NODE_OPTIONS"] = `--require "${join(d, "gia.cjs").replace(/\\/g, "/")}"`;
+    try {
+      const first = await gate([]);
+      expect(sizes().sort()).toEqual(["1280x800", "390x844"]);
+      const id = /^ {2}soft,impeccable,straggler,[^,]*,([0-9a-z]{6}),light\/390$/m.exec(first)?.[1];
+      expect(id, first).toBeDefined();
+      rmSync(log);
+      const again = await gate(["--recheck", id!]);
+      // Trước 14/12/2026: engine nhận 390x800, không thấy straggler, và --recheck báo "fixed".
+      expect(sizes()).toEqual(["390x844"]);
+      expect(again).toMatch(new RegExp(`^ {2}${id},still there,`, "m"));
+    } finally {
+      if (old === undefined) delete process.env["NODE_OPTIONS"];
+      else process.env["NODE_OPTIONS"] = old;
+    }
+  }, 180_000);
+});
+
 describe("a page that fails halfway (25/11/2026)", () => {
   it("a reload that fails leaves motion not measured, not the whole run broken", async () => {
     let n = 0;
