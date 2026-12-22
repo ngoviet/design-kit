@@ -30,17 +30,19 @@ if(q.has("xa"))h.dkXa="";ap();addEventListener("pageshow",e=>{if(e.persisted)ap(
   /* Thanh Hoàn tác dính đáy không được che thẻ đang focus. */
   html { scroll-padding-bottom: 8rem; }
   body { background: var(--nen-trang, var(--page-image)) var(--bg); }
+  .trang { container: trang / inline-size; }
   .page { max-width: 80rem; margin: 0 auto; padding: var(--sp-6) var(--sp-4) var(--sp-8); display: grid; gap: var(--sp-6); }
   .page > header p { margin: var(--sp-2) 0 0; color: var(--text-2); }
   .chon { display: grid; gap: var(--sp-6); min-width: 0; container-type: inline-size; }
-  /* Màn rộng: khung xem trước đứng yên bên phải trong lúc cuộn hai mươi bộ màu. Màn thấp thì không dính, kẻo khung cao hơn màn. */
-  @media (min-width: 60rem) {
+  /* Đủ rộng: khung xem trước đứng yên bên phải trong lúc cuộn hai mươi bộ màu. Hỏi bề rộng khung chứ không hỏi màn: rem của @media bỏ qua
+     cỡ chữ gốc của trang (chữ TV to gấp rưỡi), nên cột chọn từng bị ép hẹp hơn chữ. Màn thấp hay TV thì không dính, kẻo khung cao hơn màn. */
+  @container trang (min-width: 60rem) {
     .page { grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem); align-items: start; column-gap: var(--sp-7); padding-inline: var(--sp-6); }
     .page > header, .page > .vua-doi { grid-column: 1 / -1; }
     .chon { grid-area: 2 / 1; }
     .xem { grid-area: 2 / 2; }
   }
-  @media (min-width: 60rem) and (min-height: 44rem) { .xem { position: sticky; top: calc(var(--sp-5) + var(--dk-xa-top, 0px)); } }
+  @media (min-width: 60rem) and (min-height: 44rem) { :root:not([data-dk-xa]) .xem { position: sticky; top: var(--sp-5); } }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   legend { padding: 0; margin: 0 0 var(--sp-3); }
   .page h2 { font-size: var(--fs-md); line-height: var(--lh-snug); letter-spacing: 0; }
@@ -150,7 +152,7 @@ if(q.has("xa"))h.dkXa="";ap();addEventListener("pageshow",e=>{if(e.persisted)ap(
 </head>
 <body>
   <a class="skip-link btn btn-primary" href="#noi-dung">Tới nội dung</a>
-  <main class="page" id="noi-dung">
+  <main class="trang" id="noi-dung"><div class="page">
     <header>
       <h1>Giao diện</h1>
       <p>Chọn kiểu và màu bạn thích. Đổi là áp ngay, chỉ cho riêng bạn trên máy này.</p>
@@ -258,7 +260,7 @@ if(q.has("xa"))h.dkXa="";ap();addEventListener("pageshow",e=>{if(e.persisted)ap(
       <p role="status" id="loi-bao"></p>
       <button type="button" class="btn btn-secondary" id="hoan-tac" hidden>Hoàn tác</button>
     </div>
-  </main>
+  </div></main>
 
 <script>
   const goc = document.documentElement;
