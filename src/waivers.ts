@@ -9,7 +9,10 @@ import { splitState } from "./steps.js";
  * Không miễn được phát hiện cứng.
  */
 export interface Waiver {
-  /** Trang như cột `page` in ra, bỏ `?query` và `#trạng thái` (mục áp cho mọi query và trạng thái của trang). */
+  /**
+   * Trang như cột `page` in ra. Bỏ `?query` và `#trạng thái` thì mục áp cho mọi query và trạng thái của trang; chép nguyên cả hai thì chỉ áp
+   * cho đúng dòng đó (tới 22/12/2026 dạng chép nguyên bị bỏ qua mà không ai nói).
+   */
   page: string;
   check: string;
   /** Cột `where` của phát hiện, khớp đúng. */
@@ -69,7 +72,7 @@ export function applyWaivers<F extends WaivableFinding>(
   waivers: Waiver[],
 ): { used: Array<Waiver & { count: number }>; unused: Waiver[]; refused: Waiver[]; tooMany: string[] } {
   const perPage = new Map<string, Waiver[]>();
-  for (const w of waivers) perPage.set(w.page, [...(perPage.get(w.page) ?? []), w]);
+  for (const w of waivers) perPage.set(pageOf(w.page), [...(perPage.get(pageOf(w.page)) ?? []), w]);
   const tooMany = [...perPage].filter(([, ws]) => ws.length > WAIVER_MAX_PER_PAGE).map(([p]) => p);
   const active = [...perPage.values()].flatMap((ws) => ws.slice(0, WAIVER_MAX_PER_PAGE));
   const count = new Map<Waiver, number>();
@@ -77,7 +80,7 @@ export function applyWaivers<F extends WaivableFinding>(
   for (const r of reports) {
     const page = pageOf(r.target);
     for (const [key, f] of r.findings) {
-      const w = active.find((x) => x.page === page && x.check === f.check && x.where === f.where);
+      const w = active.find((x) => (x.page === page || x.page === r.target) && x.check === f.check && x.where === f.where);
       if (!w) continue;
       if (f.gate === "hard") {
         refused.add(w);
@@ -90,7 +93,7 @@ export function applyWaivers<F extends WaivableFinding>(
   return {
     used: [...count].map(([w, n]) => ({ ...w, count: n })),
     // Chỉ trang có trong lượt chạy này: chạy một phần trang thì mục của trang khác không phải "không khớp gì".
-    unused: active.filter((w) => !count.has(w) && !refused.has(w) && reports.some((r) => pageOf(r.target) === w.page)),
+    unused: active.filter((w) => !count.has(w) && !refused.has(w) && reports.some((r) => r.target === w.page || pageOf(r.target) === pageOf(w.page))),
     refused: [...refused],
     tooMany,
   };

@@ -50,8 +50,8 @@ export interface Unmeasured extends Gap {
 const SWEPT = /^(light|dark)\/\d+x\d+$/;
 
 /** Phát hiện rơi vào chỗ hổng: phép đo không cho kết quả ở cả trang đó, hay ở một lần vẽ của phát hiện. */
-export function inGap(gaps: Unmeasured[], f: { page: string; check: string; renders: string[] }): boolean {
-  return gaps.some((u) => u.page === f.page && u.check === f.check &&
+export function inGap(gaps: Unmeasured[], f: { page: string; check: string; where?: string; renders: string[] }): boolean {
+  return gaps.some((u) => u.page === f.page && u.check === f.check && (u.where === undefined || u.where === f.where) &&
     (u.render === undefined || f.renders.includes(u.render) || (u.render === "sweep" && f.renders.some((r) => SWEPT.test(r)))));
 }
 
@@ -76,7 +76,9 @@ export function findingId(f: { page: string; check: string; where: string; detai
   // axe ghi tên luật ở `where` và bộ chọn ở đầu `detail`: bộ chọn là định danh, bỏ số ở đó thì #doan-1 và #doan-2 chung một mã.
   const cut = /^(axe|axe-bp|orientation)$/.test(f.check) ? f.detail.indexOf(": ") : -1;
   // axe không kèm lời báo (kiểm tra hỏng nằm ở "none", "all"): cả detail là bộ chọn (25/11/2026).
-  const detail = cut > 0 ? f.detail.slice(0, cut) + plain(f.detail.slice(cut)) : /^axe(-bp)?$/.test(f.check) ? f.detail : plain(f.detail);
+  // Địa chỉ của tệp không tải được cũng là định danh: phan-1.js và phan-2.js là hai lỗi (22/12/2026).
+  const file = f.check === "errors" && / failed to load: /.test(f.detail);
+  const detail = file ? f.detail : cut > 0 ? f.detail.slice(0, cut) + plain(f.detail.slice(cut)) : /^axe(-bp)?$/.test(f.check) ? f.detail : plain(f.detail);
   const bits = createHash("sha256").update([f.page.replace(/\\/g, "/"), f.check, where, detail].join("\n")).digest().readUInt32BE(0);
   let id = "";
   for (let i = 0; i < 6; i++) id += ALPHABET[(bits >>> (i * 5)) & 31];

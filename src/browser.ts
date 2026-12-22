@@ -1,8 +1,8 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
-import type { Browser } from "playwright-core";
+import type { Browser, BrowserContextOptions } from "playwright-core";
 import { fail } from "./errors.js";
 
 /** Ưu tiên trình duyệt có sẵn trên máy (Playwright Python từng lệch phiên bản Chromium); Chromium của Playwright chỉ là đường lùi. */
@@ -63,6 +63,20 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
 }
 
 /**
+ * Trình duyệt chỉ mở khi có người xin ngữ cảnh đầu tiên: trình duyệt TV từng mở (khoảng nửa giây, sáu tới mười tiến trình) cả khi mọi trang
+ * lấy từ bộ đệm. Đưa ra như một Browser mà chỉ có `newContext`, thứ duy nhất `withPage` dùng.
+ */
+export function lazyBrowser(start: () => Promise<Browser>): { browser: Browser; close: () => Promise<void> } {
+  let started: Promise<Browser> | undefined;
+  const get = (): Promise<Browser> => (started ??= start());
+  return {
+    browser: { newContext: async (o?: BrowserContextOptions) => (await get()).newContext(o) } as Pick<Browser, "newContext"> as Browser,
+    // Mở hỏng thì lỗi đã nằm ở phép đo xin nó: không còn gì để đóng.
+    close: async () => void (await started?.then((b) => b.close(), () => undefined)),
+  };
+}
+
+/**
  * Chromium cho công cụ tự mở trình duyệt riêng (engine Impeccable): DK_BROWSER; khi cổng mở Edge hay Chrome theo kênh thì
  * undefined (công cụ tự tìm bản cài đó); còn lại (Chromium của Playwright, WebKit) là bản Chromium đầy đủ của Playwright nếu đã
  * tải. Bản đầy đủ chứ không phải headless shell mà `chromium.launch()` mở: shell nắn chữ theo điểm ảnh (hinting full) mà
@@ -86,15 +100,61 @@ const TYPES: Record<string, string> = {
   ".otf": "font/otf", ".wasm": "application/wasm", ".mp4": "video/mp4", ".webm": "video/webm", ".txt": "text/plain; charset=utf-8",
 };
 
-/** Gốc phục vụ tệp cục bộ: thư mục cha gần nhất có .git / package.json, để `../../tokens/x.css` vẫn tải được. */
+const isFile = (p: string): boolean => {
+  try {
+    return statSync(p).isFile();
+  } catch {
+    return false;
+  }
+};
+
+/** Địa chỉ mà HTML của trang trỏ tới bằng `src`, `href` của script, link, ảnh, media; bỏ `?` và `#`. */
+function refsOf(file: string): string[] {
+  let html = "";
+  try {
+    html = readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  } catch {
+    /* tệp không đọc được: máy chủ sẽ trả 404 */
+  }
+  return [...html.matchAll(/<(?:script|link|img|source|video|audio)\b[^>]*?\s(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].flatMap((m) => {
+    const u = (m[1] ?? m[2] ?? m[3] ?? "").trim().replace(/[?#].*$/, "");
+    try {
+      return u ? [decodeURI(u)] : [];
+    } catch {
+      return [u];
+    }
+  });
+}
+
+/**
+ * Gốc phục vụ tệp cục bộ, để địa chỉ trong trang tới đúng tệp như khi nó chạy thật:
+ * - thư mục cha gần nhất có .git / package.json, nên `../../tokens/x.css` tải được;
+ * - bản dựng dùng đường dẫn từ gốc (`/assets/x.js`, mặc định của Vite) mà gốc repo không có tệp đó: thư mục gần trang nhất có nó. Tới
+ *   22/12/2026 `check dist/index.html` ra trang trắng ở mọi bản dựng như vậy;
+ * - ngoài mọi repo: lên vừa đủ để thấy những tệp có thật mà trang trỏ tới bằng `../`.
+ */
 export function serveRoot(file: string): string {
-  let dir = dirname(resolve(file));
-  for (;;) {
-    if (existsSync(join(dir, ".git")) || existsSync(join(dir, "package.json"))) return dir;
+  const here = dirname(resolve(file));
+  const refs = refsOf(resolve(file));
+  let dir = here;
+  while (!existsSync(join(dir, ".git")) && !existsSync(join(dir, "package.json"))) {
     const up = dirname(dir);
-    if (up === dir) return dirname(resolve(file));
+    if (up === dir) {
+      let root = here;
+      for (const r of refs) {
+        const full = resolve(here, r);
+        if (!/^\.\.?\//.test(r) || !isFile(full)) continue;
+        while (relative(root, full).startsWith("..") && dirname(root) !== root) root = dirname(root);
+      }
+      return root;
+    }
     dir = up;
   }
+  const abs = refs.filter((r) => /^\/[^/]/.test(r));
+  if (abs.length && !abs.some((r) => isFile(join(dir, r)))) {
+    for (let d = here; d !== dir; d = dirname(d)) if (abs.some((r) => isFile(join(d, r)))) return d;
+  }
+  return dir;
 }
 
 /** Máy chủ tĩnh tối giản trên 127.0.0.1 (cổng ngẫu nhiên): URL http thật cho cả trình duyệt lẫn Impeccable. */

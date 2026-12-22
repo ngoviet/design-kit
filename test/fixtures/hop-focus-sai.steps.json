@@ -1,0 +1,4 @@
+[
+  { "name": "quen", "do": [{ "click": "#mo-xoa" }] },
+  { "name": "roi", "do": [{ "click": "#mo-dia-chi" }, { "fill": ["#nguoi", "Nguyễn Thị Hoa"] }, { "fill": ["#dien-thoai", "0912345678"] }, { "fill": ["#duong", "14 Trần Hưng Đạo"] }, { "fill": ["#phuong", "Hoàn Kiếm"] }, { "fill": ["#tinh", "Hà Nội"] }] }
+]
