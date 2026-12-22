@@ -60,7 +60,7 @@
     min-height: 100dvh;
     background: var(--page-image) var(--bg);
     color: var(--text);
-    accent-color: var(--accent);
+    accent-color: var(--accent-border, var(--accent));
     font: 400 var(--fs-body) / var(--lh-body) var(--font-body);
   }
   h1, h2, h3 {

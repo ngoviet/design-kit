@@ -880,7 +880,7 @@ describe("going back from the picker", { timeout: 300_000 }, () => {
       // page.goBack() treo khi trang về từ bộ nhớ đệm.
       await page.evaluate(() => history.back()).catch(() => undefined);
       const { persisted, ...got } = await hienLai;
-      // Headless shell của Playwright (CI Linux) không giữ trang trong bộ nhớ đệm, trang được tải lại: ở đó chỉ còn soát được màu.
+      // Trên CI (headless shell của Playwright) chưa chứng minh được trang về từ bộ nhớ đệm hay được tải lại, nên ở đó chỉ soát màu.
       if (!shell) expect(persisted).toBe(true);
       expect(got).toEqual({ dk: "vui", chuDe: "sanchoi", theme: "dark", bg: all.find((b) => b.id === "sanchoi" && b.mode === "dark")!.tokens["bg"] });
     } finally {

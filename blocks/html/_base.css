@@ -3,7 +3,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html {
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
-  accent-color: var(--accent);             /* ô chọn, thanh trượt, tiến độ của trình duyệt theo màu của hướng */
+  accent-color: var(--accent-border, var(--accent));  /* ô chọn, thanh trượt, tiến độ của trình duyệt; bộ màu nhấn sáng thì lấy màu viền đậm hơn của nó */
   scrollbar-color: var(--border-strong) transparent;
   interpolate-size: allow-keywords;        /* mở gập tới height: auto có chuyển động; chưa hỗ trợ thì mở ngay */
 }
