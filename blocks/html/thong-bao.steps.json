@@ -1,5 +1,4 @@
 [
   { "name": "hoan-tac", "do": [{ "click": "[data-kind=undo]" }] },
-  { "name": "da-khoi-phuc", "do": [{ "click": "[data-kind=undo]" }, { "click": ".toast .btn-sm" }] },
   { "name": "loi", "do": [{ "click": "[data-kind=bad]" }] }
 ]
