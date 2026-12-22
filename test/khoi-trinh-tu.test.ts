@@ -145,7 +145,8 @@ describe("trinh-tu: review and sending", () => {
       await toStep3(page);
       const day = await page.evaluate(() => (document.getElementById("ngay") as HTMLSelectElement).selectedOptions[0]!.text);
       expect(day).toMatch(/^Thứ (Hai|Ba|Tư|Năm|Sáu|Bảy), \d{2}\/\d{2}$/);
-      await page.check("input[value='14:00–16:00']", { force: true });
+      // Bấm vào nhãn như người dùng: Playwright chờ bước mới trượt xong (0,2 giây) mới bấm; ép bấm vào ô ẩn thì trúng lúc còn trượt.
+      await page.click(".slots label:has([value='14:00–16:00'])");
       await page.click("#tiep");
       await at(page);
       await page.click("#tiep");
