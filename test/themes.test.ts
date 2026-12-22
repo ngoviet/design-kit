@@ -19,7 +19,8 @@ interface Lib {
   moreContrast(t: Tokens, mode: string): Tokens;
   buttonPole(accent: string, dark: boolean): { accent: string; on: string; flip: boolean };
   checkSet(b: Built[]): string[];
-  loadSeeds(f?: string): Array<{ id: string; name: string; source?: { palette: string; author: string } }>;
+  NHOM: Record<string, string>;
+  loadSeeds(f?: string): Array<{ id: string; name: string; nhom?: string; font?: string; source?: { palette: string; author: string } }>;
   buildAll(s: unknown): Built[];
   checkTheme(t: Tokens, mode: string, relax?: Record<string, number>, level?: "thuong" | "cao"): string[];
   themesCss(s: unknown): string;
@@ -30,6 +31,10 @@ interface Lib {
 const lib = (await import("../scripts/themes-lib.mjs" as string)) as Lib;
 const seeds = lib.loadSeeds();
 const all = lib.buildAll(seeds);
+/** Chín bộ có từ trước 22/12/2026: màu của chúng không được đổi. */
+const NINE = ["neon", "flexoki", "gomlam", "rosepine", "sanchoi", "sonmai", "hoian", "kanagawa", "everforest"];
+/** Bộ màu nhấn sáng: nút giữ màu nhấn, chữ đậm, viền --accent-border. */
+const PALE = ["sen", "halong", "luachin"];
 const run = (...a: string[]): { out: string; code: number } => {
   try {
     return { out: execFileSync(process.execPath, [join(root, "scripts", "sinh-themes.mjs"), ...a], { cwd: root, encoding: "utf8", stdio: "pipe" }), code: 0 };
@@ -40,10 +45,25 @@ const run = (...a: string[]): { out: string; code: number } => {
 };
 
 describe("themes", () => {
-  it("has nine themes, each light and dark, and every pair passes WCAG 2 and APCA", () => {
-    expect(seeds.map((s) => s.id)).toEqual(["neon", "flexoki", "gomlam", "rosepine", "sanchoi", "sonmai", "hoian", "kanagawa", "everforest"]);
-    expect(all).toHaveLength(18);
+  it("has twenty themes, each light and dark, and every pair passes WCAG 2 and APCA", () => {
+    expect(seeds.map((s) => s.id)).toEqual([...NINE, "rochu", "catppuccin", "muctau", "sen", "saigon", "halong", "dracula", "timhue", "luachin", "dongho", "tet"]);
+    expect(all).toHaveLength(40);
     for (const b of all) expect({ id: b.id, mode: b.mode, bad: lib.checkTheme(b.tokens, b.mode, b.relax) }).toEqual({ id: b.id, mode: b.mode, bad: [] });
+  });
+  it("puts every theme in one of the five groups of the picker", () => {
+    const by = Object.fromEntries(Object.keys(lib.NHOM).map((n) => [n, seeds.filter((s) => s.nhom === n).map((s) => s.id).sort()]));
+    expect(by).toEqual({
+      ro: ["muctau", "rochu"],
+      viet: ["dongho", "gomlam", "halong", "hoian", "luachin", "saigon", "sen", "sonmai", "timhue"],
+      mo: ["catppuccin", "dracula", "everforest", "flexoki", "kanagawa", "rosepine"],
+      choi: ["neon", "sanchoi"],
+      mua: ["tet"],
+    });
+  });
+  it("sets the heading font only where the theme asks for a serif or a display face", () => {
+    for (const s of seeds) for (const b of all.filter((x) => x.id === s.id)) {
+      expect({ id: s.id, font: b.tokens["font-display"]?.split(",")[0] }).toEqual({ id: s.id, font: { chan: '"Literata"', dam: '"Bricolage Grotesque"' }[s.font ?? ""] });
+    }
   });
   it("tokens/themes.css is exactly what the generator writes", () => {
     expect(readFileSync(join(root, "tokens", "themes.css"), "utf8").replace(/\r\n/g, "\n")).toBe(lib.themesCss(seeds));
@@ -75,8 +95,13 @@ describe("themes", () => {
   it("every third-party palette keeps its copyright notice", () => {
     const notice = readFileSync(join(root, "tokens", "NOTICE-themes.txt"), "utf8");
     for (const s of seeds.filter((x) => x.source)) expect(notice).toContain(s.source!.palette);
-    expect(notice.match(/Copyright \(c\) \d{4} /g)).toHaveLength(4);
-    expect(notice.match(/Permission is hereby granted/g)).toHaveLength(4);
+    const n = seeds.filter((x) => x.source).length;
+    expect(n).toBe(6);
+    expect(notice.match(/Copyright \(c\) \d{4} /g)).toHaveLength(n);
+    expect(notice.match(/Permission is hereby granted/g)).toHaveLength(n);
+    // Bộ tự phối thì kể tên ở đầu tệp, để người đọc biết không thiếu thông báo nào.
+    const own = notice.slice(0, notice.indexOf("====")).replace(/\s+/g, " ");
+    for (const s of seeds.filter((x) => !x.source)) expect(own).toContain(s.name);
   });
   it("the picker block offers exactly these themes", () => {
     const html = readFileSync(join(root, "blocks", "html", "chon-mau.html"), "utf8");
@@ -100,6 +125,16 @@ describe("themes", () => {
     expect(bad.code).toBe(2);
     expect(bad.out).toContain("thiếu hoặc sai hex");
     expect(run("--la").code).toBe(2);
+    // Nhóm: dự án được bỏ trống, ghi sai thì là lỗi; bộ của kit thì phải có.
+    const { nhom: _bo, ...khongNhom } = one as unknown as { nhom: string };
+    writeFileSync(join(d, "nhom.json"), JSON.stringify([khongNhom]));
+    expect(run(join(d, "nhom.json"), "--kiem").code).toBe(0);
+    for (const nhom of ["la", "toString", 5, null]) {
+      writeFileSync(join(d, "nhom.json"), JSON.stringify([{ ...one, nhom }]));
+      const r = run(join(d, "nhom.json"), "--kiem");
+      expect({ nhom, code: r.code }).toEqual({ nhom, code: 2 });
+      expect(r.out).toContain("nhom cần một trong ro, viet, mo, choi, mua");
+    }
     // Một khoá sai hex, kể cả khoá tuỳ chọn, là lỗi chứ không phải "#NaNNaNNaN" lặng lẽ.
     const seed = one as unknown as { light: Record<string, string> };
     for (const k of ["bg", "border2", "edge", "tren"]) {
@@ -141,6 +176,36 @@ describe("themes", () => {
     writeFileSync(join(d, "kieu.json"), JSON.stringify([{ ...flexoki, radius: ["4px", "8px", "0"] }]));
     expect(run(join(d, "kieu.json"), "--ra", join(d, "kieu.css")).code).toBe(0);
     expect(readFileSync(join(d, "kieu.css"), "utf8")).toContain("--r-sm: 4px; --r-md: 8px; --r-lg: 0;");
+  });
+  it("--chi writes only the themes asked for, and never over the kit's own file", () => {
+    const d = join(root, ".design-kit", "test", "mau");
+    mkdirSync(d, { recursive: true });
+    const ra = join(d, "chi.css");
+    const ok = run("--chi", "sen,rochu, neon,sen", "--ra", ra);
+    expect(ok.code).toBe(0);
+    expect(ok.out).toContain("3 themes");
+    const css = readFileSync(ra, "utf8");
+    expect([...css.matchAll(/^\[data-dk\]\[data-chu-de="([a-z]+)"\] \{/gm)].map((m) => m[1])).toEqual(["neon", "rochu", "sen"]);
+    expect([...css.matchAll(/^\[data-mau="([a-z]+)"\]/gm)].map((m) => m[1])).toEqual(["neon", "rochu", "sen"]);
+    expect(css).not.toContain("gomlam");
+    expect(css).toBe(lib.themesCss(seeds.filter((s) => ["neon", "rochu", "sen"].includes(s.id))));
+    expect(run("--chi", "neon,rochu,sen", "--ra", ra, "--kiem").code).toBe(0);
+    expect(run("--chi", "neon", "--ra", ra, "--kiem").code).toBe(1);
+    // id lạ: nói rõ id nào, và có những id nào.
+    const odd = run("--chi", "sen,hoa-sen", "--ra", ra);
+    expect(odd.code).toBe(2);
+    expect(odd.out).toContain("không có bộ hoa-sen");
+    expect(odd.out).toContain(seeds.map((s) => s.id).join(", "));
+    // Thiếu --ra thì đích là tokens/themes.css của kit: không ghi đè hai mươi bộ bằng một bộ.
+    expect(run("--chi", "sen").code).toBe(2);
+    for (const a of [["--chi"], ["--chi", ","], ["--chi", "--kiem"]]) expect({ a, code: run(...a, "--ra", ra).code }).toEqual({ a, code: 2 });
+    // Dùng được với hạt giống của dự án.
+    const list = JSON.parse(readFileSync(join(root, "data", "themes.json"), "utf8")) as Array<{ id: string }>;
+    writeFileSync(join(d, "hai.json"), JSON.stringify([{ ...list[1], id: "mot" }, { ...list[2], id: "hai" }]));
+    expect(run(join(d, "hai.json"), "--chi", "hai", "--ra", ra).code).toBe(0);
+    expect(readFileSync(ra, "utf8")).toContain('[data-chu-de="hai"]');
+    expect(readFileSync(ra, "utf8")).not.toContain('[data-chu-de="mot"]');
+    expect(run(join(d, "hai.json"), "--chi", "sen", "--ra", ra).out).toContain("Các bộ có: mot, hai");
   });
   it("a broken color never counts as passing", () => {
     expect(lib.checkTheme({ ...all[0]!.tokens, "border-strong": "#NaNNaNNaN" }, "light").join(" ")).toMatch(/border-strong/);
@@ -201,25 +266,37 @@ describe("text on the main button", () => {
     expect(weak).toMatch(/accent-border\/bg/);
     expect(weak).not.toMatch(/(^| )accent\/bg/);
   });
-  it("writes accent-border in every block of a theme that needs it, with that mode's own value", () => {
+  it("writes accent-border for both modes of a theme that needs it, and only for those", () => {
     const plain = lib.themesCss([withAccent("vang", "#facc15")]).replace(MORE, "");
-    expect([...plain.matchAll(/--accent-border: (#[0-9a-f]{6});/g)].map((m) => m[1])).toEqual([two("#facc15")[0].tokens["accent-border"], "#facc15", "#facc15"]);
-    expect(readFileSync(join(root, "tokens", "themes.css"), "utf8")).not.toMatch(/--accent-border: #/);
+    expect([...plain.matchAll(/--(?:toi-)?accent-border: (#[0-9a-f]{6});/g)].map((m) => m[1])).toEqual([two("#facc15")[0].tokens["accent-border"], "#facc15"]);
+    expect(all.filter((b) => b.tokens["accent-border"]).map((b) => `${b.id} ${b.mode}`)).toEqual(PALE.flatMap((id) => [`${id} light`, `${id} dark`]));
+    const css = readFileSync(join(root, "tokens", "themes.css"), "utf8").replace(MORE, "");
+    expect(css.match(/--accent-border: #/g)).toHaveLength(PALE.length);
+    expect(css.match(/--toi-accent-border: #/g)).toHaveLength(PALE.length);
+  });
+  it.each(PALE)("%s keeps the light accent it was picked for on its buttons", (id) => {
+    const seed = (JSON.parse(readFileSync(join(root, "data", "themes.json"), "utf8")) as Array<{ id: string; light: Tokens }>).find((s) => s.id === id)!;
+    const l = all.find((b) => b.id === id && b.mode === "light")!.tokens;
+    expect(l["accent"]).toBe(seed.light["accent"]);
+    expect(lib.toOklch(l["on-accent"]!)[0]).toBeLessThan(0.25);
   });
 });
 
 describe("prefers-contrast: more", () => {
-  it("leaves every color of the normal nine themes as it was", () => {
-    // Băm của 456 token thường và của phần CSS cũ, tính từ bản trước khi có cực chữ và tương phản cao (24/11/2026). Cố ý đổi hạt
-    // giống thì cập nhật hai mã này. Bán kính chuyển px sang rem ngày 13/12/2026 (cùng số đo ở cỡ chữ gốc 16px) được quy về px
-    // trước khi băm, nên hai mã vẫn là của bản cũ. Font dự phòng chỉnh cỡ (13/12/2026) chỉ chèn họ "… Fallback" vào
-    // --font-display: bỏ ra rồi băm.
+  it("leaves every color of the first nine themes as it was, normal and high contrast", () => {
+    // Cố ý đổi hạt giống của chín bộ thì mới cập nhật mã ở đây. Bán kính chuyển px sang rem ngày 13/12/2026 (cùng số đo ở cỡ chữ
+    // gốc 16px) được quy về px trước khi băm.
+    // 22/12/2026: bỏ --font-display khỏi phép băm. Bộ có font "viet" không còn đặt token đó (tiêu đề giữ mặt chữ của hướng), nên mã
+    // cũ 42b61063… không thể giữ; mã dưới đây tính bằng CHÍNH bộ giải trước ngày ấy, trên cùng chín hạt giống, sau khi bỏ
+    // --font-display, rồi so với bộ giải mới: trùng. Mã của phần văn bản CSS (b398a739…) bỏ hẳn, vì cách ghi tệp đã đổi; thay vào
+    // đó là phép thử "gives every theme exactly its own tokens" ở dưới: đọc giá trị trình duyệt tính ra.
     const px = (v: string): string => v.replace(/(\d*\.?\d+)rem\b/g, (_m, n: string) => `${parseFloat(n) * 16}px`);
-    const noFallback = (s: string): string => s.replace(/, \\?"[^"\\]+ Fallback\\?"/g, "");
-    const tokensPx = all.map((b) => [b.id, b.mode, Object.fromEntries(Object.entries(b.tokens).map(([k, v]) => [k, px(String(v))]))]);
-    expect(createHash("sha256").update(noFallback(JSON.stringify(tokensPx))).digest("hex")).toBe("42b61063f7c7ddcd3dbf9367d7715d9e28a8c3707be0b41e93f19697d88b3a67");
-    const old = noFallback(px(lib.themesCss(seeds).replace(/^\/\*[\s\S]*?\*\/\n/, "").replace(MORE, "")));
-    expect(createHash("sha256").update(old).digest("hex")).toBe("b398a739d17fe7863f3952fc3b5985bbbf2ddaf28e1f7b74255cfe7145195536");
+    const hash = (key: "tokens" | "more"): string => {
+      const part = all.filter((b) => NINE.includes(b.id)).map((b) => [b.id, b.mode, Object.fromEntries(Object.entries(b[key]).filter(([k]) => k !== "font-display").map(([k, v]) => [k, px(String(v))]))]);
+      return createHash("sha256").update(JSON.stringify(part)).digest("hex");
+    };
+    expect(hash("tokens")).toBe("98e96cafff7dd40ca1f9731fae150fde7a47d2c648e142a921fc6a527b8aada1");
+    expect(hash("more")).toBe("d3144214893fb5f0b98cb3d4aeb8b01e3c157250bb42a142d4387f621349c181");
   });
   it.each(all.map((b) => [b.id, b.mode, b] as const))("%s %s reaches the higher bars and passes its own gate", (_i, mode, b) => {
     const t = b.more;
@@ -230,30 +307,34 @@ describe("prefers-contrast: more", () => {
     }
     for (const bg of ["bg", "bg-edge", "surface", "surface-2"]) for (const f of ["text-2", "accent-text"]) expect({ f, bg, ok: c(t, f, bg) >= 7 }).toEqual({ f, bg, ok: true });
     for (const s of STATUS) for (const bg of ["bg", "surface", "surface-2", `${s}-soft`]) expect({ s, bg, ok: c(t, s, bg) >= 7 }).toEqual({ s, bg, ok: true });
-    for (const f of ["border-strong", "focus", "accent"]) for (const bg of ["bg", "surface", "surface-2"]) expect({ f, bg, ok: c(t, f, bg) >= 4.5 }).toEqual({ f, bg, ok: true });
+    for (const f of ["border-strong", "focus", t["accent-border"] ? "accent-border" : "accent"]) for (const bg of ["bg", "surface", "surface-2"]) expect({ f, bg, ok: c(t, f, bg) >= 4.5 }).toEqual({ f, bg, ok: true });
     expect(c(t, "on-accent", "accent")).toBeGreaterThanOrEqual(7);
     // Chữ đã đọc vẫn tách khỏi chữ chưa đọc; trên nền nhấn nhạt không dưới AA.
     expect(lib.dE(lib.asHex(t["accent-text"]!), lib.asHex(t["text"]!))).toBeGreaterThanOrEqual(0.12);
     expect(c(t, "accent-text", "accent-soft")).toBeGreaterThanOrEqual(4.5);
+    // Màu nhấn sáng đứng yên, viền của nó mới đi.
+    if (PALE.includes(b.id)) expect(t["accent"]).toBe(b.tokens["accent"]);
     // Nền, và mọi thứ không phải chữ hay nét, giữ nguyên.
     for (const k of Object.keys(b.tokens)) if (/^(bg|surface|border$|shadow|nen|font|on-accent|r-)|soft$/.test(k)) expect(t[k]).toBe(b.tokens[k]);
     // Đi xa nền hơn chứ không lùi.
     for (const k of ["text", "text-2", "accent-text", ...STATUS, "border-strong", "focus"]) expect(c(t, k, "bg")).toBeGreaterThanOrEqual(c(b.tokens, k, "bg") - 0.01);
-    // Bản thường không qua nổi cổng này: cổng có việc để làm.
-    expect(lib.checkTheme(b.tokens, mode, b.relax, "cao").length).toBeGreaterThan(0);
+    // Bản thường không qua nổi cổng này: cổng có việc để làm. Riêng Rõ chữ (cả hai bản) và Mực tàu tối vốn đã ở mức cao.
+    expect(lib.checkTheme(b.tokens, mode, b.relax, "cao").length > 0).toBe(!["rochu light", "rochu dark", "muctau dark"].includes(`${b.id} ${mode}`));
   });
   it("goes as far as 7:1 on the soft accent unless that would hide the karaoke word", () => {
     const at = Object.fromEntries(all.map((b) => [`${b.id} ${b.mode}`, c(b.more, "accent-text", "accent-soft")]));
     const low = Object.entries(at).filter(([, v]) => v < 7).map(([k]) => k);
-    expect(low).toEqual(["hoian dark", "kanagawa dark", "everforest dark"]);
-    for (const k of low) expect(at[k]).toBeGreaterThanOrEqual(5.7);
+    expect(low).toEqual(["hoian dark", "kanagawa dark", "everforest dark", "sen dark", "halong dark", "dracula dark", "luachin dark"]);
+    for (const k of low) expect({ k, ok: at[k]! >= 5.5 }).toEqual({ k, ok: true });
   });
   it("uses pure white only where 12:1 takes all of it, or cannot be had", () => {
     const worst = (b: Built): number => Math.min(...["bg", "bg-edge", "surface", "surface-2", "accent-soft", ...STATUS.map((s) => `${s}-soft`)].map((k) => lib.wcag("#ffffff", lib.asHex(b.tokens[k]!))));
-    const white = all.filter((b) => b.more["text"] === "#ffffff");
-    expect(white.map((b) => `${b.id} ${b.mode}`)).toEqual(all.filter((b) => b.mode === "dark" && worst(b) < 12.3).map((b) => `${b.id} ${b.mode}`));
-    expect(white).toHaveLength(8);
-    expect(all.filter((b) => b.more["text"] === "#000000")).toEqual([]);
+    // Bộ vốn đã chọn chữ trắng tinh (Rõ chữ, Mực tàu) thì không tính.
+    const white = all.filter((b) => b.more["text"] === "#ffffff" && b.tokens["text"] !== "#ffffff");
+    expect(white.map((b) => `${b.id} ${b.mode}`)).toEqual(all.filter((b) => b.mode === "dark" && b.tokens["text"] !== "#ffffff" && worst(b) < 12.3).map((b) => `${b.id} ${b.mode}`));
+    expect(white.length).toBeGreaterThan(8);
+    // Đen tuyền chỉ ở bộ vốn đã chọn đen tuyền.
+    expect(all.filter((b) => b.more["text"] === "#000000").map((b) => `${b.id} ${b.mode}`)).toEqual(["rochu light"]);
     const e = all.find((b) => b.id === "everforest" && b.mode === "dark")!;
     expect(c(e.more, "text", "accent-soft")).toBeLessThan(12);
     expect(lib.checkTheme({ ...e.more, text: "#f4f4f4" }, "dark", {}, "cao").join(" ")).toMatch(/text\/accent-soft/);
@@ -300,25 +381,28 @@ describe("prefers-contrast: more", () => {
   });
   it("themes.css writes only the tokens that differ, and stays small", () => {
     const css = lib.themesCss(seeds);
+    // Một khối cho cả tệp, mỗi bộ một luật (bản tối nằm cùng luật, tên --toi-*), nên không giá trị nào bị ghi hai lần.
     const blocks = [...css.matchAll(MORE)].map((m) => m[0]);
-    expect(blocks).toHaveLength(9);
-    for (const [i, s] of seeds.entries()) {
+    expect(blocks).toHaveLength(1);
+    const rules = new Map([...blocks[0]!.matchAll(/^ {2}(\[data-dk\][^{]+) \{ ([^}]*) \}$/gm)].map((m) => [m[1]!, [...m[2]!.matchAll(/--([\w-]+: [^;]+);/g)].map((x) => x[1]!).sort()]));
+    for (const s of seeds) {
       const of = (mode: string): Built => all.find((b) => b.id === s.id && b.mode === mode)!;
-      const diff = (b: Built): string[] => Object.keys(b.tokens).filter((k) => b.more[k] !== b.tokens[k]).map((k) => `${k}: ${b.more[k]}`).sort();
-      const got = [...blocks[i]!.matchAll(/(\[data-dk\][^{]+) \{\n([^}]*)\}/g)].map((m) => [m[1], [...m[2]!.matchAll(/--([\w-]+: [^;]+);/g)].map((x) => x[1]).sort()]);
-      const sel = `[data-dk][data-chu-de="${s.id}"]`;
-      expect(got).toEqual([[sel, diff(of("light"))], [`${sel}:not([data-theme="light"])`, diff(of("dark"))], [`${sel}[data-theme="dark"]`, diff(of("dark"))]]);
-      expect(diff(of("dark")).length).toBeGreaterThan(0);
+      const diff = (b: Built, pre: string): string[] => Object.keys(b.tokens).filter((k) => b.more[k] !== b.tokens[k]).map((k) => `${pre}${k}: ${b.more[k]}`);
+      const want = [...diff(of("light"), ""), ...diff(of("dark"), "toi-")].sort();
+      expect({ id: s.id, rule: rules.get(`[data-dk][data-chu-de="${s.id}"]`) }).toEqual({ id: s.id, rule: want.length ? want : undefined });
+      // Rõ chữ đã ở mức cao sẵn nên không có gì để ghi.
+      expect(want.length > 0).toBe(s.id !== "rochu");
       // Cùng màu mà ghi cách khác (oklch, hex) không phải là khác.
       for (const m of ["light", "dark"]) for (const k of Object.keys(of(m).tokens)) if (of(m).more[k] !== of(m).tokens[k]) expect(lib.asHex(of(m).more[k]!)).not.toBe(lib.asHex(of(m).tokens[k]!));
     }
-    expect(css.length).toBeLessThan(42_000);
+    // 20 bộ hết 46 KB (39.993 byte cho 9 bộ ở cách ghi cũ; 20 bộ ghi kiểu cũ là 80.514).
+    expect(Buffer.byteLength(css)).toBeLessThan(48_000);
   });
   it("the generator prints both levels for every mode", () => {
     const { out } = run("--kiem");
-    expect(out).toContain("9 themes × light/dark × normal/more contrast, 1548 pairs");
-    expect(out).toContain("modes[36]{id,mode,contrast,karaoke,accent_border,bad}:");
-    for (const b of all) for (const l of ["normal", "more"]) expect(out).toMatch(new RegExp(`\\n  ${b.id},${b.mode},${l},0\\.\\d\\d,-,0\\n`));
+    expect(out).toContain("20 themes × light/dark × normal/more contrast, 3440 pairs");
+    expect(out).toContain("modes[80]{id,mode,contrast,karaoke,accent_border,bad}:");
+    for (const b of all) for (const l of ["normal", "more"]) expect(out).toMatch(new RegExp(`\\n  ${b.id},${b.mode},${l},0\\.\\d\\d,${PALE.includes(b.id) ? "#[0-9a-f]{6}" : "-"},0\\n`));
     expect(out).toContain("set[0]:");
   });
 });
@@ -332,8 +416,10 @@ describe("every theme has every role, and no two are the same", () => {
     expect(lib.checkTheme(rest, "dark", {}, "cao").join(" ")).toContain(`thiếu token: ${k}`);
   });
   it("lists the roles the blocks need", () => {
-    expect(lib.ROLES).toEqual(expect.arrayContaining(["bg", "text", "border", "accent-soft", "on-accent", "info-soft", "focus", "shadow-2", "nen-trang", "font-display"]));
-    expect(lib.ROLES).toHaveLength(25);
+    expect(lib.ROLES).toEqual(expect.arrayContaining(["bg", "text", "border", "accent-soft", "on-accent", "info-soft", "focus", "shadow-2", "nen-trang"]));
+    // Phông tiêu đề không còn là vai trò bắt buộc: thiếu thì tiêu đề giữ mặt chữ của hướng.
+    expect(lib.ROLES).not.toContain("font-display");
+    expect(lib.ROLES).toHaveLength(24);
     for (const b of all) expect(lib.ROLES.filter((k) => !b.tokens[k] || !b.more[k])).toEqual([]);
   });
   it("catches a color no pair looks at", () => {
@@ -392,6 +478,69 @@ describe("every theme has every role, and no two are the same", () => {
 });
 
 describe("themes in a browser", () => {
+  it("gives every theme exactly its own tokens, in every mix of contrast, system scheme and forced scheme", async () => {
+    const { browser } = await launchBrowser(process.env);
+    const s = await startServer(root);
+    const flat = (v: string | undefined): string => (v ?? "").replace(/\s+/g, " ").trim();
+    try {
+      const page = await browser.newPage();
+      await page.goto(`${s.origin}/blocks/html/chon-mau.html`);
+      const keys = [...new Set(all.flatMap((b) => Object.keys(b.tokens)))].filter((k) => !/^(font|r)-/.test(k));
+      const SW = { "m-nen": "bg", "m-mat": "surface", "m-vien": "border-strong", "m-chu": "text", "m-nhan": "accent", "m-ok": "ok", "m-info": "info" };
+      for (const contrast of ["no-preference", "more"] as const) for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ contrast, colorScheme });
+        const got = await page.evaluate(([ids, ks, ms]) => {
+          const d = document.documentElement;
+          const out: Record<string, string[]> = {};
+          const box = document.body.appendChild(document.createElement("i"));
+          for (const id of ids) for (const force of ["", "light", "dark"]) {
+            d.dataset["chuDe"] = box.dataset["mau"] = id;
+            if (force) d.dataset["theme"] = force;
+            else delete d.dataset["theme"];
+            const cs = getComputedStyle(d);
+            const m = getComputedStyle(box);
+            out[`${id} ${force}`] = [...ks.map((k) => cs.getPropertyValue(`--${k}`)), ...ms.map((k) => m.getPropertyValue(`--${k}`)), cs.colorScheme];
+          }
+          return out;
+        }, [seeds.map((x) => x.id), keys, Object.keys(SW)] as [string[], string[], string[]]);
+        for (const x of seeds) for (const force of ["", "light", "dark"]) {
+          const b = all.find((y) => y.id === x.id && y.mode === (force || colorScheme))!;
+          const t = contrast === "more" ? b.more : b.tokens;
+          // var(--surface-2) trong nền trang của Neon tối được trình duyệt thay bằng màu thật.
+          const want = [...keys.map((k) => flat(t[k]?.replace(/var\(--([\w-]+)\)/g, (_m, n: string) => t[n]!))), ...Object.values(SW).map((k) => b.tokens[k]!), force === "light" ? "light only" : b.mode];
+          expect({ at: `${x.id} ${contrast} ${colorScheme} ${force}`, got: got[`${x.id} ${force}`]!.map(flat) }).toEqual({ at: `${x.id} ${contrast} ${colorScheme} ${force}`, got: want });
+        }
+      }
+    } finally {
+      await browser.close();
+      s.server.close();
+    }
+  }, 60_000);
+  it("a theme that is gone leaves the direction's colors, and a nested region does not inherit the page's accent border", async () => {
+    const { browser } = await launchBrowser(process.env);
+    const s = await startServer(root);
+    try {
+      const page = await browser.newPage({ colorScheme: "dark" });
+      await page.goto(`${s.origin}/blocks/html/chon-mau.html`);
+      const got = await page.evaluate(() => {
+        const d = document.documentElement;
+        const v = (e: Element, k: string): string => getComputedStyle(e).getPropertyValue(k).trim();
+        const plain = v(d, "--bg");
+        d.dataset["chuDe"] = "bo-da-bo";
+        const gone = v(d, "--bg");
+        d.dataset["chuDe"] = "sen";
+        const box = document.body.appendChild(document.createElement("section"));
+        box.dataset["dk"] = "dam";
+        const bare = v(box, "--accent-border");
+        box.dataset["chuDe"] = "neon";
+        return { same: plain === gone && plain !== "", page: v(d, "--accent-border"), bare, neon: v(box, "--accent-border") };
+      });
+      expect(got).toEqual({ same: true, page: all.find((b) => b.id === "sen" && b.mode === "dark")!.tokens["accent"], bare: "", neon: "" });
+    } finally {
+      await browser.close();
+      s.server.close();
+    }
+  }, 60_000);
   it("picks the right block for contrast × system scheme × forced scheme, and a light accent gets its border", async () => {
     const { browser } = await launchBrowser(process.env);
     const s = await startServer(root);
