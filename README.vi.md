@@ -36,7 +36,7 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
 - **Cổng đo, không phải cảm tính.** Không có hướng dẫn thì mô hình chọn lựa chọn phổ biến nhất (font Inter, gradient
   tím, các thẻ giống hệt nhau), và mô hình tự chấm giao diện thì lệch nhiều so với người. Vì vậy design-kit chia việc:
   gì đo được thì thành phép đo trong CLI, còn thẩm mỹ để người xem trên ảnh chụp mà công cụ lưu lại.
-- **61 phép đo, 6 lần render mỗi trang cộng một lần mở như điện thoại thật.** Lỗi *cứng* chặn "báo xong": trang
+- **63 phép đo, 6 lần render mỗi trang cộng một lần mở như điện thoại thật.** Lỗi *cứng* chặn "báo xong": trang
   trắng (cổng đợi tối đa 5 giây cho nội dung đến muộn), lỗi script chưa bắt hoặc script/stylesheet không tải được,
   trang mà điện thoại dàn rộng hơn màn hình (thiếu thẻ meta viewport), tràn ngang ở bất kỳ khổ nào, axe-core mức
   serious/critical, chữ dưới 12 px, chữ tiếng Việt mà thiếu
@@ -169,7 +169,7 @@ status: "fail: 1 of 1 pages have hard failures"
 renders: "light+dark × 320/390/1280 px via msedge, impeccable on"
 pages[1]{page,verdict,hard,soft}:
   test/fixtures/loi.html,fail,11,19
-checks[61]{check,gate,result}:
+checks[63]{check,gate,result}:
   overflow,hard,3 hard
   axe,hard,2 hard
   text-min,hard,1 hard

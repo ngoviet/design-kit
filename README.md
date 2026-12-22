@@ -36,7 +36,7 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
 - **A gate, not a vibe check.** Without guidance a model picks the most common choice (Inter, a purple gradient,
   identical cards), and models grading UI agree poorly with people. So design-kit splits the work: everything
   measurable is a check in the CLI, and taste is left to a person looking at the screenshots it saves.
-- **61 checks, 6 renders per page plus one as a real phone.** *Hard* failures block "done": a blank page (the gate
+- **63 checks, 6 renders per page plus one as a real phone.** *Hard* failures block "done": a blank page (the gate
   waits up to 5 s for content that arrives late), an uncaught script error or a script/stylesheet that fails to load, a
   page a phone lays out wider than its screen (no viewport meta), horizontal overflow at any width, axe-core
   serious/critical, text under 12 px, Vietnamese text without `lang="vi"`, animation that
@@ -171,7 +171,7 @@ status: "fail: 1 of 1 pages have hard failures"
 renders: "light+dark × 320/390/1280 px via msedge, impeccable on"
 pages[1]{page,verdict,hard,soft}:
   test/fixtures/loi.html,fail,11,19
-checks[61]{check,gate,result}:
+checks[63]{check,gate,result}:
   overflow,hard,3 hard
   axe,hard,2 hard
   text-min,hard,1 hard
