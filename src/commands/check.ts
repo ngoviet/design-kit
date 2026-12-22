@@ -1167,7 +1167,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const readCache = !p.bool("no-cache");
   const runPrint = {
     v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? [fileSha(impBin) ?? impBin, impBrowser] : null, browser: browser.version(),
-    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover && !!tvBrowser,
+    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover && !!tvBrowser, fold: !!profile?.fold && engine === "chromium",
   };
   let cachedN = 0;
   try {
