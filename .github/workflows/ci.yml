@@ -126,7 +126,7 @@ jobs:
           set -o pipefail
           node dist/bin/design-kit.js setup
           (cd blocks/react && npm run build)
-          node dist/bin/design-kit.js check blocks/html blocks/react/dist --query "${{ matrix.huong }}" --strict --jobs 4 --no-shots | tee /tmp/gate.txt
+          node dist/bin/design-kit.js check blocks/html blocks/react/dist --query "${{ matrix.huong }}" --strict --jobs 4 --no-shots --full | tee /tmp/gate.txt
           row=$(grep -E '^  impeccable,' /tmp/gate.txt || true)
           if [ -z "$row" ] || grep -Eq 'not measured|skipped' <<< "$row"; then
             echo "::error::Impeccable did not measure every page: ${row:-no impeccable row}"

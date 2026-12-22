@@ -177,7 +177,12 @@ describe("thong-bao", () => {
       });
       await page.clock.runFor(20_000);
       expect(await titles(page)).toEqual(["Đã xoá Camera cổng"]);
-      await page.evaluate(() => (document.getElementById("hop") as HTMLDialogElement).close());
+      // Chromium phát `close` theo khung hình, còn đồng hồ giả chạy hết 7 giây trong vài mili giây thật: đợi sự kiện tới đã.
+      await page.evaluate(() => new Promise((k) => {
+        const hop = document.getElementById("hop") as HTMLDialogElement;
+        hop.addEventListener("close", k, { once: true });
+        hop.close();
+      }));
       await page.clock.runFor(1_000);
       expect(await titles(page)).toEqual(["Đã xoá Camera cổng"]);
       await page.clock.runFor(6_000);

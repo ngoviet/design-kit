@@ -423,8 +423,16 @@ export function probeForced(): ForcedHit[] {
   }
   const MARK = /[✓✔☑●◉◆•▸►★✅]|đang (chọn|xem|bật|ở)|hiện tại|đã chọn|\b(selected|current|active)\b/i;
   const seen = (e: Element): string => (e instanceof HTMLElement ? e.innerText : (e.textContent ?? "")).normalize("NFC");
-  for (const { e, attr, peers } of b.chosen) {
-    if (!e.isConnected || !K.shown(e)) continue;
+  const still = (x: Element, a: string): boolean => {
+    const v = x.getAttribute(a);
+    return a === "aria-current" ? v !== null && v !== "" && v !== "false" : v === "true";
+  };
+  for (const c of b.chosen) {
+    // Mục lục đánh dấu theo vị trí cuộn có thể đã chuyển sang mục khác kể từ lúc nhớ: so mục đang được chọn bây giờ.
+    const e = still(c.e, c.attr) ? c.e : c.peers.find((p) => p.isConnected && still(p, c.attr));
+    if (!e?.isConnected || !K.shown(e)) continue;
+    const attr = c.attr;
+    const peers = [c.e, ...c.peers].filter((p) => p !== e && !still(p, attr));
     const mine = L.sig(e);
     const same = peers.find((p) => p.isConnected && K.shown(p) && L.sig(p) === mine && !(MARK.test(seen(e)) && !MARK.test(seen(p))));
     if (!same) continue;

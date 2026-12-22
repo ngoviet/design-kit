@@ -6,8 +6,8 @@
   --sp-1: 0.25rem;  --sp-2: 0.5rem;  --sp-3: 0.75rem; --sp-4: 1rem; --sp-5: 1.5rem;
   --sp-6: 2rem; --sp-7: 3rem; --sp-8: 4rem; --sp-9: 6rem;
 
-  /* Bo góc */
-  --r-sm: 0.375rem; --r-md: 0.625rem; --r-lg: 1rem; --r-full: 999px;
+  /* Bo góc tròn hẳn. Ba bậc --r-sm, --r-md, --r-lg nằm ở khối [data-dk] dưới đây vì hướng đổi chúng. */
+  --r-full: 999px;
 
   /* Thang chữ tỉ lệ 1.25, co giãn giữa 360px và 1280px. Nhỏ nhất 12px (nhãn), thân 16px. */
   --fs-xs:  0.75rem;                                   /* 12px: nhãn, chú thích */
@@ -21,7 +21,7 @@
 
   /* Giãn dòng: tiếng Việt có dấu chồng nên tiêu đề không dưới 1.2. Mực của "ẾỔ" tới "gyặỵ" cao 1,22 tới 1,54em tuỳ font (đo 22/12/2026) nên
      1.2 đủ cho chữ thường mà sát ở tiêu đề hai dòng: để 1.25. */
-  --lh-tight: 1.25; --lh-snug: 1.35; --lh-body: 1.6;
+  --lh-tight: 1.25; --lh-snug: 1.35;
 
   /* Độ dài dòng */
   /* Đo bằng em, không bằng ch: chữ Việt trong Be Vietnam Pro hẹp hơn "0" ~37%, 66ch thành ~90 ký tự/dòng.
@@ -37,9 +37,6 @@
   --hit-min: 1.5rem; --hit: 2.5rem; --hit-lg: 2.75rem;
 
   --focus-w: 0.125rem;
-
-  /* Lò xo: mặc định là easing ra bình thường (không nảy); hướng Vui đổi thành linear() có nảy nhẹ. */
-  --ease-spring: var(--ease-out); --dur-spring: var(--dur-2);
 }
 
 /* Chất liệu (0.6.0): thứ làm phong cách này khác phong cách kia NGOÀI màu và font. Khối chỉ gọi tên theo vai trò (mặt thẻ, lớp nổi,
@@ -48,6 +45,14 @@
    Khai báo ở cả [data-dk]: biến CSS được giải tại phần tử khai báo, chỉ đặt ở :root thì một vùng con mang data-dk khác vẫn thừa
    hưởng --r-btn, --card-bg đã giải theo hướng của trang mẹ. */
 :root, [data-dk] {
+  /* Bo góc, giãn dòng của thân, font chữ giao diện, lò xo: hướng nào không khai thì phải về đúng mặc định này, kể cả khi vùng của nó
+     nằm trong trang mang hướng khác. */
+  --r-sm: 0.375rem; --r-md: 0.625rem; --r-lg: 1rem;
+  --lh-body: 1.6;
+  --font-ui: initial;            /* chỉ Giấy khai (thân có chân, giao diện không chân); nơi dùng viết var(--font-ui, var(--font-body)) */
+  /* Lò xo: mặc định là easing ra bình thường (không nảy); hướng Vui đổi thành linear() có nảy nhẹ. */
+  --ease-spring: var(--ease-out); --dur-spring: var(--dur-2);
+
   --bw: 1px;                     /* viền thẻ, vạch chia */
   --bw-ctl: 1px;                 /* viền điều khiển: nút phụ, ô nhập, thẻ chọn */
   --r-btn: var(--r-md); --r-input: var(--r-sm); --r-chip: var(--r-full);

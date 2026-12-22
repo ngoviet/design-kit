@@ -77,7 +77,7 @@
     tr { padding: max(var(--row-pad), var(--sp-3)) var(--sp-4); border-bottom: var(--bw) solid var(--border); }
     /* caption trong bảng display:block bị co thành cột hẹp (mỗi dòng một chữ): trả về khối thường */
     caption { display: block; padding-bottom: var(--sp-1); }
-    tbody td { border: 0; padding: var(--sp-1) 0; display: flex; justify-content: space-between; gap: var(--sp-4); }
+    tbody td { border: 0; padding: var(--sp-1) 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--sp-4); }
     td.r { text-align: right; }
     /* Số và đơn vị đi liền nhau ở bên phải ("182,4 Mb/s"), nhãn đẩy sang trái */
     td.rate { justify-content: flex-start; gap: var(--sp-1); }

@@ -190,6 +190,8 @@ textarea.input { min-height: 5.5rem; padding-block: var(--sp-3); field-sizing: c
   }
   @view-transition { navigation: auto; }
 }
+/* Lớp ảnh của hiệu ứng nằm trên trang: không chặn cú bấm trong 0,2 giây đó. */
+::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: var(--dur-2); animation-timing-function: var(--ease-out); }
 
 /* Khung trình bày khối mẫu (không thuộc khối) */

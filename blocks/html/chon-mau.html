@@ -101,9 +101,6 @@ if(q.has("xa"))h.dkXa="";ap();addEventListener("pageshow",e=>{if(e.persisted)ap(
 
   /* ---- Kiểu dáng: mỗi mẫu mang data-dk của chính nó, nên góc, viền, chữ, nút là thật chứ không phải hình vẽ lại ---- */
   .luoi.kieu { --cot: 3; }
-  /* Token chỉ có ở :root (--r-*, --lh-body) hay chỉ ở một hướng (--font-ui của Giấy): mẫu của hướng không khai báo sẽ thừa hưởng của hướng
-     đang dùng, Đêm bo tròn như Vui, Nét mang chữ của Giấy. :where để hướng nào có khai báo thì vẫn thắng. */
-  :where(.guong) { --r-sm: 0.375rem; --r-md: 0.625rem; --r-lg: 1rem; --lh-body: 1.6; --font-ui: var(--font-body); }
   .guong { background: var(--bg); color: var(--text); }
   .mau-kieu { display: grid; grid-template-rows: 4rem auto; overflow: hidden; border: var(--bw) solid var(--border); border-radius: var(--r-md); corner-shape: var(--corner); }
   .mau-kieu .duoi { display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-3); }

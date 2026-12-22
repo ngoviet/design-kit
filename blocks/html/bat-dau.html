@@ -30,12 +30,14 @@
   .meter { display: flex; align-items: center; gap: var(--sp-3); font: 500 var(--fs-sm)/1 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .meter .track { flex: 1; height: 0.5rem; border-radius: var(--r-full); background: var(--surface-2); overflow: hidden; }
   .meter .track span { display: block; height: 100%; background: var(--ok); transition: width var(--dur-3) var(--ease-out); }
-  .tasks { list-style: none; margin: 0; padding: 0; display: grid; }
+  .tasks { list-style: none; margin: 0; padding: 0; display: grid; container: viec / inline-size; }
   .tasks li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--row-pad) 0; border-top: var(--bw) solid var(--border); margin: 0; }
   .tick { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 0.125rem solid var(--border-strong); display: grid; place-items: center; }
   .tick svg { width: 0.875rem; height: 0.875rem; color: var(--surface); display: none; }
   li.done .tick { background: var(--ok); border-color: var(--ok); }
   li.done .tick svg { display: block; }
+  /* Khung hẹp so với cỡ chữ (điện thoại, chữ hệ thống 200%): nút xuống dưới câu, không đè lên chữ. */
+  @container viec (max-width: 14rem) { .tasks li { grid-template-columns: 1.75rem minmax(0, 1fr); align-items: start; } .tasks li .btn { grid-column: 2; justify-self: start; } }
   .tasks b { display: block; font-weight: 600; }
   .tasks small { display: block; color: var(--text-2); font-size: var(--fs-sm); }
   li.done b { color: var(--text-2); text-decoration: line-through; text-decoration-thickness: var(--bw); }

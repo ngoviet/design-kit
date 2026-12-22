@@ -315,6 +315,8 @@ export function probePage(): ProbeResult {
   for (const el of all) {
     const cs = getComputedStyle(el);
     if (!/(auto|scroll)/.test(cs.overflowX) || !visible(el, cs)) continue;
+    // Vùng cuộn có mép mờ (mask-image) và Tab tới được: người đọc thấy còn cột phía sau và đi tới được, không phải nội dung bị giấu.
+    if (cs.maskImage !== "none" && (el as HTMLElement).tabIndex >= 0) continue;
     // Khối mã dòng dài và dải thẻ có điểm dừng (scroll-snap) cuộn ngang là có chủ ý; phép đo này nhắm bảng bị cắt cột.
     if (el.tagName === "PRE" || el.tagName === "CODE" || (el.children.length === 1 && el.firstElementChild!.tagName === "PRE") || /^(x|inline|both)\b/.test(cs.scrollSnapType)) continue;
     const hidden = el.scrollWidth - el.clientWidth;

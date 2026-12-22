@@ -1512,7 +1512,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       // Không đệm khi kết quả có thể là tạm: Impeccable hỏng, mạng bận, phép đo phụ không chạy được, hay có lỗi cứng
       // `errors`/`render` (tài nguyên ngoài máy không tải được lúc này; trang tự sửa xong thì lần sau phải đo lại).
       const transient = r.gaps.length > 0 || r.notes.some((n) => n.startsWith("network still busy"))
-        || [...r.findings.values()].some((f) => f.gate === "hard" && (f.check === "errors" || f.check === "render"));
+        || [...r.findings.values()].some((f) => f.gate === "hard" && (f.check === "errors" || f.check === "render" || (f.check === "steps" && /timeout|exceeded/i.test(f.detail))));
       if (key && served && !transient && !r.noCache) {
         // Mỗi URL một nội dung trong cả lượt đo: nhận hai nội dung khác nhau (tệp sửa giữa chừng) hay không đọc được thì
         // không đệm.

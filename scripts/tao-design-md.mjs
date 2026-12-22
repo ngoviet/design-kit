@@ -138,7 +138,7 @@ for (const [t, h] of Object.entries(HUONG)) {
   const key = (v) => { const m = /^var\(--r-(sm|md|lg|full)\)$/.exec(v); return m ? `"{rounded.${m[1]}}"` : v; };
   const flat = V["pop-blur"] === "none";
   const body = L["fs-body"] === "var(--fs-base)" ? "1rem" : L["fs-body"];
-  const lhBody = L["lh-body"] ?? coreVars["lh-body"];
+  const lhBody = V["lh-body"];
   const displayFam = fam(L["font-display"]);
   const bodyFam = fam(L["font-body"]);
   const uiFam = fam(L["font-ui"] ?? L["font-body"]);
@@ -349,6 +349,9 @@ ${h.donts.map((d) => `- ${d}`).join("\n")}
 - Không dùng Inter / Roboto làm font mặc định.
 `;
   mkdirSync(join(root, "design", t), { recursive: true });
+  // Token đổi chỗ trong CSS thì chỗ đọc ở trên ra undefined: dừng, đừng ghi tệp sai.
+  const thieu = md.split("\n").filter((l) => /\b(undefined|NaN)\b/.test(l));
+  if (thieu.length) { console.error(`${t}: thiếu giá trị ở ${thieu.length} dòng: ${thieu[0].trim()}`); process.exit(1); }
   writeFileSync(join(root, "design", t, "DESIGN.md"), md);
   console.log(`design/${t}/DESIGN.md`);
 }

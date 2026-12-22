@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { launchBrowser } from "../src/browser.js";
 import { watchNetwork } from "../src/settle.js";
 import { zoomPass } from "../src/textresize.js";
-import { touchFinding } from "../src/touch.js";
+import { probeTouch, touchFinding } from "../src/touch.js";
 import { BASE, check, root, rows, run } from "./gate.js";
 
 describe("touch", () => {
@@ -31,6 +31,25 @@ describe("touch: a label over a 1px checkbox (25/11/2026)", () => {
   it("probes the label's hit area, not the hidden box: the padded label passes, the bare one is reported", async () => {
     expect(rows(await check("nhan-o-giau", "--viewports", "390"), "touch").map((l) => /#([\w-]+)/.exec(l)?.[1])).toEqual(["khong-dem"]);
   }, 120_000);
+});
+
+describe("touch: under an open menu (22/12/2026)", () => {
+  it("a point covered by an open popover says nothing about the widened hit area below it; a target with no widening is still reported", async () => {
+    const { browser } = await launchBrowser(process.env);
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const trang = (after: string) => `<!doctype html><html lang="vi"><style>body{margin:0;height:844px}#hoi{position:absolute;left:100px;top:380px;width:28px;height:28px;padding:0;border:1px solid}${after}#menu{position:fixed;inset:auto;margin:0;left:0;top:402px;width:300px;height:200px;border:0}</style><body><button id="hoi">?</button><div id="menu" popover>Mục</div></body></html>`;
+      const small = async (after: string) => {
+        await page.setContent(trang(after));
+        await page.evaluate(() => document.getElementById("menu")!.showPopover());
+        return (await page.evaluate(probeTouch, 44)).small.map((s) => s.where);
+      };
+      expect(await small("#hoi::after{content:'';position:absolute;inset:-10px}")).toEqual([]);
+      expect(await small("")).toEqual(['button#hoi "?"']);
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
 });
 
 describe("motion and focus, corrected 24/11/2026", () => {

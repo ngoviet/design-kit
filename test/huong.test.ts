@@ -57,6 +57,26 @@ describe("directions", () => {
       const inner = await look();
       expect(inner).toMatchObject({ nut: "999px", vien: "1px", chu: '"Hanken Grotesk"' });
       expect(inner["kinh"]).toContain("brightness(1.5)");
+      // Hướng không khai bo góc, giãn dòng, font giao diện, lò xo thì về mặc định, không mang của trang bọc ngoài (22/12/2026).
+      const goc = await page.evaluate(() => {
+        const KHAI = ["--r-sm", "--r-md", "--r-lg", "--lh-body", "--font-ui", "--ease-spring", "--dur-spring"];
+        const root = document.documentElement;
+        const cu = root.dataset["dk"]!;
+        const doc = (e: Element): string => KHAI.map((k) => getComputedStyle(e).getPropertyValue(k).trim()).join(" | ");
+        const con = document.body.appendChild(document.createElement("div"));
+        const sai: string[] = [];
+        const HUONG = ["dem", "giay", "dam", "kinh", "net", "vui"];
+        const rieng = Object.fromEntries(HUONG.map((h) => { root.dataset["dk"] = h; return [h, doc(root)]; }));
+        for (const ngoai of HUONG) for (const trong of HUONG) {
+          root.dataset["dk"] = ngoai;
+          con.dataset["dk"] = trong;
+          if (doc(con) !== rieng[trong]) sai.push(`${trong} trong ${ngoai}: ${doc(con)}`);
+        }
+        con.remove();
+        root.dataset["dk"] = cu;
+        return sai;
+      });
+      expect(goc).toEqual([]);
       // Người dùng bật Giảm trong suốt, hoặc máy xin tương phản cao: mặt đặc.
       const solid = (): Promise<string> => page.evaluate(() => { const c = getComputedStyle(document.querySelector("#thanh")!); return `${c.backdropFilter} ${/\/|rgba\([^)]*, 0?\.\d/.test(c.backgroundColor) ? "trong" : "đặc"}`; });
       await page.evaluate(() => { document.documentElement.dataset["dk"] = "kinh"; });
