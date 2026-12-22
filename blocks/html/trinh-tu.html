@@ -86,6 +86,8 @@
      đổi, nên chuyển trang của cả app không bị ảnh hưởng. Máy giảm chuyển động thì đổi ngay (mã không gọi hiệu ứng). */
   [data-doi-buoc] { view-transition-name: none; }
   [data-doi-buoc] .than { view-transition-name: buoc; }
+  /* Lớp phủ của hiệu ứng nuốt cú bấm trong lúc trượt (đo bằng elementFromPoint: trúng <html>): cho bấm xuyên qua. */
+  ::view-transition { pointer-events: none; }
   ::view-transition-group(buoc) { overflow: clip; }
   ::view-transition-old(buoc) { animation: buoc-ra var(--dur-1) var(--ease-out) both; }
   ::view-transition-new(buoc) { animation: buoc-vao var(--dur-2) var(--ease-out) both; }

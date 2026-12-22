@@ -176,6 +176,21 @@ describe("trinh-tu: keyboard and motion", () => {
       await expect.poll(async () => await at(page)).toMatchObject({ chu: "Bước 2/4", focus: "ten", loi: ["ten-loi", "sdt-loi", "dc-loi"] });
     }, "", reducedMotion ? { reducedMotion } : {});
   });
+  it("while the step slides, a press still reaches the button under it", async () => {
+    await open(async (page) => {
+      expect(await page.evaluate(async () => {
+        const n = document.getElementById("tiep")!;
+        n.click();
+        await (document as Document & { activeViewTransition?: { ready: Promise<void> } | null }).activeViewTransition?.ready;
+        // Dừng hiệu ứng lại giữa chừng để đo, không đua với 0,2 giây.
+        const run = document.getAnimations();
+        run.forEach((a) => a.pause());
+        const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        run.forEach((a) => a.finish());
+        return { sliding: run.length > 0, hit: hit?.id };
+      })).toEqual({ sliding: true, hit: "tiep" });
+    });
+  });
   it("the name of the moving part is set only while a step changes", async () => {
     await open(async (page) => {
       await page.click("#tiep");
