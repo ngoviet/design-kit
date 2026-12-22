@@ -28,7 +28,9 @@ export async function setupCommand(args: string[], rt: Runtime): Promise<Record<
   // Tìm cả khi --download: IMPECCABLE_BIN trỏ sai thì tải xong cổng vẫn hỏng, đừng báo "ready".
   const found = findImpeccable(rt.env);
   let engine = p.bool("download") ? undefined : found;
-  if (engine) out["impeccable"] = `found: ${tilde(engine, homedir())}`;
+  // Bản trong thư mục skill là bản skill mang theo, không phải bản đã ghim.
+  const pinned = !!engine && (engine.includes(ENGINE_VERSION) || engine === rt.env["IMPECCABLE_BIN"]);
+  if (engine) out["impeccable"] = `found: ${tilde(engine, homedir())}${pinned ? "" : ` (whatever version the skill ships; --download gets the pinned ${ENGINE_VERSION})`}`;
   else {
     try {
       const d = await downloadEngine(rt.env);
@@ -53,7 +55,8 @@ export async function setupCommand(args: string[], rt: Runtime): Promise<Record<
     hint = e.hint;
   }
   return {
-    status: "ready: the gate can run every check on this machine",
+    // --no-browser: chưa ai thử mở trình duyệt, nên chưa biết.
+    status: p.bool("no-browser") ? "engine ready; no browser was looked for (--no-browser), so whether the gate can run here is not known" : "ready: the gate can run every check on this machine",
     ...out,
     help: [...(hint ? [hint] : []), "Run `design-kit check <file|dir|url> --strict`"],
   };

@@ -75,12 +75,14 @@ export function applyWaivers<F extends WaivableFinding>(
   for (const w of waivers) perPage.set(pageOf(w.page), [...(perPage.get(pageOf(w.page)) ?? []), w]);
   const tooMany = [...perPage].filter(([, ws]) => ws.length > WAIVER_MAX_PER_PAGE).map(([p]) => p);
   const active = [...perPage.values()].flatMap((ws) => ws.slice(0, WAIVER_MAX_PER_PAGE));
+  // macOS và vài công cụ ghi tên tệp bằng dấu rời: so theo dạng dựng sẵn.
+  const same = (a: string, b: string): boolean => a.normalize("NFC") === b.normalize("NFC");
   const count = new Map<Waiver, number>();
   const refused = new Set<Waiver>();
   for (const r of reports) {
     const page = pageOf(r.target);
     for (const [key, f] of r.findings) {
-      const w = active.find((x) => (x.page === page || x.page === r.target) && x.check === f.check && x.where === f.where);
+      const w = active.find((x) => (same(x.page, page) || same(x.page, r.target)) && x.check === f.check && x.where === f.where);
       if (!w) continue;
       if (f.gate === "hard") {
         refused.add(w);
@@ -93,7 +95,7 @@ export function applyWaivers<F extends WaivableFinding>(
   return {
     used: [...count].map(([w, n]) => ({ ...w, count: n })),
     // Chỉ trang có trong lượt chạy này: chạy một phần trang thì mục của trang khác không phải "không khớp gì".
-    unused: active.filter((w) => !count.has(w) && !refused.has(w) && reports.some((r) => r.target === w.page || pageOf(r.target) === pageOf(w.page))),
+    unused: active.filter((w) => !count.has(w) && !refused.has(w) && reports.some((r) => same(r.target, w.page) || same(pageOf(r.target), pageOf(w.page)))),
     refused: [...refused],
     tooMany,
   };

@@ -333,6 +333,8 @@ async function axeRun(page: Page, axeSource: string): Promise<AxeResult> {
 
 /** Phép đo motion đọc các hiệu ứng còn chạy sau ngần này kể từ lúc trang (hoặc thao tác cuối) đã yên. */
 const MOTION_SETTLE_MS = 700;
+/** Chromium không vẽ ảnh cao hơn ngần này: phần dưới lặp lại đầu trang. */
+const SHOT_MAX = 16_384;
 /** Hiệu ứng vào trang có hồi kết được chờ tối đa ngần này trước khi đo chữ (xem chỗ gọi settleAnimations). */
 const ENTRANCE_MS = 1_500;
 
@@ -607,6 +609,10 @@ async function openPage(browser: Browser, url: string, label: string, vw: number
     page.on("pageerror", (e) => errs.push(uncaught(e)));
     page.on("response", (s) => {
       const t = s.request().resourceType();
+      // Trang nguồn của Vite trỏ thẳng vào mã TypeScript, JSX: trình duyệt từ chối chạy mà không có lỗi nào để đọc, trang chỉ trắng.
+      if (t === "script" && s.ok() && /\/octet-stream/.test(s.headers()["content-type"] ?? "") && /\.(?:[cm]?tsx?|jsx|vue|svelte)$/i.test(new URL(s.url()).pathname)) {
+        errs.push(`script is source code a browser cannot run: ${shortUrl(s.url())}. Check the built page (npm run build, then dist/index.html) or the dev server's URL`);
+      }
       if ((t === "script" || t === "stylesheet") && s.status() >= 400) errs.push(`${t} failed to load: ${shortUrl(s.url())} (HTTP ${s.status()})`);
     });
     page.on("requestfailed", (q) => {
@@ -682,7 +688,8 @@ async function measureRender(
     r.seen.add(render);
   }
   // Có phần đo ở mọi lần vẽ, nên một phần khác của chúng hỏng (mật độ, dán, manifest) chỉ là thiếu một khổ.
-  for (const c of ["overflow", "css", "orientation"] as const) r.done.add(c);
+  // Bốn phép đầu còn có ở lượt quét: quét bị bỏ thì chỉ thiếu khổ quét, không phải cả trang chưa đo.
+  for (const c of ["overflow", "text-covered", "measure", ...(at.actions ? [] : ["sticky" as const]), "css", "orientation"] as const) r.done.add(c);
   for (const e of new Set(L.errs)) add(r, "hard", "errors", "page", e.slice(0, 200), render);
 
   if (p.scrollW > p.clientW + 1) add(r, "hard", "overflow", `${vw}px`, `page is ${p.scrollW}px wide, viewport ${p.clientW}px`, render);
@@ -764,6 +771,10 @@ async function measureRender(
   if (opts.shotsDir) {
     await page.screenshot({ path: join(opts.shotsDir, `${scheme}-${vw}.png`), fullPage: true });
     r.shots++;
+    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+    if (tall > SHOT_MAX && !r.notes.some((n) => n.startsWith("screenshots repeat"))) {
+      r.notes.push(`screenshots repeat the top of the page below ${SHOT_MAX} px (a Chromium limit; the page is ${tall} px tall at ${vw}px wide): look at the lower part in a browser`);
+    }
   }
   // Vitals: một lần (chế độ đầu, khổ rộng nhất), ở lần nạp đầu, trước khi bấm phím nào.
   if (at.first && at.widest && !at.actions) {

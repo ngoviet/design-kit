@@ -47,4 +47,24 @@ describe("watchNetwork: wait for the network to go quiet instead of a fixed paus
     expect(net.inflight()).toBe(1);
     await sleep(0);
   });
+
+  it("waits the full cap for a stream once: the next load gives the same address two seconds", async () => {
+    const req = (n: number) => ({ n, url: () => `http://127.0.0.1:1/luong?lan=${n}` });
+    const load = async (n: number): Promise<{ waited: number; capped: boolean }> => {
+      const page = new EventEmitter();
+      const net = watchNetwork(page);
+      page.emit("request", req(n));
+      return net.quiet(40, 2600);
+    };
+    expect((await load(1)).capped).toBe(true);
+    const again = await load(2);
+    expect(again.capped).toBe(false);
+    expect(again.waited).toBeGreaterThanOrEqual(1900);
+    // Địa chỉ khác vẫn được đợi như thường.
+    const page = new EventEmitter();
+    const net = watchNetwork(page);
+    page.emit("request", { url: () => "http://127.0.0.1:1/du-lieu" });
+    expect(net.pending()).toBe(1);
+    expect(net.stuck()).toBe(false);
+  });
 });

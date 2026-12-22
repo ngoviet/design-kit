@@ -29,6 +29,8 @@ export type Engine = "chromium" | "webkit";
  * `args`: cờ dòng lệnh thêm cho Chromium (hồ sơ TV: không con trỏ, đi bằng phím mũi tên). WebKit bỏ qua.
  */
 export async function launchBrowser(env: Record<string, string | undefined>, engine: Engine = "chromium", args: string[] = []): Promise<{ browser: Browser; via: string }> {
+  // Playwright đợi `document.fonts.ready` trước mỗi ảnh chụp, không có hạn: cổng đã tự đợi font (src/settle.ts), và font treo thì ảnh cũng treo.
+  process.env["PW_TEST_SCREENSHOT_NO_FONTS_READY"] ??= "1";
   const { chromium, webkit } = await import("playwright-core");
   if (engine === "webkit") {
     try {

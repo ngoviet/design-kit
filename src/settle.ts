@@ -23,6 +23,10 @@ export interface NetWatch {
   inflight(): number;
   /** Như trên, trừ luồng giữ mở đã nhận ra (xem STREAMS): số yêu cầu còn đáng đợi. */
   pending(): number;
+  /** Có yêu cầu dở nào là luồng giữ mở đã biết không. */
+  stuck(): boolean;
+  /** Thôi đợi: yêu cầu dở lâu hơn `ms` từ nay là luồng giữ mở. */
+  giveUp(ms: number): void;
   /** Mốc (ms) của yêu cầu gần nhất được gửi, xong hoặc hỏng; 0 nếu chưa có yêu cầu nào. */
   lastActivity(): number;
   /** Đợi tới khi không còn yêu cầu dở suốt `quietMs`. `capped`: hết `capMs` mà mạng vẫn bận. */
@@ -50,6 +54,9 @@ export function watchNetwork(page: RequestEvents): NetWatch {
   const touch = (): void => {
     lastActivity = Date.now();
   };
+  const giveUp = (ms: number): void => {
+    for (const [q, at] of open) if (Date.now() - at >= ms && addressOf(q)) STREAMS.add(addressOf(q));
+  };
   page.on("request", (q) => {
     open.set(q, Date.now());
     touch();
@@ -63,6 +70,8 @@ export function watchNetwork(page: RequestEvents): NetWatch {
   return {
     inflight: () => open.size,
     pending,
+    stuck: () => [...open.keys()].some((q) => STREAMS.has(addressOf(q))),
+    giveUp,
     lastActivity: () => lastActivity,
     async quiet(quietMs = QUIET_MS, capMs = QUIET_CAP_MS) {
       const start = Date.now();
@@ -72,7 +81,7 @@ export function watchNetwork(page: RequestEvents): NetWatch {
         const now = Date.now();
         if (now - lastActivity >= quietMs && pending() === 0) return { waited: now - start, capped: false };
         if (now - start >= capMs) {
-          for (const [q, at] of open) if (now - at >= capMs && addressOf(q)) STREAMS.add(addressOf(q));
+          giveUp(capMs);
           return { waited: now - start, capped: true };
         }
         await new Promise((ok) => setTimeout(ok, 20));
@@ -85,9 +94,12 @@ export function watchNetwork(page: RequestEvents): NetWatch {
 export const twoFrames = (page: Page): Promise<void> =>
   page.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
 
-/** Font xong; tệp font không bao giờ trả lời thì thôi đợi sau QUIET_CAP_MS (22/12/2026: `document.fonts.ready` treo cả cổng). false: hết giờ. */
-export const fontsReady = (page: Page): Promise<boolean> =>
-  page.evaluate((ms) => Promise.race([document.fonts.ready.then(() => true), new Promise<boolean>((ok) => setTimeout(() => ok(false), ms))]), QUIET_CAP_MS);
+/**
+ * Font xong, tối đa `ms`; false: hết giờ. Máy chủ font nhận kết nối mà không trả lời thì `document.fonts.ready` không bao giờ xong, và cổng từng
+ * treo theo (22/12/2026).
+ */
+export const fontsReady = (page: Page, ms = QUIET_CAP_MS): Promise<boolean> =>
+  page.evaluate((cap) => Promise.race([document.fonts.ready.then(() => true), new Promise<boolean>((ok) => setTimeout(() => ok(false), cap))]), ms);
 
 /**
  * Sau `load` hoặc sau một loạt thao tác: font xong, mạng im, hai khung hình cho bố cục kịp chạy. Script chạy trong
@@ -95,7 +107,12 @@ export const fontsReady = (page: Page): Promise<boolean> =>
  * Trả `capped` khi mạng không im trước QUIET_CAP_MS.
  */
 export async function settlePage(page: Page, net: NetWatch): Promise<{ capped: boolean }> {
-  if (!(await fontsReady(page))) return { capped: true };
+  const ms = net.stuck() ? STREAM_MS : QUIET_CAP_MS;
+  if (!(await fontsReady(page, ms))) {
+    // Trừ một chút: yêu cầu font có thể gửi sau khi bắt đầu đợi.
+    net.giveUp(ms / 2);
+    return { capped: true };
+  }
   const first = await net.quiet();
   if (first.capped) return { capped: true };
   const mark = Date.now();
