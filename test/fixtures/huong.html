@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi" data-dk="dem">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mọi vai trò của một hướng</title>
+<script>{ const q = new URLSearchParams(location.search), d = document.documentElement; if (q.get("dk")) d.dataset.dk = q.get("dk"); if (q.get("theme")) d.dataset.theme = q.get("theme"); if (q.get("chu-de")) d.dataset.chuDe = q.get("chu-de"); }</script>
+<link rel="stylesheet" href="../../tokens/fonts-local.css">
+<link rel="stylesheet" href="../../tokens/core.css">
+<link rel="stylesheet" href="../../tokens/dem.css">
+<link rel="stylesheet" href="../../tokens/giay.css">
+<link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
+<link rel="stylesheet" href="../../tokens/themes.css">
+<link rel="stylesheet" href="../../blocks/html/_base.css">
+</head>
+<body>
+<header class="bar" id="thanh" style="padding: var(--sp-4)"><b>Nhà mình</b> <span class="muted">12 thiết bị</span> <a href="#the">Xem phòng khách</a></header>
+<main style="padding: var(--sp-5); display: grid; gap: var(--sp-5)">
+  <h1>Ổn định, đủ ấm</h1>
+  <section class="surface" id="the" style="padding: var(--sp-5)">
+    <h2>Phòng khách</h2>
+    <p>Nhiệt độ 26,5 °C. <span class="muted">Đo lúc 09:05.</span> <a href="#lop">Đổi lịch</a></p>
+    <button class="btn btn-primary" id="chinh">Bật máy lạnh</button>
+    <button class="btn btn-secondary" id="phu">Hẹn giờ</button>
+    <label class="field"><span class="label">Tên phòng</span><input class="input" id="o" value="Phòng khách"></label>
+    <span class="badge badge-ok" id="huy">Đang chạy</span>
+  </section>
+  <div class="pop" id="lop" style="padding: var(--sp-5)"><h3>Hẹn giờ tắt</h3><p>Sau 30 phút. <span class="muted">Có thể đổi lại.</span> <a href="#the">Xem lịch</a></p></div>
+</main>
+</body>
+</html>
