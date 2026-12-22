@@ -41,11 +41,10 @@
   /* Sơ đồ: bộ định tuyến, thân dây dọc, mỗi thiết bị một nhánh. Độ dày nhánh (--day) là lưu lượng thật của nó: đó là ý chính của sản phẩm. */
   .so-do { --mau: var(--accent-border, var(--accent)); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: var(--sp-6) var(--sp-5); }
   .nut { padding: var(--sp-3) var(--sp-4); border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-md); corner-shape: var(--corner); background: var(--surface); font: 600 var(--fs-sm)/1.35 var(--font-ui, var(--font-body)); }
-  .nut small { display: block; font: 400 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .goc { position: relative; margin-right: var(--sp-6); }
   .goc::after { content: ""; position: absolute; left: 100%; top: 50%; width: var(--sp-6); height: 0.75rem; transform: translateY(-50%); background: var(--mau); }
   .nhanh { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: var(--sp-3); }
-  .nhanh li { position: relative; display: grid; grid-template-columns: minmax(var(--sp-5), 1fr) minmax(0, 13rem) 5.5rem; align-items: center; margin: 0; }
+  .nhanh li { position: relative; display: grid; grid-template-columns: minmax(var(--sp-5), 1fr) minmax(0, 13rem) 6.5rem; align-items: center; margin: 0; }
   .nhanh li::before { content: ""; height: var(--day); background: var(--mau); }
   /* Thân dây: mỗi dòng vẽ đoạn của mình, dòng đầu chỉ nửa dưới, dòng cuối chỉ nửa trên. */
   .nhanh li::after { content: ""; position: absolute; left: 0; top: calc(-1 * var(--sp-3)); bottom: 0; width: 0.375rem; background: var(--mau); }
@@ -54,7 +53,7 @@
   .nhanh .toc-do { padding-left: var(--sp-3); font: 500 var(--fs-sm)/1.4 var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
   .nhanh .mat::before { height: 0; background: none; border-top: 0.125rem dashed var(--bad); }
   .nhanh .mat .nut { border-color: var(--bad); }
-  .nhanh .mat .nut small { color: var(--bad); }
+  .nhanh .mat .toc-do { color: var(--bad); font-family: var(--font-ui, var(--font-body)); font-weight: 600; }
   @media (forced-colors: active) { .goc::after, .nhanh li::before, .nhanh li::after { background: CanvasText; forced-color-adjust: none; } .nhanh .mat::before { background: none; } }
 
   /* Cột việc: chuyện vừa xảy ra, viết như app thật nói với chủ nhà. */
@@ -73,11 +72,13 @@
     .goc { justify-self: start; margin: 0 0 var(--sp-3); }
     .goc::after { left: var(--sp-3); top: 100%; width: 0.375rem; height: var(--sp-3); transform: none; }
     .nhanh { padding-left: var(--sp-3); }
-    .nhanh li { grid-template-columns: var(--sp-5) minmax(0, 1fr) auto; }
+    .nhanh li { grid-template-columns: var(--sp-5) minmax(0, 1fr) 5.5rem; }
+    .nhanh .toc-do { padding-left: var(--sp-2); }
     .nhanh li:first-child::after { top: 0; }
     .viec { padding: var(--sp-4); }
   }
-  /* Khung ≤ 13,5rem (đồng hồ, điện thoại bàn phím 240×320): tốc độ xuống dưới tên. */
+  @container shot (max-width: 20rem) { .nhanh li { grid-template-columns: var(--sp-5) minmax(0, 1fr) auto; } }
+  /* Khung ≤ 15rem (đồng hồ, điện thoại bàn phím 240×320): tốc độ xuống dưới tên. */
   @container shot (max-width: 15rem) {
     .so-do { padding: var(--sp-3); }
     .nhanh li { grid-template-columns: var(--sp-4) minmax(0, 1fr); }
@@ -102,7 +103,7 @@
   .why h2 { max-width: 12em; }
   .why dl { display: grid; gap: var(--sp-5); margin: 0; }
   .why dt { font: 600 var(--fs-md)/1.35 var(--font-display); }
-  .why dd { margin: 0; color: var(--text-2); max-width: var(--measure); }
+  .why dd { margin: 0; color: var(--text-2); max-width: var(--measure); text-wrap: pretty; }
   @media (min-width: 60rem) {
     .why { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: var(--sp-8); }
     .why dl > div { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--sp-5); align-items: baseline; }
@@ -126,16 +127,16 @@
       <figure class="shot surface">
         <figcaption class="sr-only">Màn hình Mạng nhà: sơ đồ bộ định tuyến nối tới năm thiết bị, NAS đang dùng nhiều nhất, Wi‑Fi tầng 3 mất kết nối, và ba chuyện vừa xảy ra trong ngày.</figcaption>
         <div aria-hidden="true">
-          <div class="shot-dau"><strong>Sơ đồ mạng</strong><span>23 trong 26 thiết bị đang trực tuyến</span></div>
+          <div class="shot-dau"><strong>Sơ đồ mạng</strong><span>Đang tải 141 Mb/s, 23 trong 26 thiết bị trực tuyến</span></div>
           <div class="shot-than">
             <div class="so-do">
-              <div class="nut goc">Bộ định tuyến<small>141 Mb/s</small></div>
+              <div class="nut goc">Bộ định tuyến</div>
               <ul class="nhanh">
                 <li style="--day: 0.75rem"><div class="nut">NAS lưu trữ</div><span class="toc-do">88 Mb/s</span></li>
                 <li style="--day: 0.375rem"><div class="nut">TV phòng khách</div><span class="toc-do">35 Mb/s</span></li>
                 <li style="--day: 0.1875rem"><div class="nut">Laptop của Hà</div><span class="toc-do">12 Mb/s</span></li>
                 <li style="--day: 0.125rem"><div class="nut">Camera cổng</div><span class="toc-do">6 Mb/s</span></li>
-                <li class="mat" style="--day: 0.125rem"><div class="nut">Wi‑Fi tầng 3<small>Mất kết nối</small></div><span class="toc-do">0 Mb/s</span></li>
+                <li class="mat" style="--day: 0.125rem"><div class="nut">Wi‑Fi tầng 3</div><span class="toc-do">Mất kết nối</span></li>
               </ul>
             </div>
             <div class="viec">
