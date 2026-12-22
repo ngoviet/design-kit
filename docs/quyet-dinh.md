@@ -457,6 +457,14 @@ tối ưu hoàn toàn." Ba nhánh nghiên cứu (phong cách, công nghệ, bả
 Thử 11 bảng nổi tiếng, chỉ Catppuccin và Dracula vừa qua luật tương phản vừa còn là chính nó; phần lớn bộ mới vì vậy tự phối, lấy mẫu từ tranh, áo dài, ruộng bậc
 thang… Bộ mới gần nhất với một bộ cũ cách 0,123 OKLab (cặp gần nhất trong chín bộ cũ: 0,081). Modus là GPL-3.0 nên không chép.
 
+## 22/12/2026: chủ chốt năm việc trước bản 0.6.0
+
+- **Đổi:** `text-min` miễn số mũ, chỉ số dưới, số chú thích (`<sup>`, `<sub>` ngắn trong chữ đủ to): ký tự "²" gõ thẳng cùng cỡ thì vẫn đạt, nên bắt riêng thẻ là vô lý.
+  Nhãn như "Mới" đứng cách chữ một khoảng trắng vẫn bị báo, `rt` vẫn bị báo. `check-mod` không nói "pass" khi mod không vẽ gì của chính nó; `--strict` vẫn thoát 0 vì
+  không có gì hỏng. `doi-mau --ra` không ghi đè tệp nó không sinh, trừ khi có `--force`.
+- **Giữ:** `font-unit` vẫn báo `max(16px, 2vw)`; `contrast-more` vẫn đòi chữ 7:1 khi trang chỉ dày viền; `stress` vẫn nhân số phần trăm; ảnh đánh số vẫn chụp sau khi thử Tab.
+- **npm:** không đăng ký tên `design-kit`; kit không gọi tới npm nên không ai bị cài nhầm.
+
 ## 22/12/2026: hook, `update`, `inline` (đợt 4)
 
 - **Hook nhớ theo từng tệp và từng lần sửa,** không theo cả tập tệp còn nợ: tập đổi (kiểm một trong hai trang) từng làm trang đã được giải thích bị chặn lại. Tệp chỉ

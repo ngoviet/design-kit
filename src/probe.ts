@@ -181,6 +181,24 @@ export function probePage(): ProbeResult {
     const around = parentOf(hiddenBy);
     return around ? shrink(around) : 1;
   };
+  /**
+   * Số mũ, chỉ số dưới, số chú thích (m², H₂O, x₁, [12]) trong chữ đủ to: cách viết đúng, và ký tự "²" gõ thẳng cũng nhỏ như vậy mà đạt (22/12/2026).
+   * Chỉ miễn khi ngắn (≤ 4 ký tự, không kể ngoặc), là số hay ký hiệu hoặc dính liền chữ trước nó, chữ bao quanh hiện ra ≥ 12px và nó không dưới nửa cỡ ấy.
+   * Nhãn "Mới" đặt trong `<sup>` đứng cách chữ một khoảng trắng vẫn là chữ phải đọc được. `rt` không miễn: pinyin 10px là cái người học cần nhìn.
+   */
+  const indexMark = (el: Element, size: number): boolean => {
+    let mark: Element | null = null;
+    for (let e: Element | null = el, i = 0; e && i < 4; e = parentOf(e), i++) if (/^(SUP|SUB)$/.test(e.tagName)) mark = e;
+    const base = mark && parentOf(mark);
+    if (!mark || !base) return false;
+    const said = (mark.textContent ?? "").normalize("NFC").replace(/[\s[\](){}⟨⟩]/g, "");
+    if (!said || [...said].length > 4) return false;
+    let before: Node | null = mark.previousSibling;
+    while (before && (before.nodeType === 8 || !before.textContent)) before = before.previousSibling;
+    if (!before || (!/^[\p{N}\p{P}\p{S}]+$/u.test(said) && !/\S$/.test(before.textContent ?? ""))) return false;
+    const around = parseFloat(getComputedStyle(base).fontSize) * shrinkSeen(base);
+    return around >= 12 && size >= around / 2;
+  };
   const px = (fs: number, k: number): string =>
     k === 1 ? `${fs.toFixed(1)}px` : `${(fs * k).toFixed(1)}px rendered (${+fs.toFixed(1)}px × ${k.toFixed(2)})`;
 
@@ -198,7 +216,7 @@ export function probePage(): ProbeResult {
     const ratio = Math.round((lhRaw / fs) * 100) / 100;
     const tag = el.tagName;
     const ks = shrinkSeen(el);
-    if (fs * ks < 12) out.textMin.push({ where: label(el), value: px(fs, ks) });
+    if (fs * ks < 12 && !indexMark(el, fs * ks)) out.textMin.push({ where: label(el), value: px(fs, ks) });
     const isBody = tag === "P" || tag === "LI" || tag === "DD" || tag === "BLOCKQUOTE";
     // Hộp bao đã co theo k, dòng chữ khai báo thì chưa: quy về cùng một hệ. Trừ đệm và viền: `li` một dòng có padding 14px
     // từng thành "hai dòng" và bị báo body-lh, measure (25/11/2026).
