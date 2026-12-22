@@ -52,13 +52,15 @@ every page look like the last one.
   `tokens/<x>.css` next to the styles; `<html lang="vi" data-dk="<x>">` and
   `<meta name="viewport" content="width=device-width, initial-scale=1">`, then `<meta name="text-scale" content="scale">`
   (the phone's text size reaches `rem`; never set the font-size of `html`/`:root` yourself).
-- Home network, Home Assistant card, offline: `tokens/fonts-local.css` **and** `tokens/fonts/` (self-hosted, ~410 KB)
+- Home network, Home Assistant card, offline: `tokens/fonts-local.css` **and** `tokens/fonts/` (self-hosted, ~610 KB for all six directions; a page loads only its own)
   instead of `fonts.css`. Load fonts first.
 - A page the user opens from disk in the Claude app's browser pane: link the tokens while you build, then
   `design-kit inline <page.html>`.
 - Text in the accent color uses `--accent-text`; fills use `--accent` with `--on-accent` text.
 
-**The owner's new apps ship several themes for people to pick** (`tokens/themes.css`, block `chon-mau`).
+**The owner's new apps ship several themes for people to pick** (`tokens/themes.css`, block `chon-mau`; `sinh-themes.mjs --chi`
+writes only the ones you want). Shared helpers beside the blocks: `_base.css`, `_lui.js` (fallbacks for older browsers),
+`dinh-dang.js` (Vietnamese dates, numbers, money, accent-free search).
 **Color comes from the brand, not the surface type.** The direction gives structure; the hue must fit the domain. A
 bakery dashboard in the default teal lost the A/B test to plain Opus's warm brown. Food and craft → warm (accent
 25–70, neutrals 50–70); health → 145–185; finance, tools → 240–260; kids → 25–45 or 300–330; a brand hue wins. Re-hue
@@ -72,20 +74,27 @@ file, check hand edits with `design-kit kiem-mau ./dem.css --huong dem`. Status 
 
 | Block | Shows |
 | --- | --- |
-| `dau-trang` | sticky app bar, `aria-current` nav, container-query collapse to a Menu button, skip link |
+| `dau-trang` | sticky app bar, `aria-current` nav, account menu, container-query collapse to a Menu button, skip link |
+| `thuc-don` | menus (popover + anchor), a real `role=menu`, tabs, accordion, "?" help that opens on click |
 | `form-dang-nhap` (+React) | labels, `autocomplete`, inline errors with `aria-invalid`, show-password, busy button |
 | `bang-du-lieu` (+React) | sortable table, search + filter, labelled stacks with a "Sắp xếp" select under 40rem, no-match state |
 | `trang-thai` (+React) | the four states of a data region: empty, loading skeleton, error with retry, no permission |
 | `chi-so` | KPI strip in one surface, deltas with arrow + words, sparkline |
 | `hop-thoai` (+React) | native `<dialog>` confirm: safe button first, says what is lost |
 | `hero` | one idea, one primary CTA, a real product view built in HTML, reasons as a list not 3 cards |
-| `bai-viet` | long article: breadcrumb, lead, sticky TOC, quote, scrollable table, note |
+| `bai-viet` | long article: breadcrumb, lead, TOC that marks the current section, reading progress, scrollable table, note |
 | `thanh-ben` | app shell: sticky sidebar ≥ 60rem, `<dialog>` drawer below |
 | `thong-bao` | toasts in `aria-live`, pause on hover/focus, errors stay, Undo on delete |
 | `trinh-tu` | step-by-step flow: named steps, "Bước 2/4", next button names the next step, draft survives reload, review step |
 | `bat-dau` | first-run "Bắt đầu" checklist that ticks itself; just-in-time tip under the control |
 | `bo-loc` | filter chips (`aria-pressed`), live result count, pagination "21–40 of 312" |
-| `chon-mau` | theme picker: 9 themes (`tokens/themes.css`), Theo máy/Sáng/Tối, preview, Undo, applied before first paint |
+| `chon-mau` | appearance page: six styles, 20 themes (`tokens/themes.css`), Theo máy/Sáng/Tối, less transparency, Undo, applied before first paint |
+| `tim-chon` | search with suggestions (combobox, accent-free, IME-safe) and a Ctrl+K command palette |
+| `tro-chuyen` | AI chat: starter tasks, sentence-by-sentence `role=log`, stop/resume, retry, sources, approval with Undo, offline queue |
+| `gio-hang` | cart and checkout without an account: total with shipping, out of stock, price change, payment error keeps the data |
+| `bieu-do` | line and bar charts with a table view: loading, empty, gap and stale states, arrow-key and touch reading |
+| `bai-hoc` | listening lesson: karaoke subtitles, phonetics and sound per word, one retry with a hint, a still end screen |
+| `nha-minh` | smart home panel over a drawn landscape: glass bars, devices on/off/waiting/failed/offline, two-press unlock |
 
 Every data region needs all four states from `trang-thai`. **Dashboards keep the glance:** list what the user must see
 without scrolling (today's numbers, what needs action now) and put it in the first screen at 1280 px, beside or above

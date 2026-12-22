@@ -5,6 +5,55 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+A new edition of the design system: styles that differ in shape, twenty themes, current web platform features with a floor, seven new blocks,
+and a gate that no longer says "ok" about something it did not measure.
+
+### Added
+
+- **Material tokens by role** (`tokens/core.css`): `--card-*`, `--pop-*`, `--bar-*`, `--btn-*`, `--r-btn`, `--r-input`, `--r-chip`, `--bw`,
+  `--bw-ctl`, `--corner`, `--row-pad`, `--ease-spring`, with the classes `.surface`, `.bar`, `.pop` in `_base.css`. A direction now decides
+  shape, material and motion, not only color and font. Moving the three old directions onto them changed no pixel (168 screenshots).
+- **Three directions**: `kinh` (glass on the floating layer only, over real pictures, with a brightness clamp so text holds 4.5:1 whatever
+  lies behind), `net` (dense and quiet: structure by tone, small radii, ink buttons) and `vui` (chunky shapes, buttons with a lip, springs).
+  New self-hosted fonts, chosen for full Vietnamese and the ₫ sign: Hanken Grotesk, IBM Plex Sans, Baloo 2, Nunito, with calibrated fallbacks.
+- **High contrast for every direction**: with `prefers-contrast: more` text and status colors reach 7:1, lines 4.5:1
+  (`scripts/sinh-tuong-phan.mjs`; `doi-mau` recomputes it for a brand hue).
+- **Eleven themes** (twenty in all): Rõ chữ (maximum legibility), Mực tàu (almost no color), Sen Tháp Mười, Đêm Sài Gòn, Vịnh Hạ Long, Tím Huế,
+  Lúa chín, Đông Hồ, Mai đào Tết, and Catppuccin and Dracula (MIT). `sinh-themes.mjs --chi id,id` writes only the ones you want.
+- **Seven blocks**: `thuc-don` (menus, tabs, accordion, help), `tim-chon` (search with suggestions, command palette), `tro-chuyen` (AI chat),
+  `gio-hang` (cart and checkout), `bieu-do` (charts with their table), `bai-hoc` (listening lesson with karaoke subtitles), `nha-minh` (smart
+  home panel). Shared helpers: `_lui.js` (popover, command and closedby fallbacks) and `dinh-dang.js` (Vietnamese dates, numbers, money).
+- **Platform features in the blocks**, each with a fallback down to Chromium 111: popover with anchor positioning, styled selects, invoker commands,
+  view transitions, animated `<details>`, scroll-driven edge fades, container style queries for density, `corner-shape`, `linear()` springs.
+- Soft check `glass`: contrast of text on `backdrop-filter` surfaces with pure white and pure black behind them, glass inside glass, more than three
+  glass surfaces on a screen. Soft check `word-break`: an ordinary word or a grouped number broken in the middle by a narrow box.
+- `copy` also flags text that explains the build to the reader ("localStorage", "mock data", "dữ liệu mẫu").
+- `design-kit update` prints the command that installs a release from GitHub. The SDK's own version would have installed whatever package someone
+  registers as `design-kit` on npm.
+
+### Changed
+
+- `dam` in dark mode is a deep red-brown instead of near-black; `--lh-tight` 1.2 → 1.25; hover shades are mixed in oklab (red no longer turns pink);
+  a chosen light theme declares `color-scheme: light only`.
+- A theme without a face of its own keeps the heading font of the direction.
+- Impeccable engine 0.1.27 → 0.1.55 (sees shadow DOM, adds `hover-layout-shift`), playwright-core 1.66.1, `@google/design.md` 0.5.0. Node.js 22 or later.
+- `hover-only` lists hidden controls as a touch device, then hovers with a mouse, in the normal browser. `text-zoom` also runs at phone width.
+  `check-mod`: a run cut short is a hard failure. `kiem-mau` also reads the block that follows the system's dark mode (63 pairs per file).
+- Finding ids of `hover-only`, `stress` long words and "failed to load" errors change once.
+
+### Fixed
+
+- **The gate said "ok" for checks that did not run.** They now read "not measured", in the table, the status line and `since_last` (#18).
+- A page that navigates or reloads itself no longer ends the whole run; a Vite build with `/assets/` paths and pages outside a repository load
+  their files; late content is awaited in every extra load.
+- Text that fades in on scroll is measured the way a reader sees it (it was skipped, or caught half way). Dialog focus is asked before the gate's own Tab
+  presses; open Radix menus no longer fail `aria-hidden-focus`; text with a shadow is measured; a transparent outline is not a focus ring.
+- `measure` counts the longest real line, `long-form` skips fields in a closed `<details>` (#4).
+- `check-image`: JPEG and WebP called enlarged, photos failing 1.4.11, animated images called empty, Figma clip paths read as colors, UI icons judged as logos.
+- Hook: no repeated block for a page already answered for, sees pages a subagent checked, does not count a check that never ran.
+- React blocks: the focus ring was 1.38–2.19:1 on light backgrounds. Blocks: keyboard focus after closing menus, toasts and busy buttons, the booking flow
+  that forgot its step, search without accents, the theme restored from the back/forward cache, and about twenty more.
+
 ## [0.5.0] - 2026-12-14
 
 ### Added

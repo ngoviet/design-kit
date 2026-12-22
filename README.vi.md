@@ -4,13 +4,13 @@
 
 [![CI](https://github.com/ngoviet/design-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/ngoviet/design-kit/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ngoviet/design-kit)](https://github.com/ngoviet/design-kit/releases)
-[![Node](https://img.shields.io/badge/node-%E2%89%A520-339933)](package.json)
+[![Node](https://img.shields.io/badge/node-%E2%89%A522-339933)](package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [English](README.md) · **Tiếng Việt**
 
 Bộ chuẩn và cổng đo giúp agent lập trình (trước hết là Claude Code) làm giao diện web và ứng dụng **đẹp, hiện đại,
-dễ dùng** ngay từ lần đầu, thay vì dừng ở mức "chạy được". design-kit đưa cho agent ba hướng thẩm mỹ dưới dạng token
+dễ dùng** ngay từ lần đầu, thay vì dừng ở mức "chạy được". design-kit đưa cho agent sáu hướng thẩm mỹ dưới dạng token
 và tệp [DESIGN.md](https://github.com/google-labs-code/design.md), các khối mẫu đã qua cổng, và một CLI theo chuẩn
 [AXI](https://axi.md): `design-kit check` render mọi trang ở khổ 320/390/1280 px, cả sáng lẫn tối, rồi đánh trượt
 những gì người dùng thật sự vấp phải: WCAG 2.2 AA, tràn ngang, chữ quá nhỏ, chuyển động bỏ qua chế độ giảm chuyển động.
@@ -48,8 +48,9 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   dấu tiếng Việt) khi mở trong trình duyệt của app Claude, chữ vẫn nhỏ trên màn 4K hay 8K, và hộp thoại đang mở mà
   nút không nằm vừa màn. Bố cục, chữ và axe được đo ở mọi khổ, kể cả 320 px; focus bàn phím ở khổ rộng nhất và 390 px;
   thứ không phụ thuộc khổ (chữ trên trang, ngôn ngữ, phóng chữ) đo một lần, ở khổ rộng nhất.
-- **Nhìn được vào shadow DOM.** Card Lit và Home Assistant được đo bên trong shadow root mở, nơi engine Impeccable
-  hiện không báo gì.
+- **Nhìn được vào shadow DOM.** Card Lit và Home Assistant được đo bên trong shadow root mở, ở mọi phép đo.
+- **Chữ trên kính, xét ở chỗ xấu nhất.** Với mỗi mặt `backdrop-filter`, phép đo `glass` tính tương phản khi phía sau trắng
+  tinh và khi phía sau đen tuyền, chứ không phải với tấm ảnh đang tình cờ ở đó.
 - **Kiểm cả mod Claude Code.** Mod vẽ bằng `ui.render` (thanh trên ô nhập, khung bên, dòng dưới một lệnh gọi
   công cụ) nên không có trang để mở. `design-kit check-mod <thư mục mod>` chạy chính test của mod qua bộ test của
   Claude Code, với một lớp chặn vẽ lại mỗi lần mount trên terminal và desktop, ở 40 tới 200 cột và mọi ngôn ngữ của
@@ -75,20 +76,29 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   lorem ipsum), dấu markdown lọt ra trang, dải 3–4 con số khoe dưới hero, tiêu đề mảnh cụt ("Nhanh. Gọn.") và liên
   kết chỉ ghi "Xem thêm". Danh sách nằm ở `data/copy-tells.json`. Dữ kiện agent tự điền (giờ mở cửa, giá, số liệu)
   gắn `data-assumed="<lý do>"` và hiện ở mục `assumed` để chủ duyệt.
-- **Ba hướng, chép là dùng.** *Đêm* (ứng dụng, dashboard), *Giấy* (tài liệu, báo cáo) và *Đậm* (landing,
-  marketing). Mỗi hướng là một tệp token có bản sáng và tối, kèm DESIGN.md sinh tự động. Cả 189 cặp màu đạt WCAG;
-  `design-kit doi-mau` đổi sắc một hướng theo thương hiệu rồi dò lại độ sáng để mọi cặp vẫn đạt.
-- **Chín bộ màu cho người dùng tự chọn.** `tokens/themes.css` có chín bộ, mỗi bộ bản sáng và bản tối, đã giải để mọi cặp
-  chữ/nền đạt cả WCAG 2 lẫn APCA; khối `chon-mau` là màn chọn (Theo máy/Sáng/Tối, xem trước, Hoàn tác, áp trước lần
-  vẽ đầu). `scripts/sinh-themes.mjs` giải bảng màu của bạn theo cùng cách.
+- **Sáu hướng khác nhau ở hình khối, không chỉ ở màu.** *Đêm* (dashboard), *Giấy* (tài liệu, báo cáo), *Đậm* (landing, cửa hàng),
+  *Kính* (kính ở lớp nổi trên ảnh thật: nhà thông minh, nghe nhìn), *Nét* (lặng và dày thông tin: quản trị, công cụ lập
+  trình) và *Vui* (khối tròn, có nảy: học tập, gia đình). Mỗi hướng là một tệp token có bản sáng, tối và tương phản cao, kèm
+  DESIGN.md sinh tự động. Khối gọi theo vai trò (`--card-bg`, `--r-btn`, `--pop-blur`) nên cùng một mã mang được hình
+  khối của mọi hướng, và một trang có thể có phần mang hướng khác nhau. Cả 378 cặp màu đạt WCAG; `design-kit doi-mau` đổi
+  sắc một hướng theo thương hiệu rồi dò lại độ sáng để mọi cặp vẫn đạt.
+- **Hai mươi bộ màu cho người dùng tự chọn.** `tokens/themes.css` có hai mươi bộ, mỗi bộ bản sáng và bản tối: màu Việt lấy mẫu
+  từ tranh Đông Hồ, sơn mài, hoa sen, ruộng bậc thang; bảng màu quen thuộc (Catppuccin, Dracula, Rosé Pine…); một bộ dễ đọc
+  nhất và một bộ gần như không màu. Mọi cặp chữ/nền đạt cả WCAG 2 lẫn APCA; khối `chon-mau` là màn chọn (kiểu dáng, Theo
+  máy/Sáng/Tối, xem trước, Hoàn tác, áp trước lần vẽ đầu). `scripts/sinh-themes.mjs` giải bảng màu của bạn theo cùng cách,
+  và `--chi` chỉ ghi những bộ bạn cần.
+- **Công nghệ web hiện hành, có mức sàn.** Popover và menu neo theo nút, ô chọn theo bộ màu, view transition, mép mờ theo
+  cuộn, lò xo, tương phản cao, giảm trong suốt: thứ nào cũng có lối lùi để trang vẫn chạy trên Chromium 111 (TV đời 2024).
+  `reference/traps.md` ghi cái gì hỏng ở đâu, kèm số đo.
 - **Từ điện thoại 320px tới màn 8K.** Token tính bằng rem và phóng chữ trên màn lớn hơn 2560×1440, tới 7680×4320; màn cao 320 px
   được thu gọn khoảng cách, hộp thoại giữ nút trong tầm thấy. `--profile devices` đo 320×568 và 480×320 tới
   1920×1080 kèm chiều cao rồi quét tới 7680×4320, có cả điện thoại xoay ngang, màn phóng 200% và các bề rộng sát
   điểm gãy của chính trang. Trang cho TV bật `data-dk-xa` rồi kiểm bằng `--profile tv`.
 - **Sửa nhanh.** Mỗi phát hiện có mã ổn định, lượt sau nói cái gì đã sửa, cái gì mới; `--recheck` chỉ đo lại chỗ vừa động
   vào; ảnh chụp đánh số chỉ đúng chỗ của từng phát hiện.
-- **Khối mẫu đã qua cổng.** 14 khối HTML/CSS và 4 khối React + shadcn/ui, mỗi khối đã qua cổng ở 3 hướng × sáng/tối,
-  và đã được xem ảnh chụp.
+- **Khối mẫu đã qua cổng.** 21 khối HTML/CSS và 4 khối React + shadcn/ui, mỗi khối đã qua cổng ở 6 hướng × sáng/tối cùng mọi
+  trạng thái sau một cú bấm, và đã được xem ảnh chụp: từ đăng nhập, bảng dữ liệu tới khung chat AI, giỏ hàng và đặt hàng,
+  biểu đồ, bài nghe ngoại ngữ, bảng điều khiển nhà.
 - **Plugin cho Claude Code.** Một skill, cùng hook nhắc agent khi sửa tệp giao diện và chặn một lần cho mỗi trang vừa
   sửa nếu agent định báo xong mà chưa chạy cổng.
 - **Output hợp với agent.** [TOON](https://toonformat.dev/), tổng trước, mỗi trang và trạng thái một dòng phán quyết,
@@ -98,12 +108,12 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
 
 Yêu cầu:
 
-- **Node.js ≥ 20** (sửa chính design-kit thì cần 22.12 trở lên, xem [Phát triển](#phát-triển))
+- **Node.js ≥ 22** (sửa chính design-kit thì cần 22.12 trở lên, xem [Phát triển](#phát-triển))
 - **Microsoft Edge hoặc Google Chrome.** Không có cả hai thì cổng dùng Chromium của Playwright:
   `npx playwright install chromium`. Cổng mở nó với `--font-render-hinting=none` để chữ xuống dòng như trong Chrome và
   Edge.
 - **Engine Impeccable** (bật mặc định, bỏ qua bằng `--no-impeccable`). `design-kit setup` tìm
-  engine, không thấy thì tải bản ghim (0.1.27) và kiểm sha256. Cổng dùng engine đã ghim trước, không có thì dùng engine đi
+  engine, không thấy thì tải bản ghim (0.1.55) và kiểm sha256. Cổng dùng engine đã ghim trước, không có thì dùng engine đi
   kèm skill Impeccable, bất kể phiên bản: máy có skill đó thì `design-kit setup --download` để lấy bản ghim. Engine tự mở
   Chromium riêng: Chrome, Edge hay Brave đã cài; máy không có thì cổng đưa nó `DK_BROWSER` hay bản Chromium đầy đủ
   của Playwright (`IMPECCABLE_BROWSER` để tự chọn).
@@ -436,10 +446,11 @@ chụp nằm trong [`eval/`](eval/).
 
 ```text
 tokens/            fonts-local.css + fonts/ (tự host, Latin + tiếng Việt) hoặc fonts.css (Google Fonts), cả hai kết thúc bằng
-                   font dự phòng chỉnh cỡ (bố cục không dịch khi font web về), core.css, dem/giay/dam.css,
-                   themes.css (chín bộ màu) + NOTICE-themes.txt
+                   font dự phòng chỉnh cỡ (bố cục không dịch khi font web về), core.css, mỗi hướng
+                   một tệp (dem, giay, dam, kinh, net, vui), themes.css (hai mươi bộ màu) + NOTICE-themes.txt
 design/<huong>/    DESIGN.md của từng hướng, sinh từ token
-blocks/html/       14 khối HTML/CSS, mỗi khối có thể kèm <khoi>.steps.json
+blocks/html/       21 khối HTML/CSS, mỗi khối có thể kèm <khoi>.steps.json; _base.css (lớp theo vai trò), _lui.js (lối lùi cho
+                   trình duyệt cũ), dinh-dang.js (ngày, số, tiền tiếng Việt)
 blocks/react/      khối Vite + React + shadcn/ui dùng chung token
 src/               CLI (check, probe, copy, steps, trình duyệt, impeccable, lệnh màu)
 src/mod/           check-mod: lớp chặn và test chung, chạy test, terminal bằng Ink, trang desktop, luật engine
@@ -447,29 +458,32 @@ src/image/         check-image: vẽ trên canvas, đo hình dạng, màu, độ
 data/              copy-tells.json (phép đo copy), NOTICE-third-party.md, themes.json (màu gốc của các bộ), claude-themes.json (màu theme
                    Claude Code cho check-mod), font-du-phong.json (số đo font dự phòng)
 skills/, hooks/    plugin Claude Code; .claude-plugin/ chứa manifest và marketplace
-scripts/           kiểm cặp màu, giải bộ màu, sinh DESIGN.md, tải font, xuất nguồn, màu theme Claude Code
+scripts/           kiểm cặp màu, giải bộ màu và bản tương phản cao, sinh DESIGN.md, tải font, xuất nguồn, màu theme Claude Code
 docs/              tiêu chí, nguồn, quyết định
 eval/              các trang đánh giá A/B
 ```
 
 Tên khối: `dau-trang`, `form-dang-nhap`, `chon-mau` (chọn bộ màu), `bang-du-lieu`, `trang-thai` (trống, lỗi, đang tải), `chi-so`,
 `hop-thoai`, `hero`, `bai-viet`, `thanh-ben`, `thong-bao` (kèm Hoàn tác), `bo-loc`, `trinh-tu` (từng bước),
-`bat-dau` (danh sách bắt đầu và mẹo đúng lúc).
+`bat-dau` (danh sách bắt đầu và mẹo đúng lúc), `thuc-don` (menu, tab, mở gập, trợ giúp), `tim-chon` (ô tìm có gợi ý, lệnh
+nhanh), `tro-chuyen` (chat AI), `gio-hang` (giỏ và đặt hàng), `bieu-do` (biểu đồ kèm bảng số), `bai-hoc` (bài nghe có phụ đề
+karaoke), `nha-minh` (bảng điều khiển nhà).
 
 ## Phát triển
 
-Cần Node.js 22.12 trở lên (vitest); CLI đã build chạy được trên Node.js 20.
+Cần Node.js 22.12 trở lên (vitest).
 
 ```bash
 npm ci
 npm run check                    # tsc, eslint, vitest (test mở trình duyệt thật)
 npx tsup                         # build dist/
-node scripts/kiem-cap-mau.mjs    # cả 189 cặp màu phải đạt
+node scripts/kiem-cap-mau.mjs    # cả 378 cặp màu phải đạt
+node scripts/sinh-tuong-phan.mjs # khối tương phản cao của từng hướng, sau khi đổi màu
 node scripts/tao-design-md.mjs   # sinh lại design/*/DESIGN.md sau khi đổi token
 npm run lint:design              # lint các tệp DESIGN.md
 node scripts/claude-themes.mjs   # sinh lại data/claude-themes.json từ Claude Code đã cài
 cd blocks/react && npm ci && npm run build && cd ../..
-design-kit check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam --strict --jobs 6   # cổng đầy đủ, ~3 phút
+design-kit check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam,dk=kinh,dk=net,dk=vui --strict --jobs 6   # cổng đầy đủ
 ```
 
 Test `check-mod` trên `test/fixtures/mods/xau` chỉ chạy ở máy có Claude Code; nơi khác tự bỏ qua, trừ khi đặt

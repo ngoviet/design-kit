@@ -33,7 +33,7 @@
     "blocks/react/vite.config.ts"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsup",
@@ -46,7 +46,7 @@
     "lint:design": "designmd lint design/dem/DESIGN.md && designmd lint design/giay/DESIGN.md && designmd lint design/dam/DESIGN.md && designmd lint design/kinh/DESIGN.md && designmd lint design/net/DESIGN.md && designmd lint design/vui/DESIGN.md",
     "fonts": "node scripts/tai-font.mjs",
     "nguon": "node scripts/xuat-nguon.mjs",
-    "gate": "node dist/bin/design-kit.js check blocks/html --query dk=dem,dk=giay,dk=dam --strict"
+    "gate": "node dist/bin/design-kit.js check blocks/html --query dk=dem,dk=giay,dk=dam,dk=kinh,dk=net,dk=vui --strict"
   },
   "dependencies": {
     "axe-core": "^4.14.1",

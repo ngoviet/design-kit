@@ -15,7 +15,7 @@ of a real app on 24/11/2026 (13 screen sizes × 20 screens, about 230 renders).
 
 "4K" is usually 2560 or 1920 CSS px; a Full HD laptop is usually 1536×864 or 1280×720, so 720 px of height is the one to
 test. Phones lose the browser bars: an iPhone 15 shows about 393×659, an iPhone SE 375×553, a small Android 360×640.
-With the keyboard open about 420 px is left (150 px with the phone held sideways). By default (Chrome 108+, Firefox 132+,
+With the keyboard open about 420 px is left (150 px with the phone held sideways). By default (Chrome 108+, Firefox 133+,
 Safari) the keyboard only covers the page: a bar fixed to the bottom hides behind it and every field can be scrolled to.
 A page that asks for `interactive-widget=resizes-content` (a chat box that should ride above the keyboard) is resized
 instead, and then a bar fixed to the bottom sits on the field being typed in: let such bars go static under
@@ -44,7 +44,7 @@ it follows; hairlines, shadows and pill radii stay in px. A page without the tok
 }
 ```
 
-Add `<meta name="text-scale" content="scale">` after the viewport meta so Chrome and Edge on Android apply the phone's
+Add `<meta name="text-scale" content="scale">` after the viewport meta so Chrome and Edge (146+) apply the phone's
 text size to `rem`, and leave the font-size of `html` and `:root` unset outside that rule (`text-scale`, soft).
 
 Most phones draw 2 or 3 device pixels per CSS px, and many Windows laptops 1.25. `check` loads each page once more at
@@ -55,7 +55,7 @@ when `srcset` has a big one. Images that appear only after a tap (a state in `<p
 `srcset` at 390 (2x) and the widest size (1.25x).
 
 ```bash
-design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 30 swept sizes to 8K
+design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 32 swept sizes to 8K
 design-kit check <page> --viewports 375x553,393x659 --strict   # your own sizes
 ```
 
