@@ -323,7 +323,7 @@
       const rCuoi = rong(nhanCuoi, "dam"), coNhan = rCuoi > 0 && rCuoi < W * 0.3;   // tên dài quá thì để chú giải lo
       const trai = Math.max(rong(vach.map((v) => dinhDang.so(v))) + c * 0.75, kieu === "duong" ? nhanX / 2 : 0);
       const phai = W - (coNhan ? rCuoi + c * 1.6 : kieu === "duong" ? nhanX / 2 : 0);
-      const tren = c * 1.7, duoi = H - c * 2.1; k.tren = tren; k.duoi = duoi;
+      const tren = c * 1.7, duoi = H - c * 2.3; k.tren = tren; k.duoi = duoi;
       const o = kieu === "cot" ? (phai - trai) / n : (phai - trai) / Math.max(1, n - 1);
       const x = (i) => (kieu === "cot" ? trai + o * (i + 0.5) : n === 1 ? (trai + phai) / 2 : trai + o * i), y = (v) => duoi - ((v - day) / (dinh - day)) * (duoi - tren);
       k.x = x; k.y = y; k.gan = (px) => Math.max(0, Math.min(n - 1, kieu === "cot" ? Math.floor(px / o) : Math.round((px - 0) / o)));
@@ -334,7 +334,7 @@
         chu(dinhDang.so(v), "", { x: trai - c * 0.6, y: y(v) + c * 0.35, "text-anchor": "end" });
       }
       const nhay = Math.max(1, Math.ceil((nhanX + c) / o));
-      for (let i = n - 1; i >= 0; i -= nhay) chu(ngayNgan(ngay[i]), "", { x: Math.min(x(i), W - nhanX / 2), y: duoi + c * 1.6, "text-anchor": "middle" });
+      for (let i = n - 1; i >= 0; i -= nhay) chu(ngayNgan(ngay[i]), "", { x: Math.min(x(i), W - nhanX / 2), y: duoi + c * 1.8, "text-anchor": "middle" });
 
       // Đoạn thiếu số: nền có sọc và gọi tên lý do nếu đủ chỗ.
       for (let a = 0; a < n; a++) {
