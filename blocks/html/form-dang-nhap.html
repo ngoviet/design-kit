@@ -24,17 +24,21 @@
   }
   /* ---- Khối: form đăng nhập ---- */
   .signin { width: 100%; max-width: 26rem; padding: var(--sp-6); display: grid; gap: var(--sp-5); }
-  @media (max-width: 30rem) { .signin { padding: var(--sp-5) var(--sp-4); border: 0; background: transparent; } }
+  /* Khổ hẹp: không còn là thẻ, nên bỏ cả bóng và mặt kính của thẻ, không chỉ nền và viền. */
+  @media (max-width: 30rem) { .signin { padding: var(--sp-5) var(--sp-4); border: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; } }
   .signin header { display: grid; gap: var(--sp-2); }
   .signin header p { margin: 0; color: var(--text-2); }
   .signin form { display: grid; gap: var(--sp-4); }
   .row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); }
   .pw { position: relative; }
   .pw .input { padding-right: calc(var(--hit) + var(--sp-2)); }
-  .pw .toggle { position: absolute; right: 0.125rem; top: 0.125rem; min-height: calc(var(--hit-lg) - 0.25rem); min-width: var(--hit); border-radius: var(--r-sm); }
+  .pw .toggle { position: absolute; right: 0.125rem; top: 0.125rem; min-height: calc(var(--hit-lg) - 0.25rem); min-width: var(--hit); border-radius: calc(var(--r-input) - 0.125rem); corner-shape: var(--corner); }
+  /* Gạch chéo qua con mắt khi mật khẩu đang hiện. */
+  .toggle .gach { display: none; }
+  .toggle[aria-pressed="true"] .gach { display: inline; }
   .check { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); font: 400 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); cursor: pointer; width: fit-content; }
   .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent-border, var(--accent)); margin: 0; }
-  .alert { display: flex; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--bad-soft); color: var(--bad); font: 500 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .alert { display: flex; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border: var(--bw) solid transparent; border-radius: var(--r-md); corner-shape: var(--corner); background: var(--bad-soft); color: var(--bad); font: 500 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
   .alert svg { width: 1.125rem; height: 1.125rem; flex: none; margin-top: 0.125rem; }
   .alert[hidden] { display: none; }
   .submit { width: 100%; }
@@ -84,7 +88,7 @@
           <input class="input" id="current-password" name="password" type="password" autocomplete="current-password" required minlength="8" aria-describedby="mk-loi">
           <button class="btn btn-ghost toggle" type="button" aria-pressed="false" aria-controls="current-password">
             <span class="sr-only">Hiện mật khẩu</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path class="gach" d="M4 4l16 16"/></svg>
           </button>
         </div>
         <p class="error-text" id="mk-loi" hidden>
@@ -106,30 +110,34 @@
     // Kiểm hợp lệ khi rời ô và khi gửi; lỗi gắn vào ô bằng aria-invalid + aria-describedby; focus về ô lỗi đầu tiên.
     const form = document.querySelector("form");
     const fields = [
-      { el: form.email, err: document.getElementById("email-loi"), ok: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
+      { el: form.email, err: document.getElementById("email-loi"), ok: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) },
       { el: form.password, err: document.getElementById("mk-loi"), ok: (v) => v.length >= 8 },
     ];
-    const validate = (f) => { const ok = f.ok(f.el.value.trim()); f.el.setAttribute("aria-invalid", String(!ok)); f.err.hidden = ok; return ok; };
-    fields.forEach((f) => f.el.addEventListener("blur", () => f.el.value && validate(f)));
+    const validate = (f) => { const ok = f.ok(f.el.value); f.el.setAttribute("aria-invalid", String(!ok)); f.err.hidden = ok; return ok; };
+    fields.forEach((f) => f.el.addEventListener("blur", () => (f.el.value || !f.err.hidden) && validate(f)));
     const toggle = form.querySelector(".toggle");
     toggle.addEventListener("click", () => {
       const show = toggle.getAttribute("aria-pressed") !== "true";
       toggle.setAttribute("aria-pressed", String(show));
       form.password.type = show ? "text" : "password";
-      toggle.querySelector(".sr-only").textContent = show ? "Ẩn mật khẩu" : "Hiện mật khẩu";
+      // Tên nút giữ nguyên: aria-pressed đã nói bật hay tắt, đổi cả hai thì trình đọc màn hình đọc "Ẩn mật khẩu, đã nhấn".
     });
+    const btn = form.querySelector(".submit"), loiChung = document.getElementById("loi-chung");
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (btn.getAttribute("aria-disabled") === "true") return;
       const bad = fields.filter((f) => !validate(f));
       if (bad.length) { bad[0].el.focus(); return; }
-      const btn = form.querySelector(".submit");
-      btn.disabled = true;
+      // Lỗi của lần trước tắt ngay: nó không nói về lần gửi này, và hiện lại thì role="alert" mới đọc lần nữa.
+      loiChung.hidden = true;
+      // aria-disabled chứ không disabled: nút disabled làm focus rơi về đầu trang ngay lúc người dùng bàn phím vừa bấm gửi.
+      btn.setAttribute("aria-disabled", "true");
       btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Đang đăng nhập…';
       // Giả lập máy chủ trả lỗi để thấy trạng thái lỗi chung.
       setTimeout(() => {
-        btn.disabled = false;
+        btn.removeAttribute("aria-disabled");
         btn.textContent = "Đăng nhập";
-        document.getElementById("loi-chung").hidden = false;
+        loiChung.hidden = false;
       }, 900);
     });
   </script>
