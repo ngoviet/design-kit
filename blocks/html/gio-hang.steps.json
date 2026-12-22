@@ -1,0 +1,13 @@
+[
+  { "name": "het-hang", "do": [{ "check": "#thu-het" }] },
+  { "name": "doi-gia", "do": [{ "check": "#thu-gia" }, { "click": "#dat" }] },
+  { "name": "trong", "do": [{ "check": "#thu-trong" }] },
+  { "name": "vua-bo", "do": [{ "click": "[data-id=\"am\"] [data-viec=\"them\"]" }, { "click": "[data-id=\"lo\"] [data-viec=\"bo\"]" }] },
+  { "name": "thieu-thong-tin", "do": [{ "click": "#dat" }] },
+  { "name": "ma-sai", "do": [{ "click": "#hop-ma summary" }, { "fill": ["#ma", "GOM5"] }, { "press": "Enter" }] },
+  { "name": "ma-dung", "do": [{ "click": "#hop-ma summary" }, { "fill": ["#ma", "gom50"] }, { "press": "Enter" }] },
+  { "name": "dang-gui", "do": [{ "check": "#thu-treo" }, { "fill": ["#ten", "Nguyễn Thu Hà"] }, { "fill": ["#sdt", "0912 345 678"] }, { "select": ["#tinh", "Hà Nội"] }, { "fill": ["#phuong", "Phường Cửa Nam"] }, { "fill": ["#nha", "14 Trần Quốc Toản"] }, { "check": "input[value=cod]" }, { "click": "#dat" }] },
+  { "name": "loi-tra-tien", "do": [{ "check": "#thu-loi" }, { "fill": ["#ten", "Nguyễn Thu Hà"] }, { "fill": ["#sdt", "0912 345 678"] }, { "select": ["#tinh", "Hà Nội"] }, { "fill": ["#phuong", "Phường Cửa Nam"] }, { "fill": ["#nha", "14 Trần Quốc Toản"] }, { "check": "input[value=the]" }, { "click": "#dat" }, { "wait": 1200 }] },
+  { "name": "xong", "do": [{ "fill": ["#ten", "Nguyễn Thu Hà"] }, { "fill": ["#sdt", "0912 345 678"] }, { "select": ["#tinh", "Hà Nội"] }, { "fill": ["#phuong", "Phường Cửa Nam"] }, { "fill": ["#nha", "14 Trần Quốc Toản"] }, { "check": "input[value=cod]" }, { "click": "#dat" }, { "wait": 1200 }] },
+  { "name": "xong-chuyen-khoan", "do": [{ "fill": ["#ten", "Nguyễn Thu Hà"] }, { "fill": ["#sdt", "0912 345 678"] }, { "select": ["#tinh", "Hà Nội"] }, { "fill": ["#phuong", "Phường Cửa Nam"] }, { "fill": ["#nha", "14 Trần Quốc Toản"] }, { "check": "input[value=qr]" }, { "click": "#dat" }, { "wait": 1200 }] }
+]
