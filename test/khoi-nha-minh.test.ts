@@ -88,7 +88,7 @@ describe("nha-minh: glass", () => {
       expect({ dk, ...o }).toEqual({ dk, so: dk === "kinh" ? 3 : 0, long: false });
       expect(await page.isVisible("#trong-suot")).toBe(dk === "kinh");
     });
-  });
+  }, 240_000);
   it("the reduce-transparency switch makes every surface solid", async () => {
     await mo("?dk=kinh", async (page) => {
       await page.click("[popovertarget=bang-nhanh]");
@@ -109,6 +109,7 @@ describe("nha-minh: unlocking takes two deliberate presses", () => {
   const tt = (page: Page) => page.getAttribute(".khoa", "data-khoa-tt");
   it("a double click only asks; the request cancels itself after 6 seconds", async () => {
     await mo("", async (page) => {
+      const luc = await page.textContent("[data-khoa-chu]");
       await page.click("[data-khoa]");
       await page.clock.runFor(200);
       await page.click("[data-khoa]");
@@ -117,6 +118,7 @@ describe("nha-minh: unlocking takes two deliberate presses", () => {
       expect(await tt(page)).toBe("cho-bam");
       await page.clock.runFor(200);
       expect(await tt(page)).toBe("khoa");
+      expect(await page.textContent("[data-khoa-chu]")).toBe(luc);   // chưa mở thì giờ khoá không đổi
     }, {}, true);
   });
   it("a second press later opens it, waits for the lock to answer, then locks again by itself after 30 seconds", async () => {

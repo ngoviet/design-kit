@@ -151,7 +151,13 @@
   .sang::-moz-range-thumb { width: 0.5rem; height: 2.25rem; border: 0; border-radius: var(--r-full); background: var(--text); }
   .tb[data-tt="bat"] .sang { --muc: var(--accent); }
   .sang:disabled { cursor: progress; }
-  @media (forced-colors: active) { .sang { appearance: auto; -webkit-appearance: auto; accent-color: Highlight; } .gat i { background: ButtonText; } [aria-checked="true"] .gat { background: Highlight; forced-color-adjust: none; } [aria-checked="true"] .gat i { background: HighlightText; } }
+  @media (forced-colors: active) {
+    .sang::-webkit-slider-runnable-track { forced-color-adjust: none; border-color: CanvasText; background: linear-gradient(to right, Highlight var(--den-dau), Canvas var(--den-dau)); }
+    .sang::-moz-range-track { forced-color-adjust: none; border-color: CanvasText; background: linear-gradient(to right, Highlight var(--den-dau), Canvas var(--den-dau)); }
+    .sang::-webkit-slider-thumb { forced-color-adjust: none; background: CanvasText; }
+    .sang::-moz-range-thumb { forced-color-adjust: none; background: CanvasText; }
+  }
+  @media (forced-colors: active) { .gat i { background: ButtonText; } [aria-checked="true"] .gat { background: Highlight; forced-color-adjust: none; } [aria-checked="true"] .gat i { background: HighlightText; } }
 
   /* Nấc − số +: nhiệt độ điều hoà. Trên TV đèn cũng dùng nấc này thay thanh kéo, vì thanh kéo giữ hết phím mũi tên của điều khiển từ xa. */
   .nac { display: flex; align-items: center; gap: var(--sp-2); }
@@ -174,6 +180,7 @@
   .phat .btn-ghost:hover { background: color-mix(in oklab, var(--text) 10%, transparent); }
   .phat svg { fill: currentColor; stroke: none; }
   @media (max-width: 25.99rem) { .phat .truoc, .phat .nha-loa { display: none; } }
+  @media (max-width: 22rem) { .phat p { display: none; } }
   @media (max-width: 19.99rem) { .phat .bia { display: none; } .nha .the { padding-inline: var(--sp-3); } .nha .cua { padding-inline: 0; } .tb-them { padding-inline-start: 0; } }
   /* Màn thấp (điện thoại cầm ngang): thanh đầu cuộn theo trang, trình phát còn một dòng. */
   @media (max-height: 30rem) { .nha-tren { position: static; } .phat { padding-block: var(--sp-1); } .phat p, .phat .bia { display: none; } html { scroll-padding: 1rem 0 5rem; } }
@@ -232,9 +239,9 @@
         <nav aria-label="Các phòng">
           <ul>
             <li><a href="#cua-chinh">Cửa chính <span>camera, khoá</span></a></li>
-            <li><a href="#phong-khach">Phòng khách <span>27,4 °C</span></a></li>
-            <li><a href="#bep">Bếp <span>29,1 °C</span></a></li>
-            <li><a href="#phong-ngu">Phòng ngủ <span>26,8 °C</span></a></li>
+            <li><a href="#phong-khach">Phòng khách <span>27,4 °C</span></a></li>
+            <li><a href="#bep">Bếp <span>29,1 °C</span></a></li>
+            <li><a href="#phong-ngu">Phòng ngủ <span>26,8 °C</span></a></li>
           </ul>
         </nav>
         <button type="button" role="switch" aria-checked="false" id="trong-suot" hidden>Giảm trong suốt <span class="gat" aria-hidden="true"><i></i></span></button>
@@ -306,11 +313,11 @@
             <li class="tb" id="dh-khach" data-loai="dieu-hoa" data-tt="bat" data-muc="26" data-phong="27,4">
               <button class="tb-nut" type="button" role="switch" aria-checked="true" aria-labelledby="dh-khach-ten" aria-describedby="dh-khach-tt">
                 <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dh"/></svg></span>
-                <span class="tb-chu"><span class="tb-ten" id="dh-khach-ten">Điều hoà phòng khách</span><span class="tb-tt" id="dh-khach-tt">Đang làm mát, trong phòng 27,4 °C</span></span>
+                <span class="tb-chu"><span class="tb-ten" id="dh-khach-ten">Điều hoà phòng khách</span><span class="tb-tt" id="dh-khach-tt">Đang làm mát, trong phòng 27,4 °C</span></span>
                 <span class="gat" aria-hidden="true"><i></i></span>
               </button>
               <div class="tb-them">
-                <div class="nac"><button class="btn btn-secondary" type="button" data-nac="-1" aria-label="Giảm nhiệt độ điều hoà phòng khách">−</button><output aria-label="Nhiệt độ đặt">26 °C</output><button class="btn btn-secondary" type="button" data-nac="1" aria-label="Tăng nhiệt độ điều hoà phòng khách">+</button></div>
+                <div class="nac"><button class="btn btn-secondary" type="button" data-nac="-1" aria-label="Giảm nhiệt độ điều hoà phòng khách">−</button><output aria-label="Nhiệt độ đặt">26 °C</output><button class="btn btn-secondary" type="button" data-nac="1" aria-label="Tăng nhiệt độ điều hoà phòng khách">+</button></div>
               </div>
             </li>
           </ul>
@@ -366,11 +373,11 @@
             <li class="tb" id="dh-ngu" data-loai="dieu-hoa" data-tt="tat" data-muc="27" data-phong="26,8">
               <button class="tb-nut" type="button" role="switch" aria-checked="false" aria-labelledby="dh-ngu-ten" aria-describedby="dh-ngu-tt">
                 <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dh"/></svg></span>
-                <span class="tb-chu"><span class="tb-ten" id="dh-ngu-ten">Điều hoà phòng ngủ</span><span class="tb-tt" id="dh-ngu-tt">Tắt, trong phòng 26,8 °C</span></span>
+                <span class="tb-chu"><span class="tb-ten" id="dh-ngu-ten">Điều hoà phòng ngủ</span><span class="tb-tt" id="dh-ngu-tt">Tắt, trong phòng 26,8 °C</span></span>
                 <span class="gat" aria-hidden="true"><i></i></span>
               </button>
               <div class="tb-them" hidden>
-                <div class="nac"><button class="btn btn-secondary" type="button" data-nac="-1" aria-label="Giảm nhiệt độ điều hoà phòng ngủ">−</button><output aria-label="Nhiệt độ đặt">27 °C</output><button class="btn btn-secondary" type="button" data-nac="1" aria-label="Tăng nhiệt độ điều hoà phòng ngủ">+</button></div>
+                <div class="nac"><button class="btn btn-secondary" type="button" data-nac="-1" aria-label="Giảm nhiệt độ điều hoà phòng ngủ">−</button><output aria-label="Nhiệt độ đặt">27 °C</output><button class="btn btn-secondary" type="button" data-nac="1" aria-label="Tăng nhiệt độ điều hoà phòng ngủ">+</button></div>
               </div>
             </li>
           </ul>
@@ -397,7 +404,7 @@
     const ten = (tb) => $(".tb-ten", tb).textContent;
     const LOI = {
       den: { bat: (v) => `Bật, sáng ${v}%`, tat: () => "Tắt" },
-      "dieu-hoa": { bat: (v, tb) => `Đang làm mát, trong phòng ${tb.dataset.phong} °C`, tat: (v, tb) => `Tắt, trong phòng ${tb.dataset.phong} °C` },
+      "dieu-hoa": { bat: (v, tb) => `Đang làm mát, trong phòng ${tb.dataset.phong} °C`, tat: (v, tb) => `Tắt, trong phòng ${tb.dataset.phong} °C` },
       quat: { bat: () => "Đang chạy", tat: () => "Tắt" },
     };
 
@@ -411,7 +418,7 @@
       $(".tb-tt", tb).textContent = chu ?? LOI[tb.dataset.loai][tt](muc, tb);
       const sang = $(".sang", tb), so = $("output", tb), them = $(".tb-them", tb);
       if (sang) { sang.value = muc; toSang(sang); }
-      if (so) so.textContent = tb.dataset.loai === "den" ? `${muc}%` : `${muc} °C`;
+      if (so) so.textContent = tb.dataset.loai === "den" ? `${muc}%` : `${muc} °C`;
       if (them && tb.dataset.loai === "dieu-hoa" && tt !== "cho") them.hidden = tt === "tat";
       // Lỗi nào cũng có nút thử lại ngay tại dòng đó.
       const thu = $("[data-thu-lai]", tb);
@@ -425,7 +432,7 @@
     async function lenh(tb, dich, muc = Number(tb.dataset.muc)) {
       const cu = dangBat(tb);
       const l = (luot.get(tb) ?? 0) + 1; luot.set(tb, l);
-      const doiMuc = cu && dich === "bat", chuMuc = tb.dataset.loai === "den" ? `${muc}%` : `${muc} °C`;
+      const doiMuc = cu && dich === "bat", chuMuc = tb.dataset.loai === "den" ? `${muc}%` : `${muc} °C`;
       tb.dataset.muc = muc; tb.dataset.dich = dich;
       dat(tb, "cho", doiMuc ? `Đang đặt ${chuMuc}` : dich === "bat" ? "Đang bật, chờ thiết bị trả lời" : "Đang tắt, chờ thiết bị trả lời");
       try { await guiLenh(tb.id, dich, muc); if (luot.get(tb) === l) dat(tb, dich); }
@@ -444,8 +451,8 @@
       let hen = 0;
       for (const b of $$("[data-nac]", tb)) b.addEventListener("click", () => {
         const [min, max] = tb.dataset.loai === "den" ? [5, 100] : [16, 30], cu = Number(tb.dataset.muc), v = Math.min(max, Math.max(min, cu + Number(b.dataset.nac)));
-        if (v === cu) { $(".tb-tt", tb).textContent = tb.dataset.loai === "den" ? (v === max ? "Đã sáng hết mức" : "Đã tối hết mức") : `${v === max ? "Cao" : "Thấp"} nhất là ${v} °C`; return; }
-        tb.dataset.muc = v; $("output", tb).textContent = tb.dataset.loai === "den" ? `${v}%` : `${v} °C`;
+        if (v === cu) { $(".tb-tt", tb).textContent = tb.dataset.loai === "den" ? (v === max ? "Đã sáng hết mức" : "Đã tối hết mức") : `${v === max ? "Cao" : "Thấp"} nhất là ${v} °C`; return; }
+        tb.dataset.muc = v; $("output", tb).textContent = tb.dataset.loai === "den" ? `${v}%` : `${v} °C`;
         clearTimeout(hen); hen = setTimeout(() => lenh(tb, "bat", v), 500);
       });
     }
@@ -478,9 +485,9 @@
     // Khoá cửa: mở là việc nguy hiểm nên cần hai lần bấm. Lần đầu chỉ xin mở, tự huỷ sau 6 giây; bấm dồn trong 0,6 giây (chạm đúp, giữ Enter)
     // không tính là lần hai. Khoá lại thì một lần bấm là đủ. Mở xong tự khoá lại sau 30 giây.
     const o = $(".khoa"), nutKhoa = $("[data-khoa]"), thoi = $("[data-khoa-thoi]");
-    let tu = 0, henKhoa = 0;
+    let tu = 0, henKhoa = 0, khoaLuc = new Date(Date.now() - 47 * 60000);   // lần khoá gần nhất ĐÃ xác nhận; huỷ xin mở thì giờ này giữ nguyên
     const KHOA = {
-      khoa: () => [`Đã khoá lúc ${gioNay()}`, "Mở khoá cửa chính", "btn-secondary", "khoa"],
+      khoa: () => [`Đã khoá lúc ${gioNay(khoaLuc)}`, "Mở khoá cửa chính", "btn-secondary", "khoa"],
       "cho-bam": () => ["Bấm thêm một lần để mở. Tự huỷ sau 6 giây", "Bấm lần nữa để mở khoá", "btn-danger", "khoa"],
       "dang-mo": () => ["Đang mở, chờ khoá trả lời", "Đang mở khoá", "btn-secondary", "khoa"],
       mo: () => ["Đã mở khoá. Tự khoá lại sau 30 giây", "Khoá lại ngay", "btn-primary", "mo"],
@@ -501,7 +508,7 @@
       if (tt === "mo") henKhoa = setTimeout(khoaLai, 30000);
       tomTat();
     }
-    const guiKhoa = async (dich) => { datKhoa(`dang-${dich}`); try { await guiLenh("cua-chinh", dich); datKhoa(dich); } catch { datKhoa("loi"); } };
+    const guiKhoa = async (dich) => { datKhoa(`dang-${dich}`); try { await guiLenh("cua-chinh", dich); if (dich === "khoa") khoaLuc = new Date(); datKhoa(dich); } catch { datKhoa("loi"); } };
     const khoaLai = () => guiKhoa("khoa");
     nutKhoa.addEventListener("keydown", (e) => { if (e.repeat) e.preventDefault(); });
     nutKhoa.addEventListener("click", () => {
@@ -532,7 +539,7 @@
     });
 
     $("#gio-anh").textContent = gioNay();
-    $("[data-khoa-chu]").textContent = `Đã khoá lúc ${gioNay(new Date(Date.now() - 47 * 60000))}`;
+    $("[data-khoa-chu]").textContent = KHOA.khoa()[0];
     tomTat();
   </script>
   <!-- KHỐI KẾT THÚC: nha-minh -->
