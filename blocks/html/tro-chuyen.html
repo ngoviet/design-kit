@@ -396,10 +396,10 @@
     cau.addEventListener("input", veNut);
     function guiCau() { const chu = cau.value; if (!chu.trim()) { cau.focus(); return; } cau.value = ""; gapLai(); hoi(chu); }
     cau.addEventListener("keydown", (e) => {
+      // Đang gõ dấu tiếng Việt: Enter, Esc là của bộ gõ, không phải gửi hay dừng. Safari báo isComposing = false ở phím này nhưng keyCode vẫn là 229.
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape" && luot) { dungLai(); return; }
       if (e.key !== "Enter" || e.shiftKey) return;
-      // Đang gõ dấu tiếng Việt: Enter là chốt chữ của bộ gõ, không phải gửi. Safari báo isComposing = false ở phím này nhưng keyCode vẫn là 229.
-      if (e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       if (luot) bao("Trợ lý đang trả lời. Bấm Dừng hoặc đợi xong rồi gửi."); else guiCau();
     });

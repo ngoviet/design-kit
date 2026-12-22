@@ -40,7 +40,7 @@
 
   /* Trình phát dính trên cùng: dừng, nghe lại, chậm luôn trong tầm tay khi đang đọc theo lời. */
   .phat {
-    position: sticky; top: calc(var(--dk-xa-top, 0px) + var(--sp-2)); z-index: 2; display: flex; flex-wrap: wrap; gap: var(--sp-2);
+    position: sticky; top: var(--dk-xa-top, 0px); z-index: 2; display: flex; flex-wrap: wrap; gap: var(--sp-2);
     padding: var(--sp-2); border-width: var(--bw); border-radius: calc(var(--r-btn) + var(--sp-2)); corner-shape: var(--corner-btn);
   }
   .phat #phat { flex: 1 1 6.5rem; }
@@ -54,6 +54,9 @@
     .tien-do li { font-size: var(--fs-xs); column-gap: 0.125rem; } .tien-do svg { width: 0.75rem; }
   }
   #cham[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: currentColor; }
+
+  /* Tab tới nút nằm dưới trình phát thì trang cuộn nó ra khỏi thanh dính (--phat-cao đo bằng script). */
+  html { scroll-padding-top: calc(var(--dk-xa-top, 0px) + var(--phat-cao, 4.5rem) + var(--sp-3)); }
 
   .nghe { padding: var(--sp-4); }
   .lop { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
@@ -71,8 +74,8 @@
 
   .loi { list-style: none; margin: 0 calc(-1 * var(--sp-2)); padding: 0; display: grid; gap: var(--sp-1); }
   .cau {
-    display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0 var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-md); corner-shape: var(--corner);
-    background: transparent; text-align: start; cursor: pointer; font: 400 var(--fs-base)/1.5 var(--font-ui, var(--font-body)); scroll-margin: 6rem 0 2rem;
+    display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0 var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); border: var(--bw) solid transparent; border-radius: var(--r-md); corner-shape: var(--corner);
+    background: transparent; text-align: start; cursor: pointer; font: 400 var(--fs-base)/1.5 var(--font-ui, var(--font-body)); scroll-margin-bottom: 6rem;
     transition: background-color var(--dur-2) var(--ease-out);
   }
   .cau > * { grid-column: 2; }
@@ -307,7 +310,8 @@
     function keoToi(b) {
       const r = b.getBoundingClientRect();
       if (!p.keo || performance.now() - tuCuon < 4000 || (r.top >= $("thanh-phat").getBoundingClientRect().bottom && r.bottom <= innerHeight)) return;
-      b.scrollIntoView({ block: "center", behavior: giam.matches ? "auto" : "smooth" });
+      // nearest và scroll-margin: chỉ nhích vừa đủ để thấy câu này và câu kế, không giật cả màn mỗi câu.
+      b.scrollIntoView({ block: "nearest", behavior: giam.matches ? "auto" : "smooth" });
     }
     function phatTu(i, { motCau = false, keo = true } = {}) {
       dungTieng();
@@ -352,6 +356,7 @@
     }
     $("phat").addEventListener("click", () => { if (p.chay) { dungTieng(); vePhat(); } else phatTu(p.i); });
     $("tu-dau").addEventListener("click", () => phatTu(0));
+    new ResizeObserver(() => document.documentElement.style.setProperty("--phat-cao", $("thanh-phat").offsetHeight + "px")).observe($("thanh-phat"));
     $("cham").addEventListener("click", () => { doiLop("cham"); if (p.chay) phatTu(p.i, p); });
 
     // ---- Từ mới: phiên âm luôn hiện, bấm vào từ là nghe; không tự phát ----
