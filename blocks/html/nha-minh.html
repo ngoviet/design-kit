@@ -61,7 +61,7 @@
   /* Thanh đầu: kính số 1 */
   .nha-tren { position: sticky; top: var(--dk-xa-top, var(--sp-3)); z-index: 3; }
   .nha-dau { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-5); border-width: var(--bw); border-radius: var(--r-lg); corner-shape: var(--corner); }
-  .nha-dau h1 { font-size: var(--fs-md); line-height: var(--lh-snug); letter-spacing: 0; }
+  .nha-dau h1 { font-size: var(--fs-lg); line-height: var(--lh-snug); letter-spacing: 0; }
   .nha-dau p { font: 500 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .nha-dau .btn { flex: none; }
 
@@ -168,7 +168,7 @@
   [data-dk-xa] .sang { display: none; }
 
   /* Máy xin tương phản cao: chữ màu trên thẻ về màu chữ chính (7:1), nghĩa vẫn còn ở lời và ở gạch chân. */
-  @media (prefers-contrast: more) { .can-xem a, .nha .badge, .tb[data-tt="loi"] .tb-tt { color: var(--text); } }
+  @media (prefers-contrast: more) { .can-xem a, .nha .badge, .tb[data-tt="loi"] .tb-tt, .nha-dau p, .phat p { color: var(--text); } }
 
   /* Trình phát: kính số 3, trong tầm ngón cái */
   .phat { position: sticky; bottom: var(--dk-xa-bottom, calc(var(--sp-3) + env(safe-area-inset-bottom, 0rem))); z-index: 2; margin-top: auto; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-width: var(--bw); border-radius: var(--r-lg); corner-shape: var(--corner); }
