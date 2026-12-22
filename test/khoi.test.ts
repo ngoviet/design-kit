@@ -94,12 +94,16 @@ describe("every block fits 240x320 without horizontal scroll", () => {
 
 describe("trinh-tu: the step links", () => {
   const at = (page: Page) =>
-    page.evaluate(() => ({
-      chu: document.getElementById("buoc-chu")!.textContent,
-      buoc: [...document.querySelectorAll<HTMLElement>("[data-step]")].filter((s) => !s.hidden).map((s) => Number(s.dataset["step"])),
-      focus: document.activeElement?.id ?? "",
-      loi: [...document.querySelectorAll<HTMLElement>(".error-text")].filter((e) => !e.hidden).map((e) => e.id),
-    }));
+    page.evaluate(async () => {
+      // Đổi bước bằng view transition: trang vẽ bước mới ở khung hình sau, focus theo ngay sau đó.
+      await (document as Document & { activeViewTransition?: { updateCallbackDone: Promise<void> } | null }).activeViewTransition?.updateCallbackDone;
+      return {
+        chu: document.getElementById("buoc-chu")!.textContent,
+        buoc: [...document.querySelectorAll<HTMLElement>("[data-step]")].filter((s) => !s.hidden).map((s) => Number(s.dataset["step"])),
+        focus: document.activeElement?.id ?? "",
+        loi: [...document.querySelectorAll<HTMLElement>(".error-text")].filter((e) => !e.hidden).map((e) => e.id),
+      };
+    });
   const spoil = async (page: Page) => {
     await page.click('.steps a[data-to="2"]');
     await page.fill("#ten", "");
