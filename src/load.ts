@@ -21,11 +21,18 @@ export function addDep(book: DepBook, u: string, h: Promise<string>): void {
 
 /**
  * Ghi mọi tài nguyên trang nhận. Gắn trước goto, ở MỌI lần mở trang có đo: CSS chỉ nạp trên màn chạm từng nằm ngoài sổ (25/11/2026),
- * rồi ảnh 2x chỉ nạp ở lượt mật độ (22/12/2026): sửa nó vẫn trúng đệm cũ.
+ * rồi ảnh 2x chỉ nạp ở lượt mật độ (22/12/2026): sửa nó vẫn trúng đệm cũ. Trả hàm đợi mọi băm của trang này xong: phải gọi trước khi
+ * đóng ngữ cảnh, không thì thân phản hồi chưa kịp đọc thành "unreadable" và cả trang mất bộ đệm.
  */
-export function watchDeps(page: Page, book: DepBook): void {
-  page.on("response", (s) => addDep(book, s.url(), s.status() >= 400 ? Promise.resolve("missing") : s.body().then((b) => sha(b), () => "unreadable")));
-  page.on("requestfailed", (q) => addDep(book, q.url(), Promise.resolve("unreadable")));
+export function watchDeps(page: Page, book: DepBook): () => Promise<void> {
+  const mine: Array<Promise<string>> = [];
+  const note = (u: string, h: Promise<string>): void => {
+    mine.push(h);
+    addDep(book, u, h);
+  };
+  page.on("response", (s) => note(s.url(), s.status() >= 400 ? Promise.resolve("missing") : s.body().then((b) => sha(b), () => "unreadable")));
+  page.on("requestfailed", (q) => note(q.url(), Promise.resolve("unreadable")));
+  return async () => void (await Promise.all(mine));
 }
 
 /**
@@ -57,31 +64,38 @@ export interface ExtraLoad {
   ctx: BrowserContext;
   page: Page;
   net: NetWatch;
+  /** Lỗi script chưa bắt của lần nạp này, tích luỹ tới khi đóng. */
+  errs: string[];
 }
+
+/** Trang không hiện gì ở một lần nạp phụ, dù lần nạp chính có nội dung. */
+export class BlankPageError extends Error {}
 
 /**
  * Một lần nạp phụ (điện thoại, mật độ điểm, máy gập, không hover, TV) trong ngữ cảnh riêng: ghi sổ phụ thuộc, đợi yên, đợi nội dung
  * đến muộn, chạy `measure`, rồi đóng. Trang trắng ở lần nạp này thì ném lỗi: đo trên màn trống thì phép nào cũng "đạt".
- * `mayBeBlank`: phép đo không cần nội dung (thẻ meta viewport) tự lo lấy.
  */
-export async function withPage<T>(
-  browser: Browser,
-  url: string,
-  options: BrowserContextOptions,
-  deps: DepBook,
-  measure: (x: ExtraLoad) => Promise<T>,
-): Promise<T> {
+export async function withPage<T>(browser: Browser, url: string, options: BrowserContextOptions, deps: DepBook, measure: (x: ExtraLoad) => Promise<T>): Promise<T> {
   const ctx = await browser.newContext(options);
+  let hashed = async (): Promise<void> => undefined;
   try {
     const page = await ctx.newPage();
     const net = watchNetwork(page);
-    watchDeps(page, deps);
+    const bodies = watchDeps(page, deps);
+    // Còn yêu cầu mở (luồng sự kiện) thì thân của nó không bao giờ xong: khỏi đợi, trang đó vốn không đệm được.
+    hashed = async () => (net.inflight() ? undefined : Promise.race([bodies(), new Promise<void>((ok) => setTimeout(ok, 2_000))]));
+    const errs: string[] = [];
+    page.on("pageerror", (e) => errs.push(uncaught(e)));
     const res = await page.goto(url, { waitUntil: "load", timeout: 45_000 });
     if (res && res.status() >= 400) throw new Error(`HTTP ${res.status()} in this load`);
     await settlePage(page, net);
-    if ((await waitForContent(page, Date.now())) < 0) throw new Error("the page shows nothing in this load");
-    return await measure({ ctx, page, net });
+    if ((await waitForContent(page, Date.now())) < 0) throw new BlankPageError("the page shows nothing in this load");
+    return await measure({ ctx, page, net, errs });
   } finally {
+    await hashed();
     await ctx.close().catch(() => undefined);
   }
 }
+
+/** Lời ghi một lỗi script chưa bắt: cùng dạng ở mọi lần nạp, để so được lỗi nào chỉ có ở một lần. */
+export const uncaught = (e: Error): string => `uncaught ${e.name}: ${e.message.split("\n")[0]}`;

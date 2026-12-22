@@ -1,34 +1,14 @@
 // Cổng chỉ được nói điều nó đã đo (22/12/2026). Mỗi ca dưới đây từng cho kết quả sai mà bảng vẫn ghi "ok" hay "fixed": phép đo hỏng,
 // trang đến muộn, địa chỉ đổi sau thao tác, tệp chỉ một lượt nạp phụ dùng, trạng thái không ai đo trên màn chạm.
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { main } from "../src/cli.js";
+import { cell, own, root, rows, run } from "./gate.js";
 
-const root = join(__dirname, "..");
-async function run(argv: string[], cwd = root): Promise<{ out: string; code: number | undefined }> {
-  let out = "";
-  const prev = process.exitCode;
-  process.exitCode = undefined;
-  await main({ argv, stdout: { write: (c: string) => (out += c) }, runtime: { env: process.env, home: "", cwd } });
-  const code = process.exitCode as number | undefined;
-  process.exitCode = prev;
-  return { out, code };
-}
+/** Khác BASE của gate.ts ở chỗ giữ bộ đệm: vài ca ở đây kiểm chính bộ đệm. */
 const BASE = ["--no-impeccable", "--no-shots", "--no-standalone", "--no-copy", "--schemes", "light", "--full"];
 const check = async (page: string, ...extra: string[]): Promise<string> => (await run(["check", `test/fixtures/${page}.html`, ...BASE, "--no-cache", ...extra])).out;
-const rows = (out: string, id: string): string[] => out.split("\n").filter((l) => new RegExp(`^\\s+(hard|soft),(?:[^,]*\\.html[^,]*,)?${id},`).test(l));
-/** Ô kết quả của một phép đo trong bảng `checks`. */
-const cell = (out: string, id: string): string | undefined => new RegExp(`^ {2}${id},(?:hard|soft),(.*)$`, "m").exec(out)?.[1]?.replace(/^"|"$/g, "");
-
-/** Thư mục riêng của một ca, trong vùng không vào git. */
-const own = (name: string): string => {
-  const d = join(root, ".design-kit", "test", name);
-  rmSync(d, { recursive: true, force: true });
-  mkdirSync(d, { recursive: true });
-  return d;
-};
 const page = (body: string, css = ""): string =>
   `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trang thử</title><style>body{margin:0;padding:24px;font:16px/1.6 system-ui;color:#111;background:#fff}button{font:inherit;min-height:44px;min-width:44px}${css}</style></head><body><main><h1>Trang thử</h1>${body}</main></body></html>`;
 
@@ -167,5 +147,68 @@ describe("safe-inset held sideways", () => {
     // Đo ở khổ dọc của chính điện thoại đó, không quét cả dải.
     expect(re).toMatch(/^renders: "?light × 390 px/m);
     expect(re).not.toContain("swept");
+  }, 120_000);
+});
+
+describe("what was not measured is said wherever the gate gives up", () => {
+  const QUIET = ["--touch", "0", "--no-hover", "--no-density"];
+
+  it("a blank page: nothing else on it is ok, and the other page of the run still is", async () => {
+    const d = own("trang-trong");
+    writeFileSync(join(d, "trong.html"), '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Trống</title></head><body><div id="app"></div></body></html>');
+    writeFileSync(join(d, "tot.html"), page("<p>Trang đo được đủ.</p>"));
+    const one = (await run(["check", ".design-kit/test/trang-trong/trong.html", ...BASE, "--no-cache", "--viewports", "390"])).out;
+    expect(cell(one, "render")).toBe("1 hard");
+    for (const id of ["axe", "text-min", "motion", "viewport", "touch", "hover-only", "image-density", "css"]) expect(cell(one, id), id).toBe("not measured");
+    const two = (await run(["check", ".design-kit/test/trang-trong/trong.html", ".design-kit/test/trang-trong/tot.html", ...BASE, "--no-cache", "--viewports", "390", ...QUIET])).out;
+    expect(cell(two, "axe")).toBe("ok");
+    expect(two).toContain(".design-kit/test/trang-trong/trong.html: nothing else was measured: the page shows nothing");
+  }, 120_000);
+
+  it("a page where the sweep had to be skipped: its old swept overflow is neither fixed nor called fixed", async () => {
+    const d = own("bo-quet");
+    // Tràn chỉ ở 600–700 px. Bản "sửa" thêm script đọc bề rộng một lần lúc nạp: đổi khổ tại chỗ không tin được nên lượt quét bị bỏ, lỗi còn nguyên.
+    const css = "@media (min-width:600px) and (max-width:700px){#bang{width:900px}}";
+    const body = '<div id="bang">Bảng giá theo tháng</div>';
+    writeFileSync(join(d, "a.html"), page(body, css));
+    const args = ["check", "a.html", ...BASE, "--no-cache", "--viewports", "390,1280", "--sweep", ...QUIET];
+    const first = (await run(args, d)).out;
+    const id = /hard,overflow,600px,[^\n]*?,([0-9a-z]{6}),light\/600x960/.exec(first)?.[1];
+    expect(id, first).toBeDefined();
+    writeFileSync(join(d, "a.html"), page(`${body}<p id="n">Khổ hẹp</p><script>if(innerWidth>800)document.getElementById("n").style.padding="40px"</script>`, css));
+    const re = (await run([...args, "--recheck", id!], d)).out;
+    expect(re).toMatch(new RegExp(`^ {2}${id},not measured,`, "m"));
+    const again = (await run(args, d)).out;
+    expect(again).toContain("--sweep skipped for this page");
+    expect(cell(again, "overflow")).toBe("some sizes not measured on 1 of 1 page, ok where measured");
+    expect(again).not.toMatch(/^fixed_since_last/m);
+  }, 180_000);
+
+  it("a script that breaks, or a page that stays blank, only on a touch phone is reported", async () => {
+    const d = own("cham-hong");
+    writeFileSync(join(d, "loi.html"), page('<p>Đoạn chữ.</p><script>if(matchMedia("(any-pointer: coarse)").matches)khongCo.chay()</script>'));
+    writeFileSync(join(d, "trang.html"), page('<div id="g"></div><script>if(!matchMedia("(any-pointer: coarse)").matches)document.getElementById("g").innerHTML="<p>Chào anh chị.</p>";else document.querySelector("main").remove()</script>'));
+    const { out } = await run(["check", ".design-kit/test/cham-hong/loi.html", ".design-kit/test/cham-hong/trang.html", ...BASE, "--no-cache", "--viewports", "390", "--no-hover", "--no-density"]);
+    expect(rows(out, "errors").join("\n")).toMatch(/loi\.html,errors,page,"?on a touch phone: uncaught ReferenceError/);
+    expect(rows(out, "render").join("\n")).toMatch(/trang\.html,render,page,"?nothing visible on a touch phone \(390x844/);
+    // Trang trắng trên điện thoại thì đích chạm ở đó chưa ai đo; các phép đo của lượt chính vẫn có kết quả.
+    expect(cell(out, "touch")).toBe("not measured on 1 of 2 pages, ok where measured");
+    expect(cell(out, "axe")).toBe("ok");
+  }, 120_000);
+
+  it("a state that has none of its sizes in this run is not a pass", async () => {
+    const d = own("khong-ve");
+    writeFileSync(join(d, "a.html"), page('<button id="mo" type="button">Mở</button>'));
+    const { out } = await run(["check", "a.html", ...BASE, "--no-cache", "--viewports", "1280", ...QUIET, "--steps", '[{"name":"menu","viewports":[390],"do":[{"click":"#mo"}]}]'], d);
+    expect(out).toMatch(/^status: "pass: 1 pages, 0 hard failures; 1 state not rendered at these sizes"$/m);
+    expect(out).toMatch(/^ {2}"?a\.html #menu"?,not measured,0,0$/m);
+    expect(out).toContain("a.html #menu: none of its viewports (390) is rendered in this run");
+  }, 120_000);
+
+  it("the phone pass uses an upright phone when the run also has one held sideways", async () => {
+    const out = await check("tai-tho-sai", "--viewports", "390x844,480x320", ...QUIET);
+    const at = rows(out, "safe-inset").map((l) => /mobile\/(\S+)$/.exec(l)?.[1]);
+    expect(at.length).toBeGreaterThan(0);
+    expect(at.every((x) => x === "390x844" || x === "844x390"), at.join(" ")).toBe(true);
   }, 120_000);
 });

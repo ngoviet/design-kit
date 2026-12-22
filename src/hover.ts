@@ -1,5 +1,6 @@
 import type { Browser, Page } from "playwright-core";
-import { settlePage, twoFrames, watchNetwork } from "./settle.js";
+import { type DepBook, withPage } from "./load.js";
+import { twoFrames } from "./settle.js";
 
 /**
  * `hover-only` (13/12/2026): điều khiển chỉ hiện khi con trỏ rê lên vùng chứa nó (nút Sửa/Xoá hiện khi rê lên thẻ, menu
@@ -112,13 +113,8 @@ async function away(page: Page): Promise<void> {
   await twoFrames(page);
 }
 
-export async function hoverOnlyPass(noHover: Browser, url: string): Promise<HoverFinding[]> {
-  const ctx = await noHover.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: "light", reducedMotion: "reduce" });
-  try {
-    const page = await ctx.newPage();
-    const net = watchNetwork(page);
-    await page.goto(url, { waitUntil: "load", timeout: 45_000 });
-    await settlePage(page, net);
+export function hoverOnlyPass(noHover: Browser, url: string, deps: DepBook): Promise<HoverFinding[]> {
+  return withPage(noHover, url, { viewport: { width: 1280, height: 800 }, colorScheme: "light", reducedMotion: "reduce" }, deps, async ({ page }) => {
     const list = await page.evaluate(markHidden, MAX_CANDIDATES);
     const out: HoverFinding[] = [];
     const seenHosts = new Set<string>();
@@ -143,7 +139,5 @@ export async function hoverOnlyPass(noHover: Browser, url: string): Promise<Hove
       });
     }
     return out;
-  } finally {
-    await ctx.close().catch(() => undefined);
-  }
+  });
 }

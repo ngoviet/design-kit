@@ -1,5 +1,6 @@
 import type { Browser } from "playwright-core";
-import { settleAfterChange, settlePage, twoFrames, watchNetwork } from "./settle.js";
+import { type DepBook, withPage } from "./load.js";
+import { settleAfterChange, twoFrames } from "./settle.js";
 
 /**
  * `fold` (13/12/2026, chạy cùng `--profile devices`): máy gập mở nửa chừng. Galaxy Z Fold7 màn trong 2184×1968 ở mật độ
@@ -113,15 +114,10 @@ function probeFold(f: { orientation: "vertical" | "horizontal"; at: number }): {
   return { controls, lines, adapts };
 }
 
-export async function foldPass(browser: Browser, url: string): Promise<FoldResult> {
+export async function foldPass(browser: Browser, url: string, deps: DepBook): Promise<FoldResult> {
   const out: FoldResult = { findings: [], lines: 0, adapts: false, emulated: true };
   for (const f of FOLD_SIZES) {
-    const ctx = await browser.newContext({ viewport: { width: f.w, height: f.h }, isMobile: true, hasTouch: true, colorScheme: "light", reducedMotion: "reduce" });
-    try {
-      const page = await ctx.newPage();
-      const net = watchNetwork(page);
-      await page.goto(url, { waitUntil: "load", timeout: 45_000 });
-      await settlePage(page, net);
+    await withPage(browser, url, { viewport: { width: f.w, height: f.h }, isMobile: true, hasTouch: true, colorScheme: "light", reducedMotion: "reduce" }, deps, async ({ ctx, page, net }) => {
       const cdp = await ctx.newCDPSession(page);
       await cdp.send("Emulation.setDeviceMetricsOverride", {
         width: f.w,
@@ -135,7 +131,7 @@ export async function foldPass(browser: Browser, url: string): Promise<FoldResul
       const q = f.orientation === "vertical" ? "(horizontal-viewport-segments: 2)" : "(vertical-viewport-segments: 2)";
       if (!(await page.evaluate((m) => matchMedia(m).matches, q))) {
         out.emulated = false;
-        continue;
+        return;
       }
       await page.evaluate(() => window.scrollTo(0, 0));
       await twoFrames(page);
@@ -149,9 +145,7 @@ export async function foldPass(browser: Browser, url: string): Promise<FoldResul
           at: `fold/${f.w}x${f.h}`,
         });
       }
-    } finally {
-      await ctx.close().catch(() => undefined);
-    }
+    });
   }
   return out;
 }

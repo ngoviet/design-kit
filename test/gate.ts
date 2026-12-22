@@ -1,0 +1,40 @@
+// Trợ giúp chung cho các test chạy cả lệnh `check`. Không phải tệp test (vitest chỉ nhận *.test.ts).
+import { mkdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { main } from "../src/cli.js";
+
+export const root = join(__dirname, "..");
+
+/** Chạy CLI trong tiến trình này. `main` đặt process.exitCode, nên hai lượt không được chạy đồng thời trong một tệp test: muốn nhanh thì tách tệp. */
+export async function run(argv: string[], cwd = root): Promise<{ out: string; code: number | undefined }> {
+  let out = "";
+  const prev = process.exitCode;
+  process.exitCode = undefined;
+  await main({ argv, stdout: { write: (c: string) => (out += c) }, runtime: { env: process.env, home: "", cwd } });
+  const code = process.exitCode as number | undefined;
+  process.exitCode = prev;
+  return { out, code };
+}
+
+/** Lượt nhanh: một khổ, một chế độ màu; giữ copy, standalone và bộ đệm. */
+export const FAST = ["--no-impeccable", "--no-shots", "--viewports", "390", "--schemes", "light"];
+/** Lượt của một phép đo: tắt những phần không liên quan, luôn đo mới, in mọi phát hiện. */
+export const BASE = ["--no-impeccable", "--no-shots", "--no-standalone", "--no-copy", "--no-cache", "--schemes", "light", "--full"];
+
+/** Kết quả của `check` trên một fixture; không cho cờ nào thì đo ở 390 và 1280x720. */
+export const check = async (page: string, ...extra: string[]): Promise<string> =>
+  (await run(["check", `test/fixtures/${page}.html`, ...BASE, ...(extra.length ? extra : ["--viewports", "390,1280x720"])])).out;
+
+/** Dòng phát hiện của một phép đo. Một trang: cột check đứng thứ hai; nhiều trang hay trạng thái: có thêm cột page ở giữa. */
+export const rows = (out: string, id: string): string[] => out.split("\n").filter((l) => new RegExp(`^\\s+(hard|soft),(?:[^,]*\\.html[^,]*,)?${id},`).test(l));
+
+/** Ô kết quả của một phép đo trong bảng `checks`. */
+export const cell = (out: string, id: string): string | undefined => new RegExp(`^ {2}${id},(?:hard|soft),(.*)$`, "m").exec(out)?.[1]?.replace(/^"|"$/g, "");
+
+/** Thư mục riêng của một ca, trong vùng không vào git: hai tệp test cùng ghi một chỗ thì đè nhau. */
+export const own = (name: string): string => {
+  const d = join(root, ".design-kit", "test", name);
+  rmSync(d, { recursive: true, force: true });
+  mkdirSync(d, { recursive: true });
+  return d;
+};

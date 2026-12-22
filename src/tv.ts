@@ -1,5 +1,6 @@
 import type { Browser, Page } from "playwright-core";
-import { settleAfterChange, settlePage, twoFrames, watchNetwork } from "./settle.js";
+import { type DepBook, withPage } from "./load.js";
+import { settleAfterChange, twoFrames } from "./settle.js";
 
 /**
  * Hồ sơ TV (`--profile tv`, 13/12/2026): ba phép đo mềm cho trang mở trên trình duyệt của TV.
@@ -304,13 +305,8 @@ async function navPass(page: Page): Promise<TvFinding[]> {
 }
 
 /** Một khổ TV: nạp trang trong trình duyệt TV, đo ba phép. */
-export async function tvPass(browser: Browser, url: string, size: { w: number; h: number }): Promise<TvFinding[]> {
-  const ctx = await browser.newContext({ viewport: { width: size.w, height: size.h }, colorScheme: "light", reducedMotion: "reduce" });
-  try {
-    const page = await ctx.newPage();
-    const net = watchNetwork(page);
-    await page.goto(url, { waitUntil: "load", timeout: 45_000 });
-    await settlePage(page, net);
+export function tvPass(browser: Browser, url: string, size: { w: number; h: number }, deps: DepBook): Promise<TvFinding[]> {
+  return withPage(browser, url, { viewport: { width: size.w, height: size.h }, colorScheme: "light", reducedMotion: "reduce" }, deps, async ({ page, net }) => {
     const out: TvFinding[] = [];
     const min = Math.round((TV_TEXT_AT_1920 * size.w) / 1920 * 10) / 10;
     const t = await page.evaluate(probeTvText, min);
@@ -334,7 +330,5 @@ export async function tvPass(browser: Browser, url: string, size: { w: number; h
     out.push(...(await navPass(page)));
     await settleAfterChange(page, net).catch(() => undefined);
     return out;
-  } finally {
-    await ctx.close().catch(() => undefined);
-  }
+  });
 }

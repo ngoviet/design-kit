@@ -1,5 +1,6 @@
 import type { Browser } from "playwright-core";
-import { settleAfterChange, settlePage, watchNetwork } from "./settle.js";
+import { type DepBook, withPage } from "./load.js";
+import { settleAfterChange } from "./settle.js";
 
 /**
  * Lượt mật độ điểm (13/12/2026): trang được đo với 1 điểm ảnh trên 1 px CSS, nhưng 34% lượt xem có mật độ từ 2 trở lên
@@ -162,19 +163,12 @@ function scrollThrough(): Promise<void> {
 }
 
 /** Một lần nạp ở mật độ cho trước. */
-export async function densityPass(browser: Browser, url: string, size: DensitySize): Promise<DensityResult> {
-  const ctx = await browser.newContext({ viewport: { width: size.w, height: size.h }, deviceScaleFactor: size.dpr, colorScheme: "light", reducedMotion: "reduce" });
-  try {
-    const page = await ctx.newPage();
-    const net = watchNetwork(page);
-    await page.goto(url, { waitUntil: "load", timeout: 45_000 });
-    await settlePage(page, net);
+export function densityPass(browser: Browser, url: string, size: DensitySize, deps: DepBook): Promise<DensityResult> {
+  return withPage(browser, url, { viewport: { width: size.w, height: size.h }, deviceScaleFactor: size.dpr, colorScheme: "light", reducedMotion: "reduce" }, deps, async ({ page, net }) => {
     await page.evaluate(scrollThrough);
     await settleAfterChange(page, net);
     const o = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
     const images = await page.evaluate(probeImageDensity);
     return { ...(o.s > o.c + 1 ? { overflow: `page is ${o.s}px wide, viewport ${o.c}px` } : {}), images };
-  } finally {
-    await ctx.close().catch(() => undefined);
-  }
+  });
 }

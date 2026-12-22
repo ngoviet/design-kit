@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import type { Gap } from "./checks.js";
 import { splitState } from "./steps.js";
 
 /**
@@ -17,7 +18,7 @@ export interface RunFinding {
   check: string;
   where: string;
   detail: string;
-  /** Như cột `renders`: "light/390", "touch/390", "mobile/390", "load". */
+  /** Như cột `renders`: "light/390", "touch/390", "mobile/390", "reduced/1280", "load". */
   renders: string[];
 }
 export interface Run {
@@ -35,21 +36,31 @@ export interface Run {
   skipped: string[];
   /**
    * Phép đo đã chạy mà không cho kết quả ở một trang (impeccable khi engine lỗi ở mọi khổ), hay chỉ ở một lần vẽ của trang
-   * (`render`, như cột `renders`: engine lỗi ở một khổ): vắng phát hiện của nó ở đó không phải là đã sửa. Không có ở lượt ghi
-   * trước 14/12/2026.
+   * (`render`, như cột `renders`: engine lỗi ở một khổ; "sweep": cả lượt quét): vắng phát hiện của nó ở đó không phải là đã sửa.
+   * Không có ở lượt ghi trước 14/12/2026.
    */
   unmeasured?: Unmeasured[];
   findings: RunFinding[];
 }
-export interface Unmeasured {
+export interface Unmeasured extends Gap {
   page: string;
-  check: string;
-  render?: string;
 }
+
+/** Khổ quét ghi cả chiều cao ("light/320x256"); khổ đo thường chỉ ghi bề rộng. */
+const SWEPT = /^(light|dark)\/\d+x\d+$/;
 
 /** Phát hiện rơi vào chỗ hổng: phép đo không cho kết quả ở cả trang đó, hay ở một lần vẽ của phát hiện. */
 export function inGap(gaps: Unmeasured[], f: { page: string; check: string; renders: string[] }): boolean {
-  return gaps.some((u) => u.page === f.page && u.check === f.check && (u.render === undefined || f.renders.includes(u.render)));
+  return gaps.some((u) => u.page === f.page && u.check === f.check &&
+    (u.render === undefined || f.renders.includes(u.render) || (u.render === "sweep" && f.renders.some((r) => SWEPT.test(r)))));
+}
+
+/**
+ * Trang mà lượt đo chính không có gì để đo: trắng, không mở được, hay không tới được trạng thái. Mọi phát hiện khác của nó biến mất mà
+ * chưa ai sửa gì. Trang chỉ trắng ở một lần nạp phụ (giảm chuyển động, điện thoại chạm) thì vẫn đã được đo.
+ */
+export function lostPages(findings: Array<Pick<RunFinding, "gate" | "check" | "page" | "renders">>): Set<string> {
+  return new Set(findings.filter((f) => f.gate === "hard" && (f.check === "render" || f.check === "steps") && f.renders.some((r) => /^(light|dark|load)\b/.test(r))).map((f) => f.page));
 }
 
 // Bỏ i, l, o, u: đọc mã qua điện thoại hay gõ lại không nhầm với 1, 0, v.
@@ -122,7 +133,7 @@ export function diffRuns(prev: Run, now: Run): RunDiff {
   const both = new Set(prev.pages.filter((p) => now.pages.includes(p)));
   if (!both.size) return none("no page in common");
   const off = new Set([...prev.skipped, ...now.skipped]);
-  const lost = new Set([...prev.findings, ...now.findings].filter((f) => f.gate === "hard" && (f.check === "render" || f.check === "steps")).map((f) => f.page));
+  const lost = lostPages([...prev.findings, ...now.findings]);
   // Phép đo không cho kết quả ở trang đó (hay ở một lần vẽ của phát hiện) ở một trong hai lượt: không so phát hiện đó. Phát hiện
   // ở 390 và 1280 mà lượt này 390 hỏng: vắng ở 1280 chưa nói được gì về 390, nên cũng không so.
   const gaps = [...(prev.unmeasured ?? []), ...(now.unmeasured ?? [])];
@@ -161,7 +172,10 @@ export function recheckPlan(run: Run, ids: string[]): { items: RecheckItem[]; un
     for (const f of found) {
       const item = items.get(f.page) ?? { ...splitState(f.page), widths: [], schemes: [] };
       for (const r of f.renders) {
-        const at = /^(light|dark|mobile|touch)\/(\d+)(?:x(\d+))?$/.exec(r);
+        let at: RegExpExecArray | [string, string, string, string?] | null = /^(light|dark|mobile|touch|reduced)\/(\d+)(?:x(\d+))?$/.exec(r);
+        // Điện thoại cầm ngang ("mobile/844x390") là lượt xoay máy của khổ dọc 390x844: đo lại ở khổ dọc đó, không phải khổ quét
+        // (22/12/2026: trước đây quét cả dải rồi vẫn "not measured").
+        if (at?.[1] === "mobile" && at[3] && sized.has(`${at[3]}x${at[2]}`)) at = [r, "mobile", at[3], at[2]];
         // "load" hay dạng lạ: không biết ở đâu thì đo lại đủ.
         const widths = at ? [Number(at[2])] : sizes;
         for (const w of widths) {
