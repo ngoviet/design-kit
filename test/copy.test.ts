@@ -281,7 +281,7 @@ describe("raw values and invented proof", () => {
     expect((await measure('<p>4,9/5 <a href="/lien-he">Liên hệ tiệm</a></p>')).copy).toHaveLength(1);
   }, 120_000);
   it("a strip of numbers next to the h1 boasts only when half of it is marketing sized", async () => {
-    const strip = async (cells: string[]): Promise<number> => (await measure(`<section><h1>Tiệm</h1><a href="#x">Đặt lịch</a><div>${cells.map((c) => `<div>${c}</div>`).join("")}</div></section>`)).copy.length;
+    const strip = async (cells: string[]): Promise<number> => (await measure(`<section><h1>Tiệm</h1><a href="#x">Đặt lịch</a><div>${cells.map((c) => `<div>${c}</div>`).join("")}</div></section>`)).copy.filter((c) => /row of short stats/.test(JSON.stringify(c))).length;
     for (const fine of [["Nặng 250 g", "Pin 40 giờ", "Bluetooth 5.3"], ["CPU 45%", "RAM 62%", "Đĩa 71%"], ["Chuẩn bị 15 phút", "Nấu 30 phút", "4 người"], ["12,4 triệu", "128 đơn", "17 khách"]]) expect([fine, await strip(fine)]).toEqual([fine, 0]);
     for (const bad of [["10K+ khách", "99% hài lòng", "24/7 hỗ trợ"], ["500+ dự án", "12 năm", "98% quay lại"], ["4.9/5 sao", "2 triệu+ lượt tải", "50 nước"]]) expect([bad, await strip(bad)]).toEqual([bad, 1]);
   }, 120_000);

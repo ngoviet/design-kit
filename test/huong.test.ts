@@ -28,6 +28,20 @@ describe("directions", () => {
     expect(names(bySystem)).toEqual(expect.arrayContaining(COLORS));
     expect(names(body(s, `[data-dk="${h}"]`))).toEqual(expect.arrayContaining([...COLORS, "--font-body", "--font-display", "--font-mono", "--weight-display"]));
   });
+  // Máy bật "tăng tương phản": chữ và màu trạng thái 7:1 trên mọi nền của hướng, viền và vòng focus 4,5:1.
+  it.each(HUONG)("%s: prefers-contrast: more reaches 7:1 for text and 4.5:1 for lines", async (h) => {
+    const mau = (await import("../scripts/mau-lib.mjs" as string)) as { modes(c: string, h: string): Record<string, Record<string, string>>; wcag(a: string, b: string): number };
+    const tp = (await import("../scripts/tuong-phan-lib.mjs" as string)) as { tuongPhan(c: string, h: string): Record<string, Record<string, string>> };
+    const full = readFileSync(join(root, "tokens", `${h}.css`), "utf8").replace(/\r\n/g, "\n");
+    const more = tp.tuongPhan(full, h);
+    const low: string[] = [];
+    for (const m of ["light", "dark"]) {
+      const t = { ...mau.modes(full, h)[m]!, ...more[m]! };
+      for (const [fg, need, on] of [...["text", "text-2", "accent-text", "ok", "warn", "bad", "info"].map((k) => [k, 7, ["bg", "surface", "surface-2"]] as const), ...["border-strong", "focus"].map((k) => [k, 4.5, ["bg", "surface"]] as const)])
+        for (const b of on) if (mau.wcag(t[fg]!, t[b]!) < need - 0.02) low.push(`${m} ${fg}/${b} ${mau.wcag(t[fg]!, t[b]!).toFixed(2)}`);
+    }
+    expect(low).toEqual([]);
+  });
   it("a part of the page can wear another direction: shape, type and glass come with it", async () => {
     const { browser } = await launchBrowser(process.env);
     const s = await startServer(root);

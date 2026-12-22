@@ -437,8 +437,8 @@ tối ưu hoàn toàn." Ba nhánh nghiên cứu (phong cách, công nghệ, bả
 - **Đậm bản tối** đổi từ gần đen sang nâu đỏ sâu: "gần đen với một màu nhấn đỏ son" cũng nằm trong danh sách dấu hiệu.
 - **Thêm hướng không chữa được sự giống nhau** (Design Creativity Bench 10/2026: độ biến thiên giữa các lĩnh vực 0,581 ở mô hình, 0,902 ở người). Vì vậy mỗi
   DESIGN.md có mục "Dấu riêng" phải điền, và màu lấy theo thương hiệu.
-- Font: chọn theo bộ chữ Việt **và ký hiệu ₫**. Geist, Google Sans Flex, Onest thiếu ₫; Archivo để móc chữ ơ dính chữ t. Chọn Hanken Grotesk, Mona Sans,
-  Baloo 2, Nunito.
+- Font: chọn theo bộ chữ Việt **và ký hiệu ₫**. Geist, Google Sans Flex, Onest thiếu ₫; Archivo để móc chữ ơ dính chữ t; Mona Sans nằm trong
+  danh sách font dùng quá nhiều của Impeccable 0.1.55 (cùng Geist, Plus Jakarta Sans). Chọn Hanken Grotesk, IBM Plex Sans, Baloo 2, Nunito.
 - `--lh-tight` 1,2 lên 1,25: mực từ "Ổ" tới "gyặỵ" cao 1,22–1,54 em tuỳ font.
 
 ### Công nghệ: dùng gì, chờ gì

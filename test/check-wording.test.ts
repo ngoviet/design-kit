@@ -106,7 +106,8 @@ describe("what a run left out is not called fixed or ready", () => {
     expect(first).toMatch(/screenshots repeat the top of the page below 16384 px .*the page is 2\d{4} px tall at 390px wide/);
     const later = (await run([...args, "--no-density", "--no-shots"], d)).out;
     expect(rows(later, "overflow")).toEqual([]);
-    expect(later).toMatch(/^since_last: "?0 fixed/m);
+    // Khác cờ thì không so với lượt trước; có so thì cũng không được gọi là đã sửa.
+    expect(later).not.toMatch(/[1-9]\d* fixed/);
   }, 180_000);
 
   it("setup --no-browser does not say the gate is ready", async () => {

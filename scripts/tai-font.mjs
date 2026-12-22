@@ -9,7 +9,7 @@ import { layKhoi } from "./font-du-phong-lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CSS_URL =
-  "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=Mona+Sans:wght@400;500;600;700&family=Baloo+2:wght@600;700&family=Nunito:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap";
+  "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Baloo+2:wght@600;700&family=Nunito:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap";
 const KEEP = new Set(["latin", "vietnamese"]);
 // API trả woff2 (và bản biến thiên cho trục opsz) khi user-agent là trình duyệt hiện đại.
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
@@ -57,7 +57,7 @@ for (const [name, buf] of data) writeFileSync(join(dir, name), buf);
 
 const header = `/* design-kit · font tự host (thay cho tokens/fonts.css khi không muốn gọi Google Fonts: mạng nội bộ, card Home Assistant,
    trang chạy offline, riêng tư). Sinh bằng: node scripts/tai-font.mjs, không sửa tay.
-   Font: Be Vietnam Pro, Literata, Bricolage Grotesque, Hanken Grotesk, Mona Sans, Baloo 2, Nunito, JetBrains Mono, giấy phép SIL Open Font License 1.1 (tokens/fonts/OFL.txt).
+   Font: Be Vietnam Pro, Literata, Bricolage Grotesque, Hanken Grotesk, IBM Plex Sans, Baloo 2, Nunito, JetBrains Mono, giấy phép SIL Open Font License 1.1 (tokens/fonts/OFL.txt).
    Chỉ gồm bộ chữ latin và vietnamese. Nạp tệp này ĐẦU TIÊN, như fonts.css. */\n`;
 // Khối font dự phòng (scripts/sinh-font-du-phong.mjs) giữ nguyên: nó không đến từ Google Fonts.
 const localCss = join(root, "tokens", "fonts-local.css");
@@ -65,7 +65,7 @@ const duPhong = existsSync(localCss) ? layKhoi(readFileSync(localCss, "utf8")) :
 writeFileSync(localCss, header + out.join("\n") + "\n" + duPhong);
 writeFileSync(
   join(dir, "OFL.txt"),
-  "Be Vietnam Pro, Literata, Bricolage Grotesque, Hanken Grotesk, Mona Sans, Baloo 2, Nunito và JetBrains Mono được phát hành theo SIL Open Font License, Version 1.1.\n" +
+  "Be Vietnam Pro, Literata, Bricolage Grotesque, Hanken Grotesk, IBM Plex Sans, Baloo 2, Nunito và JetBrains Mono được phát hành theo SIL Open Font License, Version 1.1.\n" +
     "Toàn văn giấy phép: https://openfontlicense.org/open-font-license-official-text/\n" +
     "Bản quyền thuộc tác giả của từng font (xem trang của font trên fonts.google.com). Tệp woff2 ở đây là bản tách bộ chữ latin và vietnamese do Google Fonts phục vụ, không chỉnh sửa.\n",
 );

@@ -84,12 +84,44 @@
 }
 /* Lò xo giảm chấn 0,6, độ cứng 800: vọt quá 9% rồi về trong 420ms (bộ số "fast spatial" của Material 3 Expressive, tự tính chuỗi linear()).
    Chỉ cho vị trí, cỡ, bo góc; màu và độ mờ không bao giờ nảy. Chỉ khi máy cho chuyển động. linear() nằm trong biến không tự lùi được nên
-   đặt cubic-bezier trước, ghi đè trong @supports. */
+   đặt trong @supports; trình duyệt chưa có thì giữ easing ra bình thường của core.css. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-dk="vui"] { --dur-spring: 420ms; --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1); }
   @supports (transition-timing-function: linear(0, 1)) {
     [data-dk="vui"] {
+      --dur-spring: 420ms;
       --ease-spring: linear(0, 0.007 1%, 0.032 2.3%, 0.073 3.5%, 0.125 4.8%, 0.255 7.2%, 0.533 12%, 0.644 14%, 0.756 16.3%, 0.853 18.5%, 0.932 20.8%, 0.993 23%, 1.038 25.3%, 1.071 27.8%, 1.092 31%, 1.092 35%, 1.016 51%, 0.993 60.8%, 1);
     }
   }
 }
+
+/* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
+@media (prefers-contrast: more) {
+  [data-dk="vui"] {
+    --text-2: #5c4561;
+    --accent: #a60379;
+    --accent-text: #900a69;
+    --ok: #015a2b;
+    --warn: #764100;
+    --bad: #9e0a1a;
+    --info: #014d98;
+    --border-strong: #7f6180;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="vui"]:not([data-theme="light"]) {
+      --text: #ffffff;
+      --accent-text: #feb9df;
+      --bad: #feb4b4;
+      --border-strong: #ae89b6;
+      --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+    }
+  }
+  [data-dk="vui"][data-theme="dark"] {
+    --text: #ffffff;
+    --accent-text: #feb9df;
+    --bad: #feb4b4;
+    --border-strong: #ae89b6;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+}
+/* ---- hết tương phản cao ---- */

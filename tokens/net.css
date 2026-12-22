@@ -5,8 +5,8 @@
    4 tới 8px và gần như không dùng chữ đơn cách ngoài mã (đo 22/12/2026, docs/quyet-dinh.md). */
 
 [data-dk="net"] {
-  --font-body: "Mona Sans", "Mona Sans Fallback", system-ui, sans-serif;
-  --font-display: "Mona Sans", "Mona Sans Fallback", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "IBM Plex Sans Fallback", system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", "IBM Plex Sans Fallback", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
   --fs-body: var(--fs-base);
   --weight-display: 600;
@@ -85,3 +85,38 @@
   --shadow-1: 0 1px 2px oklch(0 0 0 / 0.35);
   --shadow-2: 0 12px 32px -12px oklch(0 0 0 / 0.7);
 }
+
+/* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
+@media (prefers-contrast: more) {
+  [data-dk="net"] {
+    --text-2: #4e4d4a;
+    --accent-text: #1545a6;
+    --ok: #035826;
+    --warn: #714204;
+    --bad: #9c0811;
+    --info: #004e8b;
+    --border-strong: #6b6a67;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="net"]:not([data-theme="light"]) {
+      --text: #fbfaf8;
+      --text-2: #b8b7b4;
+      --accent-text: #a3c3fe;
+      --bad: #fea099;
+      --info: #8cc0f6;
+      --border-strong: #8f8d89;
+      --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+    }
+  }
+  [data-dk="net"][data-theme="dark"] {
+    --text: #fbfaf8;
+    --text-2: #b8b7b4;
+    --accent-text: #a3c3fe;
+    --bad: #fea099;
+    --info: #8cc0f6;
+    --border-strong: #8f8d89;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+}
+/* ---- hết tương phản cao ---- */

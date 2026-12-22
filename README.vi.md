@@ -300,6 +300,7 @@ Cờ của `check`:
 | `--no-cache` | Đo lại mọi trang. Mặc định trang cục bộ mà mọi tệp nó nạp chưa đổi kể từ lần kiểm trước (cùng cờ) dùng lại kết quả cũ |
 | `--fresh` | Nạp lại trang cho mỗi khổ và mỗi chế độ màu. Mặc định trang được nạp một lần rồi đổi khổ, đổi sang tối ngay tại chỗ; một lần nạp mới mỗi trang phải cho cùng bố cục, trang nào lệch thì đo lại bằng cách nạp mới |
 | `--recheck <mã,mã>` | Chỉ đo lại trang, trạng thái và khổ của các phát hiện này (mã lấy từ lượt trước của đúng các trang ấy) và nói cái nào đã sửa |
+| `--fields <a,b>` | Cột của bảng phát hiện cần in: `gate`, `page`, `check`, `where`, `detail`, `id`, `renders` |
 | `--limit <n>` / `--full` | Số phát hiện hiển thị (mặc định 25) / hiện hết |
 
 Tệp steps là danh sách trạng thái. Mỗi trạng thái bắt đầu từ một lần nạp trang mới và chạy thao tác của riêng nó:

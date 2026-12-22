@@ -303,6 +303,7 @@ Flags of `check`:
 | `--no-cache` | Measure every page again. By default a local page whose loaded files are all unchanged since its last check with the same flags reuses that result |
 | `--fresh` | Load the page again for every width and color scheme. By default a page is loaded once, then resized and switched to dark in place; one fresh load per page must give the same layout, and a page that differs is redone fresh |
 | `--recheck <id,id>` | Measure again only the pages, states and sizes of these findings (ids from the last run of the same pages) and say which are fixed |
+| `--fields <a,b>` | Columns of the findings table to print: `gate`, `page`, `check`, `where`, `detail`, `id`, `renders` |
 | `--limit <n>` / `--full` | Findings to show (default 25) / every finding |
 
 A steps file is a list of states. Each state starts from a fresh load and runs its own actions: `click`, `fill`,

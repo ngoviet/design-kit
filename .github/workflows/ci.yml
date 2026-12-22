@@ -47,6 +47,7 @@ jobs:
         run: |
           node scripts/kiem-cap-mau.mjs
           node scripts/sinh-themes.mjs --kiem
+          node scripts/sinh-tuong-phan.mjs --kiem
           node scripts/sinh-font-du-phong.mjs --kiem
           sha256sum design/*/DESIGN.md > /tmp/design.sha
           node scripts/tao-design-md.mjs

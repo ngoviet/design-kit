@@ -38,13 +38,28 @@ const isColor = (v) => {
   }
 };
 
+/** Bỏ mọi khối @media (prefers-contrast: more) { … }, đếm ngoặc vì bên trong còn khối lồng. */
+export function boTuongPhan(css) {
+  let out = "";
+  for (let i = 0; i < css.length; ) {
+    const j = css.indexOf("@media (prefers-contrast: more)", i);
+    if (j < 0) return out + css.slice(i);
+    out += css.slice(i, j);
+    let k = css.indexOf("{", j) + 1;
+    for (let sau = 1; k < css.length && sau; k++) sau += css[k] === "{" ? 1 : css[k] === "}" ? -1 : 0;
+    i = k;
+  }
+  return out;
+}
+
 /**
  * Màu ở từng chế độ, theo thứ tự đè của CSS: khối cùng bộ chọn thì khối sau thắng, khối tối đè lên khối sáng (bộ chọn mạnh hơn),
  * token khối tối không nhắc tới thì lấy của khối sáng. `system-dark` là khối trong prefers-color-scheme, thứ người để máy ở chế
  * độ tối nhận được: hai khối tối là hai bản chép, sửa một bản quên bản kia là chuyện thường (22/12/2026).
  */
 export function modes(css, huong) {
-  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  // Khối tương phản cao (sinh-tuong-phan.mjs) dùng lại đúng các bộ chọn này: bỏ ra, không thì màu của nó đè lên màu thường khi đọc.
+  const bare = boTuongPhan(css.replace(/\/\*[\s\S]*?\*\//g, ""));
   const dk = `\\[data-dk=["']?${huong}["']?\\]`;
   const read = (sel) => {
     const found = [...bare.matchAll(new RegExp(`${sel}\\s*\\{([^}]*)\\}`, "g"))];

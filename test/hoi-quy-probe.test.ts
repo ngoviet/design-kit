@@ -307,7 +307,7 @@ describe("color commands: arguments", () => {
     const a = await run(["kiem-mau", "--huong", "giay"]);
     expect(a.out).toContain("--huong needs a file");
     expect(a.code).toBe(2);
-    expect((await run(["kiem-mau"])).out).toContain("pass: 189 pairs");
+    expect((await run(["kiem-mau"])).out).toContain("pass: 378 pairs");
   });
 });
 

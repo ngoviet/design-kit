@@ -23,39 +23,39 @@ colors:
   info-soft: "oklch(0.945 0.024 250)"
 typography:
   display:
-    fontFamily: Mona Sans
+    fontFamily: IBM Plex Sans
     fontSize: 2.45rem
     fontWeight: 600
     lineHeight: 1.1
     letterSpacing: -0.018em
   headline-lg:
-    fontFamily: Mona Sans
+    fontFamily: IBM Plex Sans
     fontSize: 2.45rem
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: -0.018em
   headline-md:
-    fontFamily: Mona Sans
+    fontFamily: IBM Plex Sans
     fontSize: 1.95rem
     fontWeight: 650
     lineHeight: 1.2
   title:
-    fontFamily: Mona Sans
+    fontFamily: IBM Plex Sans
     fontSize: 1.25rem
     fontWeight: 600
     lineHeight: 1.35
   body:
-    fontFamily: Mona Sans
+    fontFamily: IBM Plex Sans
     fontSize: 1rem
     fontWeight: 400
     lineHeight: 1.6
   body-sm:
-    fontFamily: Mona Sans
+    fontFamily: IBM Plex Sans
     fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: Mona Sans
+    fontFamily: IBM Plex Sans
     fontSize: 0.75rem
     fontWeight: 600
     lineHeight: 1.35
@@ -187,7 +187,7 @@ Bản tối (khi `prefers-color-scheme: dark` hoặc `data-theme="dark"`):
 
 ## Typography
 
-Mona Sans, tiêu đề 600, tracking −0.018em. Tên cột viết như câu thường, độ đậm 500. JetBrains Mono chỉ cho mã, địa chỉ, phím tắt và số cần thẳng cột.
+IBM Plex Sans, tiêu đề 600, tracking −0.018em. Tên cột viết như câu thường, độ đậm 500. JetBrains Mono chỉ cho mã, địa chỉ, phím tắt và số cần thẳng cột.
 
 Thang tỉ lệ 1.25: 12 · 14 · 16 · 20 · 25 · 31 · 39 px, các bậc lớn co giãn bằng `clamp()` (xem `--fs-*` trong `tokens/core.css`). Tiêu đề giãn dòng ≥ 1.2 để dấu tiếng Việt không chạm dòng trên. Luôn đặt `lang="vi"`.
 

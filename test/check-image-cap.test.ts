@@ -120,6 +120,6 @@ describe("check-image: sets", () => {
     for (const s of [16, 24, 32]) writeFileSync(join(d, `bell-${s}.svg`), svg(s, `<rect x="3" y="3" width="${s - 6}" height="${s - 6}"/>`));
     for (const n of [16, 17]) writeFileSync(join(d, `number-${n}.svg`), svg(24, `<path d="M4 4h16v16H4zM${n - 7} 8v8"/>`));
     const r = (await run(["check-image", d, "--no-shots", "--full"])).out;
-    expect(r).toMatch(/^ {2}"?[^,]*",3,\d+,/m); // chuông (bản 32 px), số 16, số 17
+    expect(r).toMatch(/^ {2}"?[^",]*"?,3,\d+,/m); // chuông (bản 32 px), số 16, số 17
   }, 60_000);
 });

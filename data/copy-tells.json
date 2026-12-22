@@ -216,6 +216,14 @@
       "unless": ["(?<!\\p{L})(google|shopee|lazada|tiki|app ?store|ch ?play|trustpilot|g2|capterra|facebook|tripadvisor|foody|booking|agoda|nguồn|khảo sát|source|survey)(?!\\p{L})", "(?<![\\d.,])\\d[\\d.,]*\\s+(lượt |bài )?(đánh giá|nhận xét|reviews?|ratings?)(?!\\p{L})"]
     },
     {
+      "id": "markdown-heading",
+      "label": "markdown shown as text",
+      "gen": 1,
+      "min": 1,
+      "notIn": "label, legend, th, dt, [role=columnheader]",
+      "regex": ["^#{1,6}\\s+\\S[^.!?]{0,30}"]
+    },
+    {
       "id": "markdown",
       "label": "markdown shown as text",
       "gen": 1,
@@ -226,14 +234,6 @@
         "```",
         "\\[[^\\]\\n]{1,80}\\]\\((https?://|/|#)[^)\\s]*\\)"
       ]
-    },
-    {
-      "id": "markdown-heading",
-      "label": "markdown shown as text",
-      "gen": 1,
-      "min": 1,
-      "notIn": "label, legend, th, dt, [role=columnheader]",
-      "regex": ["^#{1,6}\\s+\\S[^.!?]{0,30}"]
     }
   ],
   "vagueLinks": {

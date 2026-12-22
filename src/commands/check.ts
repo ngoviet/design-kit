@@ -12,7 +12,7 @@ import { installSchemeWatch, installVitals, probeCovered, probeFingerprint, prob
 import { revealPass, showScrolled } from "../reveal.js";
 import { addDep, BlankPageError, type DepBook, type DocWatch, EARLY_MOVE_MS, landed, type Moved, openUrl, PageMovedError, sameAddress, shortUrl, uncaught, waitForMove, watchDeps, watchDocs, withPage } from "../load.js";
 import type { Runtime } from "../runtime.js";
-import { LATE_MS, type NetWatch, QUIET_CAP_MS, settleAfterChange, watchNetwork } from "../settle.js";
+import { LATE_MS, leftPage, type NetWatch, QUIET_CAP_MS, settleAfterChange, watchNetwork } from "../settle.js";
 import { inputZoomFinding } from "../zoom.js";
 import { heightFor, impViewports, lockedOrientation, LOW_HEIGHT, manifestHref, MAX_WIDTH, MIN_WIDTH, parseSize, probeDialogFit, probeReadingSize, probeSticky, PROFILES, SCALE_FROM, screenFactor, screenScaleFinding, type Size, stickyFinding, SWEEP_SIZES, WIDE_FROM } from "../sizes.js";
 import { installOnload, onloadFinding, readOnload } from "../onload.js";
@@ -1420,7 +1420,13 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           // Một trang không mở được thì chỉ trang đó trượt; các trang khác vẫn đo. Lỗi nào cũng chờ Impeccable xong, để không
           // còn tiến trình con chạy sau khi trình duyệt đã đóng.
           await imp;
-          const moved = e instanceof PageMovedError ? e.moved : r.moved;
+          let moved = e instanceof PageMovedError ? e.moved : r.moved;
+          // Trên máy nhanh, lỗi "context was destroyed" tới trước cả sự kiện chuyển trang (CI, 22/12/2026): đợi sự kiện một nhịp. Không thấy thì
+          // chính trang này vừa nạp lại.
+          if (!moved && leftPage(e)) {
+            for (let i = 0; i < 20 && !r.moved; i++) await new Promise((k) => setTimeout(k, 50));
+            moved = r.moved ?? { to: url, after: 1 };
+          }
           if (e instanceof PageLoadError) {
             loadFailed.push(e.message);
             add(r, "hard", "render", "page", `page did not load: ${e.message.slice(label.length + 2, label.length + 202)}`, "load");

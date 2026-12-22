@@ -85,7 +85,7 @@ const HUONG = {
     dung: "công cụ kỹ thuật, trang quản trị, danh sách công việc, tài liệu API, nhật ký",
     overview:
       "Cấu trúc cảm thấy được chứ không phô ra. Khung trang tối hơn vùng làm việc một bậc; viền là một vòng mực rất nhạt, chỉ quanh vùng làm việc và lớp nổi; hàng tách nhau bằng khoảng cách và nền khi rê. Gần như một màu mực, nút chính bằng mực, một màu xanh chỉ cho mục đang chọn, focus và liên kết.",
-    type: "Mona Sans, tiêu đề 600, tracking −0.018em. Tên cột viết như câu thường, độ đậm 500. JetBrains Mono chỉ cho mã, địa chỉ, phím tắt và số cần thẳng cột.",
+    type: "IBM Plex Sans, tiêu đề 600, tracking −0.018em. Tên cột viết như câu thường, độ đậm 500. JetBrains Mono chỉ cho mã, địa chỉ, phím tắt và số cần thẳng cột.",
     layout: "Mật độ cao: hàng 36–40px với chuột, 44px với chạm (`--row-pad`). Hai vùng là đủ: điều hướng mờ hơn, vùng làm việc sáng hơn. Căn thẳng mép chữ giữa các vùng.",
     dos: [
       "Phân vùng bằng sắc độ nền (`--bg` với `--surface`) trước, viền sau.",

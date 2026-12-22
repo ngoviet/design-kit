@@ -74,3 +74,39 @@
   --shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-2: 0 12px 32px -10px oklch(0 0 0 / 0.6);
 }
+
+/* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
+@media (prefers-contrast: more) {
+  [data-dk="dam"] {
+    --text-2: #564c48;
+    --accent: #aa1b00;
+    --accent-text: #991d07;
+    --ok: #095a28;
+    --warn: #734303;
+    --bad: #9c1029;
+    --info: #00508c;
+    --border-strong: #736864;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="dam"]:not([data-theme="light"]) {
+      --text: #ffffff;
+      --accent: #ff946e;
+      --accent-text: #ffc1a9;
+      --bad: #ffbdc2;
+      --info: #a5d0fe;
+      --border-strong: #ad958f;
+      --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+    }
+  }
+  [data-dk="dam"][data-theme="dark"] {
+    --text: #ffffff;
+    --accent: #ff946e;
+    --accent-text: #ffc1a9;
+    --bad: #ffbdc2;
+    --info: #a5d0fe;
+    --border-strong: #ad958f;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+}
+/* ---- hết tương phản cao ---- */

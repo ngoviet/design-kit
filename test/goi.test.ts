@@ -988,6 +988,6 @@ describe("installed next to other packages", () => {
     const r = spawnSync(process.execPath, [join(pkg, "scripts", "kiem-cap-mau.mjs")], { encoding: "utf8", cwd: d, env: { ...process.env, DK_COLORJS: undefined } });
     rmSync(d, { recursive: true, force: true });
     expect(r.stderr).toBe("");
-    expect(r.stdout).toContain("189 cặp");
+    expect(r.stdout).toContain("378 cặp"); // sáu hướng × 63
   });
 });

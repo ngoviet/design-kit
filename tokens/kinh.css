@@ -123,3 +123,35 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-dk="kinh"] { --pop-bg: var(--surface); --bar-bg: var(--surface); }
 }
+
+/* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
+@media (prefers-contrast: more) {
+  [data-dk="kinh"] {
+    --text-2: #414d58;
+    --accent: #025994;
+    --accent-text: #044e81;
+    --ok: #015830;
+    --warn: #714100;
+    --bad: #9b0d23;
+    --info: #264a8e;
+    --border-strong: #5e6b74;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="kinh"]:not([data-theme="light"]) {
+      --text: #f1f6fa;
+      --bad: #fda6a3;
+      --info: #a3bffc;
+      --border-strong: #8393a3;
+      --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+    }
+  }
+  [data-dk="kinh"][data-theme="dark"] {
+    --text: #f1f6fa;
+    --bad: #fda6a3;
+    --info: #a3bffc;
+    --border-strong: #8393a3;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+}
+/* ---- hết tương phản cao ---- */
