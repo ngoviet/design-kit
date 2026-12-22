@@ -597,7 +597,7 @@ export function probePage(): ProbeResult {
     }
   }
   for (const [box, { word, n, w }] of narrow) {
-    out.wordBreak.push({ where: label(box), value: `"${word}"${n > 1 ? ` and ${n - 1} more` : ""} broken in the middle: the box is only ${w}px wide` });
+    out.wordBreak.push({ where: label(box), value: `"${word}"${n > 1 ? ` and ${n - 1} more` : ""} broken in the middle, its box is only ${w}px wide: let the table scroll or stack, or give this column a min-width (keep overflow-wrap: anywhere for links and codes)` });
   }
   // ---- Dẫn đường (skill mục 2b) ----
   const shown = (el: Element): boolean => visible(el, getComputedStyle(el));
@@ -1104,17 +1104,18 @@ export async function settleAnimations(maxMs = 600): Promise<void> {
     endOffset?: { value: number } | null;
   }
   const percent = (v: unknown): number | undefined => (v as { value?: number } | null)?.value;
-  const w = window as unknown as { __dkHeld?: Map<Animation, string> };
+  const w = window as unknown as { __dkHeld?: Map<Animation, { size: string; paused: boolean }> };
   const size = `${innerWidth}x${innerHeight}`;
-  const driven = [...new Set(all)].filter((a) => a.timeline && a.timeline !== document.timeline && w.__dkHeld?.get(a) !== size);
+  const driven = [...new Set(all)].filter((a) => a.timeline && a.timeline !== document.timeline && w.__dkHeld?.get(a)?.size !== size);
   if (driven.length) {
     const held = (w.__dkHeld ??= new Map());
     // Đã giữ ở khổ khác: cho chạy lại để trình duyệt tính lại khoảng cuộn của khổ này.
-    for (const a of driven) if (held.has(a)) a.play();
+    for (const a of driven) if (held.get(a)?.paused) a.play();
     const frames = (): Promise<void> => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok())));
     if (driven.some((a) => a.startTime === null)) await frames();
     for (const a of driven) {
-      held.set(a, size);
+      const mark = { size, paused: false };
+      held.set(a, mark);
       const clock = a.timeline as unknown as ScrollClock;
       const el = (a.effect as KeyframeEffect | null)?.target;
       const src = clock.source;
@@ -1142,6 +1143,7 @@ export async function settleAnimations(maxMs = 600): Promise<void> {
       const at = Math.min(Math.max(middle, 0), max);
       if (to - from < 1 || Math.abs(at - here) < 1) continue;
       a.pause();
+      mark.paused = true;
       // Làm tròn để hai lần nạp cho cùng một dấu vân.
       a.currentTime = CSS.percent(Math.round(((at - from) / (to - from)) * 1000) / 10 - start) as unknown as number;
     }
