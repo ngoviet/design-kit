@@ -6,9 +6,11 @@ import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchBrowser, startServer } from "../src/browser.js";
+import { ariaStateWatch } from "../src/emulate.js";
 import { keyboardPass, tabPass } from "../src/keyboard.js";
 import { measurePixelText, pixelContrastPass, PX_BLOCKS } from "../src/pixelcontrast.js";
 import { type NetWatch, settlePage, watchNetwork } from "../src/settle.js";
+import { runActions } from "../src/steps.js";
 import { stressPass } from "../src/stress.js";
 import { root } from "./gate.js";
 
@@ -81,6 +83,15 @@ describe("stress: numbers", () => {
   it("does not tell people to break ordinary words letter by letter", () => {
     const src = readFileSync(join(root, "src/stress.ts"), "utf8");
     expect(/fix: "add overflow-wrap: (\w[\w-]*)/.exec(src)?.[1]).toBe("break-word");
+  });
+});
+
+describe("aria-state", () => {
+  it("also watches a button that appears two seconds late, as the click itself does", async () => {
+    const late = '<div id="g"></div><script>setTimeout(()=>{document.getElementById("g").innerHTML=\'<button id="b" aria-expanded="false" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">Câu hỏi</button><p hidden>Trả lời.</p>\'},2000)</script>';
+    const aria = ariaStateWatch();
+    expect(await on("nút muộn", (p, n) => runActions(p, [{ click: "#b" }], n, [aria.watch]), 1280, late)).toBeUndefined();
+    expect(text(aria.findings)).toMatch(/button#b .*aria-expanded stays "false"/);
   });
 });
 

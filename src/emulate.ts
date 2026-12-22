@@ -703,7 +703,8 @@ export function ariaStateWatch(): { watch: ActionWatch; findings: EmulateFinding
       async before(page, action) {
         armed = false;
         if (action.click === undefined) return;
-        const h = await page.waitForSelector(action.click, { state: "visible", timeout: 1500 });
+        // Bằng hạn của chính cú bấm (steps.ts): nút hiện muộn 2 giây thì bấm được mà phép đo này từng lặng lẽ bỏ qua (22/12/2026).
+        const h = await page.waitForSelector(action.click, { state: "visible", timeout: 5000 });
         await page.evaluate(installKeyLib);
         await page.evaluate(installAria);
         armed = await h.evaluate(ariaBefore);
