@@ -11,7 +11,8 @@ import { settleAfterChange, twoFrames } from "./settle.js";
  *
  * Giả lập: CDP `Emulation.setDeviceMetricsOverride` kèm `displayFeature` và `devicePosture` (đã ghi lỗi thời nhưng còn
  * chạy). `setDevicePostureOverride` mất sau khi tải lại, `setDisplayFeaturesOverride` không ăn khi Playwright đã đặt khung
- * nhìn (thử 13/12/2026). Trang đọc được `@media (horizontal-viewport-segments: 2)`, `env(viewport-segment-*)` và
+ * nhìn (thử 13/12/2026; thử lại 22/12/2026 với Playwright 1.65.1, Edge 159: `setDisplayFeaturesOverride` chỉ ăn trên ngữ cảnh `viewport: null` và
+ * mất khi tải lại). Trang đọc được `@media (horizontal-viewport-segments: 2)`, `env(viewport-segment-*)` và
  * `@media (device-posture: folded)`. `data-fold-ok="<lý do>"`: cố ý.
  */
 export interface FoldSize {

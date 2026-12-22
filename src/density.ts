@@ -121,7 +121,6 @@ export async function probeImageDensity(assume?: number | void): Promise<Array<{
   const items: Item[] = [];
   const walk = (root: Document | ShadowRoot): void => {
     for (const el of Array.from(root.querySelectorAll("*"))) {
-      if (items.length >= 80) return;
       if (el.shadowRoot) walk(el.shadowRoot);
       const cs = getComputedStyle(el);
       if (/pixelated|crisp-edges/.test(cs.imageRendering)) continue;
@@ -155,7 +154,9 @@ export async function probeImageDensity(assume?: number | void): Promise<Array<{
   };
   walk(document);
   const out: Array<{ where: string; detail: string }> = [];
-  for (const it of items) {
+  // Đọc tối đa 80 tệp, chỗ vẽ lớn trước: trước 22/12/2026 lấy 80 ảnh đầu tiên, nên 90 biểu tượng đứng trước che mất tấm bản đồ mờ ở cuối.
+  items.sort((a, b) => b.cw * b.ch - a.cw * a.ch);
+  for (const it of items.slice(0, 80)) {
     const f = await fileSize(it.src);
     if (!f || !f.w || !f.h) continue;
     // Kích thước ảnh đã vẽ (px CSS) theo cách vừa khung.

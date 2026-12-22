@@ -7,8 +7,8 @@ import { type NetWatch, settleAfterChange, twoFrames } from "./settle.js";
  *
  * Bàn phím chiếm gần nửa dưới màn: iPhone 393×852 còn khoảng 424 px nhìn thấy, cầm ngang còn khoảng 150 px.
  *
- * Chỉ trang xin `interactive-widget=resizes-content` mới bị thu khung (13/12/2026, sửa bản đầu đo mọi trang): Chrome Android
- * từ 108, Firefox Android từ 132 và Safari mặc định chỉ thu phần nhìn thấy (`resizes-visual`), bàn phím phủ lên trang, thanh
+ * Chỉ trang xin `interactive-widget=resizes-content` mới bị thu khung (13/12/2026, sửa bản đầu đo mọi trang); Chrome Android từ 108, Firefox
+ * Android từ 133 và Safari từ 27.3 (14/12/2026) nghe theo thẻ này, nên trên iPhone trang cũng bị thu. Mặc định cả ba chỉ thu phần nhìn thấy (`resizes-visual`), bàn phím phủ lên trang, thanh
  * dưới cố định nằm sau bàn phím chứ không đè lên ô, và phần nhìn thấy trượt được tới mọi ô. Trang mặc định thì không có gì để
  * đo; `overlays-content` để trang tự đặt chỗ (env(keyboard-inset-height)), cũng không đo.
  * Trang thu khung thì lộ ra ô bị thanh dưới cố định che (thanh hành động, khung chat bị đẩy lên trên bàn phím), ô trong hộp
@@ -151,7 +151,7 @@ export async function onscreenKeyboardPass(page: Page, net: NetWatch): Promise<{
     return { findings: [], note: "virtual-keyboard: interactive-widget=overlays-content leaves placing fields above the keyboard to the page (env(keyboard-inset-height)); not measured" };
   }
   if (mode !== "resizes-content") {
-    return { findings: [], note: "virtual-keyboard: the on-screen keyboard covers this page without resizing it (resizes-visual, the default in Chrome 108+, Firefox 132+ and Safari), so a bar fixed to the bottom hides behind it and every field can be scrolled to; only pages with interactive-widget=resizes-content are measured" };
+    return { findings: [], note: "virtual-keyboard: the on-screen keyboard covers this page without resizing it (resizes-visual, the default in Chrome, Firefox and Safari), so a bar fixed to the bottom hides behind it and every field can be scrolled to; only pages with interactive-widget=resizes-content are measured" };
   }
   const out: OnscreenKeyboardFinding[] = [];
   const held = [

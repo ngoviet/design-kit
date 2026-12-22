@@ -100,5 +100,7 @@ describe("autoplay on an element that is not in the page (25/11/2026)", () => {
   }, 120_000);
   it("leaves one muted after, without a file, switched off again, paused at once, at volume 0, or set behind a button", async () => {
     expect(await check("tieng-roi-dung", "--viewports", "390")).toContain("autoplay,soft,ok");
+    // Nguồn hằng số lái âm lượng không kêu (Tone.js bật một cái khi tạo synth).
+    expect(await check("tieng-hang-so-dung", "--viewports", "390")).toContain("autoplay,soft,ok");
   }, 120_000);
 });

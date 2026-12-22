@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Phím đàn: nguồn hằng số lái âm lượng</title>
+<style>
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 60rem; margin: 0 auto; }
+h1, h2, h3 { line-height: 1.3; margin: 0 0 0.5rem; }
+p { margin: 0 0 1rem; max-width: 38rem; }
+button { font: inherit; min-height: 2.75rem; min-width: 4rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Phím đàn nhỏ</h1>
+  <p>Bấm một phím để nghe. Chưa bấm thì trang im lặng.</p>
+  <div class="phim">
+    <button type="button" data-not="C4">Đô</button><button type="button" data-not="D4">Rê</button><button type="button" data-not="E4">Mi</button>
+  </div>
+</main>
+<script>
+const ctx = new AudioContext(), ra = ctx.createGain(), muc = ctx.createConstantSource();
+ra.gain.value = 0; muc.offset.value = 0.2; muc.connect(ra.gain); muc.start(); ra.connect(ctx.destination);
+const HZ = { C4: 261.6, D4: 293.7, E4: 329.6 };
+for (const b of document.querySelectorAll("[data-not]")) b.addEventListener("click", () => {
+  ctx.resume(); const o = ctx.createOscillator(); o.frequency.value = HZ[b.dataset.not]; o.connect(ra); o.start(); o.stop(ctx.currentTime + 0.4);
+});
+</script>
+</body>
+</html>

@@ -17,7 +17,7 @@ import { heightFor, impViewports, lockedOrientation, LOW_HEIGHT, manifestHref, M
 import { installOnload, onloadFinding, readOnload } from "../onload.js";
 import { probeLangParts } from "../langparts.js";
 import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
-import { probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
+import { fontUnitWhy, probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
 import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeyboard.js";
 import { DENSITY_SIZES, densityPass, probeImageDensity } from "../density.js";
 import { TV_ARGS, tvPass } from "../tv.js";
@@ -701,7 +701,7 @@ async function measureRender(
     hits(r, "soft", "nfc", lp.nfc, "letters typed as letter + combining mark (normalize to NFC):", render, 4);
     hits(r, "soft", "lang-part", lp.han, "", render, 4);
     hits(r, "soft", "lang-part", lp.english, "", render, 4);
-    hits(r, "soft", "font-unit", await page.evaluate(probeFontUnit), "font-size only in viewport units, so zooming cannot enlarge it (add a rem part):", render, 4);
+    hits(r, "soft", "font-unit", (await page.evaluate(probeFontUnit)).map((h) => ({ ...h, value: `${fontUnitWhy(h.value)} ${h.value}` })), "", render, 4);
   }
   // Ảnh mờ ở trạng thái sau thao tác (hộp thoại xem ảnh, thẻ mở rộng): không nạp lại ở mật độ khác mà tính từ srcset tệp
   // trình duyệt sẽ chọn ở mật độ đó (13/12/2026).
@@ -843,12 +843,15 @@ async function wideTail(browser: Browser, L: Loaded, url: string, vw: number, sc
   }
 }
 
-/** Như trên ở khổ hẹp có đo focus: chỉ giãn chữ và nội dung kéo dài. */
+/** Như trên ở khổ hẹp có đo focus: giãn chữ, nội dung kéo dài, và ở khổ điện thoại thêm phóng chữ, bàn phím ảo. */
 async function narrowTail(L: Loaded, at: string, r: PageReport): Promise<void> {
   await optional(r, "text-spacing", at, async () => addResize(r, await spacingPass(L.page, L.net), at));
   await optional(r, "stress", at, async () => addSoft(r, await stressPass(L.page, L.net), at));
+  const phone = (L.page.viewportSize()?.width ?? Infinity) <= PHONE_MAX;
+  // Thanh tab, đầu trang gọn chỉ có ở khổ này: khổ rộng nhất không thấy chúng gãy khi chữ to.
+  if (phone) await optional(r, "text-zoom", at, async () => addResize(r, await zoomPass(L.page, L.net, true), at));
   // Sau cùng: đổi chiều cao khung và cuộn trang (rồi trả lại).
-  if ((L.page.viewportSize()?.width ?? Infinity) <= PHONE_MAX) await optional(r, "virtual-keyboard", at, async () => keyboardResult(r, await onscreenKeyboardPass(L.page, L.net), at));
+  if (phone) await optional(r, "virtual-keyboard", at, async () => keyboardResult(r, await onscreenKeyboardPass(L.page, L.net), at));
 }
 
 function keyboardResult(r: PageReport, k: Awaited<ReturnType<typeof onscreenKeyboardPass>>, at: string): void {

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Chữ to làm hỏng màn hẹp</title>
+<style>
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+a { color: inherit; }
+.dau { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 1rem; border-bottom: 1px solid #d5d8de; }
+.dau strong { font-size: 1.125rem; white-space: nowrap; }
+.dau div { display: flex; gap: 0.5rem; }
+.dau a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid #767b85; border-radius: 0.5rem; font-weight: 600; white-space: nowrap; text-decoration: none; }
+/* Máy hẹp: hàng đầu trang xếp thành hai dòng. */
+@media (max-width: 359px) { .dau { flex-wrap: wrap; } }
+main { padding: 1.5rem 1rem 6rem; max-width: 60rem; margin: 0 auto; }
+h1, h2 { line-height: 1.3; margin: 0 0 0.5rem; }
+p { margin: 0 0 1rem; max-width: 34rem; }
+.tab { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #fff; border-top: 1px solid #d5d8de; }
+.tab a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 3.5rem; padding: 0.25rem; font-size: 0.8125rem; line-height: 1.5; text-decoration: none; }
+.tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 768px) { .tab { display: none; } main { padding-bottom: 1.5rem; } }
+</style>
+</head>
+<body>
+<header class="dau"><strong>Trà Mây</strong><div><a href="#tra">Danh mục trà</a><a href="#gio">Giỏ hàng (2)</a></div></header>
+<main>
+  <h1>Trà shan tuyết Suối Giàng</h1>
+  <p>Hái từ cây trên trăm tuổi, sao tay trong ngày. Hộp 100 g, giá 320.000 đồng, giao trong hai ngày.</p>
+  <h2 id="tra">Cách pha</h2>
+  <p>Dùng 5 g trà cho ấm 200 ml, nước 85 độ, hãm một phút rồi rót hết ra chén tống.</p>
+</main>
+<nav class="tab" aria-label="Chính">
+  <a href="#nha"><span>Trang chủ</span></a><a href="#don"><span>Đơn hàng</span></a><a href="#uu-dai"><span>Khuyến mãi</span></a><a href="#toi"><span>Tài khoản</span></a>
+</nav>
+</body>
+</html>
