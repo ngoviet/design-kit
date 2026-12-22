@@ -158,7 +158,11 @@ textarea.input { min-height: 5.5rem; padding-block: var(--sp-3); field-sizing: c
 
 /* Popover ở trình duyệt chưa có (Chromium 111 tới 113, TV đời 2024): không giấu thì nội dung hiện ngay trong trang. _lui.js gắn lớp .mo.
    Trong khối đừng đặt display cho phần tử [popover] ngoài :popover-open: đặt là nó hiện cả khi đang đóng. */
-@supports not selector(:popover-open) { [popover]:not(.mo) { display: none; } }
+@supports not selector(:popover-open) {
+  [popover]:not(.mo) { display: none; }
+  /* Ở đây menu không lên top layer mà nằm trong thanh: thanh là kính thì chữ trang lộ qua menu, nên cho mặt đặc. */
+  [popover].mo { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 
 /* Vùng cuộn ngang (bảng, hàng chip, hàng thẻ): mép mờ ở phía còn nội dung. Đặt lớp này ở hộp cuộn bên trong; viền và tabindex ở hộp ngoài,
    vì mặt nạ cắt cả viền lẫn vòng focus. Chưa hỗ trợ thì cuộn bình thường, không mờ mép. */
