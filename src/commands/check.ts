@@ -10,7 +10,7 @@ import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../co
 import { ENGINE_BROWSER_VARS, engineBrowserEnv, findImpeccable, runImpeccable } from "../impeccable.js";
 import { installSchemeWatch, installVitals, probeCovered, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
 import { revealPass, showScrolled } from "../reveal.js";
-import { addDep, BlankPageError, type DepBook, type DocWatch, EARLY_MOVE_MS, landed, type Moved, openUrl, PageMovedError, sameAddress, shortUrl, uncaught, waitForMove, watchDeps, watchDocs, withPage } from "../load.js";
+import { addDep, BlankPageError, type DepBook, type DocWatch, EARLY_MOVE_MS, landed, type Moved, openUrl, PageMovedError, sameAddress, shortUrl, uncaught, waitedForMove, waitForMove, watchDeps, watchDocs, withPage } from "../load.js";
 import type { Runtime } from "../runtime.js";
 import { LATE_MS, leftPage, type NetWatch, QUIET_CAP_MS, settleAfterChange, watchNetwork } from "../settle.js";
 import { inputZoomFinding } from "../zoom.js";
@@ -913,6 +913,9 @@ async function motionPass(browser: Browser, url: string, vw: number, scheme: str
     r.done.add("reveal");
   } catch (e) {
     const m = L.docs.moved();
+    // Máy nhanh đo xong trang trước khi nó tự chuyển đi, tới lượt này mới thấy nó chuyển: những gì đã đo là của trang trung gian (màn "đang đưa
+    // bạn về…"). Đo lại từ đầu, đợi nó chuyển xong, để máy nhanh và máy chậm cho cùng kết quả (CI, 22/12/2026).
+    if (m && !actions && m.after > 0 && m.after <= EARLY_MOVE_MS && !waitedForMove(url)) throw new PageMovedError(m);
     lost(m ? `the page went to ${shortUrl(m.to)} by itself with reduced motion` : `the page went away with reduced motion (${(e as Error).message.split("\n")[0]})`);
   } finally {
     onlyHere(r, L.errs, "with prefers-reduced-motion: reduce", `reduced/${vw}`);

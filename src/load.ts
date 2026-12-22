@@ -120,6 +120,8 @@ const PATIENCE = new Map<string, number>();
 /** Trang chuyển trong ngần này thì đo lại từ đầu, đợi nó chuyển xong; chuyển muộn hơn là việc của trang (đếm ngược, làm mới định kỳ). */
 export const EARLY_MOVE_MS = 2_000;
 export const waitForMove = (url: string, m: Moved): void => void PATIENCE.set(url, m.after + 500);
+/** Đã đo lại trang này một lần, có đợi nó chuyển: lần chuyển nữa không phải do cổng đo quá nhanh. */
+export const waitedForMove = (url: string): boolean => PATIENCE.has(url);
 
 /**
  * Đợi trang vừa mở đứng yên: `load`, font, mạng, nội dung đến muộn. Trang tự chuyển hay tự nạp lại trong lúc đó (chưa đăng nhập thì về

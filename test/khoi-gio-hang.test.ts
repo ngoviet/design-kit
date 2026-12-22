@@ -211,6 +211,10 @@ describe("gio-hang: placing the order", () => {
       expect(await focus(page)).toBe("Đã đặt hàng");
       expect(await page.locator("#ma-don").textContent()).toMatch(/^GBD.4821$/);
       expect((await page.locator("#ck-tien").textContent())!.replace(/\u{a0}/gu, " ")).toBe("1.290.000 ₫");
+      // Mở app là app của người mua: VietQR trả trang "Link thanh toán chưa đầy đủ" (HTTP 400) khi thiếu ?app= (22/12/2026).
+      const app = await page.locator(".mo-app a").evaluateAll((l) => l.map((a) => (a as HTMLAnchorElement).href));
+      expect(app.length).toBeGreaterThan(5);
+      for (const h of app) expect(h).toMatch(/^https:\/\/dl\.vietqr\.io\/pay\?app=[a-z]+$/);
       expect(await page.locator("#chi-tiet").textContent()).toMatch(/Dự kiến giao.*, \d\d\/\d\d đến .*, \d\d\/\d\d/);
     });
   });

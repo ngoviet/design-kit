@@ -146,7 +146,9 @@
   .chi-tiet .chep { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 var(--sp-3); }
   @media (min-width: 40rem) { .chi-tiet > div { grid-template-columns: 10rem minmax(0, 1fr); } }
   .mo-app { display: none; margin-top: var(--sp-4); }
-  @media (pointer: coarse) { .mo-app { display: inline-flex; } }
+  .mo-app h3 { font: 600 var(--fs-base)/1.5 var(--font-ui, var(--font-body)); }
+  .mo-app ul { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-2) 0 0; padding: 0; list-style: none; }
+  @media (pointer: coarse) { .mo-app { display: block; } }
 
   /* Phần thử, không thuộc khối. */
   .thu { max-width: 74rem; margin: 0 auto; padding: var(--sp-3) var(--sp-4) var(--sp-6); border: 0; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
@@ -249,7 +251,12 @@
           <div><dt>Số tiền</dt><dd class="num" id="ck-tien"></dd></div>
           <div><dt>Nội dung</dt><dd class="chep"><span class="num" id="ck-noi">GBD4821</span><button class="btn btn-ghost btn-sm" type="button" data-chep="ck-noi">Chép nội dung</button></dd></div>
         </dl>
-        <a class="btn btn-primary mo-app" href="https://dl.vietqr.io/pay" rel="noopener">Mở app ngân hàng</a>
+        <!-- Link mở app theo ngân hàng của NGƯỜI MUA: thiếu ?app= thì VietQR trả trang lỗi. Mã lấy ở api.vietqr.io/v2/android-app-deeplinks và
+             ios-app-deeplinks (đối chiếu 22/12/2026); link chỉ mở app, không mang theo số tài khoản hay số tiền, nên vẫn phải chép ở trên. -->
+        <div class="mo-app">
+          <h3 id="mo-app-h">Chép xong, mở app ngân hàng của bạn</h3>
+          <ul aria-labelledby="mo-app-h"></ul>
+        </div>
       </div>
       <h2 style="margin-top: var(--sp-6)">Đơn của bạn</h2>
       <dl class="chi-tiet" id="chi-tiet"></dl>
@@ -283,6 +290,14 @@
     // 34 tỉnh, thành phố từ 01/07/2025 (địa chỉ còn hai cấp: tỉnh và phường, xã).
     const TINH = "An Giang,Bắc Ninh,Cà Mau,Cao Bằng,Cần Thơ,Đà Nẵng,Đắk Lắk,Điện Biên,Đồng Nai,Đồng Tháp,Gia Lai,Hà Nội,Hà Tĩnh,Hải Phòng,Huế,Hưng Yên,Khánh Hoà,Lai Châu,Lạng Sơn,Lào Cai,Lâm Đồng,Nghệ An,Ninh Bình,Phú Thọ,Quảng Ngãi,Quảng Ninh,Quảng Trị,Sơn La,Tây Ninh,Thái Nguyên,Thanh Hoá,Thành phố Hồ Chí Minh,Tuyên Quang,Vĩnh Long".split(",");
     el("tinh").append(...TINH.map((t) => new Option(t)));
+    // Tám app nhiều người cài nhất trong danh sách của VietQR; thêm bớt theo khách của bạn.
+    const APP_NH = { mb: "MB Bank", vcb: "Vietcombank", vba: "Agribank", icb: "VietinBank", bidv: "BIDV", tcb: "Techcombank", vpb: "VPBank", tpb: "TPBank" };
+    document.querySelector(".mo-app ul").append(...Object.entries(APP_NH).map(([ma, ten]) => {
+      const li = document.createElement("li"), a = document.createElement("a");
+      a.className = "btn btn-secondary"; a.rel = "noopener"; a.href = `https://dl.vietqr.io/pay?app=${ma}`; a.textContent = ten;
+      li.append(a);
+      return li;
+    }));
 
     let gio = [], maGiam = "", dangGui = false, henTin = 0;
     const thu = () => document.querySelector("input[name=thu]:checked").value;

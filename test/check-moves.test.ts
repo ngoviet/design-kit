@@ -1,7 +1,8 @@
 // Trang tự chuyển đi hay tự nạp lại (22/12/2026): chỉ mất đúng trang đó, và trang đích không bị đo lặng lẽ dưới tên trang gốc.
 // Kèm gốc phục vụ tệp (bản dựng Vite, trang ngoài repo) và địa chỉ có neo.
 import { cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import type { Server } from "node:http";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -40,6 +41,27 @@ describe("a page that navigates or reloads itself", () => {
     expect(line(out, "a.html"), out).toBe("a.html,pass,0,0");
     expect(out).toContain("the page went to /.design-kit/test/chuyen-muon/b.html by itself");
     expect(out).not.toContain("not measured");
+  }, 120_000);
+
+  it("a page that has not moved yet when a fast gate is done with it is measured again, where it lands", async () => {
+    // Máy nhanh dựng bằng máy chủ: lần mở đầu trang đứng yên (cổng đo xong trước khi nó kịp chuyển), từ lần mở sau nó chuyển đi sớm.
+    let mo = 0;
+    const web = createServer((req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      if (!/a\.html/.test(req.url ?? "")) return void res.end(html("<p>Nhập số điện thoại đã đăng ký để nhận mã.</p>"));
+      res.end(html(`<p style="font-size:10px">Phiên đã hết hạn, đang đưa bạn về trang đăng nhập.</p>${++mo > 1 ? '<script>setTimeout(()=>location.replace("b.html"),400)</script>' : ""}`));
+    });
+    await new Promise<void>((ok) => web.listen(0, "127.0.0.1", ok));
+    try {
+      const url = `http://127.0.0.1:${(web.address() as AddressInfo).port}/a.html`;
+      const { out } = await run(["check", url, ...QUIET]);
+      expect(rows(out, "text-min"), out).toEqual([]);
+      expect(out).toMatch(/^status: "pass: 1 page/m);
+      expect(out).toMatch(/the page went to \/b\.html by itself: that page was measured/);
+      expect(out).not.toContain("not measured");
+    } finally {
+      web.close();
+    }
   }, 120_000);
 
   it("a page that never stops reloading fails alone, and is neither cached nor called fixed", async () => {

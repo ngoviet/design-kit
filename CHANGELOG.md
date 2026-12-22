@@ -44,7 +44,7 @@ and a gate that no longer says "ok" about something it did not measure.
 ### Fixed
 
 - **The gate said "ok" for checks that did not run.** They now read "not measured", in the table, the status line and `since_last` (#18).
-- A page that navigates or reloads itself no longer ends the whole run; a Vite build with `/assets/` paths and pages outside a repository load
+- A page that navigates or reloads itself no longer ends the whole run, and is judged where it lands on a fast machine too; a Vite build with `/assets/` paths and pages outside a repository load
   their files; late content is awaited in every extra load.
 - Text that fades in on scroll is measured the way a reader sees it (it was skipped, or caught half way). Dialog focus is asked before the gate's own Tab
   presses; open Radix menus no longer fail `aria-hidden-focus`; text with a shadow is measured; a transparent outline is not a focus ring.
