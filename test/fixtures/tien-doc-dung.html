@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Thanh tiến độ đọc theo cuộn</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 2rem; min-height: 200vh; }
+.tien { position: fixed; inset: 0 0 auto; height: 4px; background: #0b57d0; transform-origin: 0 50%; animation: tien linear both; animation-timeline: scroll(root); }
+@keyframes tien { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+</style>
+</head>
+<body>
+<div class="tien" aria-hidden="true"></div>
+<main><h1>Lịch tưới vườn</h1><p>Vườn sau được tưới hai lần mỗi ngày.</p></main>
+</body>
+</html>

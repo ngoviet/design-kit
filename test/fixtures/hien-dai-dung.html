@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<meta name="theme-color" content="#fdfcfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181d" media="(prefers-color-scheme: dark)">
+<title>Vườn rau ban công: lịch tưới và chăm cây</title>
+<style>
+@layer datlai, nen, khoi;
+@view-transition { navigation: auto; }
+@layer datlai {
+  *, *::before, *::after { box-sizing: border-box; }
+  body, h1, h2, h3, p, ul, figure { margin: 0; }
+  img { display: block; max-width: 100%; height: auto; }
+}
+@layer nen {
+  :root {
+    color-scheme: light dark;
+    interpolate-size: allow-keywords;
+    --nen: light-dark(#fdfcfa, #16181d);
+    --chu: light-dark(#1c1b19, #ececee);
+    --phu: light-dark(#55524c, #b6b8bf);
+    --nhan: light-dark(#1f6f43, #7fd1a0);
+    --tren-nhan: light-dark(#ffffff, #10231a);
+    --vien: color-mix(in oklab, var(--chu) 55%, var(--nen));
+    --mat: color-mix(in oklab, var(--nhan) 8%, var(--nen));
+  }
+  html { scrollbar-gutter: stable; }
+  body { min-height: 100dvh; background: var(--nen); color: var(--chu); font: 400 1rem/1.6 system-ui, sans-serif; accent-color: var(--nhan); }
+  h1, h2, h3 { text-wrap: balance; line-height: 1.25; }
+  p { text-wrap: pretty; max-width: 34rem; }
+  a { color: var(--nhan); }
+  :focus-visible { outline: 3px solid var(--nhan); outline-offset: 3px; }
+}
+@layer khoi {
+  .tien { position: fixed; inset: 0 0 auto; height: 4px; background: var(--nhan); transform-origin: 0 50%; pointer-events: none;
+    @media (prefers-reduced-motion: no-preference) { animation: tien linear both; animation-timeline: scroll(root); }
+    @media (prefers-reduced-motion: reduce) { display: none; }
+  }
+  @keyframes tien { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  main { width: min(100% - 2rem, 64rem); margin-inline: auto; padding-block: 3rem; display: grid; gap: 3rem; }
+  .dau h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem); text-box: trim-both cap alphabetic; padding-block: 0.4em; }
+  .nut { display: inline-grid; place-items: center; min-height: 2.75rem; padding: 0 1.25rem; border: 1px solid transparent; border-radius: 0.5rem; background: var(--nhan); color: var(--tren-nhan); font: 600 1rem/1.5 system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s;
+    &:hover { background: color-mix(in oklab, var(--nhan) 88%, var(--chu)); }
+    &.nhe { background: var(--nen); color: var(--chu); border-color: var(--vien); }
+    & > span { text-box: trim-both cap alphabetic; }
+  }
+  .hang { container: hang / inline-size; }
+  .luoi { display: grid; gap: 1rem; padding: 0; list-style: none; }
+  @container hang (min-width: 40rem) { .luoi { grid-template-columns: repeat(3, 1fr); } }
+  @scope (.the) {
+    :scope { display: grid; gap: 0.75rem; align-content: start; padding: 1rem; border: 1px solid oklch(from var(--vien) l c h / 0.9); border-radius: 0.75rem; background: var(--mat); }
+    h3 { font-size: 1.125rem; }
+    p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; padding-block: 0.25em; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .the { animation: len linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+  }
+  @keyframes len { from { opacity: 0; translate: 0 1.5rem; } to { opacity: 1; translate: 0 0; } }
+  .duoi { content-visibility: auto; contain-intrinsic-size: auto 30rem; padding: 1rem; display: grid; gap: 1rem; justify-items: start; }
+  .o { display: grid; gap: 0.375rem; width: 100%; max-width: 30rem;
+    & label { font-weight: 600; }
+    & textarea { field-sizing: content; min-height: 6rem; max-height: 16rem; width: 100%; padding: 0.75rem; font: inherit; color: inherit; background: var(--nen); border: 1px solid var(--vien); border-radius: 0.5rem; }
+  }
+  .mo { anchor-name: --mo; }
+  [popover] { position-anchor: --mo; position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline; margin: 0.5rem 0; inset: auto; padding: 1rem; max-width: 20rem; color: var(--chu); background: var(--nen); border: 1px solid var(--vien); border-radius: 0.75rem; opacity: 0;
+    transition: opacity 0.2s, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+    &:popover-open { opacity: 1; @starting-style { opacity: 0; } }
+  }
+  details { width: 100%; max-width: 34rem; border: 1px solid var(--vien); border-radius: 0.5rem;
+    & summary { min-height: 2.75rem; padding: 0.625rem 1rem; cursor: pointer; font-weight: 600; }
+    & p { padding: 0 1rem 1rem; }
+    &::details-content { block-size: 0; overflow: clip; transition: block-size 0.25s, content-visibility 0.25s allow-discrete; }
+    &[open]::details-content { block-size: auto; }
+    @media (prefers-reduced-motion: reduce) { &::details-content { transition: none; } }
+  }
+}
+</style>
+</head>
+<body>
+<div class="tien" aria-hidden="true"></div>
+<main>
+  <section class="dau">
+    <h1 style="view-transition-name: tieu-de">Ổn định vườn rau ban công trong một buổi</h1>
+    <p>Sáu chậu rau, một vòi nước và mười phút mỗi sáng là đủ rau xanh cho bữa tối của hai người.</p>
+    <p style="margin-block-start: 1rem"><button type="button" class="nut nhe mo" popovertarget="lich"><span>Xem lịch tưới hôm nay</span></button></p>
+    <div popover id="lich"><p>Tưới lúc sáu giờ sáng, thêm một lần lúc năm giờ chiều nếu trời nắng trên ba mươi lăm độ.</p></div>
+  </section>
+  <section class="hang">
+    <h2>Ba loại dễ trồng</h2>
+    <ul class="luoi" style="margin-block-start: 1rem">
+      <li class="the"><h3>Rau muống</h3><p>Gieo hạt dày, tưới đẫm, cắt lứa đầu sau hai mươi lăm ngày.</p></li>
+      <li class="the"><h3>Húng quế</h3><p>Ngắt ngọn thường xuyên để cây ra nhánh, chịu nắng tốt.</p></li>
+      <li class="the"><h3>Cải ngọt</h3><p>Che lưới tuần đầu để tránh sâu tơ, thu sau bốn tuần.</p></li>
+    </ul>
+  </section>
+  <section class="duoi">
+    <h2>Ghi chú của bạn</h2>
+    <div class="o"><label for="ghi">Hôm nay cây thế nào</label><textarea id="ghi" name="ghi"></textarea></div>
+    <button type="button" class="nut"><span>Lưu ghi chú</span></button>
+    <details name="hoi"><summary>Lá vàng thì làm gì</summary><p>Giảm nước, kiểm tra lỗ thoát ở đáy chậu, rồi bón phân loãng sau ba ngày.</p></details>
+    <details name="hoi"><summary>Đi vắng một tuần</summary><p>Đặt chậu vào khay nước nông và kéo lưới che nắng, cây chịu được bảy ngày.</p></details>
+  </section>
+</main>
+</body>
+</html>

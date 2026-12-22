@@ -28,6 +28,12 @@ export const check = async (page: string, ...extra: string[]): Promise<string> =
 /** Dòng phát hiện của một phép đo. Một trang: cột check đứng thứ hai; nhiều trang hay trạng thái: có thêm cột page ở giữa. */
 export const rows = (out: string, id: string): string[] => out.split("\n").filter((l) => new RegExp(`^\\s+(hard|soft),(?:[^,]*\\.html[^,]*,)?${id},`).test(l));
 
+/** Như `rows`, của một trang trong lượt nhiều trang. `state`: trạng thái sau thao tác. */
+export const pageRows = (out: string, page: string, id: string, state?: string): string[] => {
+  const col = `${page}\\.html${state ? ` #${state}` : ""}`;
+  return out.split("\n").filter((l) => new RegExp(`^  (hard|soft),"?([^,"]*/)?${col}"?,${id},`).test(l));
+};
+
 /** Ô kết quả của một phép đo trong bảng `checks`. */
 export const cell = (out: string, id: string): string | undefined => new RegExp(`^ {2}${id},(?:hard|soft),(.*)$`, "m").exec(out)?.[1]?.replace(/^"|"$/g, "");
 

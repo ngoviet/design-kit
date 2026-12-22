@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Chữ hiện dần theo cuộn, dưới màn đầu có chữ 10px và chữ nhạt</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+section { min-height: 100svh; padding: 4rem 2rem; box-sizing: border-box; }
+p { max-width: 30rem; }
+.nho { font-size: 0.625rem; }
+.nhat { color: #b5b5b5; }
+@media (prefers-reduced-motion: no-preference) {
+  .hien { animation: hien linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+}
+@keyframes hien { from { opacity: 0; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+<main>
+  <section><h1>Homestay bên suối</h1><p>Sáu phòng gỗ, cách trung tâm mười lăm phút đi xe máy.</p></section>
+  <section>
+    <h2 class="hien">Phòng nhìn ra suối</h2>
+    <p class="hien nho" id="nho">Phòng có ban công, nước nóng và bếp nhỏ, đón khách từ hai giờ chiều.</p>
+    <p class="hien nhat" id="nhat">Giá đã gồm bữa sáng cho hai người, thêm người tính riêng từng đêm.</p>
+  </section>
+</main>
+</body>
+</html>

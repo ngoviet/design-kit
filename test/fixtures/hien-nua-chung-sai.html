@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Cùng thẻ, chữ thật sự nhạt</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+body { padding: 0; }
+.dau { height: calc(100svh - 6rem); padding: 2rem; box-sizing: border-box; }
+.the { margin: 0 2rem 4rem; padding: 1rem; border: 1px solid #767676; border-radius: 0.75rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .the { animation: hien linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+}
+@keyframes hien { from { opacity: 0; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="dau"><h1>Homestay bên suối</h1><p>Sáu phòng gỗ, cách trung tâm mười lăm phút đi xe máy.</p></div>
+  <div class="the" id="the"><h2>Phòng nhìn ra suối</h2><p style="color: #b5b5b5">Có ban công, nước nóng và bếp nhỏ.</p></div>
+  <p style="padding: 0 2rem 40rem">Nhận phòng từ hai giờ chiều.</p>
+</main>
+</body>
+</html>

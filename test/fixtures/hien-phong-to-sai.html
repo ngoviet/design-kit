@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Thẻ phóng to dần, chữ thật sự chỉ 10px và nhạt</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+section { min-height: 100svh; padding: 4rem 2rem; box-sizing: border-box; }
+.the { max-width: 24rem; padding: 1.5rem; border: 1px solid #767676; border-radius: 0.75rem; }
+[data-aos="zoom-in"] { opacity: 0; transform: scale(0.6); transition: opacity 0.4s, transform 0.4s; }
+[data-aos].aos-animate { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { [data-aos] { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section><h1>Homestay bên suối</h1><p>Sáu phòng gỗ, cách trung tâm mười lăm phút đi xe máy.</p></section>
+  <section><div class="the" data-aos="zoom-in"><h2>Phòng nhìn ra suối</h2><p id="mo-ta" style="font-size: 0.625rem; color: #b5b5b5">Có ban công, nước nóng và bếp nhỏ.</p></div></section>
+</main>
+<script>
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) e.target.classList.add("aos-animate"); }), { threshold: 0.1 });
+document.querySelectorAll("[data-aos]").forEach((x) => io.observe(x));
+</script>
+</body>
+</html>

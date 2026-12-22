@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Bảng mất cột trong khung cuộn ngang</title>
+<style>
+body { margin: 0; padding: 1rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.khung { overflow-x: auto; }
+table { width: 52rem; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #d0d0d0; }
+:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hoá đơn</h1>
+  <div class="khung" tabindex="0" role="region" aria-label="Hoá đơn">
+    <table>
+      <thead><tr><th scope="col">Mã</th><th scope="col">Khách</th><th scope="col">Ngày</th><th scope="col">Số tiền</th></tr></thead>
+      <tbody><tr><td>HD-1201</td><td>Trương Hạnh</td><td>21/12/2026</td><td>1.250.000 đ</td></tr></tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>
