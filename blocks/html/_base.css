@@ -182,13 +182,15 @@ textarea.input { min-height: 5.5rem; padding-block: var(--sp-3); field-sizing: c
   }
 }
 
-/* Mở gập (details) có chuyển động, và chuyển trang mềm giữa các trang cùng nguồn. Đều là phần thêm. */
+/* Mở gập (details) có chuyển động: phần thêm.
+   Không bật chuyển cảnh giữa hai trang (`@view-transition { navigation: auto }`, có ở 0.6.0): quay lại một trang đã gọi history.replaceState và không
+   được lưu đệm thì Chromium bỏ dở hiệu ứng và ném lỗi script "Transition was aborted because of invalid state" ở trang đó; nghe pagereveal để bắt lỗi cũng
+   không ăn (đo 22/12/2026: 21/80 lượt, bỏ dòng này còn 0/80). */
 @media (prefers-reduced-motion: no-preference) {
   @supports (interpolate-size: allow-keywords) {
     details.gap::details-content { block-size: 0; overflow: clip; transition: block-size var(--dur-2) var(--ease-out), content-visibility var(--dur-2); transition-behavior: allow-discrete; }
     details.gap[open]::details-content { block-size: auto; }
   }
-  @view-transition { navigation: auto; }
 }
 /* Lớp ảnh của hiệu ứng nằm trên trang: không chặn cú bấm trong 0,2 giây đó. */
 ::view-transition { pointer-events: none; }

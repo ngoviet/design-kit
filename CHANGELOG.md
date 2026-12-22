@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-22
+
+### Fixed
+
+- Blocks no longer turn on transitions between two pages (`@view-transition` in `_base.css`, new in 0.6.0). Going back to a page that had changed its
+  address with `history.replaceState` could throw "Transition was aborted because of invalid state" in that page. If you copied `_base.css` from 0.6.0,
+  delete that line. Transitions inside a page (`trinh-tu`) stay.
+
 ## [0.6.0] - 2026-12-22
 
 A new edition of the design system: styles that differ in shape, twenty themes, current web platform features with a floor, seven new blocks,
