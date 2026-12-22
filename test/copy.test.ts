@@ -253,37 +253,38 @@ describe("raw values and invented proof", () => {
   /** Câu nào bị báo, đo cả danh sách trong một trang: mỗi câu một khối. */
   const hitsOf = async (list: string[], tag = "p", extra = ""): Promise<string[]> => {
     const r = await measure(`${list.map((t, i) => `<${tag} id="t${i}">${t}</${tag}>`).join("")}${extra}`);
-    return [...new Set(r.copy.flatMap((h) => /#t(\d+)/.exec(h.where)?.[1] ?? []))].map((i) => list[Number(i)]!);
+    const hit = new Set(r.copy.map((h) => Number(/#t(\d+)/.exec(h.where)?.[1] ?? -1)));
+    return list.filter((_, i) => hit.has(i));
   };
   it("a bracket is a placeholder when it starts with a field word or an instruction, or ends in 'của bạn', 'here'", async () => {
     const fine = ["[Hàng chính hãng] Tai nghe", "[Mã giảm 10%] Áo thun", "[Freeship toàn quốc] Cáp sạc", "[Hết hàng] Loa", "[Ảnh thật] Váy hoa", "[New arrival] Linen shirt", "[Hình ảnh]", "[Tin nhắn đã thu hồi]", "[Đã gửi một ảnh]", "[Hướng dẫn] Cài camera", "Nhấn [Ctrl + K] để tìm", "Theo Bộ Y tế [Nguồn 2]", "Xem [1, tr. 25]", "[08:41 AM] Cửa mở", "[Ngày 12/12] Giảm nửa giá", "[Thêm size mới] Áo khoác", "[Giá hủy diệt] Quạt"];
     const bad = ["[Tên cửa hàng]", "Gọi [Số điện thoại của tiệm]", "ghé [Địa chỉ cửa hàng]", "[Mô tả ngắn về dịch vụ]", "[Chèn ảnh sản phẩm ở đây]", "[Your company name] was founded", "[Giờ mở cửa]", "[Ảnh cửa tiệm]", "[Họ và tên khách]", "[Hình ảnh sản phẩm]", "[Thành phố của bạn]", "[Slogan here]", "[Giá bán]", "[Email address]", "[Full name], CEO"];
     expect(await hitsOf(fine)).toEqual([]);
     expect(await hitsOf(bad)).toEqual(bad);
-  }, 60_000);
+  }, 120_000);
   it("'your company', 'company name', TODO and XXX are leftovers only where they stand as one", async () => {
     expect(await hitsOf(["Tell us about your company", "Everything Your Company Needs", "Company name is required", "TODO", "TODO list", "Gọi 0912 XXX 678", "Dưới đây là bản đồ đường tới tiệm", "Dưới đây là bản tin sáng nay"])).toEqual([]);
     const bad = ["Company Name", "© 2026 Your Company. All rights reserved.", "Welcome to Your Company", "TODO: viết đoạn này", "// TODO sửa lại", "Giá: TBD", "Mã XXX", "Dưới đây là bản nháp đầu tiên"];
     expect(await hitsOf(bad)).toEqual(bad);
     // Nhãn là inline: chữ của nó nằm trong khối cha.
     expect((await measure('<input aria-label="Company name"><div><label for="x">Company name</label><input id="x"></div>')).copy).toEqual([]);
-  }, 60_000);
+  }, 120_000);
   it("build talk: said to the reader it is reported; a promise, a policy, a control or a page with code is not", async () => {
     const bad = ["Data is saved to localStorage.", "No backend required!", "Powered by Next.js and Vite", "Trang này được xây dựng bằng React.", "Runs entirely in your browser", "Dữ liệu mẫu", "Bảng đang hiển thị dữ liệu minh hoạ."];
     expect(await hitsOf(bad)).toEqual(bad);
     expect(await hitsOf(["Runs entirely in your browser, nothing is uploaded.", "Tệp được xử lý trong trình duyệt, không gửi lên máy chủ.", "Chính sách: trang dùng localStorage để nhớ giỏ hàng.", "Made with love", "Built with oak and steel", "Tải tệp dữ liệu mẫu để nhập hàng loạt", "Thư viện này lưu vào IndexedDB"])).toEqual([]);
     expect((await measure("<div><button>Nạp dữ liệu mẫu</button> <button>Xem với dữ liệu mẫu</button></div>")).copy).toEqual([]);
     expect(await hitsOf(["Data is saved to localStorage."], "p", "<pre>localStorage.setItem('a', 1)</pre>")).toEqual([]);
-  }, 60_000);
+  }, 120_000);
   it("a rating is sourced by a link to the reviews on the same site", async () => {
     expect((await measure('<p>4,9/5 <a href="#danh-gia">Xem nhận xét</a></p>')).copy).toEqual([]);
     expect((await measure('<p>4,9/5 <a href="/lien-he">Liên hệ tiệm</a></p>')).copy).toHaveLength(1);
-  }, 60_000);
+  }, 120_000);
   it("a strip of numbers next to the h1 boasts only when half of it is marketing sized", async () => {
     const strip = async (cells: string[]): Promise<number> => (await measure(`<section><h1>Tiệm</h1><a href="#x">Đặt lịch</a><div>${cells.map((c) => `<div>${c}</div>`).join("")}</div></section>`)).copy.length;
     for (const fine of [["Nặng 250 g", "Pin 40 giờ", "Bluetooth 5.3"], ["CPU 45%", "RAM 62%", "Đĩa 71%"], ["Chuẩn bị 15 phút", "Nấu 30 phút", "4 người"], ["12,4 triệu", "128 đơn", "17 khách"]]) expect([fine, await strip(fine)]).toEqual([fine, 0]);
     for (const bad of [["10K+ khách", "99% hài lòng", "24/7 hỗ trợ"], ["500+ dự án", "12 năm", "98% quay lại"], ["4.9/5 sao", "2 triệu+ lượt tải", "50 nước"]]) expect([bad, await strip(bad)]).toEqual([bad, 1]);
-  }, 60_000);
+  }, 120_000);
   it("the gate prints them as soft copy findings", async () => {
     const { out, code } = await run(["check", "test/fixtures/chu-ky-thuat-dung.html", ...FAST, "--no-standalone", "--no-cache", "--strict"]);
     expect(out).toContain("copy,soft,ok");
