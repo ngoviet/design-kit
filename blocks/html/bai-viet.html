@@ -18,8 +18,15 @@
 <link rel="stylesheet" href="_base.css">
 <style>
   /* ---- Khối: bài viết dài (một cột đọc, mục lục dính ở màn rộng) ---- */
+  /* Vạch cho biết đã đọc tới đâu: chạy theo cuộn, không cần script. Chưa hỗ trợ thì không hiện. Trang trí nên aria-hidden. */
+  .tien-do { display: none; }
+  @supports (animation-timeline: scroll()) {
+    .tien-do { display: block; position: fixed; inset: 0 0 auto; z-index: 5; height: 0.1875rem; background: var(--accent-border, var(--accent)); transform-origin: left; transform: scaleX(0); animation: doc-toi linear both; animation-timeline: scroll(root block); }
+    @keyframes doc-toi { to { transform: scaleX(1); } }
+  }
+  @media (forced-colors: active) { .tien-do { background: Highlight; forced-color-adjust: none; } }
   .article-wrap { max-width: 70rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-9); display: grid; gap: var(--sp-7); }
-  @media (min-width: 64rem) { .article-wrap { grid-template-columns: minmax(0, 1fr) 14rem; } .toc { order: 2; } }
+  @media (min-width: 64rem) { .article-wrap { grid-template-columns: minmax(0, 44rem) 14rem; justify-content: center; column-gap: var(--sp-8); } .toc { order: 2; } }
   .crumbs ol { list-style: none; padding: 0; margin: 0 0 var(--sp-5); display: flex; flex-wrap: wrap; gap: var(--sp-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .crumbs li { margin: 0; }
   .crumbs li + li::before { content: "/"; margin-right: var(--sp-2); color: var(--border-strong); }
@@ -31,20 +38,23 @@
   article p, article li { max-width: var(--measure); }
   article ul { padding-left: 1.25em; margin: 0 0 var(--sp-4); }
   article li + li { margin-top: var(--sp-2); }
-  blockquote { margin: var(--sp-6) 0; padding: var(--sp-4) var(--sp-5); background: var(--surface-2); border-radius: var(--r-md); max-width: var(--measure); }
+  blockquote { margin: var(--sp-6) 0; padding: var(--sp-4) var(--sp-5); background: var(--surface-2); border-radius: var(--r-md); corner-shape: var(--corner); max-width: var(--measure); }
   blockquote p { margin: 0 0 var(--sp-2); font-style: italic; }
   blockquote footer { font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
-  article figure { margin: var(--sp-6) 0; max-width: var(--measure); }
-  article figcaption { margin-top: var(--sp-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
-  .tbl { overflow-x: auto; border: var(--bw) solid var(--border); border-radius: var(--r-md); }
+  article figure { margin: var(--sp-6) 0; }
+  article figcaption { text-wrap: pretty; margin-top: var(--sp-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  /* Hai hộp: hộp ngoài giữ viền và vòng focus, hộp trong (.cuon-ngang) cuộn và mờ mép. Mặt nạ mờ mép cắt cả viền lẫn vòng focus nên không
+     gộp được; tabindex phải ở hộp trong, vì mũi tên chỉ cuộn chính hộp đang có focus. */
+  .tbl { border: var(--bw) solid var(--border); border-radius: var(--r-md); corner-shape: var(--corner); overflow: clip; }
+  .tbl:has(> :focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
+  .tbl > :focus-visible { outline: none; }
   .tbl table { border-collapse: collapse; width: 100%; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
-  .tbl th, .tbl td { padding: var(--sp-2) var(--sp-3); text-align: left; border-bottom: var(--bw) solid var(--border); }
+  .tbl th, .tbl td { padding: var(--sp-2) var(--sp-3); text-align: left; white-space: nowrap; border-bottom: var(--bw) solid var(--border); }
   .tbl tr:last-child td { border-bottom: 0; }
   .tbl th { background: var(--surface-2); font-weight: 600; }
   .tbl td.r, .tbl th.r { text-align: right; }
-  .tbl:focus-visible { outline-offset: 0.125rem; }
   code { font: 400 0.88em/1 var(--font-mono); background: var(--surface-2); padding: 0.125rem 0.3125rem; border-radius: var(--r-sm); }
-  .note { margin: var(--sp-6) 0; padding: var(--sp-4) var(--sp-5); border-radius: var(--r-md); background: var(--info-soft); max-width: var(--measure); }
+  .note { margin: var(--sp-6) 0; padding: var(--sp-4) var(--sp-5); border-radius: var(--r-md); corner-shape: var(--corner); background: var(--info-soft); max-width: var(--measure); }
   .note p { margin: 0; }
   .note strong { color: var(--info); }
   .toc nav { font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
@@ -52,8 +62,9 @@
   .toc summary { font-weight: 600; min-height: var(--hit); padding-block: var(--sp-2); cursor: pointer; }
   .toc details[open] summary { margin-bottom: var(--sp-1); }
   .toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-1); }
-  .toc a { display: block; padding: 0.375rem var(--sp-3); border-radius: var(--r-sm); color: var(--text-2); text-decoration: none; }
+  .toc a { display: block; padding: 0.375rem var(--sp-3); border-radius: var(--r-sm); corner-shape: var(--corner); color: var(--text-2); text-decoration: none; }
   .toc a:hover { background: var(--surface-2); color: var(--text); }
+  .toc a[aria-current] { background: var(--accent-soft); color: var(--accent-text); }
   /* Máy có chạm: dòng mục lục và vụn bánh mì cao 44px. Vụn bánh mì nâng hộp chứ không nới bằng ::after (hàng xuống dòng thì hai
      vùng bấm chồng nhau); lề âm trả lại chỗ đã nới để tiêu đề không bị đẩy xuống xa. */
   @media (any-pointer: coarse) {
@@ -65,6 +76,7 @@
 </head>
 <body>
   <!-- KHỐI BẮT ĐẦU: bai-viet -->
+  <div class="tien-do" aria-hidden="true"></div>
   <main class="article-wrap">
     <aside class="toc" aria-label="Mục lục bài viết">
       <nav>
@@ -74,6 +86,7 @@
             <li><a href="#vi-sao">Vì sao mạng chậm vào buổi tối</a></li>
             <li><a href="#do">Đo trước khi đổi</a></li>
             <li><a href="#sua">Ba cách sửa theo thứ tự</a></li>
+            <li><a href="#goi">Khi nào nên gọi nhà mạng</a></li>
           </ol>
         </details>
       </nav>
@@ -88,6 +101,8 @@
 
       <h2 id="vi-sao">Vì sao mạng chậm vào buổi tối</h2>
       <p>Buổi tối là lúc cả nhà cùng dùng: TV phát video độ nét cao, điện thoại tự sao lưu ảnh, camera đẩy hình lên đám mây. Mỗi thứ chỉ chiếm một phần, nhưng cộng lại có thể vượt quá đường truyền.</p>
+      <p>Chiều tải lên hay bị quên. Gói cước gia đình thường cho tải xuống nhanh hơn tải lên nhiều lần, nên chỉ cần một thiết bị đẩy dữ liệu đi là cả nhà thấy chậm: trang web mở lâu, cuộc gọi video đứng hình, dù số đo tải xuống vẫn đẹp.</p>
+      <p>Wi‑Fi cũng góp phần. Buổi tối nhà bên cạnh cùng phát sóng, băng tần 2,4 GHz chật lại. Thiết bị ở xa điểm phát phải gửi lại nhiều lần, và mỗi lần gửi lại chiếm mất lượt của thiết bị khác.</p>
       <blockquote>
         <p>Đo lưu lượng theo từng thiết bị trong một tuần, tôi thấy chiếc camera sân trước dùng nhiều hơn cả TV.</p>
         <footer>Một người dùng Mạng nhà ở Hà Nội</footer>
@@ -96,18 +111,21 @@
       <h2 id="do">Đo trước khi đổi</h2>
       <p>Trước khi mua bộ phát mới, hãy đo xem thiết bị nào đang dùng bao nhiêu. Bảng dưới là số đo một tối điển hình, từ 20:00 đến 22:00.</p>
       <figure>
-        <div class="tbl" tabindex="0" role="region" aria-label="Bảng lưu lượng, cuộn ngang được">
+        <div class="tbl"><div class="cuon-ngang" tabindex="0" role="region" aria-label="Bảng lưu lượng, cuộn ngang được">
           <table>
-            <thead><tr><th scope="col">Thiết bị</th><th scope="col" class="r">Tải xuống</th><th scope="col" class="r">Tải lên</th></tr></thead>
+            <thead><tr><th scope="col">Thiết bị</th><th scope="col" class="r">Tải xuống</th><th scope="col" class="r">Tải lên</th><th scope="col">Nối bằng</th><th scope="col">Cao nhất lúc</th></tr></thead>
             <tbody>
-              <tr><td>TV phòng khách</td><td class="r num">35,2 Mb/s</td><td class="r num">0,9 Mb/s</td></tr>
-              <tr><td>Camera cổng</td><td class="r num">0,4 Mb/s</td><td class="r num">6,2 Mb/s</td></tr>
-              <tr><td>NAS lưu trữ</td><td class="r num">41,7 Mb/s</td><td class="r num">88,3 Mb/s</td></tr>
+              <tr><td>TV phòng khách</td><td class="r num">35,2 Mb/s</td><td class="r num">0,9 Mb/s</td><td>Dây mạng</td><td class="num">20:35</td></tr>
+              <tr><td>Camera cổng</td><td class="r num">0,4 Mb/s</td><td class="r num">6,2 Mb/s</td><td>Wi‑Fi 2,4 GHz</td><td class="num">18:50</td></tr>
+              <tr><td>NAS lưu trữ</td><td class="r num">41,7 Mb/s</td><td class="r num">88,3 Mb/s</td><td>Dây mạng</td><td class="num">21:10</td></tr>
+              <tr><td>Điện thoại của Hà</td><td class="r num">3,8 Mb/s</td><td class="r num">11,5 Mb/s</td><td>Wi‑Fi 5 GHz</td><td class="num">21:40</td></tr>
             </tbody>
           </table>
-        </div>
+        </div></div>
         <figcaption>Lưu lượng trung bình từ 20:00 đến 22:00, đo bằng Mạng nhà.</figcaption>
       </figure>
+      <p>Nhìn cột tải lên trước. NAS đang đẩy bản sao lưu đi đúng giờ cả nhà xem phim, một mình nó chiếm gần hết chiều lên. TV dùng nhiều nhưng chỉ tải xuống, nên không phải thủ phạm.</p>
+      <p>Đo lại vào một buổi sáng cho có mốc so sánh. Nếu sáng cũng chậm thì vấn đề nằm ở đường truyền hoặc bộ định tuyến, không phải ở giờ cao điểm.</p>
 
       <h2 id="sua">Ba cách sửa theo thứ tự</h2>
       <ul>
@@ -116,8 +134,31 @@
         <li>Chỉ khi hai bước trên chưa đủ mới cân nhắc nâng gói cước, hoặc thêm điểm phát Wi‑Fi.</li>
       </ul>
       <div class="note"><p><strong>Lưu ý:</strong> lệnh <code>speedtest</code> chỉ đo đường ra Internet, không cho biết thiết bị nào trong nhà đang chiếm băng thông.</p></div>
+
+      <h2 id="goi">Khi nào nên gọi nhà mạng</h2>
+      <p>Gọi khi số đo bằng dây mạng, cắm thẳng vào bộ định tuyến và tắt hết thiết bị khác, vẫn dưới 70% gói cước trong ba buổi liền. Ghi lại giờ đo và kết quả từng lần: có số cụ thể thì kỹ thuật viên kiểm đường dây ngay, không bắt bạn khởi động lại thiết bị thêm lần nữa.</p>
+      <p>Đường truyền rớt hẳn, đèn tín hiệu trên bộ định tuyến chuyển đỏ hoặc nhấp nháy, thì gọi luôn, không cần đo.</p>
     </article>
   </main>
+  <script>
+    // Mục lục đánh dấu mục đang đọc: tiêu đề cuối cùng đã lên tới một phần ba trên của màn. Mục cuối ngắn, không cuộn lên tới đó được, nên hết trang thì tính là mục cuối.
+    (() => {
+      const lk = [...document.querySelectorAll('.toc a[href^="#"]')], h = lk.map((a) => document.getElementById(a.hash.slice(1)));
+      // Vừa bấm một mục thì mục đó được đánh dấu cho tới khi người đọc tự cuộn: gần cuối trang, tiêu đề không lên được tới mốc nên tính theo vị trí sẽ ra mục khác.
+      let cho = 0, vuaBam = -1;
+      lk.forEach((a, n) => a.addEventListener("click", () => { vuaBam = n; hen(); }));
+      for (const s of ["wheel", "touchmove", "keydown"]) addEventListener(s, (e) => { if (e.key !== "Enter" && vuaBam >= 0) { vuaBam = -1; hen(); } }, { passive: true });
+      const tinh = () => {
+        cho = 0;
+        const el = document.scrollingElement, het = el.scrollTop + innerHeight >= el.scrollHeight - 2 && el.scrollTop > 0;
+        const i = vuaBam >= 0 ? vuaBam : het ? h.length - 1 : h.findLastIndex((x) => x.getBoundingClientRect().top <= innerHeight / 3);
+        lk.forEach((a, n) => { if (n === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+      };
+      const hen = () => { cho ||= requestAnimationFrame(tinh); };
+      addEventListener("scroll", hen, { passive: true }); addEventListener("resize", hen);
+      tinh();
+    })();
+  </script>
   <!-- KHỐI KẾT THÚC: bai-viet -->
 </body>
 </html>

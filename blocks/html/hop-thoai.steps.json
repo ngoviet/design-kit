@@ -1,3 +1,4 @@
 [
-  { "name": "mo", "do": [{ "click": "#mo-xoa" }] }
+  { "name": "mo", "do": [{ "click": "#mo-xoa" }] },
+  { "name": "da-xoa", "do": [{ "click": "#mo-xoa" }, { "click": "#xac-nhan-xoa [value=xoa]" }] }
 ]

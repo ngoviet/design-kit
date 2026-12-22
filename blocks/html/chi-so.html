@@ -20,19 +20,34 @@
   /* ---- Khối: dải chỉ số (một bề mặt, chia ô bằng đường kẻ; không phải bốn thẻ rời) ---- */
   .kpis { container: kpis / inline-size; }
   .kpis dl { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .kpi { padding: var(--sp-4) var(--sp-5); display: grid; gap: var(--sp-1); align-content: start; border-left: var(--bw) solid var(--border); min-width: 0; }
+  .kpi { padding: var(--sp-4) var(--sp-5) var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-1); border-left: var(--bw) solid var(--border); min-width: 0; }
   .kpi:first-child { border-left: 0; }
   .kpi dt { font: 500 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .kpi dd { margin: 0; }
-  .kpi .val { font: 500 var(--fs-xl)/1.15 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--text); }
-  .kpi .unit { font: 400 var(--fs-sm)/1 var(--font-ui, var(--font-body)); color: var(--text-2); margin-left: 0.125rem; }
-  .delta { display: inline-flex; align-items: center; gap: 0.125rem; font: 500 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  /* Cỡ chữ lớn đặt ở chính dd, không ở span con: text-box cắt theo font của khối chứa dòng. */
+  .kpi .so { font: 500 var(--fs-xl)/1.25 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--text); }
+  /* Giá trị là chữ ("Chập chờn", "Ổn định"): font tiêu đề, và KHÔNG cắt hộp như số ở dưới. */
+  .kpi .chu { font: var(--weight-display) var(--fs-lg)/1.35 var(--font-display); letter-spacing: var(--tracking-display); }
+  /* Cắt hộp dòng về đúng chiều cao chữ số: số thẳng hàng với đơn vị, hết khoảng trống thừa trên dưới. Chỉ cho .so (giá trị toàn chữ số):
+     dấu tiếng Việt thò khỏi hộp đã cắt tới 0,43em ở trên và 0,24em ở dưới, đụng dòng kế bên (đo 22/12/2026). */
+  @supports (text-box: trim-both cap alphabetic) {
+    .kpi .so { text-box: trim-both cap alphabetic; margin-block: var(--sp-2) var(--sp-3); }
+  }
+  .kpi .unit { font: 400 var(--fs-sm)/1 var(--font-ui, var(--font-body)); letter-spacing: 0; color: var(--text-2); margin-left: var(--sp-1); }
+  .delta { display: flex; align-items: center; gap: 0.1875rem; font: 500 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .delta svg { width: 0.875rem; height: 0.875rem; }
   .delta.up-good { color: var(--ok); }
   .delta.up-bad { color: var(--bad); }
   /* Máy có chạm: nới vùng bấm bằng ::after (18 + 2×13 = 44), không nâng hộp, để dòng này vẫn thẳng hàng với ô bên cạnh. */
   @media (any-pointer: coarse) { .delta a { position: relative; } .delta a::after { content: ""; position: absolute; inset: -0.8125rem 0; } }
-  .spark { width: 100%; height: 1.75rem; margin-top: var(--sp-1); color: var(--accent-border, var(--accent)); }
+  /* Hình nhỏ nằm sát đáy ô để bốn ô thẳng hàng dù chữ ở trên dài ngắn khác nhau. */
+  .kpi .hinh { margin-top: auto; padding-top: var(--sp-3); }
+  .vach { display: block; width: 100%; height: 0.625rem; }
+  .vach .co { fill: var(--accent-border, var(--accent)); }
+  .vach .khong { fill: var(--border-strong); }
+  .vach .rot { fill: var(--bad); }
+  @media (forced-colors: active) { .vach .co, .vach .khong { fill: CanvasText; } .vach .khong { opacity: 0.4; } .vach .rot { fill: Highlight; } }
+  .spark { display: block; width: 100%; height: 2rem; color: var(--accent-border, var(--accent)); }
   @container kpis (max-width: 44rem) {
     .kpis dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kpi:nth-child(3) { border-left: 0; }
@@ -48,32 +63,34 @@
 <body>
   <main class="demo">
     <h1>Mạng hôm nay</h1>
-    <p class="lede">Bốn chỉ số nằm trong một bề mặt, chia ô bằng đường kẻ. Thay đổi so với hôm qua luôn có mũi tên và chữ, nên không phụ thuộc vào màu.</p>
+    <p class="lede">Bốn chỉ số nằm trong một bề mặt, chia ô bằng đường kẻ. Thay đổi so với hôm qua luôn có mũi tên và chữ, nên không phụ thuộc vào màu. Giá trị có thể là chữ, như ô cuối.</p>
 
     <!-- KHỐI BẮT ĐẦU: chi-so -->
     <section class="kpis surface" aria-label="Chỉ số mạng hôm nay">
       <dl>
         <div class="kpi">
           <dt>Thiết bị trực tuyến</dt>
-          <dd><span class="val">23</span><span class="unit">/ 26</span></dd>
+          <dd class="so">23<span class="unit">/ 26</span></dd>
           <dd class="delta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14"/></svg>Như hôm qua</dd>
+          <dd class="hinh"><svg class="vach" viewBox="0 0 25.7 1" preserveAspectRatio="none" role="img" aria-label="23 thiết bị trực tuyến, 3 ngoại tuyến"><path class="co" d="M0 0h.7v1h-.7zM1 0h.7v1h-.7zM2 0h.7v1h-.7zM3 0h.7v1h-.7zM4 0h.7v1h-.7zM5 0h.7v1h-.7zM6 0h.7v1h-.7zM7 0h.7v1h-.7zM8 0h.7v1h-.7zM9 0h.7v1h-.7zM10 0h.7v1h-.7zM11 0h.7v1h-.7zM12 0h.7v1h-.7zM13 0h.7v1h-.7zM14 0h.7v1h-.7zM15 0h.7v1h-.7zM16 0h.7v1h-.7zM17 0h.7v1h-.7zM18 0h.7v1h-.7zM19 0h.7v1h-.7zM20 0h.7v1h-.7zM21 0h.7v1h-.7zM22 0h.7v1h-.7z"/><path class="khong" d="M23 0h.7v1h-.7zM24 0h.7v1h-.7zM25 0h.7v1h-.7z"/></svg></dd>
         </div>
         <div class="kpi">
           <dt>Tải xuống trung bình</dt>
-          <dd><span class="val">182</span><span class="unit">Mb/s</span></dd>
+          <dd class="so">182<span class="unit">Mb/s</span></dd>
           <dd class="delta up-good"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Tăng 12% so với hôm qua</dd>
-          <dd><svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="0,20 15,18 30,22 45,14 60,16 75,10 90,12 105,6 120,8"/></svg></dd>
+          <dd class="hinh"><svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="0,20 15,18 30,22 45,14 60,16 75,10 90,12 105,6 120,8"/></svg></dd>
         </div>
         <div class="kpi">
           <dt>Độ trễ đến Internet</dt>
-          <dd><span class="val">18</span><span class="unit">ms</span></dd>
+          <dd class="so">18<span class="unit">ms</span></dd>
           <dd class="delta up-bad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Tăng 4 ms, cao hơn thường lệ</dd>
-          <dd><svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="0,18 15,19 30,17 45,18 60,15 75,16 90,12 105,10 120,9"/></svg></dd>
+          <dd class="hinh"><svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="0,18 15,19 30,17 45,18 60,15 75,16 90,12 105,10 120,9"/></svg></dd>
         </div>
         <div class="kpi">
-          <dt>Cảnh báo chưa xử lý</dt>
-          <dd><span class="val">3</span></dd>
-          <dd class="delta"><a href="#">Xem cảnh báo</a></dd>
+          <dt>Đường truyền Internet</dt>
+          <dd class="chu">Chập chờn</dd>
+          <dd class="delta"><a href="#">Xem 3 lần rớt mạng hôm nay</a></dd>
+          <dd class="hinh"><svg class="vach" viewBox="0 0 24 1" preserveAspectRatio="none" role="img" aria-label="Rớt mạng lúc 04:17, 08:12 và 15:30"><path class="co" d="M0 0h4v1H0zM4.7 0h3.3v1H4.7zM8.7 0h6.5v1H8.7zM15.9 0H24v1h-8.1z"/><path class="rot" d="M4.1 0h.5v1h-.5zM8.1 0h.5v1h-.5zM15.3 0h.5v1h-.5z"/></svg></dd>
         </div>
       </dl>
     </section>

@@ -1,0 +1,9 @@
+[
+  { "name": "danh-sach", "do": [{ "click": "#chia-se" }] },
+  { "name": "tro-giup", "do": [{ "click": "#hoi-nguong" }] },
+  { "name": "the-canh-bao", "do": [{ "click": "#t-canh-bao" }] },
+  { "name": "gap-mo", "do": [{ "click": ".ds-gap details:nth-child(2) summary" }] },
+  { "name": "menu", "do": [{ "press": ["#cam", "Enter"] }, { "press": "ArrowDown" }] },
+  { "name": "menu-lat-len", "do": [{ "click": "#nas" }] },
+  { "name": "da-chon", "do": [{ "press": ["#cam", "ArrowDown"] }, { "press": "ArrowDown" }, { "press": "Enter" }] }
+]
