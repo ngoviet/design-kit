@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Dải ảnh: mũi tên chỉ có trên máy dùng chuột, máy chạm thì vuốt</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.dai { position: relative; max-width: 40rem; }
+.anh { display: flex; gap: 1rem; overflow-x: auto; }
+.anh > div { flex: 0 0 16rem; height: 10rem; background: #d8e4ee; border-radius: 0.5rem; padding: 1rem; }
+.mui { display: none; position: absolute; top: 4rem; font: inherit; min-width: 2.75rem; min-height: 2.75rem; }
+.truoc { left: 0.5rem; }
+.sau { right: 0.5rem; }
+@media (hover: hover) and (pointer: fine) { .mui { display: block; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ảnh trong tuần</h1>
+  <div class="dai">
+    <div class="anh" tabindex="0" role="group" aria-label="Ảnh trong tuần"><div>Cổng trước</div><div>Sân sau</div><div>Phòng khách</div><div>Ban công</div></div>
+    <button type="button" class="mui truoc" aria-label="Ảnh trước">‹</button>
+    <button type="button" class="mui sau" aria-label="Ảnh sau">›</button>
+  </div>
+</main>
+</body>
+</html>

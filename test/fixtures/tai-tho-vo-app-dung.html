@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<title>Vỏ ứng dụng cao 100dvh: thanh đáy chừa thanh home</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+header { padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0.75rem; border-bottom: 1px solid #ccc; }
+main { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem; }
+main p { margin: 0 0 1rem; }
+.day { display: flex; justify-content: space-around; padding: 0.25rem 1rem calc(0.25rem + env(safe-area-inset-bottom)); background: #f4f4f4; border-top: 1px solid #ccc; }
+.day a { display: grid; place-items: center; min-height: 2.75rem; padding: 0 0.75rem; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<header><h1 style="margin: 0; font-size: 1.25rem">Mạng nhà</h1></header>
+<main tabindex="0" aria-label="Thiết bị">
+  <p>Camera cổng, NAS lưu trữ, bộ phát Wi-Fi tầng hai và tivi phòng khách đang trực tuyến.</p>
+  <p>Lượt sao lưu gần nhất xong lúc 02:14, không có lỗi.</p>
+</main>
+<nav class="day" aria-label="Chính"><a href="#">Trang chủ</a><a href="#">Cảnh báo</a><a href="#">Cài đặt</a></nav>
+</body>
+</html>

@@ -4,16 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
 <title>Khối: trạng thái rỗng, đang tải, lỗi, không có quyền</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  .grid { display: grid; gap: var(--sp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+  .grid { display: grid; gap: var(--sp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
   .grid > figure { margin: 0; display: grid; grid-template-rows: auto 1fr; gap: var(--sp-2); }
   .grid > figure > figcaption { font: 600 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
 

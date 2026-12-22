@@ -25,18 +25,26 @@ design-kit gives the numbers, the tokens, the gated blocks and the gate.
    the user to confirm, and every soft finding you left with its reason.
 7. Before you build something a trap covers, read that group in `reference/traps.md`: Vietnamese text and fonts,
    phones and narrow widths, tables, focus, states and tips, pages for the Claude app's browser pane,
-   shadcn/Tailwind, web components and host apps.
+   shadcn/Tailwind, web components and host apps, players and late loads, new platform features and older browsers, glass.
 8. Read the matching reference first: a new page, app or flow → `reference/ux-patterns.md` (page types, 8 questions,
    32 patterns); "works on every device", 320px to 8K → `reference/multi-screen.md`; themes people choose →
    `reference/themes.md`; a language app (subtitles, sound, words, children) → `reference/language-apps.md`.
 
 ## 1. Pick the direction (before any markup)
 
-| Surface | Direction | Files |
-| --- | --- | --- |
-| app, dashboard, admin, HA card, tool | **dem** (Đêm): dark-first, blue-tinted neutrals, one teal accent | `design/dem/DESIGN.md`, `tokens/dem.css` |
-| docs, report, long article, guide | **giay** (Giấy): light-first, serif body Literata 18px, ink-blue accent | `design/giay/DESIGN.md`, `tokens/giay.css` |
-| landing, marketing, product intro | **dam** (Đậm): bold Bricolage Grotesque display, vermilion accent | `design/dam/DESIGN.md`, `tokens/dam.css` |
+| Surface | Direction (`design/<x>/DESIGN.md`, `tokens/<x>.css`) |
+| --- | --- |
+| dashboard, monitoring, HA card, numbers read at a glance | **dem** (Đêm): dark-first, blue-tinted neutrals, one teal accent |
+| docs, report, long article, guide | **giay** (Giấy): light-first, serif body Literata 18px, ink-blue accent |
+| landing, marketing, shop front, product intro | **dam** (Đậm): bold Bricolage Grotesque display, vermilion accent |
+| smart home, music, photos, maps, phone-like apps | **kinh** (Kính): opaque soft cards, glass only on the floating layer; needs a picture behind it |
+| admin, issue lists, developer tools, API docs, dense work | **net** (Nét): structure by tone, small radii, ink buttons, one blue for selection |
+| learning, family, children, health, first-run | **vui** (Vui): chunky rounded shapes, buttons with a lip, springy feedback |
+
+A direction changes shape, type and material, not only color: use the role classes `.surface` (resting card), `.bar` (sticky bar),
+`.pop` (menu, dialog, toast), `.btn`, `.input`, `.badge` and the role tokens (`--r-btn`, `--bw-ctl`, `--ease-spring`, `--row-pad`), and the
+same markup fits all six. **Fill in "Dấu riêng" in DESIGN.md**: one signature element that only this product has; tokens alone make
+every page look like the last one.
 
 - The project has a `DESIGN.md` → follow it; the kit's thresholds still apply. Ask only when the surface fits two
   directions.
@@ -44,13 +52,15 @@ design-kit gives the numbers, the tokens, the gated blocks and the gate.
   `tokens/<x>.css` next to the styles; `<html lang="vi" data-dk="<x>">` and
   `<meta name="viewport" content="width=device-width, initial-scale=1">`, then `<meta name="text-scale" content="scale">`
   (the phone's text size reaches `rem`; never set the font-size of `html`/`:root` yourself).
-- Home network, Home Assistant card, offline: `tokens/fonts-local.css` **and** `tokens/fonts/` (self-hosted, ~410 KB)
+- Home network, Home Assistant card, offline: `tokens/fonts-local.css` **and** `tokens/fonts/` (self-hosted, ~610 KB for all six directions; a page loads only its own)
   instead of `fonts.css`. Load fonts first.
 - A page the user opens from disk in the Claude app's browser pane: link the tokens while you build, then
   `design-kit inline <page.html>`.
 - Text in the accent color uses `--accent-text`; fills use `--accent` with `--on-accent` text.
 
-**The owner's new apps ship several themes for people to pick** (`tokens/themes.css`, block `chon-mau`).
+**The owner's new apps ship several themes for people to pick** (`tokens/themes.css`, block `chon-mau`; `sinh-themes.mjs --chi`
+writes only the ones you want). Shared helpers beside the blocks: `_base.css`, `_lui.js` (fallbacks for older browsers),
+`dinh-dang.js` (Vietnamese dates, numbers, money, accent-free search).
 **Color comes from the brand, not the surface type.** The direction gives structure; the hue must fit the domain. A
 bakery dashboard in the default teal lost the A/B test to plain Opus's warm brown. Food and craft → warm (accent
 25–70, neutrals 50–70); health → 145–185; finance, tools → 240–260; kids → 25–45 or 300–330; a brand hue wins. Re-hue
@@ -64,20 +74,27 @@ file, check hand edits with `design-kit kiem-mau ./dem.css --huong dem`. Status 
 
 | Block | Shows |
 | --- | --- |
-| `dau-trang` | sticky app bar, `aria-current` nav, container-query collapse to a Menu button, skip link |
+| `dau-trang` | sticky app bar, `aria-current` nav, account menu, container-query collapse to a Menu button, skip link |
+| `thuc-don` | menus (popover + anchor), a real `role=menu`, tabs, accordion, "?" help that opens on click |
 | `form-dang-nhap` (+React) | labels, `autocomplete`, inline errors with `aria-invalid`, show-password, busy button |
 | `bang-du-lieu` (+React) | sortable table, search + filter, labelled stacks with a "Sắp xếp" select under 40rem, no-match state |
 | `trang-thai` (+React) | the four states of a data region: empty, loading skeleton, error with retry, no permission |
 | `chi-so` | KPI strip in one surface, deltas with arrow + words, sparkline |
 | `hop-thoai` (+React) | native `<dialog>` confirm: safe button first, says what is lost |
 | `hero` | one idea, one primary CTA, a real product view built in HTML, reasons as a list not 3 cards |
-| `bai-viet` | long article: breadcrumb, lead, sticky TOC, quote, scrollable table, note |
+| `bai-viet` | long article: breadcrumb, lead, TOC that marks the current section, reading progress, scrollable table, note |
 | `thanh-ben` | app shell: sticky sidebar ≥ 60rem, `<dialog>` drawer below |
 | `thong-bao` | toasts in `aria-live`, pause on hover/focus, errors stay, Undo on delete |
 | `trinh-tu` | step-by-step flow: named steps, "Bước 2/4", next button names the next step, draft survives reload, review step |
 | `bat-dau` | first-run "Bắt đầu" checklist that ticks itself; just-in-time tip under the control |
 | `bo-loc` | filter chips (`aria-pressed`), live result count, pagination "21–40 of 312" |
-| `chon-mau` | theme picker: 9 themes (`tokens/themes.css`), Theo máy/Sáng/Tối, preview, Undo, applied before first paint |
+| `chon-mau` | appearance page: six styles, 20 themes (`tokens/themes.css`), Theo máy/Sáng/Tối, less transparency, Undo, applied before first paint |
+| `tim-chon` | search with suggestions (combobox, accent-free, IME-safe) and a Ctrl+K command palette |
+| `tro-chuyen` | AI chat: starter tasks, sentence-by-sentence `role=log`, stop/resume, retry, sources, approval with Undo, offline queue |
+| `gio-hang` | cart and checkout without an account: total with shipping, out of stock, price change, payment error keeps the data |
+| `bieu-do` | line and bar charts with a table view: loading, empty, gap and stale states, arrow-key and touch reading |
+| `bai-hoc` | listening lesson: karaoke subtitles, phonetics and sound per word, one retry with a hint, a still end screen |
+| `nha-minh` | smart home panel over a drawn landscape: glass bars, devices on/off/waiting/failed/offline, two-press unlock |
 
 Every data region needs all four states from `trang-thai`. **Dashboards keep the glance:** list what the user must see
 without scrolling (today's numbers, what needs action now) and put it in the first screen at 1280 px, beside or above
@@ -140,13 +157,14 @@ mark deliberate wording with `data-copy-ok="<reason>"` and say so.
 design-kit check <file.html|folder|http://localhost:port> --strict
 ```
 
-- Renders 320/390/1280 px × light/dark through a local http server (so `../tokens` resolve); every width gets every
-  check. axe-core (WCAG 2.2 AA), the shadow-DOM-aware probe (text size, line height, clipped text, text painted over by
+- Renders 320/390/1280 px × light/dark through a local http server (so `../tokens` resolve); every width gets the
+  layout, text and contrast checks, the slower ones run at one or two widths. axe-core (WCAG 2.2 AA), the shadow-DOM-aware probe (text size, line height, clipped text, text painted over by
   another box), reduced motion, Tab focus at 1280 and 390 (a ring that vanishes in forced-colors mode is reported),
   LCP/CLS, `guide`, `copy`, typing fields under 16px on phones (`input-zoom`), and Impeccable; then every state in
   `<page>.steps.json`. Soft since 24/11/2026: stuck bars (`sticky`), sound or permission before a tap (`autoplay`,
   `permission`), 44 px touch targets (`touch`), the reader's 200% text and spacing (`text-zoom`, `text-spacing`),
-  `font-unit`, `nfc`, `lang-part`, `orientation`, `stress` (longer content), `contrast-px` (text on images), `keyboard`,
+  `font-unit`, `nfc`, `lang-part`, `orientation`, `stress` (longer content), `contrast-px` (text on images), `glass` (text on
+  `backdrop-filter` over pure white and black), `word-break` (a word broken in a narrow box), `keyboard`,
   `tab-trap`, `skip-link`, `dialog-focus`, `forced-colors`, `contrast-more`, `offline`, `aria-state`, `css`,
   `text-scale`, a typing field hidden by a fixed or sticky bar while the phone keyboard is open, on pages with `interactive-widget=resizes-content` (`virtual-keyboard`),
   images too small for a 2x or 1.25x screen (`image-density`), a control shown only on hover (`hover-only`), text under the notch or home indicator of a `viewport-fit=cover` page (`safe-inset`), a control across the crease of a half-folded foldable (`fold`, `--profile devices`).
@@ -190,7 +208,9 @@ first) · 0 Impeccable slop findings · a page for the app's browser pane keeps 
 - **`ch` lies for Vietnamese** (68ch held ~93 characters): use `em`.
 - **Phones**: viewport meta, 16px typing fields, no `<figure>` margins, room in narrow grid cells (the kit's own hero
   hid "Camera" under the next cell at 320 px until 15/11/2026).
-- **Focus rings** drawn only with box-shadow vanish in forced-colors mode: add `outline: 2px solid transparent`
-  (Tailwind v4 `outline-hidden`, not `outline-none`).
+- **Focus rings**: one solid `:focus-visible` outline in `--focus`; shadcn's `ring-ring/50` is too faint, and a ring made of
+  box-shadow vanishes in forced-colors mode.
+- **A new CSS function inside a custom property** (`linear()`, `light-dark()`) breaks older browsers where it is *used*: wrap it in
+  `@supports`. Floor: Chromium 111.
+- **Text on glass or a photo** must pass over pure white and pure black, not over the picture you happened to test.
 - **The Claude app's browser pane drops linked CSS**: `design-kit inline`; never embed fonts (512 KiB cap).
-- **Impeccable does not see inside shadow DOM**: for Web Components trust `design-kit check` and axe.

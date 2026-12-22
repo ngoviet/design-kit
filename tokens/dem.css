@@ -73,3 +73,35 @@
   --shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-2: 0 8px 28px -8px oklch(0 0 0 / 0.6);
 }
+
+/* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
+@media (prefers-contrast: more) {
+  [data-dk="dem"] {
+    --text-2: #464f59;
+    --accent: #0b6056;
+    --accent-text: #045a50;
+    --ok: #015c28;
+    --warn: #744505;
+    --bad: #9e141e;
+    --info: #03518e;
+    --border-strong: #646e79;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="dem"]:not([data-theme="light"]) {
+      --text: #e5eaf0;
+      --text-2: #b2bac2;
+      --bad: #fd9c94;
+      --border-strong: #7f8993;
+      --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+    }
+  }
+  [data-dk="dem"][data-theme="dark"] {
+    --text: #e5eaf0;
+    --text-2: #b2bac2;
+    --bad: #fd9c94;
+    --border-strong: #7f8993;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+}
+/* ---- hết tương phản cao ---- */

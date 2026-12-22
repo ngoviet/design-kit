@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>TV: sân khấu 960×540 phóng cho vừa màn bằng transform</title>
+<style>
+* { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body { margin: 0; font: 400 0.875rem/1.5 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { width: 960px; height: 540px; padding: 27px 48px; transform-origin: 0 0; }
+h1 { margin: 0 0 1rem; font-size: 1.5rem; }
+</style>
+</head>
+<body>
+<main id="san"><h1>Điện mặt trời hôm nay</h1><p>Đang phát 4,2 kW, pin 86%, nhà dùng 1,1 kW.</p><p>Lưới điện bình thường, không có cảnh báo nào.</p></main>
+<script>
+const vua = () => { document.getElementById("san").style.transform = `scale(${innerWidth / 960})`; };
+addEventListener("resize", vua); vua();
+</script>
+</body>
+</html>

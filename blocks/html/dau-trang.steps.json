@@ -1,3 +1,4 @@
 [
-  { "name": "menu", "viewports": [320, 390], "do": [{ "click": ".menu-btn" }] }
+  { "name": "menu", "viewports": [320, 390], "do": [{ "click": ".menu-btn" }] },
+  { "name": "tai-khoan", "do": [{ "click": "#tk-nut" }] }
 ]

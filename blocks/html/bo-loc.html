@@ -4,52 +4,67 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
 <title>Khối: bộ lọc và phân trang</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  /* ---- Khối: bộ lọc (nút bật/tắt aria-pressed, đếm kết quả qua aria-live) ---- */
+  /* ---- Khối: bộ lọc. Mức độ: bật tắt từng cái (aria-pressed). Thời gian: chọn đúng một, nên là nút radio thật (mũi tên đổi, đọc "2 trên 3"). ---- */
   .filters { display: grid; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5); }
   .filters fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .filters legend { font: 600 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); margin-bottom: var(--sp-2); padding: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
   .chip {
-    display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 2.25rem; padding: 0 var(--sp-3);
-    border: 1px solid var(--border-strong); border-radius: var(--r-full); background: var(--surface); color: var(--text);
+    position: relative; display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 2.25rem; padding: 0 var(--sp-3);
+    border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-chip); background: var(--surface); color: var(--text);
     font: 500 var(--fs-sm)/1 var(--font-ui, var(--font-body)); cursor: pointer;
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
   }
+  .chip:hover { background: var(--surface-2); }
   @media (any-pointer: coarse) { .chip { min-height: var(--hit); } }
+  .chip input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+  .chip:has(input:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
+  /* Dấu tích đi cùng màu: người không phân biệt được màu, và chế độ màu ép buộc, vẫn thấy cái nào đang chọn. */
   .chip svg { width: 0.875rem; height: 0.875rem; display: none; }
-  .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-border, var(--accent)); color: var(--accent-text); }
-  .chip[aria-pressed="true"] svg { display: block; }
-  .filter-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); border-top: 1px solid var(--border); padding-top: var(--sp-3); }
+  .chip[aria-pressed="true"], .chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent-border, var(--accent)); color: var(--accent-text); }
+  .chip[aria-pressed="true"] svg, .chip:has(input:checked) svg { display: block; }
+  .filter-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); border-top: var(--bw) solid var(--border); padding-top: var(--sp-3); }
   .result { margin: 0; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .result b { color: var(--text); font-weight: 600; }
 
-  /* ---- Khối: phân trang (aria-current, nút trước/sau, dấu lược, chọn cỡ trang) ---- */
+  /* ---- Khối: phân trang (aria-current, nút trước/sau, dấu lược, chọn cỡ trang). Hình nút theo --r-btn: Kính tròn, Nét gần vuông. ---- */
   .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-6); }
   .pager ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; }
-  .pager a, .pager .gap { display: inline-grid; place-items: center; min-width: var(--hit); min-height: var(--hit); padding: 0 var(--sp-2); border-radius: var(--r-sm); font: 500 var(--fs-sm)/1 var(--font-ui, var(--font-body)); color: var(--text); text-decoration: none; }
-  .pager a:hover { background: var(--surface-2); }
-  .pager a[aria-current="page"] { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 0 0 1px var(--accent-border, transparent); }
-  .pager a[aria-disabled="true"] { color: var(--text-2); pointer-events: none; opacity: 0.6; }
+  .pager li { margin: 0; }
+  .pager a, .pager .gap {
+    display: inline-grid; place-items: center; min-width: var(--hit); min-height: var(--hit); padding: 0 var(--sp-2);
+    border: var(--bw-ctl) solid transparent; border-radius: var(--r-btn); corner-shape: var(--corner-btn);
+    font: 500 var(--fs-sm)/1 var(--font-ui, var(--font-body)); font-variant-numeric: tabular-nums; color: var(--text); text-decoration: none;
+  }
+  .pager a[href]:hover { background: var(--surface-2); }
+  .pager a[aria-current="page"], .pager a[aria-current="page"]:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent-border, transparent); }
+  .pager a:not([href]) { color: var(--text-2); opacity: 0.6; }
   .pager .gap { color: var(--text-2); }
   .pager .prevnext { gap: var(--sp-1); display: inline-flex; padding: 0 var(--sp-3); }
   .pager .prevnext svg { width: 1rem; height: 1rem; }
   .size { display: flex; align-items: center; gap: var(--sp-2); font: 400 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); color: var(--text-2); }
-  .size select.input { width: auto; min-height: var(--hit); }
-  @media (max-width: 30rem) { .pager .num-page:not([aria-current]) { display: none; } .pager .gap { display: none; } }
+  .size select.input { width: auto; min-width: 5.5rem; min-height: var(--hit); }
+  /* Khổ hẹp: chỉ giữ số trang đang xem. Ẩn cả <li>, để không còn khoảng hở của mục đã ẩn. */
+  @media (max-width: 30rem) { .pager .an-hep { display: none; } }
 </style>
 </head>
 <body>
   <main class="demo">
     <h1>Cảnh báo</h1>
-    <p class="lede">Bộ lọc dùng nút bật/tắt, không dùng ô chọn ẩn. Số kết quả được đọc lại cho trình đọc màn hình mỗi khi đổi bộ lọc. Phân trang ghi rõ đang xem hàng nào trên tổng số bao nhiêu.</p>
+    <p class="lede">Mức độ bật tắt từng cái, thời gian chọn một. Số kết quả và phân trang luôn đổi cùng nhau. Bộ lọc nằm trong địa chỉ trang: mở một cảnh báo rồi quay lại, hay gửi liên kết cho người khác, bộ lọc vẫn còn.</p>
 
     <!-- KHỐI BẮT ĐẦU: bo-loc -->
     <section class="filters surface" aria-label="Bộ lọc cảnh báo">
@@ -64,55 +79,117 @@
       <fieldset>
         <legend>Thời gian</legend>
         <div class="chips">
-          <button class="chip" type="button" aria-pressed="false" data-t>24 giờ</button>
-          <button class="chip" type="button" aria-pressed="true" data-t><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>7 ngày</button>
-          <button class="chip" type="button" aria-pressed="false" data-t>30 ngày</button>
+          <label class="chip"><input type="radio" name="tg" value="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>24 giờ</label>
+          <label class="chip"><input type="radio" name="tg" value="7" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>7 ngày</label>
+          <label class="chip"><input type="radio" name="tg" value="30"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>30 ngày</label>
         </div>
       </fieldset>
       <div class="filter-foot">
         <p class="result" aria-live="polite"><b id="so">312</b> cảnh báo khớp bộ lọc</p>
-        <button class="btn btn-ghost btn-sm" type="button" id="xoa-loc">Xoá bộ lọc</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="xoa-loc">Đặt lại bộ lọc</button>
       </div>
     </section>
     <!-- KHỐI KẾT THÚC: bo-loc -->
 
     <!-- KHỐI BẮT ĐẦU: phan-trang -->
     <nav class="pager" aria-label="Phân trang cảnh báo">
-      <p class="result">Hiển thị <b>21–40</b> trên <b>312</b></p>
+      <p class="result" id="dang-xem">Hiển thị <b>21–40</b> trên <b>312</b></p>
       <ol>
-        <li><a class="prevnext" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Trước</a></li>
-        <li><a class="num-page" href="#" aria-label="Trang 1">1</a></li>
-        <li><a class="num-page" href="#" aria-label="Trang 2" aria-current="page">2</a></li>
-        <li><a class="num-page" href="#" aria-label="Trang 3">3</a></li>
-        <li><span class="gap" aria-hidden="true">…</span></li>
-        <li><a class="num-page" href="#" aria-label="Trang 16">16</a></li>
-        <li><a class="prevnext" href="#">Sau<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
+        <li><a class="prevnext" href="?trang=1" data-trang="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Trước</a></li>
+        <li class="so an-hep"><a href="?trang=1" data-trang="1" aria-label="Trang 1">1</a></li>
+        <li class="so"><a href="?trang=2" data-trang="2" aria-label="Trang 2" aria-current="page">2</a></li>
+        <li class="so an-hep"><a href="?trang=3" data-trang="3" aria-label="Trang 3">3</a></li>
+        <li class="so an-hep"><span class="gap" aria-hidden="true">…</span></li>
+        <li class="so an-hep"><a href="?trang=16" data-trang="16" aria-label="Trang 16">16</a></li>
+        <li><a class="prevnext" href="?trang=3" data-trang="3">Sau<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></li>
       </ol>
       <label class="size">Mỗi trang
-        <select class="input"><option>20</option><option>50</option><option>100</option></select>
+        <select class="input" id="moi-trang"><option>20</option><option>50</option><option>100</option></select>
       </label>
     </nav>
     <!-- KHỐI KẾT THÚC: phan-trang -->
   </main>
   <script>
-    // Bộ lọc mức độ: bật/tắt độc lập. Thời gian: chọn một. Số kết quả giả lập theo tổ hợp.
-    const W = { "nghiem-trong": 41, "canh-bao": 271, "thong-tin": 905 };
-    const kq = document.querySelector(".filter-foot .result");
-    const recount = () => {
-      const on = [...document.querySelectorAll("[data-f][aria-pressed=true]")].map((b) => W[b.dataset.f]);
-      // Tắt hết mức độ ⇒ 0 kết quả: nói lý do và cách gỡ thay vì chỉ hiện số 0.
-      if (!on.length) { kq.textContent = "Chưa chọn mức độ nào: bật ít nhất một mức để xem cảnh báo."; return; }
-      const days = [1, 7, 30][[...document.querySelectorAll("[data-t]")].findIndex((b) => b.getAttribute("aria-pressed") === "true")] ?? 7;
-      kq.innerHTML = `<b id="so">${Math.round(on.reduce((a, b) => a + b, 0) * days / 7).toLocaleString("vi-VN")}</b> cảnh báo khớp bộ lọc`;
+    // Một trạng thái duy nhất (mức độ, thời gian, trang, cỡ trang) vẽ ra cả số kết quả lẫn phân trang, nên hai chỗ không nói khác nhau.
+    const muc = [...document.querySelectorAll("[data-f]")], tg = [...document.querySelectorAll("[name=tg]")], moi = document.getElementById("moi-trang");
+    const kq = document.querySelector(".filter-foot .result"), pager = document.querySelector(".pager"), ol = pager.querySelector("ol");
+    const so = (n) => n.toLocaleString("vi-VN");
+    const bat = (b) => b.getAttribute("aria-pressed") === "true";
+    // Mặc định là những gì viết sẵn trong HTML; "Đặt lại bộ lọc" trả về đúng chỗ này.
+    const macDinh = { muc: muc.filter(bat).map((b) => b.dataset.f), tg: tg.find((r) => r.checked).value };
+    let trang = 2;
+
+    // Số mẫu của 7 ngày. App thật: hỏi máy chủ theo bộ lọc rồi gọi ve() với tổng nhận được.
+    const MAU = { "nghiem-trong": 41, "canh-bao": 271, "thong-tin": 905 };
+    const tong = () => Math.round(muc.filter(bat).reduce((s, b) => s + MAU[b.dataset.f], 0) * tg.find((r) => r.checked).value / 7);
+
+    const thamSo = (t = trang) => {
+      const q = new URLSearchParams(location.search);
+      q.set("muc", muc.filter(bat).map((b) => b.dataset.f).join(".")); q.set("tg", tg.find((r) => r.checked).value);
+      q.set("moi", moi.value); q.set("trang", t);
+      return "?" + q;
     };
-    const tick = (b, v) => { b.setAttribute("aria-pressed", String(v)); };
-    document.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { tick(b, b.getAttribute("aria-pressed") !== "true"); recount(); }));
-    document.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => {
-      document.querySelectorAll("[data-t]").forEach((x) => tick(x, x === b));
-      document.querySelectorAll("[data-t]").forEach((x) => { const has = x.querySelector("svg"); if (x === b && !has) x.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'); });
-      recount();
-    }));
-    document.getElementById("xoa-loc").addEventListener("click", () => { document.querySelectorAll("[data-f]").forEach((b) => tick(b, true)); recount(); });
+    function ve() {
+      const n = tong(), cuoi = Math.max(1, Math.ceil(n / moi.value));
+      trang = Math.min(Math.max(1, trang), cuoi);
+      // Tắt hết mức độ: nói lý do và cách gỡ thay vì chỉ hiện số 0. Không có gì để lật trang thì cất phân trang.
+      if (muc.some(bat)) kq.innerHTML = `<b>${so(n)}</b> cảnh báo khớp bộ lọc`;
+      else kq.textContent = "Chưa chọn mức độ nào: bật ít nhất một mức để xem cảnh báo.";
+      pager.hidden = n === 0;
+      const dau = (trang - 1) * moi.value + 1;
+      document.getElementById("dang-xem").innerHTML = `Hiển thị <b>${so(dau)}–${so(Math.min(n, trang * moi.value))}</b> trên <b>${so(n)}</b>`;
+      const [truoc, sau] = ol.querySelectorAll(".prevnext");
+      // Hết đường thì bỏ href: không còn là liên kết để Tab tới, trình đọc màn hình đọc "không dùng được".
+      for (const [a, t] of [[truoc, trang - 1], [sau, trang + 1]]) {
+        const con = t >= 1 && t <= cuoi;
+        a.dataset.trang = t;
+        if (con) { a.href = thamSo(t); a.removeAttribute("role"); a.removeAttribute("aria-disabled"); }
+        else { a.removeAttribute("href"); a.setAttribute("role", "link"); a.setAttribute("aria-disabled", "true"); }
+      }
+      ol.querySelectorAll(".so").forEach((li) => li.remove());
+      const hien = [...new Set([1, trang - 1, trang, trang + 1, cuoi])].filter((t) => t >= 1 && t <= cuoi);
+      sau.closest("li").insertAdjacentHTML("beforebegin", hien.map((t, i) =>
+        (i && t - hien[i - 1] > 1 ? '<li class="so an-hep"><span class="gap" aria-hidden="true">…</span></li>' : "") +
+        `<li class="so${t === trang ? "" : " an-hep"}"><a data-trang="${t}" aria-label="Trang ${so(t)}"${t === trang ? ' aria-current="page"' : ""}>${so(t)}</a></li>`).join(""));
+      ol.querySelectorAll(".so a").forEach((a) => { a.href = thamSo(Number(a.dataset.trang)); });
+    }
+    // Ghi vào địa chỉ, không thêm mục vào lịch sử: Quay lại rời trang chứ không lùi từng lần bấm lọc.
+    const doi = () => { ve(); try { history.replaceState(history.state, "", thamSo()); } catch { /* trang mở kiểu data: không đổi được địa chỉ */ } };
+
+    muc.forEach((b) => b.addEventListener("click", () => { b.setAttribute("aria-pressed", String(!bat(b))); trang = 1; doi(); }));
+    tg.forEach((r) => r.addEventListener("change", () => { trang = 1; doi(); }));
+    // Đổi cỡ trang: vẫn thấy hàng đầu tiên đang xem.
+    let coTrang = Number(moi.value);
+    moi.addEventListener("change", () => { trang = Math.floor((trang - 1) * coTrang / moi.value) + 1; coTrang = Number(moi.value); doi(); });
+    document.getElementById("xoa-loc").addEventListener("click", () => {
+      muc.forEach((b) => b.setAttribute("aria-pressed", String(macDinh.muc.includes(b.dataset.f))));
+      tg.forEach((r) => (r.checked = r.value === macDinh.tg));
+      trang = 1; doi();
+    });
+    ol.addEventListener("click", (e) => {
+      const a = e.target.closest("a[href]");
+      // Ctrl, Shift, nút giữa: để trình duyệt mở thẻ mới như mọi liên kết.
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      trang = Number(a.dataset.trang);
+      const giu = a.classList.contains("prevnext");
+      doi();
+      // Số trang vừa vẽ lại, nút Trước/Sau có thể vừa hết đường: focus không được rơi về đầu trang.
+      if (!giu || !a.hasAttribute("href")) ol.querySelector('[aria-current="page"]').focus();
+    });
+
+    // Mở trang: bộ lọc trong địa chỉ thắng bộ lọc trong HTML. pageshow: khi quay lại, trình duyệt điền lại ô chọn sau khi mã này chạy.
+    const doc = () => {
+      const q = new URLSearchParams(location.search);
+      if (q.has("muc")) { const m = q.get("muc").split("."); muc.forEach((b) => b.setAttribute("aria-pressed", String(m.includes(b.dataset.f)))); }
+      const t = tg.find((r) => r.value === (q.get("tg") ?? macDinh.tg)); if (t) t.checked = true;
+      moi.value = [...moi.options].some((o) => o.value === q.get("moi")) ? q.get("moi") : moi.options[0].value;
+      coTrang = Number(moi.value);
+      if (Number(q.get("trang")) >= 1) trang = Math.floor(q.get("trang"));
+      ve();
+    };
+    doc();
+    addEventListener("pageshow", doc);
   </script>
 </body>
 </html>

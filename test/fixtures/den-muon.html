@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Nội dung vẽ bằng script sau một hẹn giờ, khi mạng đã rảnh (?tre=1500), hay có ngay (không tham số). Hai cách phải cho cùng phát
+     hiện: các lượt nạp phụ (mật độ điểm, không hover, TV) từng đo ngay lúc trang còn trắng nên báo "ok" cho trang đến muộn
+     (22/12/2026). Lỗi cố ý: nút Sửa chỉ hiện khi rê chuột, ảnh nhỏ hơn chỗ vẽ, chữ 16 px sát mép trên TV. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Đơn hàng</title>
+<style>
+  body { margin: 0; padding: 24px; font: 16px/1.6 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  .the { border: 1px solid #888; padding: 16px; }
+  .the button { opacity: 0; font: inherit; min-height: 44px; min-width: 44px; }
+  .the:hover button { opacity: 1; }
+  img { display: block; width: 358px; height: 200px; }
+</style>
+</head>
+<body>
+  <main id="m"></main>
+  <script>
+    const ve = () => {
+      document.getElementById("m").innerHTML =
+        '<h1>Đơn hàng</h1><div class="the"><p>Đơn số một, giao chiều nay.</p><button type="button" id="sua">Sửa</button></div><img src="mat-do/nen-200.png" alt="Ảnh món hàng" />';
+    };
+    const tre = Number(new URLSearchParams(location.search).get("tre") ?? 0);
+    if (tre) setTimeout(ve, tre); else ve();
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Nhiệt độ trong nhà</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 400 1rem/1.6 system-ui, "Segoe UI", Arial, sans-serif; background: #fff; color: #1c1c1c; }
+  main { max-width: 34rem; margin: 0 auto; padding: 1.5rem 1rem; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 .75rem; }
+  @media (prefers-color-scheme: dark) { body { background: #121212; color: #eee; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Nhiệt độ trong nhà</h1>
+<p>Phòng khách đang 27 độ, phòng ngủ 25 độ, số đo lấy từ cảm biến cách đây một phút.</p>
+</main>
+<script>
+// Như tu-nap-lai-sai.html, nhưng trang đang chạy đúng bản mới nhất nên không nạp lại.
+const banMoi = "2026-12-22", banDangChay = "2026-12-22";
+addEventListener("load", () => setTimeout(() => {
+  if (banDangChay !== banMoi) { sessionStorage.setItem("ban", banMoi); location.reload(); }
+}, 60));
+</script>
+</body>
+</html>

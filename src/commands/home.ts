@@ -28,7 +28,7 @@ export function tilde(p: string, home: string): string {
 
 /** Lệnh chép một hướng về dự án: đường dẫn có dấu cách hay ký tự shell thì bọc nháy. */
 export function copyHint(root: string): string {
-  const src = `${root.replace(/\\/g, "/")}/design/<dem|giay|dam>/DESIGN.md`;
+  const src = `${root.replace(/\\/g, "/")}/design/<dem|giay|dam|kinh|net|vui>/DESIGN.md`;
   return `cp ${/[\s()&;'`$]/.test(root) ? `"${src}"` : src} ./DESIGN.md`;
 }
 

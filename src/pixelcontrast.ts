@@ -12,6 +12,8 @@ import type { Page } from "playwright-core";
  * trượt. Kết quả là bách phân vị 5 của vùng tệ nhất, không phải một điểm đơn lẻ. Ngưỡng WCAG 1.4.3 (s5): 4,5:1, chữ lớn 3:1; axe để ngỏ chỗ này (c45).
  * Ý chụp hai lần và bách phân vị: renderlint `src/contrast.js` (MIT), tự viết lại.
  *
+ * Chữ có viền nét (`-webkit-text-stroke`) chưa đo.
+ *
  * `data-contrast-ok="<lý do>"` trên phần tử hay tổ tiên: chữ trang trí, hay logo vẽ bằng chữ (1.4.3 miễn).
  */
 export interface PixelFinding {
@@ -24,16 +26,27 @@ export interface PixelRatio {
   where: string;
   ratio: number;
   need: number;
+  /** Chữ có `text-shadow`: nền đo được đã gồm bóng. */
+  shade: boolean;
   /** Màu chữ và màu nền tại chỗ tệ nhất, #rrggbb. */
   fg: string;
   bg: string;
 }
 
-/** Số khối chữ được đo mỗi trang, và số chỗ cuộn tới để chụp (mỗi chỗ hai ảnh, khoảng 0,15 s). */
-export const PX_BLOCKS = 12;
-export const PX_VIEWS = 3;
+/**
+ * Số khối chữ được đo mỗi trang, và số chỗ cuộn tới để chụp (mỗi chỗ hai ảnh, khoảng 0,15 s; chỉ trang có chữ trên ảnh mới tốn). Tới 22/12/2026
+ * là 12 và 3: thẻ thứ 14 của một trang 24 ảnh chìm hẳn mà bảng vẫn ghi "ok". Quá trần thì cổng nói còn bao nhiêu khối chưa đo.
+ */
+export const PX_BLOCKS = 60;
+export const PX_VIEWS = 12;
 /** Sai số của phép đo (làm tròn 8 bit, khử răng cưa): dưới mức này so với ngưỡng thì chưa báo. */
 const SLACK = 0.05;
+/**
+ * Mức báo cho chữ có bóng. Bóng nằm trong cả hai ảnh nên nền đo được đã tối (hay sáng) đi, nhưng quầng đậm sát nét đọc rõ hơn con số của nó:
+ * `0 0 4px #000, 0 0 8px #000` trên ảnh sáng chỉ đo 2,3:1 mà vẫn đọc tốt, còn bóng mờ hay gặp (`0 1px 2px rgb(0 0 0/.25)`) đo 1,2–1,8:1 và gần như không đọc
+ * được. 2:1 là quy ước tách hai nhóm đó, không phải chuẩn. Tới 22/12/2026 chữ có bóng không được đo, nên thêm một bóng mờ là hết bị báo.
+ */
+const SHADE_MIN = 2;
 
 interface Cand {
   el: Element;
@@ -42,6 +55,7 @@ interface Cand {
   opacity: number;
   size: number;
   need: number;
+  shade: boolean;
   where: string;
   done: boolean;
   rects: DOMRect[];
@@ -61,7 +75,7 @@ interface Store {
  * So bằng hình học chứ không bằng elementsFromPoint: ảnh nền hay mang `pointer-events: none` nên hit-test không thấy. Chọn dư thì
  * chỉ tốn chỗ, vì kết quả lấy từ điểm ảnh. Hàm tự chứa.
  */
-function collectPixelText(cap: number): number {
+function collectPixelText(cap: number): { found: number; taken: number } {
   const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
   const inside = (anc: Element | null, n: Element): boolean => {
     if (!anc) return true;
@@ -143,7 +157,7 @@ function collectPixelText(cap: number): number {
     const nodes = Array.from(el.childNodes).filter((n): n is Text => n.nodeType === 3 && /[\p{L}\p{N}]/u.test((n as Text).data));
     if (!nodes.length || !shown(el)) continue;
     const cs = getComputedStyle(el);
-    if (cs.textShadow !== "none" || parseFloat(cs.webkitTextStrokeWidth) > 0) continue;
+    if (parseFloat(cs.webkitTextStrokeWidth) > 0) continue;
     const fill = rgba(cs.webkitTextFillColor || cs.color);
     let rank = 0;
     let opacity = 1;
@@ -171,7 +185,7 @@ function collectPixelText(cap: number): number {
     if (!rank) continue;
     const size = parseFloat(cs.fontSize);
     const need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
-    found.push({ el, nodes, fill, opacity, size, need, where: label(el), done: false, rects: [], rank, key: `${fill.join()}|${size}|${need}|${wall ? label(wall) : ""}|${rank}` });
+    found.push({ el, nodes, fill, opacity, size, need, shade: cs.textShadow !== "none", where: label(el), done: false, rects: [], rank, key: `${fill.join()}|${size}|${need}|${wall ? label(wall) : ""}|${rank}` });
   }
   // Ảnh trước gradient. Cùng kiểu chữ thì lấy khối đầu và khối cuối (hai đầu của gradient) trước, rồi mới tới phần giữa.
   const groups = new Map<string, typeof found>();
@@ -190,7 +204,7 @@ function collectPixelText(cap: number): number {
     }
   }
   if (list.length) (window as unknown as { __dkPx: Store }).__dkPx = { list, view: [], scrolls, sheet: new CSSStyleSheet() };
-  return list.length;
+  return { found: found.length, taken: list.length };
 }
 
 /**
@@ -405,7 +419,7 @@ async function judgeText({ png, clip }: { png: string; clip: { x: number; y: num
       const p5 = s[Math.floor(s.length * 0.05)]!;
       if (!worst || p5.ratio < worst.ratio) worst = p5;
     }
-    if (worst) out.push({ where: c.where, ratio: worst.ratio, need: c.need, fg: hex(worst.bg.map((v, j) => c.fill[j]! * alphaText + v * (1 - alphaText))), bg: hex(worst.bg) });
+    if (worst) out.push({ where: c.where, ratio: worst.ratio, need: c.need, shade: c.shade, fg: hex(worst.bg.map((v, j) => c.fill[j]! * alphaText + v * (1 - alphaText))), bg: hex(worst.bg) });
   }
   return out;
 }
@@ -417,10 +431,17 @@ function cleanPixelText(): void {
   delete w.__dkPx;
 }
 
-/** Đo mọi khối đã chọn, kể cả khối đạt. Tách ra để test thấy phép đo có đo thật chứ không chỉ im lặng. */
-export async function measurePixelText(page: Page, blocks = PX_BLOCKS, views = PX_VIEWS): Promise<PixelRatio[]> {
+/** Số khối vừa đo xong hay đã xét (khối quá ít nét thì không có tỉ số). */
+const seenBlocks = (page: Page): Promise<number> => page.evaluate(() => ((window as unknown as { __dkPx?: Store }).__dkPx?.list ?? []).filter((c) => c.done).length);
+
+/**
+ * Đo mọi khối đã chọn, kể cả khối đạt. Tách ra để test thấy phép đo có đo thật chứ không chỉ im lặng. `left`: nhận số khối chưa kịp đo và tổng số
+ * khối, khi hết trần.
+ */
+export async function measurePixelText(page: Page, blocks = PX_BLOCKS, views = PX_VIEWS, left?: (n: number, of: number) => void): Promise<PixelRatio[]> {
   const out: PixelRatio[] = [];
-  if (!(await page.evaluate(collectPixelText, blocks))) return out;
+  const { found, taken } = await page.evaluate(collectPixelText, blocks);
+  if (!taken) return out;
   try {
     for (let i = 0; i < views; i++) {
       const clip = await page.evaluate(framePixelText);
@@ -434,6 +455,8 @@ export async function measurePixelText(page: Page, blocks = PX_BLOCKS, views = P
       out.push(...(await page.evaluate(judgeText, { png: await shot(), clip })));
       await page.evaluate(paintText, null);
     }
+    const seen = await seenBlocks(page);
+    if (seen < found) left?.(found - seen, found);
   } finally {
     await page.evaluate(paintText, null).catch(() => undefined);
     await page.evaluate(cleanPixelText).catch(() => undefined);
@@ -445,12 +468,12 @@ export async function measurePixelText(page: Page, blocks = PX_BLOCKS, views = P
  * Gọi ở trạng thái đầu, mỗi chế độ màu, đủ ở khổ rộng nhất (và khổ điện thoại nếu muốn: ảnh nền hay cắt khác đi). Không đổi DOM,
  * trả cuộn về chỗ cũ; trang nghe sự kiện cuộn có thể đã phản ứng, nên gọi sau các phép đo bố cục.
  */
-export async function pixelContrastPass(page: Page): Promise<PixelFinding[]> {
-  return (await measurePixelText(page))
-    .filter((t) => !(t.ratio >= t.need - SLACK))
+export async function pixelContrastPass(page: Page, left?: (n: number, of: number) => void): Promise<PixelFinding[]> {
+  return (await measurePixelText(page, PX_BLOCKS, PX_VIEWS, left))
+    .filter((t) => !(t.ratio >= (t.shade ? SHADE_MIN : t.need) - SLACK))
     .map((t) => ({
       check: "contrast-px" as const,
       where: t.where,
-      detail: `text ${t.fg} over ${t.bg} is ${t.ratio.toFixed(2)}:1 at its worst part, want ${t.need}:1: put a scrim or a solid panel behind it, or change the image or gradient there`,
+      detail: `text ${t.fg} over ${t.bg} is ${t.ratio.toFixed(2)}:1 at its worst part${t.shade ? ", its shadow included" : ""}, want ${t.need}:1: put a scrim or a solid panel behind it, or change the image or gradient there`,
     }));
 }

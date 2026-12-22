@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Thẻ có nút "Chi tiết" (aria-expanded) và hai nút chỉ hiện khi rê</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.the { max-width: 24rem; padding: 1rem; border: 1px solid #999; border-radius: 0.5rem; }
+.the h2 { margin: 0; font-size: 1.25rem; }
+.nut { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.an { visibility: hidden; }
+.the:hover .an { visibility: visible; }
+button { font: inherit; min-height: 2.75rem; padding: 0 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thiết bị</h1>
+  <article class="the">
+    <h2>Camera cổng</h2>
+    <p>Đang ghi hình.</p>
+    <div class="nut">
+      <button type="button" aria-expanded="false" aria-controls="ct" onclick="const c = document.getElementById('ct'); c.hidden = !c.hidden; this.setAttribute('aria-expanded', String(!c.hidden))">Chi tiết</button>
+      <button type="button" class="an">Đổi tên</button>
+      <button type="button" class="an">Gỡ</button>
+    </div>
+    <p id="ct" hidden>Địa chỉ 192.168.10.41, bản phần mềm 5.7.</p>
+  </article>
+</main>
+</body>
+</html>

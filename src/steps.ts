@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { Page } from "playwright-core";
 import { fail } from "./errors.js";
-import { type NetWatch, settlePage } from "./settle.js";
+import { type NetWatch, settleThrough } from "./settle.js";
 import { MAX_WIDTH, MIN_WIDTH } from "./sizes.js";
 
 /**
@@ -149,6 +149,7 @@ export async function runActions(page: Page, actions: StepAction[], net: NetWatc
   }
   // Thao tác có thể gọi mạng (gửi form, tải thêm hàng): đợi mạng im và hai khung hình, không chờ cố định.
   // Trạng thái chỉ hiện sau một hẹn giờ của trang (giả lập "đang gửi" 900 ms) thì tệp steps phải ghi `wait`.
-  await settlePage(page, net);
+  // Thao tác mở trang khác (gửi form, bấm liên kết) là trạng thái cần đo: đợi trang đó, không phải lỗi.
+  await settleThrough(page, net);
   return undefined;
 }

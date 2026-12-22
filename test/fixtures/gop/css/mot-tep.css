@@ -1,0 +1,2 @@
+@import "nen.css";
+@media screen and (max-width: 600px) { .goi { grid-template-columns: 1fr; } }

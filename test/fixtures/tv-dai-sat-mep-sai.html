@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>TV: dải phim tràn mép, phim đầu dán sát mép trái</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 5vh 5vw; font: 400 1.5rem/1.5 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+h1 { margin: 0 0 1rem; font-size: 2.25rem; }
+h2 { margin: 0; font-size: 1.75rem; }
+/* Phim đầu thẳng hàng với tiêu đề; dải chạy tới hai mép màn, phim kế bị màn cắt để người xem biết còn nữa. */
+.dai { display: flex; gap: 2vw; margin: 0 -5vw; padding: 1rem 0; overflow-x: auto; scrollbar-width: none; }
+.dai a { flex: 0 0 26vw; padding: 1rem; background: #e8eef4; color: #1a1a1a; border-radius: 0.5rem; }
+a:focus-visible { outline: 4px solid #1d4ed8; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tối nay xem gì</h1>
+  <h2 id="moi">Phim mới</h2>
+  <div class="dai" role="group" aria-labelledby="moi">
+    <a href="#1">Mùa hoa cải</a><a href="#2">Chuyến tàu đêm</a><a href="#3">Người gác đèn</a><a href="#4">Quán nhỏ cuối phố</a><a href="#5">Đường về nhà</a><a href="#6">Biển lặng</a>
+  </div>
+</main>
+</body>
+</html>

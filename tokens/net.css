@@ -1,0 +1,122 @@
+/* design-kit · hướng NÉT: công cụ kỹ thuật, trang quản trị, danh sách công việc, tài liệu API, nhật ký.
+   Cấu trúc cảm thấy được chứ không phô ra: khung tối hơn vùng làm việc một bậc, viền là một vòng mực 9%, hàng tách nhau bằng khoảng cách và nền khi
+   rê. Nút chính bằng mực; một màu xanh (h 262) chỉ cho mục đang chọn, focus, liên kết. Trung tính hơi ấm (h 90, C ≤ 0.005). Sáng trước.
+   Cố ý KHÔNG góc vuông, nhãn chữ đơn cách, vạch lưới: bộ ba đó đang là dấu hiệu của giao diện do máy sinh, và Vercel, Linear, Stripe thật ra bo
+   4 tới 8px và gần như không dùng chữ đơn cách ngoài mã (đo 22/12/2026, docs/quyet-dinh.md). */
+
+[data-dk="net"] {
+  --font-body: "IBM Plex Sans", "IBM Plex Sans Fallback", system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", "IBM Plex Sans Fallback", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+  --fs-body: var(--fs-base);
+  --weight-display: 600;
+  --tracking-display: -0.018em;
+
+  /* Hình khối */
+  --r-sm: 0.25rem; --r-md: 0.375rem; --r-lg: 0.625rem;
+  --r-chip: 0.25rem;
+  --card-border: color-mix(in oklab, var(--text) 10%, transparent);
+  --pop-border: color-mix(in oklab, var(--text) 14%, transparent);
+  --bar-bg: var(--bg);
+  --btn-weight: 500;
+  --row-pad: var(--sp-2);
+
+  color-scheme: light;
+  --bg:          oklch(0.965 0.002 90);
+  --surface:     oklch(0.995 0.001 90);
+  --surface-2:   oklch(0.942 0.003 90);
+  --border:      oklch(0.895 0.004 90);
+  --border-strong: oklch(0.600 0.005 90);
+  --text:        oklch(0.210 0.004 90);
+  --text-2:      oklch(0.445 0.005 90);
+  --accent:      oklch(0.255 0.005 90);
+  --accent-text: oklch(0.470 0.165 262);
+  --on-accent:   oklch(0.990 0.001 90);
+  --accent-soft: oklch(0.935 0.026 262);
+  --ok:   oklch(0.460 0.110 150); --ok-soft:   oklch(0.945 0.034 150);
+  --warn: oklch(0.480 0.098 65);  --warn-soft: oklch(0.950 0.042 82);
+  --bad:  oklch(0.500 0.175 27);  --bad-soft:  oklch(0.950 0.022 27);
+  --info: oklch(0.470 0.120 250); --info-soft: oklch(0.945 0.024 250);
+  --focus: oklch(0.520 0.180 262);
+  --shadow-1: 0 1px 2px oklch(0.21 0.004 90 / 0.06);
+  --shadow-2: 0 8px 24px -10px oklch(0.21 0.004 90 / 0.24);
+}
+@media (prefers-color-scheme: dark) {
+  [data-dk="net"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg:          oklch(0.185 0.003 90);
+    --surface:     oklch(0.222 0.004 90);
+    --surface-2:   oklch(0.268 0.004 90);
+    --border:      oklch(0.325 0.005 90);
+    --border-strong: oklch(0.580 0.006 90);
+    --text:        oklch(0.935 0.003 90);
+    --text-2:      oklch(0.735 0.005 90);
+    --accent:      oklch(0.930 0.004 90);
+    --accent-text: oklch(0.785 0.105 262);
+    --on-accent:   oklch(0.200 0.004 90);
+    --accent-soft: oklch(0.320 0.050 262);
+    --ok:   oklch(0.790 0.135 150); --ok-soft:   oklch(0.290 0.042 150);
+    --warn: oklch(0.830 0.120 80);  --warn-soft: oklch(0.300 0.042 80);
+    --bad:  oklch(0.770 0.125 25);  --bad-soft:  oklch(0.300 0.052 25);
+    --info: oklch(0.785 0.095 250); --info-soft: oklch(0.295 0.042 250);
+    --focus: oklch(0.720 0.140 262);
+    --shadow-1: 0 1px 2px oklch(0 0 0 / 0.35);
+    --shadow-2: 0 12px 32px -12px oklch(0 0 0 / 0.7);
+  }
+}
+[data-dk="net"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg:          oklch(0.185 0.003 90);
+  --surface:     oklch(0.222 0.004 90);
+  --surface-2:   oklch(0.268 0.004 90);
+  --border:      oklch(0.325 0.005 90);
+  --border-strong: oklch(0.580 0.006 90);
+  --text:        oklch(0.935 0.003 90);
+  --text-2:      oklch(0.735 0.005 90);
+  --accent:      oklch(0.930 0.004 90);
+  --accent-text: oklch(0.785 0.105 262);
+  --on-accent:   oklch(0.200 0.004 90);
+  --accent-soft: oklch(0.320 0.050 262);
+  --ok:   oklch(0.790 0.135 150); --ok-soft:   oklch(0.290 0.042 150);
+  --warn: oklch(0.830 0.120 80);  --warn-soft: oklch(0.300 0.042 80);
+  --bad:  oklch(0.770 0.125 25);  --bad-soft:  oklch(0.300 0.052 25);
+  --info: oklch(0.785 0.095 250); --info-soft: oklch(0.295 0.042 250);
+  --focus: oklch(0.720 0.140 262);
+  --shadow-1: 0 1px 2px oklch(0 0 0 / 0.35);
+  --shadow-2: 0 12px 32px -12px oklch(0 0 0 / 0.7);
+}
+
+/* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
+@media (prefers-contrast: more) {
+  [data-dk="net"] {
+    --text-2: #4b4a48;
+    --accent-text: #1545a6;
+    --ok: #035826;
+    --warn: #714204;
+    --bad: #9c0811;
+    --info: #004e8b;
+    --border-strong: #6b6a67;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="net"]:not([data-theme="light"]) {
+      --text: #fbfaf8;
+      --text-2: #c3c2bf;
+      --accent-text: #a3c3fe;
+      --bad: #fea099;
+      --info: #8cc0f6;
+      --border-strong: #8f8d89;
+      --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+    }
+  }
+  [data-dk="net"][data-theme="dark"] {
+    --text: #fbfaf8;
+    --text-2: #c3c2bf;
+    --accent-text: #a3c3fe;
+    --bad: #fea099;
+    --info: #8cc0f6;
+    --border-strong: #8f8d89;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+}
+/* ---- hết tương phản cao ---- */

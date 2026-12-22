@@ -2,16 +2,16 @@
 
 Chuẩn và cổng cho giao diện do agent làm.
 
-- Phần chuẩn: token, ba hướng DESIGN.md, khối mẫu.
+- Phần chuẩn: token, sáu hướng DESIGN.md, hai mươi bộ màu, khối mẫu. Ba trục độc lập: hướng (`data-dk`: hình khối, chữ, chất liệu), bộ màu (`data-chu-de`: chỉ màu), điều kiện của người dùng (`data-theme`, `data-dk-xa`, `data-trong-suot`).
 - Phần cổng: CLI `design-kit check`, TypeScript, chuẩn AXI, khuôn theo `D:\code\imp-axi`.
 - Đóng gói:
-  - Plugin Claude Code: `.claude-plugin/` (plugin và marketplace), `skills/design-kit/SKILL.md` (mục Rules ở đầu, giữ quanh 5 nghìn token vì sau khi nén ngữ cảnh Claude Code chỉ giữ 5.000 token đầu; đo bằng `claude plugin details design-kit@design-kit`), `skills/design-kit/reference/traps.md` (toàn bộ bẫy, 8 nhóm), `hooks/`.
+  - Plugin Claude Code: `.claude-plugin/` (plugin và marketplace), `skills/design-kit/SKILL.md` (mục Rules ở đầu, giữ quanh 5 nghìn token vì sau khi nén ngữ cảnh Claude Code chỉ giữ 5.000 token đầu; đo bằng `claude plugin details design-kit@design-kit`), `skills/design-kit/reference/traps.md` (toàn bộ bẫy, 11 nhóm), `hooks/`.
   - CLI: clone, `npm ci` (prepare build `dist/`), `npm install -g .`. Trường `files` quyết định gói npm gồm những gì (cài từ tarball).
   - Trên PC1 plugin cài từ marketplace thư mục `D:\code\design-kit` (`claude plugin marketplace add D:/code/design-kit`, `claude plugin install design-kit@design-kit`). Claude Code đọc thẳng repo, nên sửa skill hay hook là có hiệu lực ở phiên mới. Không còn junction trong `~/.claude/skills/`, đừng tạo lại, vì skill sẽ bị nạp hai lần.
 - Lý do và quyết định: `docs/quyet-dinh.md`. Ngưỡng: `docs/tieu-chi.md`. Nguồn: `docs/nguon.md`, sinh bằng `npm run nguon` từ kho research-hub, không sửa tay.
 - CI: `.github/workflows/ci.yml` (GitHub Actions, container Playwright, Linux sạch). Đây cũng là phép thử chạy độc lập. Repo **public** từ 10/11/2026 nên không dùng Woodpecker nữa (đã tắt, đã gỡ `.woodpecker/`); đừng bật lại. CI cài Claude Code ghim bản (`CLAUDE_CODE_VERSION`, cùng bản với `data/claude-themes.json`) và đặt `DK_REQUIRE_CLAUDE=1` cho test check-mod; `claude plugin validate/test` không cần đăng nhập. Nâng bản: đổi biến đó và chạy lại `node scripts/claude-themes.mjs`.
-- README theo chuẩn readme-axi (`ngoviet/.github`): `README.md` tiếng Anh, `README.vi.md` tiếng Việt, cùng số mục và thứ tự. Sửa một bản thì sửa bản kia trong cùng commit; `.github/workflows/readme.yml` kiểm khung và độ lệch. Kiểm tại chỗ: tải `readme_axi.py` từ `ngoviet/.github` rồi `python readme_axi.py check .`.
-- Phát hành: tăng `version` ở `package.json`, `.claude-plugin/plugin.json`, `src/version.ts`; thêm mục vào `CHANGELOG.md`; đổi đường dẫn tarball trong README (cả hai bản) theo phiên bản; commit; đẩy tag `v<ver>`. `.github/workflows/release.yml` kiểm tag khớp ba tệp, `npm pack` ra `design-kit-<ver>.tgz` kèm `.sha256`, cài thử gói, rồi tạo release đính hai tệp đó (README cài từ tệp `.tgz` này). Ghi chú tự sinh; muốn tự viết thì `gh release edit`.
+- README theo chuẩn readme-axi (`ngoviet/.github`): `README.md` tiếng Anh, `README.vi.md` tiếng Việt, cùng số mục và thứ tự. Sửa một bản thì sửa bản kia trong cùng commit; `.github/workflows/readme.yml` kiểm khung và độ lệch. Kiểm tại chỗ: tải `readme_axi.py` từ `ngoviet/readme-axi` rồi `python readme_axi.py check .`.
+- Phát hành: tăng `version` ở `package.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `src/version.ts`; thêm mục vào `CHANGELOG.md`; đổi đường dẫn tarball trong README (cả hai bản) theo phiên bản; commit; đẩy tag `v<ver>`. `.github/workflows/release.yml` kiểm tag khớp bốn tệp, `npm pack` ra `design-kit-<ver>.tgz` kèm `.sha256`, cài thử gói, rồi tạo release đính hai tệp đó (README cài từ tệp `.tgz` này). Ghi chú tự sinh; muốn tự viết thì `gh release edit`.
 - Nhật ký các giai đoạn trước khi public: `docs/nhat-ky.md`.
 
 ## Cấu trúc
@@ -19,16 +19,21 @@ Chuẩn và cổng cho giao diện do agent làm.
 - `tokens/`
   - `fonts.css` (Google Fonts) hoặc `fonts-local.css` + `fonts/` (tự host, sinh bằng `npm run fonts`): nạp font, **luôn nạp đầu tiên**. Khối mẫu và fixture dùng bản tự host.
   - Cuối cả hai tệp là khối font dự phòng chỉnh cỡ (họ `"<font> Fallback"`: Arial/Liberation/Arimo, Times New Roman/Liberation Serif/Tinos, Consolas với `size-adjust`, `ascent/descent/line-gap-override`), token đặt ngay sau font web. Số đo ở `data/font-du-phong.json`, đo bằng `node scripts/do-font-du-phong.mjs` (`--ghi` cập nhật tệp; trang đo `scripts/do-font-du-phong.html` chạy được bằng Chrome Linux `--dump-dom`), ghi khối bằng `node scripts/sinh-font-du-phong.mjs` (`--kiem` chỉ kiểm). `tai-font.mjs` giữ nguyên khối. Đổi font hay độ đậm thì đo lại: test so bộ độ đậm của mặt dự phòng với `fonts-local.css`.
-  - `core.css`: khoảng cách, thang chữ, chuyển động, cỡ chữ gốc trên màn lớn hơn 2560×1440 và thu gọn ở màn thấp (mọi độ dài tính bằng rem).
-  - `dem.css`, `giay.css`, `dam.css`: màu và font, mỗi hướng gắn với một `[data-dk]`, có sáng và tối.
+  - `core.css`: khoảng cách, thang chữ, chuyển động, cỡ chữ gốc trên màn lớn hơn 2560×1440 và thu gọn ở màn thấp (mọi độ dài tính bằng rem); khối "Chất liệu" ở `:root, [data-dk]` đặt mặc định cho token theo vai trò (`--card-*`, `--pop-*`, `--bar-*`, `--btn-*`, `--r-btn`, `--bw`, `--row-pad`, `--ease-spring`). Khối chỉ gọi token vai trò, không biết tên hướng.
+  - `dem`, `giay`, `dam`, `kinh`, `net`, `vui` `.css`: màu, font, hình khối của một hướng, có sáng, tối và khối tương phản cao ở cuối (sinh bằng `node scripts/sinh-tuong-phan.mjs`, đừng sửa tay). Hai khối tối phải giống hệt nhau (`test/huong.test.ts`). Thêm hướng: tệp token, mục trong `HUONG` của `scripts/tao-design-md.mjs`, dòng `<link>` trong khối và `index.css`, bảng trong skill, README; danh sách hướng trong mã đọc từ thư mục.
 - `design/<huong>/DESIGN.md`: **sinh** bằng `node scripts/tao-design-md.mjs`, không sửa tay.
-- `blocks/html/*.html`: khối HTML/CSS thuần. Chọn hướng bằng `?dk=dem|giay|dam` và `&theme=light|dark`.
+- `blocks/html/*.html`: khối HTML/CSS thuần. Chọn hướng bằng `?dk=dem|giay|dam|kinh|net|vui` và `&theme=light|dark`.
   - `<khoi>.steps.json` cạnh khối: các trạng thái sau thao tác (lỗi form, menu mở, sắp xếp…), cổng tự nhận.
+  - Dùng chung: `_base.css` (lớp `.surface`, `.bar`, `.pop`, `.btn`, `.input`…), `_lui.js` (lối lùi cho popover, command, closedby), `dinh-dang.js` (ngày, số, tiền, bỏ dấu). Mức sàn là Chromium 111: không đặt hàm CSS mới trong biến ngoài `@supports`, không CSS lồng nhau (`test/san-css.test.ts` bắt).
 - `blocks/react/`: Vite + React + shadcn/ui trên cùng token. Build ra `dist/` rồi mới kiểm. Tệp steps của React nằm trong `public/`, Vite chép sang `dist/`.
 - `src/`: CLI. Các tệp chính:
   - `commands/check.ts`: cổng.
   - `commands/home.ts`: màn không đối số, in danh sách nhắc `workflow` (dẫn đường như game).
   - `probe.ts`: đo trong trang, đi xuyên shadow DOM. Có cả phép đo `guide` và focus lạc.
+  - `checks.ts`: danh sách phép đo và lời nói về phép đo chưa cho kết quả (`Gap`). Thêm phép đo thì thêm ở đây, trong hai README (có test đếm), `docs/tieu-chi.md`, skill.
+  - `load.ts`: đường duy nhất để nạp trang (`withPage` cho lượt phụ): đợi nội dung muộn, ghi sổ phụ thuộc cho bộ đệm, canh trang tự chuyển hay tự nạp lại (chỉ trang đó trượt).
+  - `reveal.ts` (22/12/2026): chữ hiện dần khi cuộn: đưa trang về trạng thái người đọc thấy sau khi cuộn trước mọi phép đo. `scroll.ts`: cuộn tức thì, bất kể `scroll-behavior: smooth` (PC1 tắt hiệu ứng cuộn nên lỗi này không hiện tại chỗ).
+  - `glass.ts` (22/12/2026): `glass`, tính tương phản của chữ trên `backdrop-filter` khi phía sau trắng tinh và đen tuyền, bằng công thức chứ không chụp ảnh.
   - `steps.ts`: đọc tệp steps, chạy thao tác trước khi đo.
   - `browser.ts`: Edge, rồi Chrome, rồi Chromium của Playwright (đường lùi cho CI). Kèm máy chủ tĩnh.
   - `impeccable.ts`: engine Impeccable. Phiên bản và sha256 được ghim; `design-kit setup` tải engine khi thiếu. Engine tự mở trình duyệt riêng; `engineBrowserEnv` + `chromiumForTools` (`browser.ts`) đưa nó `DK_BROWSER` hay Chromium đầy đủ của Playwright khi người dùng chưa đặt `IMPECCABLE_BROWSER`.
@@ -36,10 +41,10 @@ Chuẩn và cổng cho giao diện do agent làm.
   - `commands/setup.ts`: kiểm trình duyệt, tải engine.
   - `standalone.ts`: phép đo `standalone`, mở tệp dạng `data:` URL như pane của app Claude rồi so với bản http.
   - `sizes.ts` (khổ có chiều cao, hồ sơ `devices`, khổ quét tới 8K, phần dính, khoá hướng, `screen-scale`, `dialog-fit`), `onload.ts` (tự phát tiếng, tự xin quyền), `touch.ts`, `textresize.ts` (phóng chữ 200%, giãn chữ, đơn vị cỡ chữ), `langparts.ts` (NFC, ngôn ngữ từng phần): phép đo mềm thêm 24/11/2026, mỗi tệp một nhóm, hàm trong trang tự chứa.
-  - `vkeyboard.ts` (13/12/2026): `virtual-keyboard`, chỉ trang có `interactive-widget=resizes-content` (mặc định Chrome 108+, Firefox 132+, Safari chỉ phủ bàn phím lên trang, không thu khung): hạ khung còn 420 px rồi cầm ngang còn 150 px, focus từng ô gõ chữ, chỉ báo thanh `fixed`/`sticky` che hay ô ngoài khung. Chạy cuối `narrowTail` (hoặc `wideTail` khi khổ rộng nhất là điện thoại) vì đổi khung và cuộn trang.
+  - `vkeyboard.ts` (13/12/2026): `virtual-keyboard`, chỉ trang có `interactive-widget=resizes-content` (mặc định bàn phím chỉ phủ lên trang, không thu khung; Chrome 108+, Firefox Android 133, Safari 27.3 nhận giá trị này): hạ khung còn 420 px rồi cầm ngang còn 150 px, focus từng ô gõ chữ, chỉ báo thanh `fixed`/`sticky` che hay ô ngoài khung. Chạy cuối `narrowTail` (hoặc `wideTail` khi khổ rộng nhất là điện thoại) vì đổi khung và cuộn trang.
   - `safearea.ts` (13/12/2026): `safe-inset`, trong `checkViewport` (lần nạp kiểu điện thoại) khi trang có `viewport-fit=cover`: CDP `Emulation.setSafeAreaInsetsOverride` cầm dọc rồi cầm ngang, đo bằng `probeEdges` của `tv.ts`. Khi phép đo chạy (`PageOpts.safeMeasured`), `probeCss` bỏ luật đoán safe-area.
   - `fold.ts` (13/12/2026): `fold`, chỉ `--profile devices` (`PROFILES.devices.fold`), mỗi trang không trạng thái hai ngữ cảnh mới 750×832 nếp dọc và 832×750 nếp ngang. Giả lập bằng `Emulation.setDeviceMetricsOverride` kèm `displayFeature` + `devicePosture` (lỗi thời mà còn chạy); `setDevicePostureOverride` mất khi tải lại, `setDisplayFeaturesOverride` không ăn sau khi Playwright đặt khung nhìn. Chụp ảnh khi đang giả lập phải gọi CDP `Page.captureScreenshot`: `page.screenshot` đặt lại khung nhìn và xoá nếp. Chữ sr-only (hộp 1 px) có hộp dòng rộng như chưa cắt: bỏ qua theo cỡ hộp cha.
-  - `hover.ts` (13/12/2026): `hover-only`, một lần nạp 1280×800 mỗi trang trong trình duyệt không hover (cùng `TV_ARGS`, mở cho mọi lượt trừ `--no-hover`): điều khiển ẩn hiện ra khi rê lên tổ tiên gần nhất đang hiện. Chờ hiệu ứng bằng `getAnimations().finish()`, không chờ cố định.
+  - `hover.ts` (13/12/2026, đổi 22/12/2026): `hover-only`, một lần nạp 1280×800 mỗi trang trong trình duyệt thường: liệt kê điều khiển ẩn khi trang tưởng là máy chạm, rồi chuyển sang chuột và rê lên tổ tiên gần nhất đang hiện (Tailwind v4 chỉ có luật rê trong `@media (hover: hover)`). Chờ hiệu ứng bằng `getAnimations().finish()`, không chờ cố định.
   - `tv.ts` (13/12/2026): `--profile tv` (960×540, 1280×720, 1920×1080), `tv-text`, `tv-safe`, `tv-nav`. Mở trình duyệt thứ hai với `TV_ARGS` (`--blink-settings` không con trỏ, không hover, vì `setEmulatedMedia` nhận mà không đổi pointer/hover; `--enable-spatial-navigation`). Bẫy: `focus()` lên phần tử đang có focus không cuộn lại tới nó (bỏ focus trước); phím mũi tên chỉ cuộn khi ứng viên ngoài màn, và có thể dừng ở `label` có hành vi bấm, nên bấm tiếp tới khi không gì đổi. Token `data-dk-xa` ở cuối `tokens/core.css`.
   - `density.ts` (13/12/2026): `image-density`, hai lần nạp riêng ở mật độ 2 (390×844) và 1,25 (1536×864), gọi trong `runJob` cạnh `checkTouch`. Kích thước tệp đọc lại bằng `new Image()` từ `currentSrc`: `naturalWidth` của ảnh có srcset đã chia cho mật độ khai báo. Trạng thái sau thao tác: `measureRender` gọi `probeImageDensity(dpr)` theo `PageOpts.densityState` (khổ điện thoại mật độ 2, khổ rộng nhất 1,25), chọn ứng viên srcset như trình duyệt; với ứng viên `w`, `naturalWidth` chính là `sizes` đã tính.
   - Đợt hai 24/11/2026: `stress.ts`, `breakpoints.ts`, `pixelcontrast.ts`, `keyboard.ts`, `emulate.ts`, `csscheck.ts` (phép đo mềm), `report.ts` (mã phát hiện, so với lượt trước `.design-kit/runs/`, `--recheck`, ảnh đánh số). Thứ tự chạy ở khổ rộng nhất nằm trong `wideTail` của `check.ts`, có ý: phép nào đổi trang thì chạy sau.
@@ -64,15 +69,15 @@ Chuẩn và cổng cho giao diện do agent làm.
 
 ## Lệnh
 
-- Đổi màu: sửa `tokens/<huong>.css`, rồi chạy `node scripts/kiem-cap-mau.mjs` (126 cặp, mọi cặp phải đạt) và `node scripts/tao-design-md.mjs`. Lint bằng `npm run lint:design`. Sửa `tokens/core.css` (bán kính, khoảng cách, cỡ chữ) cũng phải chạy lại `tao-design-md.mjs`: CI sinh lại ba DESIGN.md rồi so băm, lệch là đỏ (PR #19).
+- Đổi màu: sửa `tokens/<huong>.css`, rồi chạy `node scripts/sinh-tuong-phan.mjs`, `node scripts/kiem-cap-mau.mjs` (63 cặp mỗi hướng: 21 cặp × sáng, tối, tối theo máy; mọi cặp phải đạt) và `node scripts/tao-design-md.mjs`. Lint bằng `npm run lint:design`. Sửa `tokens/core.css` (bán kính, khoảng cách, cỡ chữ) cũng phải chạy lại `tao-design-md.mjs`: CI sinh lại ba DESIGN.md rồi so băm, lệch là đỏ (PR #19).
 - Bộ màu cho người dùng chọn: sửa `data/themes.json`, chạy `node scripts/sinh-themes.mjs` (ghi `tokens/themes.css`; `--kiem` chỉ kiểm). Thêm bộ thì thêm thẻ trong `blocks/html/chon-mau.html` và thông báo bản quyền trong `tokens/NOTICE-themes.txt`; `test/themes.test.ts` so cả ba. Kiểm mọi bộ: `design-kit check blocks/html/chon-mau.html --query "chu-de=neon,chu-de=flexoki,…" --strict`.
 - CLI: `npm run check` (tsc, eslint, vitest; test chạy Edge thật), sau đó `npx tsup`. Lệnh toàn cục đi qua `npm link`.
 - Plugin: `claude plugin validate .`. Kiểm gói npm: `npm pack --dry-run --json --ignore-scripts`. Thêm thư mục mới mà gói cần thì phải ghi vào `files`.
 - Cổng cho mọi khối:
-  - `design-kit check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam --strict --jobs 6`: gồm cả trạng thái trong các tệp `.steps.json`, 117 trang và trạng thái, khoảng 3 phút trên PC1 (25/11/2026; nạp một lần rồi đổi khổ tại chỗ, `--fresh` nạp mới mọi lượt; còn 23 phát hiện mềm có lý do: 18 `standalone` vì khối liên kết token theo đường dẫn, 5 straggler của Impeccable).
+  - `design-kit check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam,dk=kinh,dk=net,dk=vui --strict --jobs 6`: gồm cả trạng thái trong các tệp `.steps.json`. CI chia ba cặp hướng chạy song song, 4–8 phút mỗi việc (22/12/2026). Trước đó: 117 trang và trạng thái, khoảng 3 phút trên PC1 (25/11/2026; nạp một lần rồi đổi khổ tại chỗ, `--fresh` nạp mới mọi lượt; còn 23 phát hiện mềm có lý do: 18 `standalone` vì khối liên kết token theo đường dẫn, 5 straggler của Impeccable). Mốc hiện hành (CI 22/12/2026, sáu hướng): 666 trang và trạng thái, 0 cứng; mềm còn `standalone` ở cả 25 trang (vẫn vì khối liên kết token, nhiều hơn vì thêm bảy khối), 6 `flat-type-hierarchy` của Impeccable 0.1.55 (`nha-minh`, `thanh-ben` ở 390 và 320: màn app, tên màn nằm trong thanh nên cố ý không to), 1 straggler (`bai-viet` hướng Đêm ở 390).
   - Trạng thái mở bằng URL: `design-kit check blocks/html/hop-thoai.html blocks/html/thong-bao.html --no-steps --query "dk=dem&mo=1,dk=giay&mo=1,dk=dam&mo=1"`. Làm tương tự với `bat-dau` (`lan-dau=1`) và `trinh-tu` (`buoc=2..5`).
 
-- Đổi màu nhấn theo thương hiệu: `design-kit doi-mau --huong dem --nhan 45 --trung-tinh 60 --ra <tệp>`. Lệnh giữ cấu trúc, chỉ đổi sắc rồi dò lại độ sáng để 42 cặp vẫn đạt. Muốn kiểm riêng một tệp: `design-kit kiem-mau <tệp> --huong <hướng>`. Các script trong `scripts/` vẫn chạy tay được.
+- Đổi màu nhấn theo thương hiệu: `design-kit doi-mau --huong dem --nhan 45 --trung-tinh 60 --ra <tệp>`. Lệnh giữ cấu trúc, chỉ đổi sắc rồi dò lại độ sáng để 63 cặp vẫn đạt. Muốn kiểm riêng một tệp: `design-kit kiem-mau <tệp> --huong <hướng>`. Các script trong `scripts/` vẫn chạy tay được.
 
 - Mod Claude Code: `design-kit check-mod <thư mục mod> --strict` (cần `claude`, hoặc `CLAUDE_BIN`). `DK_MOD_DUMP=<tệp.json>` ghi mọi cây vẽ ra tệp để soi.
 
@@ -110,7 +115,7 @@ Chuẩn và cổng cho giao diện do agent làm.
   - Tên tờ soát giữ đuôi tệp (`icon.svg` và `icon.png` cùng thư mục từng ghi đè nhau); bộ icon tính theo thư mục.
 - **`ch` đo sai với chữ Việt.** Với Be Vietnam Pro, 68ch chứa khoảng 93 ký tự. Độ dài dòng dùng `em`. Probe đo độ dài dòng theo bề rộng trung bình của chính chữ trong đoạn.
 - **`@import url(...)` nằm trong tệp token** bị bundler đẩy xuống giữa tệp và bỏ đi, nên mất font. Vì vậy mới tách ra `fonts.css`.
-- **Engine Impeccable 0.1.19 bỏ sót lỗi trong shadow DOM.** Đã tái hiện bằng `test/fixtures/loi.html`, và tái hiện lại với skill 4.8.1. Probe và axe thì bắt được. Bản nháp báo lỗi ở `docs/bao-loi-impeccable-shadow-dom.md`, chỉ gửi khi chủ duyệt.
+- **Engine Impeccable tới 0.1.34 bỏ sót lỗi trong shadow DOM** (bản ghim hiện là 0.1.55, thấy được). Đã tái hiện bằng `test/fixtures/loi.html`, và tái hiện lại với skill 4.8.1. Probe và axe thì bắt được. Bản nháp báo lỗi ở `docs/bao-loi-impeccable-shadow-dom.md`, chỉ gửi khi chủ duyệt.
 - **Chữ SVG co theo viewBox.** Probe tính cỡ chữ đã hiển thị.
 - **Chữ HTML co bằng `transform: scale()`, `scale` hay `zoom`** vẫn có font-size tính toán như cũ (sơ đồ lan-topo-card co 0,55 làm nhãn 12px hiện còn 6,6px mà vẫn đạt, 10/11/2026). Probe nhân dồn ma trận của mọi tổ tiên theo cây phẳng (`assignedSlot`, shadow host) và bỏ qua hộp inline. Không đo bằng `rect / offsetHeight`, vì offsetHeight bị làm tròn và phép xoay làm phình hộp bao, nên sẽ báo nhầm. Trước khi đo phải `settleAnimations`, nếu không thì hiệu ứng mở `scale(.5) → 1` bị báo thành chữ nhỏ. Fixture: `test/fixtures/co-gian.html`.
 - **`palette-axi analyze`** gộp sáng với tối trong cùng tệp và coi nền nhạt của màu trạng thái là trung tính, nên báo nhầm tint/band. Tiêu chí quyết định là `kiem-cap-mau.mjs`.
@@ -155,10 +160,22 @@ Chuẩn và cổng cho giao diện do agent làm.
   - Đừng so thời gian của hai lượt đo cách xa nhau: máy bận làm cùng một bản từ 139 s thành 205 s. Chạy xen kẽ cũ, mới, cũ, mới.
   - `lệnh | tail` nuốt mã thoát: đã commit khi còn một test đỏ. Dùng `set -o pipefail` hoặc ghi ra tệp rồi đọc mã thoát.
 
+- **Đợt 4 (22/12/2026):**
+  - Hơn mười nhánh có trình duyệt chạy cùng lúc làm Windows tạo tiến trình chậm gấp 20 lần (`cmd /c exit` 0,35 s thay vì 0,02 s) trong khi CPU chỉ 25%: test đỏ giả, cổng một trang mất ba phút. Đo bằng chính phép này trước khi kết luận cổng treo; dùng CI Linux làm máy kiểm.
+  - Font mới phải có cả ₫ lẫn dấu chồng, và không nằm trong danh sách `overused-font` của Impeccable (roboto, open sans, lato, montserrat, fraunces, instrument, geist, mona sans, plus jakarta sans, space grotesk, recoleta).
+  - Khối tương phản cao dùng lại đúng bộ chọn của khối thường: script đọc token phải bỏ `@media (prefers-contrast: more)` trước (`boTuongPhan`), không thì màu của nó đè lên khi đọc.
+  - `body` thấp hơn màn thì `background-image` của trang lặp lại thành vệt cắt: `_base.css` đặt `min-height: 100dvh`.
+  - `corner-shape: squircle` với bán kính 999px ra hình méo: nút viên thuốc dùng `--corner-btn: round`.
+  - Token mà hướng ghi đè (`--r-*`, `--lh-body`, `--font-ui`, lò xo) phải khai mặc định ở `:root, [data-dk]`, không chỉ `:root`: vùng con mang hướng khác thừa hưởng giá trị đã giải của trang bọc ngoài. `test/huong.test.ts` so 36 cặp hướng lồng nhau.
+  - `inset` của phần tử giả tính từ mép trong của viền: nới vùng bấm thì cộng `--bw-ctl` (Vui viền 2px, thiếu nó còn 42px).
+  - Phép đo có hai thời điểm (nhớ ở chế độ thường, so ở chế độ ép buộc) phải hỏi lại trạng thái ở lần so: mục lục đổi `aria-current` theo vị trí cuộn làm `forced-colors` báo oan.
+  - Test chỉ đỏ trên CI, ba kiểu đã gặp: `<dialog>` phát `close` theo khung hình nên đồng hồ giả chạy xong trước; `pressSequentially` không đợi ô hiện ra như `fill`; transition 0,01 ms của máy giảm chuyển động làm giá trị mới có ở khung sau. Kiểu thứ tư là lỗi thật mà máy nhanh che đi (Enter lấy mục của danh sách cũ trong `tim-chon`): tìm nguyên nhân rồi mới thêm chờ.
+  - CLS lúc báo lúc không trên CI là HTML về từng đợt. Dựng lại bằng máy chủ gửi 60% rồi chờ 300 ms (`test/khoi-tai-cham.test.ts`).
+
 ## Quy tắc
 
 - Không ghi công Claude trong commit hay tài liệu.
-- Khối mới chỉ được thêm khi đã qua cổng ở cả 3 hướng × sáng/tối, và đã xem ảnh chụp.
+- Khối mới chỉ được thêm khi đã qua cổng ở cả 6 hướng × sáng/tối, và đã xem ảnh chụp.
 
 ## Bẫy khi đóng gói (09/11/2026)
 

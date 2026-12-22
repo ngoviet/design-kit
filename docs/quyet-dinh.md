@@ -230,7 +230,7 @@ Chủ yêu cầu rà soát, sửa lỗi, test lại, và nghiên cứu thêm ch�
   bỏ cây con của hiệu ứng hình học, và không tin dấu vân khi phần bị bỏ lớn hơn phần còn lại. 4 trang đó thành test.
   Giới hạn còn lại: khổ giữa (khác hẹp nhất, khác khổ focus, khác rộng nhất) không có so riêng.
 - **P5, `--sweep`**, tắt mặc định: đo tràn ngang ở 8 khổ trung gian trên trang đang mở, khoảng 0,1 giây mỗi khổ.
-- **Không làm trong đợt này, để chủ chọn** (báo cáo `.folio/toi-uu-dot-3.html`): nâng axe-core 4.14.1 và engine
+- **Không làm trong đợt này, để chủ chọn** (báo cáo Folio của đợt 3, để ngoài git): nâng axe-core 4.14.1 và engine
   Impeccable 0.1.27 (tải tệp chạy mới), các phép đo mềm mới từ nghiên cứu (nút dừng cho hiệu ứng trên 5 giây theo WCAG
   2.2.2, chữ hiện dần khi cuộn mà không bao giờ hiện, thẻ `best-practice` của axe ở mức mềm), lỗi hook còn lại (mẫu
   `SKIP` so đường dẫn tuyệt đối, chữ nhắc lệnh trong `grep` tính như đã chạy cổng), bản `data:` URL chưa đợi nội dung
@@ -405,3 +405,72 @@ chỗ chữ xuống dòng, nên CI có thể báo khác máy người dùng.
 - **Ngoài phạm vi, ghi lại:** engine Impeccable tự tìm trình duyệt (`IMPECCABLE_BROWSER`, `PUPPETEER_EXECUTABLE_PATH`, `CHROME_PATH`, đường cài Chrome, Edge,
   Brave), trong image CI không thấy cái nào, nên mọi luật Impeccable (cả luật cứng) chưa từng chạy trên CI dù bảng kiểm ghi `impeccable,hard,ok`.
   Đã sửa 14/12/2026 ở PR #24: cổng đưa engine bản Chromium đầy đủ của Playwright (engine tự mở với `--headless=new`, không nắn chữ như cờ ở trên).
+
+## 22/12/2026: hệ design mới (đợt 4): công nghệ, phong cách, bộ màu
+
+Chủ: "tối ưu lại toàn bộ design code và cập nhật những công nghệ mới, những style mới, những theme mới. Tóm lại là nó sẽ là một hệ thống design mới và
+tối ưu hoàn toàn." Ba nhánh nghiên cứu (phong cách, công nghệ, bảng màu) chạy trước khi dựng; số đo dưới đây lấy cùng ngày.
+
+### Ba trục độc lập
+
+| Trục | Thuộc tính | Quyết định cái gì |
+| --- | --- | --- |
+| Hướng (6) | `data-dk` | hình khối, chữ, chất liệu, nhịp, màu mặc định |
+| Bộ màu (20) | `data-chu-de` | chỉ màu; không đổi hình khối; bộ có font riêng mới đổi font tiêu đề |
+| Sáng/tối, nhìn xa, giảm trong suốt | `data-theme`, `data-dk-xa`, `data-trong-suot` | điều kiện của người dùng |
+
+- **Token chất liệu** (`--card-*`, `--pop-*`, `--bar-*`, `--btn-*`, `--r-btn`, `--bw`, `--ease-spring`…): khối chỉ gọi theo vai trò. Trước đó ba hướng
+  cũ giống hệt nhau về hình khối, chỉ khác màu và font. Chuyển sang lớp này không đổi điểm ảnh nào của ba hướng cũ (168 ảnh).
+- Khai báo ở cả `[data-dk]`: một vùng con mang hướng khác thì mang trọn hình khối của hướng đó.
+
+### Ba hướng mới, và vì sao không theo bản nháp đầu
+
+- **Kính**: bản nháp phủ kính lên mọi thẻ trên nền đốm màu. Bỏ: Apple ("Don't use Liquid Glass in the content layer") và Microsoft (acrylic cho mặt tạm)
+  đều giới hạn ở lớp nổi; "thẻ kính trên nền gradient" lại nằm trong danh sách dấu hiệu giao diện do máy sinh. Nay nội dung đặc, kính chỉ ở `.bar` và
+  `.pop`. Bộ lọc kết thúc bằng bước **kẹp độ sáng** (`contrast()`, `brightness()`): đo ở chỗ xấu nhất (nền trắng tinh sau kính tối), chữ phụ từ 2,70:1 lên
+  4,68:1 mà lớp phủ vẫn trong. Safari và Firefox không báo ý "bớt trong suốt" của máy nên app phải có công tắc riêng.
+- **Nét**: bản nháp là bản vẽ kỹ thuật (góc vuông, nhãn chữ đơn cách, vạch lưới). Bỏ: đúng bộ ba đó đang là dấu hiệu bị nêu tên. Đo trang thật: vercel.com bo
+  6–20 px, 1% chữ đơn cách; linear.app 8 px, 1%. Nay phân vùng bằng sắc độ, bo 4–10 px, một màu mực.
+- **Vui**: bằng chứng mạnh nhất (46 nghiên cứu, hơn 18.000 người của Google về Material 3 Expressive; đó là nghiên cứu của chính hãng). Gờ nút đặc không nhoè là
+  điểm chung của Duolingo, Brilliant, Headspace, PostHog. Nảy chỉ cho vị trí, cỡ, bo góc.
+- **Không làm hướng neo-brutalist**: đang rút về ngách, các hãng khởi xướng đã làm dịu. Ý hay nhất của nó (gờ đặc) nằm trong Vui.
+- **Đậm bản tối** đổi từ gần đen sang nâu đỏ sâu: "gần đen với một màu nhấn đỏ son" cũng nằm trong danh sách dấu hiệu.
+- **Thêm hướng không chữa được sự giống nhau** (Design Creativity Bench 10/2026: độ biến thiên giữa các lĩnh vực 0,581 ở mô hình, 0,902 ở người). Vì vậy mỗi
+  DESIGN.md có mục "Dấu riêng" phải điền, và màu lấy theo thương hiệu.
+- Font: chọn theo bộ chữ Việt **và ký hiệu ₫**. Geist, Google Sans Flex, Onest thiếu ₫; Archivo để móc chữ ơ dính chữ t; Mona Sans nằm trong
+  danh sách font dùng quá nhiều của Impeccable 0.1.55 (cùng Geist, Plus Jakarta Sans). Chọn Hanken Grotesk, IBM Plex Sans, Baloo 2, Nunito.
+- `--lh-tight` 1,2 lên 1,25: mực từ "Ổ" tới "gyặỵ" cao 1,22–1,54 em tuỳ font.
+
+### Công nghệ: dùng gì, chờ gì
+
+- Sàn là Chromium 111 (TV đời 2024). Mọi tính năng mới phải có lối lùi, và **không đặt hàm mới trong biến CSS** ngoài `@supports`: trình duyệt cũ nhận biến rồi hỏng
+  ở nơi dùng (nền thành trong suốt; `linear()` trong biến làm mất cả `transition`).
+- Dùng: popover, anchor positioning, `command`/`commandfor`, ô chọn `base-select`, view transition, `::details-content`, hiệu ứng theo cuộn cho mép mờ,
+  style query cho mật độ, `corner-shape`, `linear()`, `text-box` cho chữ số, `field-sizing`.
+- Không đổi token sang `light-dark()`: sàn 111 vẫn cần bản cũ nên thành ra thêm chứ không bớt, và nó không đổi được bóng.
+- Chờ: `if()`, `@scope`, `focusgroup`, `interestfor`, `::scroll-marker`, `grid-lanes`, `text-fit`, CSS nesting (111 nuốt luôn khai báo đứng sau).
+- Trộn màu khi rê trong `oklab`, không `oklch`: đỏ trộn chữ nhuốm lam đi vòng góc màu, 25° về 6°, thành hồng.
+- Người đã chọn Sáng thì khai `color-scheme: light only`: Safari 27.3 có thể tự làm tối trang sáng khi máy đang tối.
+
+### Bộ màu
+
+Thử 11 bảng nổi tiếng, chỉ Catppuccin và Dracula vừa qua luật tương phản vừa còn là chính nó; phần lớn bộ mới vì vậy tự phối, lấy mẫu từ tranh, áo dài, ruộng bậc
+thang… Bộ mới gần nhất với một bộ cũ cách 0,123 OKLab (cặp gần nhất trong chín bộ cũ: 0,081). Modus là GPL-3.0 nên không chép.
+
+## 22/12/2026: hook, `update`, `inline` (đợt 4)
+
+- **Hook nhớ theo từng tệp và từng lần sửa,** không theo cả tập tệp còn nợ: tập đổi (kiểm một trong hai trang) từng làm trang đã được giải thích bị chặn lại. Tệp chỉ
+  git thấy đổi (script, phiên khác, chủ) thì nêu một lần cho tới khi có lần kiểm phủ nó, dù nó bị ghi lại mỗi lượt, và lời nhắn nói "đã đổi trong lúc phiên này chạy".
+  Đánh đổi: đã nêu rồi mà script ghi lại lần nữa thì hook im; chính phiên sửa bằng Write/Edit thì vẫn nêu lại.
+- **"Đã kiểm" là lệnh đã đo,** không phải lệnh đã gọi. Không tính khi: Claude Code không cho chạy (kết quả lỗi không mở đầu bằng "Exit code N": đọc 420 transcript thật,
+  mọi kết quả như vậy là bị từ chối, hook chặn hay ngắt giữa chừng), shell không thấy công cụ, hết giờ, hoặc chính cổng dừng ở `error:` + `code:` mà không có dòng `status:`.
+  Lỗi cứng vẫn là đã kiểm. Không chắc (đầu ra ghi vào tệp, chạy nền, bị lọc) thì tính là đã kiểm: chặn oan làm người ta tắt hook.
+- **Transcript của subagent chỉ đọc khi còn tệp nợ,** và chỉ tệp được ghi sau lần sửa: một phiên thật có 3,4 GB transcript subagent. Trang subagent sửa ngoài repo git mà
+  không kiểm thì hook vẫn không thấy, như trước.
+- **Lưới `uncaughtException` giữ hook im khi gặp đầu vào lạ,** nhưng cũng giấu lỗi của chính nó: bản đầu của đợt này truyền số lẻ vào `timeout` của git, nên máy chậm thì hook
+  không chặn gì. Thấy được nhờ đo với transcript 340 MB; nay có test "máy chậm". Sửa hook thì chạy thử với lưới tắt.
+- **Trang đã commit trước khi dừng vẫn không bị đòi kiểm** (có ghi trong README): xét cả commit thì `git pull` hay merge mang trang của người khác về cũng thành chặn oan.
+- **`design-kit update` không cài gì, không gọi mạng.** Lệnh có sẵn của axi-sdk-js cài `design-kit@latest` từ npm, tên chưa ai đăng ký. Bản đè in phiên bản đang cài và lệnh cài
+  tệp `.tgz` của bản phát hành. Muốn in thẳng lệnh cho bản mới nhất thì `release.yml` đính thêm một tệp tên không có số phiên bản.
+- **`inline` gộp @import có điều kiện thành khối tại chỗ;** chỉ còn để nguyên khi tệp được nhập lại cần một @import tuyệt đối (@import không đứng được trong khối). CSS nạp
+  không chặn hiển thị được gộp theo trạng thái mà `onload` đặt. Trang không phải UTF-8 thì từ chối: lệnh ghi đè chính trang đó.

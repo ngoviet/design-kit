@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Sơ đồ nhãn HTML trong foreignObject, giữ cỡ thật trong khung cuộn</title>
+<style>
+body { margin: 0; padding: 1rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.cuon { overflow-x: auto; }
+svg { display: block; width: 1100px; height: 200px; }
+.nut rect { fill: #eef2ff; stroke: #4f46e5; }
+.nut div { display: grid; place-items: center; height: 100%; font-size: 16px; line-height: 1.5; text-align: center; }
+.noi { stroke: #595959; stroke-width: 2; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sơ đồ mạng nhà</h1>
+  <div class="cuon" tabindex="0" role="region" aria-label="Sơ đồ, cuộn ngang"><svg viewBox="0 0 1100 200" role="img" aria-label="Modem nối bộ định tuyến, bộ chuyển mạch rồi điểm phát Wi-Fi">
+    <path class="noi" d="M220 100H300M520 100H600M820 100H880"/>
+    <g class="nut" transform="translate(20 60)"><rect width="200" height="80" rx="8"/><foreignObject width="200" height="80"><div xmlns="http://www.w3.org/1999/xhtml">Modem</div></foreignObject></g>
+    <g class="nut" transform="translate(300 60)"><rect width="220" height="80" rx="8"/><foreignObject width="220" height="80"><div xmlns="http://www.w3.org/1999/xhtml" id="nhan">Bộ định tuyến</div></foreignObject></g>
+    <g class="nut" transform="translate(600 60)"><rect width="220" height="80" rx="8"/><foreignObject width="220" height="80"><div xmlns="http://www.w3.org/1999/xhtml">Bộ chuyển mạch</div></foreignObject></g>
+    <g class="nut" transform="translate(880 60)"><rect width="200" height="80" rx="8"/><foreignObject width="200" height="80"><div xmlns="http://www.w3.org/1999/xhtml">Điểm phát Wi-Fi</div></foreignObject></g>
+  </svg></div>
+</main>
+</body>
+</html>

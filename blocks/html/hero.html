@@ -4,133 +4,160 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
 <title>Khối: hero trang giới thiệu</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
+
   /* ---- Khối: hero (một ý, một lời kêu gọi chính, một hình sản phẩm thật) ---- */
+  /* Bố cục: tiêu đề lớn bên trái, lời mời thấp hơn ở bên phải, rồi màn hình sản phẩm trải hết bề ngang. Sản phẩm là thứ to nhất trên trang. */
   .hero { container: hero / inline-size; max-width: 76rem; margin: 0 auto; padding: var(--sp-8) var(--sp-4) var(--sp-7); }
-  .hero-grid { display: grid; gap: var(--sp-7); align-items: center; }
-  @container hero (min-width: 56rem) { .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+  .hero-dau { display: grid; gap: var(--sp-5); }
+  @container hero (min-width: 56rem) { .hero-dau { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: end; column-gap: var(--sp-8); } }
+  .hero h1 { font-size: var(--fs-3xl); line-height: var(--lh-tight); max-width: 11em; }
+  .hero .lead { font-size: var(--fs-md); line-height: 1.55; color: var(--text-2); margin: 0 0 var(--sp-5); max-width: 27em; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
+  .cta .btn-primary { min-height: 3.25rem; padding-inline: var(--sp-6); font-size: var(--fs-base); }
+  @media (any-pointer: coarse) { .cta a:not(.btn) { display: inline-flex; align-items: center; min-height: var(--hit); } }
+
+  /* Màn hình sản phẩm: dựng bằng HTML nên chữ giữ đúng cỡ ở mọi khổ (ảnh chụp hay SVG co lại thì chữ nhỏ dưới 12px).
+     margin: 0 vì <figure> có lề mặc định 40px mỗi bên. */
+  .shot { container: shot / inline-size; margin: var(--sp-7) 0 0; overflow: hidden; box-shadow: var(--shadow-2); font-family: var(--font-ui, var(--font-body)); }
+  .shot-dau { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--sp-4); padding: var(--sp-4) var(--sp-5); border-bottom: var(--bw) solid var(--border); }
+  .shot-dau strong { font: 600 var(--fs-base)/1.4 var(--font-ui, var(--font-body)); }
+  .shot-dau span, .viec span { font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .shot-than { display: grid; }
+  @container shot (min-width: 52rem) { .shot-than { grid-template-columns: minmax(0, 1fr) 21rem; } }
+
+  /* Sơ đồ: bộ định tuyến, thân dây dọc, mỗi thiết bị một nhánh. Độ dày nhánh (--day) là lưu lượng thật của nó: đó là ý chính của sản phẩm. */
+  .so-do { --mau: var(--accent-border, var(--accent)); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: var(--sp-6) var(--sp-5); }
+  .nut { padding: var(--sp-3) var(--sp-4); border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-md); corner-shape: var(--corner); background: var(--surface); font: 600 var(--fs-sm)/1.35 var(--font-ui, var(--font-body)); }
+  .goc { position: relative; margin-right: var(--sp-6); }
+  .goc::after { content: ""; position: absolute; left: 100%; top: 50%; width: var(--sp-6); height: 0.75rem; transform: translateY(-50%); background: var(--mau); }
+  .nhanh { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: var(--sp-3); }
+  .nhanh li { position: relative; display: grid; grid-template-columns: minmax(var(--sp-5), 1fr) minmax(0, 13rem) 6.5rem; align-items: center; margin: 0; }
+  .nhanh li::before { content: ""; height: var(--day); background: var(--mau); }
+  /* Thân dây: mỗi dòng vẽ đoạn của mình, dòng đầu chỉ nửa dưới, dòng cuối chỉ nửa trên. */
+  .nhanh li::after { content: ""; position: absolute; left: 0; top: calc(-1 * var(--sp-3)); bottom: 0; width: 0.375rem; background: var(--mau); }
+  .nhanh li:first-child::after { top: calc(50% - var(--day) / 2); }
+  .nhanh li:last-child::after { bottom: 50%; background: var(--border-strong); width: 0.125rem; }
+  .nhanh .toc-do { padding-left: var(--sp-3); font: 500 var(--fs-sm)/1.4 var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+  .nhanh .mat::before { height: 0; background: none; border-top: 0.125rem dashed var(--bad); }
+  .nhanh .mat .nut { border-color: var(--bad); }
+  .nhanh .mat .toc-do { color: var(--bad); font-family: var(--font-ui, var(--font-body)); font-weight: 600; }
+  @media (forced-colors: active) { .goc::after, .nhanh li::before, .nhanh li::after { background: CanvasText; forced-color-adjust: none; } .nhanh .mat::before { background: none; } }
+
+  /* Cột việc: chuyện vừa xảy ra, viết như app thật nói với chủ nhà. */
+  .viec { padding: var(--sp-5); background: var(--surface-2); }
+  .viec h2 { font: 600 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); letter-spacing: 0; margin-bottom: var(--sp-3); }
+  .viec ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
+  .viec li { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: var(--sp-2); margin: 0; }
+  .viec time { font: 400 var(--fs-xs)/1.75 var(--font-mono); color: var(--text-2); }
+  .viec b { display: block; font: 600 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .viec .xau b { color: var(--bad); }
+
+  /* Khung hẹp (điện thoại): bộ định tuyến lên trên, thân dây chạy xuống bên trái, nhánh ngắn lại để tên thiết bị đủ chỗ. */
+  @container shot (max-width: 38rem) {
+    .shot-dau { padding: var(--sp-3) var(--sp-4); }
+    .so-do { grid-template-columns: minmax(0, 1fr); padding: var(--sp-4); }
+    .goc { justify-self: start; margin: 0 0 var(--sp-3); }
+    .goc::after { left: var(--sp-3); top: 100%; width: 0.375rem; height: var(--sp-3); transform: none; }
+    .nhanh { padding-left: var(--sp-3); }
+    .nhanh li { grid-template-columns: var(--sp-5) minmax(0, 1fr) 5.5rem; }
+    .nhanh .toc-do { padding-left: var(--sp-2); }
+    .nhanh li:first-child::after { top: 0; }
+    .viec { padding: var(--sp-4); }
+  }
+  @container shot (max-width: 20rem) { .nhanh li { grid-template-columns: var(--sp-5) minmax(0, 1fr) auto; } }
+  /* Khung ≤ 15rem (đồng hồ, điện thoại bàn phím 240×320): tốc độ xuống dưới tên. */
+  @container shot (max-width: 15rem) {
+    .so-do { padding: var(--sp-3); }
+    .nhanh li { grid-template-columns: var(--sp-4) minmax(0, 1fr); }
+    .nhanh .nut { padding: var(--sp-2); overflow-wrap: anywhere; }
+    .nhanh .toc-do { grid-column: 2; padding: var(--sp-1) 0 0; text-align: left; }
+    .viec li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  }
   /* Máy gập mở như sách: lời mời ở nửa đầu, hình sản phẩm ở nửa sau, khe giữa ôm trọn nếp. */
   @media (horizontal-viewport-segments: 2) {
-    .hero { max-width: none; }
-    .hero-grid {
+    .hero {
+      max-width: none; display: grid; align-items: start;
       grid-template-columns: calc(env(viewport-segment-right 0 0) - 2 * var(--sp-4)) calc(env(viewport-segment-width 1 0) - 2 * var(--sp-4));
       column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 2 * var(--sp-4));
     }
-  }
-  .hero h1 { font-size: var(--fs-3xl); line-height: var(--lh-tight); max-width: 14ch; }
-  .hero .lead { font-size: var(--fs-md); line-height: 1.55; color: var(--text-2); margin: var(--sp-5) 0 var(--sp-6); max-width: 30em; }
-  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
-  .cta .btn-primary { min-height: 3.25rem; padding: 0 var(--sp-6); font-size: var(--fs-base); }
-  @media (any-pointer: coarse) { .cta a:not(.btn) { display: inline-flex; align-items: center; min-height: var(--hit); } }
-  .proof { margin-top: var(--sp-6); display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); color: var(--text-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); list-style: none; padding: 0; }
-  .proof li { display: inline-flex; align-items: center; gap: var(--sp-2); margin: 0; }
-  .proof svg { width: 1rem; height: 1rem; color: var(--ok); flex: none; }
-
-  /* Hình sản phẩm: mô phỏng màn hình thật bằng HTML (không ảnh trang trí) */
-  /* margin: 0: <figure> có lề mặc định 40px mỗi bên, ở 320px khung chỉ còn 208px và chữ trong ô tràn sang ô kế
-     ("Camer", "23/2"; cổng bắt bằng text-covered từ 15/11/2026). container: ô sơ đồ và ô số thu gọn khi khung hẹp. */
-  .shot { container: shot / inline-size; margin: 0; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2); overflow: hidden; }
-  .shot-bar { display: flex; gap: 0.375rem; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); background: var(--surface-2); }
-  .shot-bar span { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--border-strong); }
-  .shot-body { padding: var(--sp-5); display: grid; gap: var(--sp-4); }
-  /* Sơ đồ bằng HTML/CSS: chữ giữ đúng cỡ ở mọi khổ (SVG co theo viewBox thì chữ nhỏ dưới 12px) */
-  .tp { --gap: var(--sp-5); display: grid; justify-items: center; gap: var(--gap); }
-  .tp .node { position: relative; padding: var(--sp-2) var(--sp-3); border: 0.09375rem solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); font: 500 var(--fs-sm)/1.3 var(--font-ui, var(--font-body)); text-align: center; min-width: 0; }
-  .tp .root::after { content: ""; position: absolute; left: 50%; top: 100%; height: calc(var(--gap) / 2); border-left: 0.125rem solid var(--accent-border, var(--accent)); }
-  .tp .kids { position: relative; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
-  .tp .kids::before { content: ""; position: absolute; top: calc(var(--gap) / -2); left: 16.66%; right: 16.66%; border-top: 0.125rem solid var(--border-strong); }
-  .tp .kids .node::before { content: ""; position: absolute; left: 50%; bottom: 100%; height: calc(var(--gap) / 2); border-left: 0.125rem solid var(--border-strong); }
-  .tp .kids .hot { border-color: var(--accent-border, var(--accent)); }
-  .tp .kids .hot::before { border-color: var(--accent-border, var(--accent)); }
-  .shot .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
-  .shot .m { padding: var(--sp-3); border-radius: var(--r-md); background: var(--surface-2); min-width: 0; }
-  .shot .m b { display: block; font: 500 var(--fs-md)/1.2 var(--font-mono); color: var(--text); }
-  .shot .m span { font: 400 var(--fs-xs)/1.4 var(--font-ui, var(--font-body)); color: var(--text-2); }
-  /* Khung ≤ 21rem (điện thoại 320–350px): mỗi ô chỉ còn ~76px. Thu đệm và cỡ số để "Camera" (55px) và "23/26"
-     vừa ô; chữ vẫn ≥ 14px (sơ đồ) và 16px (số). Trên 21rem giữ nguyên như ở 390px. */
-  @container shot (max-width: 21rem) {
-    .shot-body { padding: var(--sp-4); }
-    .tp .node { padding-inline: var(--sp-2); }
-    .shot .m { padding: var(--sp-2); }
-    .shot .m b { font-size: var(--fs-base); }
-  }
-  /* Khung ≤ 13,5rem (đồng hồ, điện thoại bàn phím 240×320): ba ô một hàng chỉ còn ~50px, "Camera" không vừa. Sơ đồ
-     thành cây dọc (một trục bên trái, mỗi nhánh một gạch ngang), ba ô số xếp chồng. */
-  @container shot (max-width: 13.5rem) {
-    .tp { justify-items: start; }
-    .tp .root::after { left: 0.75rem; }
-    .tp .kids { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--sp-2); padding-left: 1.75rem; }
-    .tp .kids::before { left: 0.75rem; right: auto; bottom: 1.1rem; border-top: 0; border-left: 0.125rem solid var(--border-strong); }
-    .tp .kids .node::before { left: -1rem; bottom: auto; top: 50%; width: 1rem; height: 0; border-left: 0; border-top: 0.125rem solid var(--border-strong); }
-    .tp .kids .hot::before { border-color: var(--accent-border, var(--accent)); }
-    .shot .row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .shot { animation: len var(--dur-3) var(--ease-out) both 120ms; }
-    @keyframes len { from { opacity: 0; transform: translateY(0.75rem); } }
+    .hero-dau { grid-template-columns: minmax(0, 1fr); }
+    .shot { margin-top: 0; }
+    body .why { max-width: env(viewport-segment-width 0 0); margin: 0; }
   }
 
-  /* Lý do: danh sách hai cột, không phải ba thẻ giống nhau */
-  .why { max-width: 76rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-8); border-top: 1px solid var(--border); }
-  .why h2 { max-width: 20ch; margin-bottom: var(--sp-6); }
-  .why dl { display: grid; gap: var(--sp-5) var(--sp-7); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin: 0; }
-  .why dt { font: 600 var(--fs-md)/1.35 var(--font-display); margin-bottom: var(--sp-2); }
-  .why dd { margin: 0; color: var(--text-2); }
+  /* Lý do: tiêu đề đứng một bên, ba dòng ở bên kia; không phải ba thẻ giống nhau */
+  .why { max-width: 76rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-9); display: grid; gap: var(--sp-6); }
+  .why h2 { max-width: 12em; }
+  .why dl { display: grid; gap: var(--sp-5); margin: 0; }
+  .why dt { font: 600 var(--fs-md)/1.35 var(--font-display); }
+  .why dd { margin: 0; color: var(--text-2); max-width: var(--measure); text-wrap: pretty; }
+  @media (min-width: 60rem) {
+    .why { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: var(--sp-8); }
+    .why dl > div { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--sp-5); align-items: baseline; }
+  }
 </style>
 </head>
 <body>
   <!-- KHỐI BẮT ĐẦU: hero -->
   <main>
     <section class="hero" aria-labelledby="hero-h">
-      <div class="hero-grid">
+      <div class="hero-dau">
+        <h1 id="hero-h">Thấy cả mạng nhà trong một màn hình</h1>
         <div>
-          <h1 id="hero-h">Thấy cả mạng nhà trong một màn hình</h1>
-          <p class="lead">Mạng nhà vẽ sơ đồ mọi thiết bị, lưu lượng từng cổng và báo ngay khi một điểm phát mất kết nối. Chạy trên Home Assistant bạn đang có.</p>
+          <p class="lead">Mỗi thiết bị là một nhánh, dây càng dày thì đang dùng mạng càng nhiều. Mất kết nối ở đâu, điện thoại của bạn báo ngay chỗ đó.</p>
           <div class="cta">
-            <a class="btn btn-primary" href="#">Cài miễn phí</a>
-            <a href="#">Xem bản trình diễn</a>
+            <a class="btn btn-primary" href="#cai">Cài vào Home Assistant</a>
+            <a href="#dung-thu">Dùng thử với dữ liệu mẫu</a>
           </div>
-          <ul class="proof">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Mã nguồn mở</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Không gửi dữ liệu ra ngoài</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Tiếng Việt đầy đủ</li>
-          </ul>
         </div>
-        <figure class="shot" aria-label="Màn hình Mạng nhà: sơ đồ 5 thiết bị và 3 chỉ số">
-          <div class="shot-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-          <div class="shot-body">
-            <div class="tp" aria-hidden="true">
-              <div class="node root">Router</div>
-              <div class="kids">
-                <div class="node">Camera</div>
-                <div class="node">NAS</div>
-                <div class="node hot">Wi‑Fi</div>
-              </div>
+      </div>
+      <figure class="shot surface">
+        <figcaption class="sr-only">Màn hình Mạng nhà: sơ đồ bộ định tuyến nối tới năm thiết bị, NAS đang dùng nhiều nhất, Wi‑Fi tầng 3 mất kết nối, và ba chuyện vừa xảy ra trong ngày.</figcaption>
+        <div aria-hidden="true">
+          <div class="shot-dau"><strong>Sơ đồ mạng</strong><span>Đang tải 141 Mb/s, 23 trong 26 thiết bị trực tuyến</span></div>
+          <div class="shot-than">
+            <div class="so-do">
+              <div class="nut goc">Bộ định tuyến</div>
+              <ul class="nhanh">
+                <li style="--day: 0.75rem"><div class="nut">NAS lưu trữ</div><span class="toc-do">88 Mb/s</span></li>
+                <li style="--day: 0.375rem"><div class="nut">TV phòng khách</div><span class="toc-do">35 Mb/s</span></li>
+                <li style="--day: 0.1875rem"><div class="nut">Laptop của Hà</div><span class="toc-do">12 Mb/s</span></li>
+                <li style="--day: 0.125rem"><div class="nut">Camera cổng</div><span class="toc-do">6 Mb/s</span></li>
+                <li class="mat" style="--day: 0.125rem"><div class="nut">Wi‑Fi tầng 3</div><span class="toc-do">Mất kết nối</span></li>
+              </ul>
             </div>
-            <div class="row">
-              <div class="m"><b>23/26</b><span>trực tuyến</span></div>
-              <div class="m"><b>182</b><span>Mb/s xuống</span></div>
-              <div class="m"><b>3</b><span>cảnh báo</span></div>
+            <div class="viec">
+              <h2>Hôm nay</h2>
+              <ol>
+                <li class="xau"><time>08:12</time><div><b>Wi‑Fi tầng 3 mất kết nối</b><span>Đã báo tới điện thoại của Việt lúc 08:14</span></div></li>
+                <li><time>04:17</time><div><b>Camera cổng rớt 38 giây</b><span>Tự nối lại, không báo</span></div></li>
+                <li><time>02:40</time><div><b>NAS sao lưu xong</b><span>312 GB, trong 2 giờ 10 phút</span></div></li>
+              </ol>
             </div>
           </div>
-        </figure>
-      </div>
+        </div>
+      </figure>
     </section>
 
     <section class="why" aria-labelledby="why-h">
       <h2 id="why-h">Làm cho người không phải dân mạng</h2>
       <dl>
-        <div><dt>Tự tìm thiết bị</dt><dd>Quét mạng một lần, sơ đồ tự vẽ theo cổng của switch và bộ định tuyến.</dd></div>
-        <div><dt>Biết cổng nào đang nghẽn</dt><dd>Sợi dây to dần theo lưu lượng, nhìn là thấy ai đang dùng nhiều nhất.</dd></div>
+        <div><dt>Tự tìm thiết bị</dt><dd>Quét mạng một lần, sơ đồ tự vẽ theo cổng của switch và bộ định tuyến. Bạn chỉ việc đặt tên cho dễ nhớ.</dd></div>
         <div><dt>Báo đúng lúc</dt><dd>Chỉ báo khi thiết bị mất kết nối quá 2 phút, không làm phiền vì chập chờn thoáng qua.</dd></div>
+        <div><dt>Nằm trong nhà bạn</dt><dd>Mã nguồn mở, miễn phí, chạy trên Home Assistant bạn đang có. Dữ liệu không gửi ra ngoài.</dd></div>
       </dl>
     </section>
   </main>

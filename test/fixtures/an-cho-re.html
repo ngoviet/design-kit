@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Chữ chờ rê chuột</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 2rem; }
+.the { max-width: 20rem; padding: 1rem; border: 1px solid #767676; }
+.them { opacity: 0; transform: scale(0.9); }
+.the:hover .them, .the:focus-within .them { opacity: 1; transform: none; }
+.the p, details p { font-size: 0.8125rem; }
+.the p.be, details p.be { font-size: 0.6875rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Phòng còn trống</h1>
+  <div class="the"><h2>Phòng gỗ</h2><div class="them"><p id="vua">Còn hai đêm cuối tuần này.</p><p id="be" class="be">Đã gồm bữa sáng.</p></div></div>
+  <details><summary>Quy định</summary><p id="trong-dong" class="be">Trả phòng trước mười hai giờ trưa.</p></details>
+</main>
+</body>
+</html>

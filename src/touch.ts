@@ -90,6 +90,8 @@ export function probeTouch(min: number): { total: number; small: TouchHit[] } {
     const mine = (x: number, y: number): boolean => {
       const hit = root.elementFromPoint(x, y);
       if (!hit) return false;
+      // Điểm thử rơi vào menu hay hộp thoại đang mở đè lên: lớp đó đóng lại là hết, không nói gì về vùng bấm của đích này.
+      for (let a: Element | null = document.elementFromPoint(x, y); a; a = up(a)) if (a.matches(":popover-open, dialog:modal") && !inside(a, el)) return true;
       return inside(el, hit) || labels.some((l) => inside(l, hit));
     };
     const pts: Array<[number, number]> = [];

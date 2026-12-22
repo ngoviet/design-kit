@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Hộp thoại quản focus đúng, mở bằng thao tác</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main, footer { padding: 1.5rem 1rem; max-width: 40rem; margin: 0 auto; }
+button, input { font: inherit; min-height: 2.75rem; padding: .5rem .875rem; border: 1px solid #555; border-radius: .5rem; background: #fff; color: #1a1a1a; }
+.lop { position: fixed; inset: 0; background: rgb(0 0 0 / .6); display: none; place-items: center; padding: 1rem; }
+.lop.mo { display: grid; }
+.hop { background: #fff; border-radius: .75rem; padding: 1.25rem; width: min(26rem, 100%); box-sizing: border-box; }
+.hang { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 1rem; }
+label { display: grid; gap: .25rem; margin: .5rem 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Cài đặt tài khoản</h1>
+<p>Cửa hàng Hoa Sữa giữ thông tin đơn hàng trong 24 tháng.</p>
+<button type="button" id="mo-ten">Đổi tên hiển thị</button>
+<button type="button" id="mo-dia-chi">Sửa địa chỉ</button>
+</main>
+<footer><a href="dieu-khoan.html">Điều khoản sử dụng</a> · <a href="bao-mat.html">Chính sách bảo mật</a></footer>
+<!-- Hộp 1: thẻ dialog gốc, ba điểm dừng Tab: Tab lần thứ tư ra thân trang rồi mới quay lại. -->
+<dialog class="hop" id="hop-ten" aria-labelledby="t-ten"><form method="dialog">
+<h2 id="t-ten">Đổi tên hiển thị</h2><label>Tên hiển thị<input name="ten"></label>
+<div class="hang"><button formnovalidate>Huỷ</button><button>Lưu tên</button></div>
+</form></dialog>
+<!-- Hộp 2: đưa focus vào, giữ Tab, Esc đóng, trả focus về nút mở. -->
+<div class="lop" id="lop-dia-chi"><div class="hop" role="dialog" aria-modal="true" aria-labelledby="t-dc" id="hop-dia-chi">
+<h2 id="t-dc">Địa chỉ nhận hàng</h2>
+<label>Người nhận<input id="nguoi"></label><label>Điện thoại<input id="dien-thoai"></label><label>Số nhà, đường<input id="duong"></label><label>Phường, xã<input id="phuong"></label><label>Tỉnh, thành phố<input id="tinh"></label>
+<div class="hang"><button type="button" class="dong">Huỷ</button><button type="button" class="dong">Lưu địa chỉ</button></div>
+</div></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const hop = (ten, mo, vao, traVe) => {
+  const lop = $("lop-" + ten), h = $("hop-" + ten);
+  const dong = () => { lop.classList.remove("mo"); if (traVe) mo.focus(); };
+  mo.addEventListener("click", () => { lop.classList.add("mo"); if (vao) h.querySelector("input, button").focus(); });
+  h.querySelectorAll(".dong").forEach((b) => b.addEventListener("click", dong));
+  document.addEventListener("keydown", (e) => {
+    if (!lop.classList.contains("mo")) return;
+    if (e.key === "Escape") dong();
+    const l = [...h.querySelectorAll("input, button")], i = l.indexOf(document.activeElement);
+    if (e.key === "Tab" && i >= 0) { e.preventDefault(); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); }
+  });
+};
+$("mo-ten").addEventListener("click", () => $("hop-ten").showModal());
+hop("dia-chi", $("mo-dia-chi"), true, true);
+</script>
+</body>
+</html>

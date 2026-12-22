@@ -173,6 +173,12 @@ export function buttonPole(accent, dark) {
   return flip ? { accent: accent.toLowerCase(), on: ink, flip } : { accent: a, on, flip };
 }
 
+/** Bóng của mọi bộ giải từ hạt giống; themes.css ghi một lần cho cả tệp. */
+const SHADOW = {
+  light: { "shadow-1": "0 1px 2px oklch(0.3 0.03 60 / .10)", "shadow-2": "0 10px 28px -12px oklch(0.3 0.03 60 / .28)" },
+  dark: { "shadow-1": "0 1px 2px oklch(0 0 0 / .45)", "shadow-2": "0 10px 30px -10px oklch(0 0 0 / .70)" },
+};
+
 /** Hạt giống của một bản (sáng hoặc tối) → token đủ vai trò, mức tương phản thường. */
 export function build(m, dark) {
   const { text, chu, net } = goal("thuong");
@@ -204,8 +210,7 @@ export function build(m, dark) {
   t["focus"] = solve(t["accent-text"], on4, dark, ...net);
   const grad = `linear-gradient(160deg, ${m.tren ?? bg} 0%, ${bg} 46%, ${edge} 100%)`;
   t["nen-trang"] = m.pattern ? `${pattern(m.pattern)}, ${grad}` : grad;
-  t["shadow-1"] = dark ? "0 1px 2px oklch(0 0 0 / .45)" : "0 1px 2px oklch(0.3 0.03 60 / .10)";
-  t["shadow-2"] = dark ? "0 10px 30px -10px oklch(0 0 0 / .70)" : "0 10px 28px -12px oklch(0.3 0.03 60 / .28)";
+  Object.assign(t, SHADOW[dark ? "dark" : "light"]);
   return t;
 }
 
@@ -228,7 +233,8 @@ export function moreContrast(t, mode) {
   const under = [...on4, h("accent-soft"), ...STATUS.map((s) => h(`${s}-soft`))];
   const tx = solve(h("text"), under, dark, ...text);
   put("text", under.every((b) => wcag(tx, b) >= text[0]) ? tx : pole(dark));
-  put("text-2", solve(h("text-2"), on4, dark, ...chu));
+  // Chữ phụ còn nằm trên thẻ đang chọn (nền nhấn nhạt): dòng giải thích của gói đang chọn trong trinh-tu.
+  put("text-2", solve(h("text-2"), [...on4, h("accent-soft")], dark, ...chu));
   // 7:1 trên bốn nền; trên nền nhấn nhạt thì cao nhất (tới 7) mà chữ đã đọc còn tách khỏi chữ chưa đọc.
   const base = solve(h("accent-text"), on4, dark, ...chu);
   let at = base;
@@ -251,7 +257,7 @@ export function moreContrast(t, mode) {
 // ---------- cổng đo ----------
 /** Vai trò bản nào cũng phải có (ý `core/required-modes` của Terrazzo, MIT; tự viết). */
 const COLOR_ROLES = ["bg", "bg-edge", "surface", "surface-2", "border", "border-strong", "text", "text-2", "accent", "accent-text", "on-accent", "accent-soft", ...STATUS.flatMap((s) => [s, `${s}-soft`]), "focus"];
-export const ROLES = [...COLOR_ROLES, "shadow-1", "shadow-2", "nen-trang", "font-display"];
+export const ROLES = [...COLOR_ROLES, "shadow-1", "shadow-2", "nen-trang"];
 /** Chữ đã đọc so với chưa đọc, và nền chữ đang đọc so với khung lời: dưới mức này mắt không thấy chữ đang sáng tới đâu. */
 export const KARAOKE = { text: 0.12, back: 0.05 };
 /** [chữ hay thành phần, nền, WCAG, |Lc|] của một mức. Dòng cuối: hình khối màu nhấn; bộ có `accent-border` thì kiểm nó thay `accent`. */
@@ -325,18 +331,24 @@ export function checkSet(built) {
 
 // ---------- bộ màu và CSS ----------
 // Phông tiêu đề có chân dự phòng bằng Times New Roman, không Georgia: Georgia thiếu chữ Việt dấu chồng ("Giấy" thành "Giâ´y").
+// Bộ ghi "viet" thì KHÔNG đặt --font-display (22/12/2026): sáu hướng đã có mặt chữ tiêu đề riêng, đặt vào là hướng nào cũng ra
+// Be Vietnam Pro, tức đổi màu mà mất luôn kiểu chữ của Kính, Nét, Vui.
 const FONTS = {
-  viet: '"Be Vietnam Pro", "Be Vietnam Pro Fallback", system-ui, sans-serif',
   chan: '"Literata", "Literata Fallback", "Times New Roman", serif',
   dam: '"Bricolage Grotesque", "Bricolage Grotesque Fallback", "Be Vietnam Pro", "Be Vietnam Pro Fallback", sans-serif',
 };
 
-export function loadSeeds(file = join(root, "data", "themes.json")) {
-  const list = JSON.parse(readFileSync(file, "utf8"));
+/** Nhóm trên trang chọn (khối chon-mau), theo thứ tự hiện. Hai mươi thẻ trong một lưới phẳng thì không ai đọc hết. */
+export const NHOM = { ro: "Dễ đọc", viet: "Màu Việt", mo: "Bảng màu quen thuộc", choi: "Vui và rực", mua: "Theo mùa" };
+
+/** Hạt giống của kit, hoặc của một dự án (`file`). Bộ của kit phải ghi `nhom`; của dự án thì tuỳ, nhưng đã ghi thì phải đúng. */
+export function loadSeeds(file) {
+  const list = JSON.parse(readFileSync(file ?? join(root, "data", "themes.json"), "utf8"));
   if (!Array.isArray(list) || !list.length) throw new Error("themes: cần một mảng JSON không rỗng");
   for (const s of list) {
     if (!/^[a-z][a-z0-9-]*$/.test(s.id ?? "")) throw new Error(`themes: id không hợp lệ: ${JSON.stringify(s.id)}`);
     if (list.filter((x) => x?.id === s.id).length > 1) throw new Error(`themes: id dùng hai lần: ${s.id}`);
+    if (s.nhom === undefined ? !file : !Object.hasOwn(NHOM, s.nhom)) throw new Error(`themes: bộ ${s.id}: nhom cần một trong ${Object.keys(NHOM).join(", ")}`);
     // Ba thứ dưới đây chép thẳng vào CSS mà không cặp màu nào nhìn tới (25/11/2026: radius thiếu từng ghi "--r-lg: undefined" và báo đạt).
     if (s.radius && !(Array.isArray(s.radius) && s.radius.length === 3 && s.radius.every((r) => typeof r === "string" && /^[^;{}]+$/.test(r)))) throw new Error(`themes: bộ ${s.id}: radius cần đúng ba chuỗi [nhỏ, vừa, lớn], vd ["6px", "10px", "16px"]`);
     for (const [k, v] of [["name", s.name], ...["palette", "author", "license"].map((x) => [`source.${x}`, s.source?.[x]])]) {
@@ -366,7 +378,7 @@ export function buildAll(seeds) {
     // Một bản có `accent-border` thì bản kia cũng phải ghi, không thì bản tối thừa hưởng viền đậm của bản sáng.
     if (two.some((x) => x.tokens["accent-border"])) for (const x of two) x.tokens["accent-border"] ??= x.tokens["accent"];
     return two.map(({ mode, tokens }) => {
-      tokens["font-display"] = FONTS[s.font] ?? FONTS.viet;
+      if (Object.hasOwn(FONTS, s.font ?? "")) tokens["font-display"] = FONTS[s.font];
       if (s.radius) [tokens["r-sm"], tokens["r-md"], tokens["r-lg"]] = s.radius;
       // Bản `fixed` thiếu vai trò thì không giải tiếp được; để nguyên cho checkTheme nói thiếu gì.
       const more = COLOR_ROLES.every((k) => tokens[k]) ? moreContrast(tokens, mode) : { ...tokens };
@@ -375,60 +387,88 @@ export function buildAll(seeds) {
   });
 }
 
-const ROWS = [["bg-edge", "bg"], ["surface", "surface-2"], ["border", "border-strong"], ["text", "text-2"], ["accent", "accent-text"], ["on-accent", "accent-soft"], ["accent-border"], ["ok", "ok-soft"], ["warn", "warn-soft"], ["bad", "bad-soft"], ["info", "info-soft"], ["focus"], ["shadow-1"], ["shadow-2"], ["nen-trang"], ["font-display"], ["r-sm", "r-md", "r-lg"]];
+// Cách ghi themes.css (22/12/2026): mỗi bộ MỘT khối, gồm token bản sáng và token bản tối dưới tên --toi-*; hai luật chung cuối tệp
+// (máy đang tối; ép data-theme="dark") đổi --x thành var(--toi-x). Trước đó bản tối chép hai lần ở mỗi bộ, cộng hai lần nữa cho
+// tương phản cao. light-dark() gọn hơn nhưng cần Chrome 123 (sàn của kit là 111) và chỉ nhận màu.
+const GROUPS = [
+  ["bg-edge", "bg", "surface", "surface-2"],
+  ["border", "border-strong", "text", "text-2", "focus"],
+  ["accent", "accent-text", "on-accent", "accent-soft", "accent-border"],
+  STATUS.flatMap((s) => [s, `${s}-soft`]),
+  ["shadow-1", "shadow-2"],
+  ["nen-trang"],
+];
+/** Sáng tối như nhau, ghi một lần. */
+const ONCE = ["font-display", "r-sm", "r-md", "r-lg"];
 const SWATCH = [["m-nen", "bg"], ["m-mat", "surface"], ["m-vien", "border-strong"], ["m-chu", "text"], ["m-nhan", "accent"], ["m-ok", "ok"], ["m-info", "info"]];
 
-/** Toàn văn tokens/themes.css. */
+/** Toàn văn tokens/themes.css, hay tệp của một dự án hoặc của vài bộ được chọn. */
 export function themesCss(seeds) {
   const all = buildAll(seeds);
-  const at = (id, mode) => all.find((x) => x.id === id && x.mode === mode).tokens;
-  const body = (t, mode, pad) => [`${pad}color-scheme: ${mode};`, ...ROWS.map((r) => r.filter((k) => k in t)).filter((r) => r.length).map((r) => pad + r.map((k) => `--${k}: ${t[k]};`).join(" "))].join("\n");
-  // Bản tương phản cao: chỉ token khác bản thường.
-  const diff = (id, mode, pad) => {
-    const b = all.find((x) => x.id === id && x.mode === mode);
-    return ROWS.map((r) => r.filter((k) => b.more[k] !== b.tokens[k])).filter((r) => r.length).map((r) => pad + r.map((k) => `--${k}: ${b.more[k]};`).join(" ")).join("\n");
+  const at = (id, mode) => all.find((x) => x.id === id && x.mode === mode);
+  const decl = (pre, t, keys) => keys.map((k) => `--${pre}${k}: ${t[k]};`).join(" ");
+  const sel = (id) => `[data-dk][data-chu-de="${id}"]`;
+  // Liệt kê từng id chứ không viết [data-chu-de] trống: người đang lưu một bộ mà app đã bỏ thì phải ra màu của hướng; luật trống
+  // sẽ trỏ mọi token tới --toi-* không có.
+  const any = `[data-dk]:is(${seeds.map((s) => `[data-chu-de="${s.id}"]`).join(", ")})`;
+  const src = (s) => (s.source ? `${s.source.palette}, ${s.source.author}, ${s.source.license}` : "tự phối");
+  const body = (s) => {
+    const rows = [["light", ""], ["dark", "toi-"]].flatMap(([mode, pre]) => {
+      const { tokens: t } = at(s.id, mode);
+      return GROUPS.map((g) => decl(pre, t, g.filter((k) => k in t && t[k] !== SHADOW[mode][k])));
+    });
+    const { tokens } = at(s.id, "light");
+    return [...rows, decl("", tokens, ONCE.filter((k) => k in tokens))].filter(Boolean).map((r) => `  ${r}\n`).join("");
   };
-  const sw = (t) => SWATCH.map(([n, k]) => `--${n}: ${t[k]};`).join(" ");
-  const out = [`/* design-kit · bộ màu cho người dùng tự chọn. SINH bằng \`node scripts/sinh-themes.mjs\` từ data/themes.json; đừng sửa tay
+  const swatch = (s) => [["light", ""], ["dark", "toi-"]].map(([mode, pre]) => SWATCH.map(([n, k]) => `--${pre}${n}: ${at(s.id, mode).tokens[k]};`).join(" ")).join(" ");
+  // Tương phản cao: chỉ token khác bản thường. Ghi đè cả --x lẫn --toi-x trong một luật, nên không cần lặp lại hai luật chọn bản tối.
+  const more = seeds.map((s) => {
+    const d = [["light", ""], ["dark", "toi-"]].map(([mode, pre]) => {
+      const b = at(s.id, mode);
+      return decl(pre, b.more, GROUPS.flat().filter((k) => b.more[k] !== b.tokens[k]));
+    }).filter(Boolean).join(" ");
+    return d && `  ${sel(s.id)} { ${d} }\n`;
+  }).join("");
+  const toDark = (pad) => `${pad}color-scheme: dark;\n` + GROUPS.map((g) => `${pad}${g.map((k) => `--${k}: var(--toi-${k});`).join(" ")}\n`).join("");
+  const swatchDark = SWATCH.map(([n]) => `--${n}: var(--toi-${n});`).join(" ");
+  return `/* design-kit · bộ màu cho người dùng tự chọn. SINH bằng \`node scripts/sinh-themes.mjs\` từ data/themes.json; đừng sửa tay
    (test/themes.test.ts so hai bên). Nạp SAU tokens/<hướng>.css. Chọn bằng <html data-dk="…" data-chu-de="<id>">; bỏ thuộc tính
    là màu của hướng. Sáng/tối theo máy, hoặc ép bằng data-theme="light|dark" như các hướng. Áp TRƯỚC lần vẽ đầu bằng script ngắn
    trong <head> (blocks/html/chon-mau.html). Nguồn và giấy phép bảng màu: tokens/NOTICE-themes.txt.
-   Máy xin tương phản cao (prefers-contrast: more): mỗi bộ ghi đè những token cần đi xa nền hơn; bản tối vẫn thắng bản sáng vì bộ
-   chọn của nó nặng hơn. Bộ có màu nhấn sáng (vàng, chanh) còn có --accent-border: mặt nút giữ màu nhấn, còn viền nút, vạch, vòng,
-   công tắc dùng var(--accent-border, var(--accent)). */
-`];
-  for (const s of seeds) {
-    const src = s.source ? `${s.source.palette}, ${s.source.author}, ${s.source.license}` : "tự phối";
-    out.push(`
-/* ── ${s.name} (${s.id}) · ${src} ── */
-[data-dk][data-chu-de="${s.id}"] {
-${body(at(s.id, "light"), "light", "  ")}
+   Mỗi bộ một khối: --x là bản sáng, --toi-x là bản tối; hai luật "bản tối" ở cuối đổi --x thành var(--toi-x). Trang chỉ dùng --x.
+   Máy xin tương phản cao (prefers-contrast: more): ghi đè những token cần đi xa nền hơn. Bộ có màu nhấn sáng (hồng sen, vàng lúa)
+   còn có --accent-border: mặt nút giữ màu nhấn, còn viền nút, vạch, vòng, công tắc dùng var(--accent-border, var(--accent)).
+   Chỉ cần vài bộ: node scripts/sinh-themes.mjs --chi <id,id> --ra themes.css.
+   ${seeds.length} bộ: ${seeds.map((s) => s.id).join(" ")} */
+
+/* Vùng con mang data-dk khác không thừa hưởng viền của bộ đang dùng ở trang mẹ. Độ ưu tiên 0: khai báo nào cũng thắng. */
+:where([data-dk]) { --accent-border: initial; --toi-accent-border: initial; }
+${any} {
+  color-scheme: light;
+  ${decl("", SHADOW.light, ["shadow-1", "shadow-2"])}
+  ${decl("toi-", SHADOW.dark, ["shadow-1", "shadow-2"])}
 }
+/* Đã chọn Sáng thì là sáng: "only" để Safari 27.3 (Adaptive Dark Mode) không tự làm tối trang. */
+[data-dk][data-theme="light"] { color-scheme: light only; }
+${seeds.map((s) => `
+/* ── ${s.name} (${s.id}) · ${src(s)} ── */
+${sel(s.id)} {
+${body(s)}}
+[data-mau="${s.id}"] { ${swatch(s)} }
+`).join("")}
+/* ── Bản tối: máy đang tối, hoặc ép data-theme="dark" ── */
 @media (prefers-color-scheme: dark) {
-  [data-dk][data-chu-de="${s.id}"]:not([data-theme="light"]) {
-${body(at(s.id, "dark"), "dark", "    ")}
-  }
+  ${any}:not([data-theme="light"]) {
+${toDark("    ")}  }
+  :root:not([data-theme="light"]) [data-mau] { ${swatchDark} }
 }
-[data-dk][data-chu-de="${s.id}"][data-theme="dark"] {
-${body(at(s.id, "dark"), "dark", "  ")}
-}
-`);
-    const sel = `[data-dk][data-chu-de="${s.id}"]`;
-    const block = (head, mode, pad) => `${pad}${head} {\n${diff(s.id, mode, `${pad}  `)}\n${pad}}\n`;
-    const more = [
-      diff(s.id, "light", "") && block(sel, "light", "  "),
-      diff(s.id, "dark", "") && `  @media (prefers-color-scheme: dark) {\n${block(`${sel}:not([data-theme="light"])`, "dark", "    ")}  }\n${block(`${sel}[data-theme="dark"]`, "dark", "  ")}`,
-    ].filter(Boolean);
-    if (more.length) out.push(`@media (prefers-contrast: more) {\n${more.join("")}}\n`);
-  }
-  out.push(`
-/* Ô màu mẫu trên thẻ chọn: màu của CHÍNH bộ ấy theo sáng/tối đang áp, không theo bộ đang dùng. */
-`);
-  for (const s of seeds) {
-    out.push(`[data-mau="${s.id}"] { ${sw(at(s.id, "light"))} }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) [data-mau="${s.id}"] { ${sw(at(s.id, "dark"))} } }
-:root[data-theme="dark"] [data-mau="${s.id}"] { ${sw(at(s.id, "dark"))} }
-`);
-  }
-  return out.join("");
+${any}[data-theme="dark"] {
+${toDark("  ")}}
+/* Ô màu mẫu trên thẻ chọn (data-mau): màu của CHÍNH bộ ấy theo sáng/tối đang áp, không theo bộ đang dùng. */
+:root[data-theme="dark"] [data-mau] { ${swatchDark} }
+${more && `
+/* ── Máy xin tương phản cao ── */
+@media (prefers-contrast: more) {
+${more}}
+`}`;
 }

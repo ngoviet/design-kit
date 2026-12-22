@@ -6,8 +6,8 @@
   --sp-1: 0.25rem;  --sp-2: 0.5rem;  --sp-3: 0.75rem; --sp-4: 1rem; --sp-5: 1.5rem;
   --sp-6: 2rem; --sp-7: 3rem; --sp-8: 4rem; --sp-9: 6rem;
 
-  /* Bo góc */
-  --r-sm: 0.375rem; --r-md: 0.625rem; --r-lg: 1rem; --r-full: 999px;
+  /* Bo góc tròn hẳn. Ba bậc --r-sm, --r-md, --r-lg nằm ở khối [data-dk] dưới đây vì hướng đổi chúng. */
+  --r-full: 999px;
 
   /* Thang chữ tỉ lệ 1.25, co giãn giữa 360px và 1280px. Nhỏ nhất 12px (nhãn), thân 16px. */
   --fs-xs:  0.75rem;                                   /* 12px: nhãn, chú thích */
@@ -19,8 +19,9 @@
   --fs-2xl: clamp(2rem, 1.55rem + 1.9vw, 2.45rem);       /* 32 → 39 */
   --fs-3xl: clamp(2.5rem, 1.7rem + 3.4vw, 3.8rem);       /* 40 → 61, chỉ cho hero */
 
-  /* Giãn dòng: tiếng Việt có dấu chồng nên tiêu đề không dưới 1.2 */
-  --lh-tight: 1.2; --lh-snug: 1.35; --lh-body: 1.6;
+  /* Giãn dòng: tiếng Việt có dấu chồng nên tiêu đề không dưới 1.2. Mực của "ẾỔ" tới "gyặỵ" cao 1,22 tới 1,54em tuỳ font (đo 22/12/2026) nên
+     1.2 đủ cho chữ thường mà sát ở tiêu đề hai dòng: để 1.25. */
+  --lh-tight: 1.25; --lh-snug: 1.35;
 
   /* Độ dài dòng */
   /* Đo bằng em, không bằng ch: chữ Việt trong Be Vietnam Pro hẹp hơn "0" ~37%, 66ch thành ~90 ký tự/dòng.
@@ -37,6 +38,43 @@
 
   --focus-w: 0.125rem;
 }
+
+/* Chất liệu (0.6.0): thứ làm phong cách này khác phong cách kia NGOÀI màu và font. Khối chỉ gọi tên theo vai trò (mặt thẻ, lớp nổi,
+   nút, nhãn); tệp hướng quyết định vai trò ấy là mặt phẳng, kính, nét viền hay khối tròn. Mặc định dưới đây là mặt phẳng viền mảnh
+   của Đêm, Giấy, Đậm, nên trang cũ không đổi hình.
+   Khai báo ở cả [data-dk]: biến CSS được giải tại phần tử khai báo, chỉ đặt ở :root thì một vùng con mang data-dk khác vẫn thừa
+   hưởng --r-btn, --card-bg đã giải theo hướng của trang mẹ. */
+:root, [data-dk] {
+  /* Bo góc, giãn dòng của thân, font chữ giao diện, lò xo: hướng nào không khai thì phải về đúng mặc định này, kể cả khi vùng của nó
+     nằm trong trang mang hướng khác. */
+  --r-sm: 0.375rem; --r-md: 0.625rem; --r-lg: 1rem;
+  --lh-body: 1.6;
+  --font-ui: initial;            /* chỉ Giấy khai (thân có chân, giao diện không chân); nơi dùng viết var(--font-ui, var(--font-body)) */
+  /* Lò xo: mặc định là easing ra bình thường (không nảy); hướng Vui đổi thành linear() có nảy nhẹ. */
+  --ease-spring: var(--ease-out); --dur-spring: var(--dur-2);
+
+  --bw: 1px;                     /* viền thẻ, vạch chia */
+  --bw-ctl: 1px;                 /* viền điều khiển: nút phụ, ô nhập, thẻ chọn */
+  --r-btn: var(--r-md); --r-input: var(--r-sm); --r-chip: var(--r-full);
+  --corner: round; --corner-btn: var(--corner);  /* corner-shape; chưa hỗ trợ thì bo tròn thường. Nút viên thuốc phải để round: squircle với bán kính 999px ra hình méo */
+
+  --card-bg: var(--surface); --card-border: var(--border); --card-shadow: none; --card-blur: none;
+  /* Lớp nổi: menu, hộp thoại, thông báo, thanh dính. */
+  --pop-bg: var(--surface); --pop-border: var(--border); --pop-shadow: var(--shadow-2); --pop-blur: none;
+  --bar-bg: var(--surface); --bar-border: var(--border); --bar-shadow: none; --bar-blur: none;
+  /* Chữ phụ và chữ màu nhấn khi nằm trên lớp nổi, thanh: hướng Kính kéo chúng gần màu chữ chính, vì phía sau có thể là ảnh bất kỳ. */
+  --pop-text-2: var(--text-2); --pop-accent-text: var(--accent-text);
+  --scrim: oklch(0.15 0.01 250 / 0.55);
+  --page-image: none;            /* lớp vẽ trên --bg của trang: lớp sáng của Kính */
+
+  --btn-weight: 600; --btn-shadow: none; --btn-shadow-hover: var(--btn-shadow);
+  --btn-press: none;             /* transform khi nhấn */
+  --row-pad: var(--sp-3);        /* đệm trên dưới của hàng bảng, hàng danh sách: hướng dày thông tin rút lại */
+}
+
+/* Người dùng đã chọn Sáng thì là sáng: Safari 27.3 có thể tự làm tối trang sáng khi máy đang tối, trừ trang khai "light only".
+   Lặp bộ chọn để thắng color-scheme trong tệp hướng và themes.css nạp sau. */
+[data-theme="light"][data-theme][data-theme] { color-scheme: light only; }
 
 /* Mọi độ dài trong token và khối tính bằng rem, nên chỉ cần đổi cỡ chữ gốc là cả giao diện (chữ, khoảng cách, vùng bấm,
    bề rộng khung, lớp Tailwind) lớn theo.

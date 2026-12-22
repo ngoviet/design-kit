@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Trang cuộn mượt, thẻ có nút chờ rê chuột nằm dưới màn đầu</title>
+<style>
+html { scroll-behavior: smooth; }
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.cach { height: 180rem; }
+.the { max-width: 24rem; padding: 1rem; border: 1px solid #999; border-radius: 0.5rem; }
+.the button { visibility: hidden; font: inherit; min-height: 2.75rem; padding: 0 1rem; }
+.the:hover button { visibility: visible; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Album gia đình</h1>
+  <p class="cach">Ảnh mới nhất nằm ở cuối trang.</p>
+  <article class="the"><h2>Đà Lạt tháng mười hai</h2><p>Có 48 ảnh</p><button type="button">Đổi tên</button></article>
+</main>
+</body>
+</html>

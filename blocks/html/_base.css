@@ -1,10 +1,17 @@
 /* design-kit · phần tử nền dùng chung cho mọi khối. Chỉ dùng token (tokens/core.css + một tệp hướng).
    Chép tệp này cùng tokens/ vào dự án, hoặc lấy từng đoạn cần dùng. */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  accent-color: var(--accent-border, var(--accent));  /* ô chọn, thanh trượt, tiến độ của trình duyệt; bộ màu nhấn sáng thì lấy màu viền đậm hơn của nó */
+  scrollbar-color: var(--border-strong) transparent;
+  interpolate-size: allow-keywords;        /* mở gập tới height: auto có chuyển động; chưa hỗ trợ thì mở ngay */
+}
 body {
   margin: 0;
-  background: var(--bg);
+  /* min-height: nền vẽ theo hộp của <html>; trang ngắn hơn màn thì --page-image lặp lại, thành vệt cắt ngang. */
+  min-height: 100vh; min-height: 100dvh;
+  background: var(--page-image) var(--bg);
   color: var(--text);
   font: 400 var(--fs-body) / var(--lh-body) var(--font-body);
   font-kerning: normal;
@@ -51,11 +58,13 @@ img, svg { max-width: 100%; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
   min-height: var(--hit-lg); padding: 0 var(--sp-5);
-  border: 1px solid transparent; border-radius: var(--r-md);
-  font: 600 var(--fs-sm) / 1.2 var(--font-ui, var(--font-body));
+  border: var(--bw-ctl) solid transparent; border-radius: var(--r-btn); corner-shape: var(--corner-btn);
+  font: var(--btn-weight) var(--fs-sm) / 1.2 var(--font-ui, var(--font-body));
   text-decoration: none; cursor: pointer; white-space: nowrap;
-  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
+    box-shadow var(--dur-1) var(--ease-out), transform var(--dur-spring) var(--ease-spring);
 }
+.btn:active:not(:disabled, [aria-disabled="true"]) { transform: var(--btn-press); }
 .btn svg { width: 1.125rem; height: 1.125rem; flex: none; }
 /* Dưới 20rem (đồng hồ, điện thoại bàn phím 240×320): nhãn nút dài xuống dòng thay vì đẩy cả trang tràn ngang. */
 @media (max-width: 19.99rem) {
@@ -63,14 +72,15 @@ img, svg { max-width: 100%; }
 }
 /* --accent-border chỉ có ở bộ màu nhấn sáng (tokens/themes.css): mặt nút giữ màu nhấn, viền đậm cho tách khỏi nền. Không có thì
    viền trong suốt như cũ. Vạch, vòng, thanh tiến độ, công tắc bằng màu nhấn cũng dùng var(--accent-border, var(--accent)). */
-.btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent-border, transparent); }
-.btn-primary:hover { background: color-mix(in oklch, var(--accent), var(--text) 14%); }
-.btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
-.btn-secondary:hover { background: var(--surface-2); }
+.btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent-border, transparent); box-shadow: var(--btn-shadow); }
+/* Trộn trong oklab: oklch đi vòng theo góc màu, đỏ trộn chữ nhuốm lam ngả hồng (25° về 6°, đo 22/12/2026). */
+.btn-primary:hover { background: color-mix(in oklab, var(--accent), var(--text) 14%); box-shadow: var(--btn-shadow-hover); }
+.btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); box-shadow: var(--btn-shadow); }
+.btn-secondary:hover { background: var(--surface-2); box-shadow: var(--btn-shadow-hover); }
 .btn-ghost { background: transparent; color: var(--text); }
 .btn-ghost:hover { background: var(--surface-2); }
-.btn-danger { background: var(--bad); color: var(--surface); }
-.btn-danger:hover { background: color-mix(in oklch, var(--bad), var(--text) 14%); }
+.btn-danger { background: var(--bad); color: var(--surface); box-shadow: var(--btn-shadow); }
+.btn-danger:hover { background: color-mix(in oklab, var(--bad), var(--text) 14%); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .btn-sm { min-height: var(--hit); padding: 0 var(--sp-4); }
 .btn-icon { min-width: var(--hit); min-height: var(--hit); padding: 0; }
@@ -87,12 +97,32 @@ img, svg { max-width: 100%; }
 .label { font: 600 var(--fs-sm) / 1.4 var(--font-ui, var(--font-body)); }
 .input {
   width: 100%; min-height: var(--hit-lg); padding: 0 var(--sp-3);
-  border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-input); corner-shape: var(--corner);
   background: var(--surface); color: var(--text);
   font: 400 var(--fs-base) / 1.4 var(--font-ui, var(--font-body));
 }
 .input:focus-visible { outline-offset: 0; border-color: var(--focus); }
 .input[aria-invalid="true"] { border-color: var(--bad); }
+/* Ô chọn: danh sách mở ra theo đúng màu, chữ, bo góc của trang (Chrome, Edge 135+, Safari 27). Chỉ khi có chuột: điện thoại giữ bộ chọn của máy.
+   min-width: ô kiểu mới co theo lựa chọn đang hiện, đổi lựa chọn là cả hàng nhảy. Chữ trong <option> phải tự đủ nghĩa. */
+select.input { min-width: min(100%, 9rem); }
+@supports (appearance: base-select) {
+  @media (pointer: fine) {
+    select.input, select.input::picker(select) { appearance: base-select; }
+    select.input { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--sp-2); cursor: pointer; }
+    select.input::picker-icon { color: var(--text-2); transition: rotate var(--dur-1) var(--ease-out); }
+    select.input:open::picker-icon { rotate: 180deg; }
+    select.input::picker(select) {
+      margin-block: var(--sp-1); padding: var(--sp-1);
+      border: var(--bw) solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); color: var(--text); box-shadow: var(--shadow-2);
+    }
+    select.input option { min-height: var(--hit); padding: 0 var(--sp-3); border-radius: var(--r-sm); }
+    select.input option:hover, select.input option:focus-visible { background: var(--surface-2); }
+    select.input option:checked { font-weight: 600; }
+    select.input option:disabled { color: var(--text-2); }
+  }
+}
+textarea.input { min-height: 5.5rem; padding-block: var(--sp-3); field-sizing: content; max-height: 50vh; }
 .hint { font: 400 var(--fs-sm) / 1.5 var(--font-ui, var(--font-body)); color: var(--text-2); margin: 0; }
 .error-text { font: 500 var(--fs-sm) / 1.5 var(--font-ui, var(--font-body)); color: var(--bad); margin: 0; display: flex; gap: var(--sp-1); align-items: flex-start; }
 .error-text svg { width: 1rem; height: 1rem; flex: none; margin-top: 0.1875rem; }
@@ -100,7 +130,7 @@ img, svg { max-width: 100%; }
 /* Huy hiệu trạng thái: luôn có chữ, màu chỉ là tín hiệu phụ */
 .badge {
   display: inline-flex; align-items: center; gap: var(--sp-1);
-  padding: 0.125rem var(--sp-2); border-radius: var(--r-full);
+  padding: 0.125rem var(--sp-2); border-radius: var(--r-chip);
   font: 600 var(--fs-xs) / 1.5 var(--font-ui, var(--font-body)); white-space: nowrap;
 }
 .badge::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; }
@@ -110,8 +140,59 @@ img, svg { max-width: 100%; }
 .badge-info { background: var(--info-soft); color: var(--info); }
 .badge-muted { background: var(--surface-2); color: var(--text-2); }
 
-/* Bề mặt */
-.surface { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+/* Bề mặt: .surface là thẻ nằm yên, .bar là thanh dính (đầu trang, tab, trình phát), .pop là lớp nổi (menu, hộp thoại, thông báo).
+   backdrop-filter tạo khối chứa mới cho phần tử fixed bên trong: đừng đặt hộp thoại tự viết trong một thanh kính. */
+.surface {
+  background: var(--card-bg); border: var(--bw) solid var(--card-border); border-radius: var(--r-lg); corner-shape: var(--corner);
+  box-shadow: var(--card-shadow); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
+}
+.pop, .bar { --text-2: var(--pop-text-2); --accent-text: var(--pop-accent-text); }
+.bar {
+  background: var(--bar-bg); border: 0 solid var(--bar-border); box-shadow: var(--bar-shadow);
+  -webkit-backdrop-filter: var(--bar-blur); backdrop-filter: var(--bar-blur);
+}
+.pop {
+  background: var(--pop-bg); border: var(--bw) solid var(--pop-border); border-radius: var(--r-lg); corner-shape: var(--corner);
+  box-shadow: var(--pop-shadow); -webkit-backdrop-filter: var(--pop-blur); backdrop-filter: var(--pop-blur);
+}
+
+/* Popover ở trình duyệt chưa có (Chromium 111 tới 113, TV đời 2024): không giấu thì nội dung hiện ngay trong trang. _lui.js gắn lớp .mo.
+   Trong khối đừng đặt display cho phần tử [popover] ngoài :popover-open: đặt là nó hiện cả khi đang đóng. */
+@supports not selector(:popover-open) {
+  [popover]:not(.mo) { display: none; }
+  /* Ở đây menu không lên top layer mà nằm trong thanh: thanh là kính thì chữ trang lộ qua menu, nên cho mặt đặc. */
+  [popover].mo { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Vùng cuộn ngang (bảng, hàng chip, hàng thẻ): mép mờ ở phía còn nội dung. Đặt lớp này ở hộp cuộn bên trong; viền và tabindex ở hộp ngoài,
+   vì mặt nạ cắt cả viền lẫn vòng focus. Chưa hỗ trợ thì cuộn bình thường, không mờ mép. */
+@property --mep-trai { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --mep-phai { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.cuon-ngang { overflow-x: auto; overscroll-behavior-x: contain; }
+@supports (animation-timeline: scroll()) {
+  .cuon-ngang {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--mep-trai), #000 calc(100% - var(--mep-phai)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--mep-trai), #000 calc(100% - var(--mep-phai)), transparent);
+    animation: mep-cuon linear both; animation-timeline: scroll(self inline);
+  }
+  @keyframes mep-cuon {
+    0% { --mep-trai: 0px; --mep-phai: 1.5rem; }
+    12%, 88% { --mep-trai: 1.5rem; --mep-phai: 1.5rem; }
+    100% { --mep-trai: 1.5rem; --mep-phai: 0px; }
+  }
+}
+
+/* Mở gập (details) có chuyển động, và chuyển trang mềm giữa các trang cùng nguồn. Đều là phần thêm. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    details.gap::details-content { block-size: 0; overflow: clip; transition: block-size var(--dur-2) var(--ease-out), content-visibility var(--dur-2); transition-behavior: allow-discrete; }
+    details.gap[open]::details-content { block-size: auto; }
+  }
+  @view-transition { navigation: auto; }
+}
+/* Lớp ảnh của hiệu ứng nằm trên trang: không chặn cú bấm trong 0,2 giây đó. */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: var(--dur-2); animation-timing-function: var(--ease-out); }
 
 /* Khung trình bày khối mẫu (không thuộc khối) */
 .demo { max-width: 72rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-8); }

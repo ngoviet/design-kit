@@ -1,3 +1,6 @@
 [
-  { "name": "thieu-thong-tin", "do": [{ "click": "#tiep" }, { "click": "#tiep" }] }
+  { "name": "mo-goi-y", "do": [{ "click": ".help summary" }] },
+  { "name": "thieu-thong-tin", "do": [{ "click": "#tiep" }, { "click": "#tiep" }] },
+  { "name": "ngay-gio", "do": [{ "click": "#tiep" }, { "fill": ["#ten", "Nguyễn Thu Hà"] }, { "fill": ["#sdt", "+84 912 345 678"] }, { "fill": ["#dc", "14 Trần Quang Diệu, phường Nhiêu Lộc, TP. Hồ Chí Minh"] }, { "click": "#tiep" }] },
+  { "name": "da-dat", "do": [{ "click": "#tiep" }, { "fill": ["#ten", "Nguyễn Thu Hà"] }, { "fill": ["#sdt", "+84 912 345 678"] }, { "fill": ["#dc", "14 Trần Quang Diệu, phường Nhiêu Lộc, TP. Hồ Chí Minh"] }, { "click": "#tiep" }, { "click": "#tiep" }, { "click": "#tiep" }] }
 ]

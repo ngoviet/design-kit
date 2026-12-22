@@ -3,8 +3,10 @@
 #
 # Đây cũng là phép thử "chạy độc lập": container Linux sạch, không có Edge, không có skill Impeccable.
 # Mọi thứ cổng cần phải đến từ repo, npm, hoặc `design-kit setup`.
+# Từ 22/12/2026 chia ba loại việc chạy song song (static, test theo phần, cổng theo cặp hướng): sáu hướng và nhiều khối hơn mà chạy nối tiếp thì
+# quá nửa giờ. Việc `check` ở cuối gộp kết quả: main bắt buộc đúng tên này, đừng đổi.
 # Image Playwright có sẵn Node và Chromium, PHẢI cùng phiên bản với playwright-core trong package-lock.json
-# (hiện 1.65.1). Nâng playwright-core thì đổi tag image.
+# (hiện 1.66.1). Nâng playwright-core thì đổi tag image.
 name: CI
 
 on:
@@ -21,26 +23,65 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  static:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
-    env:
-      # Bản Claude Code mà data/claude-themes.json đã đọc màu theme. Nâng bản thì chạy lại scripts/claude-themes.mjs.
-      CLAUDE_CODE_VERSION: 2.1.311
-      DISABLE_AUTOUPDATER: "1"
-      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
-      # Thiếu `claude` thì test check-mod trượt, không lặng lẽ bỏ qua: xanh phải nghĩa là đã chạy.
-      DK_REQUIRE_CLAUDE: "1"
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # `npm ci` chạy luôn script prepare (tsup) ⇒ có dist/bin/design-kit.js.
       - name: install
         run: |
           npm ci --no-audit --no-fund
           cd blocks/react && npm ci --no-audit --no-fund
+
+      - name: tsc, eslint
+        run: |
+          npx tsc -p tsconfig.json
+          npx eslint .
+
+      # Token: mọi cặp màu đạt; bộ màu khớp hạt giống; DESIGN.md sinh từ token phải khớp bản đã commit; lint DESIGN.md.
+      - name: tokens
+        run: |
+          node scripts/kiem-cap-mau.mjs
+          node scripts/sinh-themes.mjs --kiem
+          node scripts/sinh-tuong-phan.mjs --kiem
+          node scripts/sinh-font-du-phong.mjs --kiem
+          sha256sum design/*/DESIGN.md > /tmp/design.sha
+          node scripts/tao-design-md.mjs
+          sha256sum -c /tmp/design.sha
+          npm run lint:design
+
+  test:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        phan: [1, 2, 3, 4]
+    env:
+      # Bản Claude Code mà data/claude-themes.json đã đọc màu theme. Nâng bản thì chạy lại scripts/claude-themes.mjs.
+      CLAUDE_CODE_VERSION: 2.1.354
+      DISABLE_AUTOUPDATER: "1"
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+      # Thiếu `claude` thì test check-mod trượt, không lặng lẽ bỏ qua: xanh phải nghĩa là đã chạy.
+      DK_REQUIRE_CLAUDE: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      # `npm ci` chạy luôn script prepare (tsup) ⇒ có dist/bin/design-kit.js.
+      - name: install
+        run: |
+          npm ci --no-audit --no-fund
+          cd blocks/react && npm ci --no-audit --no-fund
+
+      # Khối React: test khoi.test.ts đo cả bản dựng.
+      - name: react
+        run: cd blocks/react && npm run build
 
       # Claude Code cho check-mod: `claude plugin validate` và `claude plugin test` chạy mod mẫu test/fixtures/mods/xau
       # ngay trên máy, không gọi model, nên không cần đăng nhập hay khoá API. Gói npm tải bản chạy gốc cho Linux.
@@ -53,20 +94,29 @@ jobs:
           node scripts/claude-themes.mjs
           sha256sum -c /tmp/themes.sha
 
-      # tsc, eslint, vitest (test chạy trình duyệt thật: ở đây là Chromium của Playwright).
-      - name: check
-        run: npm run check
+      # vitest chạy trình duyệt thật: ở đây là Chromium của Playwright.
+      - name: vitest
+        run: npx vitest run --shard=${{ matrix.phan }}/4
 
-      # Token: mọi cặp màu đạt; DESIGN.md sinh từ token phải khớp bản đã commit; lint DESIGN.md.
-      - name: tokens
+  gate:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        huong: ["dk=dem,dk=giay", "dk=dam,dk=kinh", "dk=net,dk=vui"]
+    steps:
+      - uses: actions/checkout@v7
+
+      # `npm ci` chạy luôn script prepare (tsup) ⇒ có dist/bin/design-kit.js.
+      - name: install
         run: |
-          node scripts/kiem-cap-mau.mjs
-          sha256sum design/*/DESIGN.md > /tmp/design.sha
-          node scripts/tao-design-md.mjs
-          sha256sum -c /tmp/design.sha
-          npm run lint:design
+          npm ci --no-audit --no-fund
+          cd blocks/react && npm ci --no-audit --no-fund
 
-      # Cổng trên mọi khối, 3 hướng, kể cả trạng thái trong các tệp .steps.json. setup tải engine Impeccable ghim
+      # Cổng trên mọi khối, hai hướng mỗi việc, kể cả trạng thái trong các tệp .steps.json. setup tải engine Impeccable ghim
       # (bản Linux, kiểm sha256) vào ~/.design-kit trong container. Engine tự mở trình duyệt: cổng đưa nó Chromium đầy đủ của
       # Playwright (image có sẵn). Tới 14/12/2026 engine không thấy trình duyệt nào mà bảng vẫn ghi "ok", nên luật Impeccable
       # chưa từng chạy ở đây: bước này trượt khi dòng impeccable không phải đã đo trên mọi trang.
@@ -76,9 +126,24 @@ jobs:
           set -o pipefail
           node dist/bin/design-kit.js setup
           (cd blocks/react && npm run build)
-          node dist/bin/design-kit.js check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam --strict --jobs 4 --no-shots | tee /tmp/gate.txt
+          node dist/bin/design-kit.js check blocks/html blocks/react/dist --query "${{ matrix.huong }}" --strict --jobs 4 --no-shots --full | tee /tmp/gate.txt
           row=$(grep -E '^  impeccable,' /tmp/gate.txt || true)
           if [ -z "$row" ] || grep -Eq 'not measured|skipped' <<< "$row"; then
             echo "::error::Impeccable did not measure every page: ${row:-no impeccable row}"
             exit 1
           fi
+          # Phép đo cứng nào chưa cho kết quả thì dòng status nói "(not measured: …)": "pass" kèm đuôi đó không phải là đạt.
+          status=$(grep -m 1 -E '^status:' /tmp/gate.txt || true)
+          if [ -z "$status" ] || grep -Fq '(not measured:' <<< "$status"; then
+            echo "::error::A hard check did not run everywhere: ${status:-no status line}"
+            exit 1
+          fi
+
+  check:
+    if: always()
+    needs: [static, test, gate]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "static=${{ needs.static.result }} test=${{ needs.test.result }} gate=${{ needs.gate.result }}"
+          [ "${{ needs.static.result }}" = success ] && [ "${{ needs.test.result }}" = success ] && [ "${{ needs.gate.result }}" = success ]

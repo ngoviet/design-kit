@@ -11,8 +11,8 @@ import { type NetWatch, settleAfterChange } from "./settle.js";
  *   cả trang, nên chữ đặt px KHÔNG phải lỗi AA: phần "thân chữ không to lên" là quy ước (theo HIG N40), phần mất chữ là 1.4.4.
  * - `text-spacing` (WCAG 1.4.12, c47): giãn dòng 1,5, cách đoạn 2 em, giãn chữ 0,12 em, giãn từ 0,16 em; báo chữ mới bị cắt hay che.
  * - `font-unit` (WCAG F94, N38): cỡ chữ chỉ theo đơn vị khung nhìn, không có phần rem/em/%: phóng trang cũng không to lên.
- * - `text-scale` (13/12/2026): `<meta name="text-scale" content="scale">` cho Chrome, Edge 146 trên Android lấy cỡ chữ của hệ
- *   điều hành làm cỡ chữ gốc. Trang mà mọi thân chữ đã theo cỡ chữ người đọc (rem) thì nên có thẻ; trang có thẻ thì không được
+ * - `text-scale` (13/12/2026): `<meta name="text-scale" content="scale">` cho Chrome, Edge từ 146 lấy cỡ chữ của hệ điều hành làm cỡ
+ *   chữ gốc, thay cho cách tự can thiệp của trình duyệt (tự phóng chữ trên điện thoại, phóng cả trang trên Windows; css-fonts-5). Trang mà mọi thân chữ đã theo cỡ chữ người đọc (rem) thì nên có thẻ; trang có thẻ thì không được
  *   tự đặt cỡ chữ gốc (đo bằng cùng lượt 200%: cỡ chữ gốc không to lên). Trang chữ px thì thẻ vô ích, `text-zoom` đã báo.
  *
  * `data-zoom-ok="<lý do>"` trên phần tử hay tổ tiên: chữ cố ý không to theo (nhãn trong biểu đồ, huy hiệu).
@@ -89,6 +89,12 @@ function toggleSpacing(on: boolean): void {
   };
   walk(document);
 }
+
+/** Lời báo theo giá trị: có phần px thì phóng trang vẫn làm chữ to lên, chỉ cỡ chữ người đọc chọn là không tới được (22/12/2026). */
+export const fontUnitWhy = (value: string): string =>
+  /\dpx\b/i.test(value)
+    ? "font-size in viewport units and px ignores the reader's font size, page zoom may still enlarge it (add a rem part):"
+    : "font-size only in viewport units, so zooming cannot enlarge it (add a rem part):";
 
 /** Luật `font-size` chỉ theo khung nhìn, đang áp cho phần tử có chữ hiện ra. */
 export function probeFontUnit(): ProbeHit[] {
@@ -232,8 +238,11 @@ export async function spacingPass(page: Page, net: NetWatch): Promise<ResizeFind
   }
 }
 
-/** Cỡ chữ mặc định gấp đôi ở khổ hiện tại. */
-export async function zoomPass(page: Page, net: NetWatch): Promise<ResizeFinding[]> {
+/**
+ * Cỡ chữ mặc định gấp đôi ở khổ hiện tại. `lossOnly`: chỉ báo chữ mất và trang tràn. Khổ điện thoại dùng cách này (22/12/2026): thanh tab và đầu
+ * trang gọn chỉ có ở đó, còn chữ nào không theo cỡ người đọc thì khổ rộng nhất đã nói, báo lại ở mỗi khổ là lặp.
+ */
+export async function zoomPass(page: Page, net: NetWatch, lossOnly = false): Promise<ResizeFinding[]> {
   const cdp = await page.context().newCDPSession(page);
   const set = (standard: number, fixed: number): Promise<unknown> => cdp.send("Page.setFontSizes", { fontSizes: { standard, fixed } });
   const out: ResizeFinding[] = [];
@@ -244,15 +253,17 @@ export async function zoomPass(page: Page, net: NetWatch): Promise<ResizeFinding
   try {
     await set(32, 26);
     await settleText(page, net);
-    const stuck = await page.evaluate(stuckText, GROW_MIN);
+    const stuck = lossOnly ? [] : await page.evaluate(stuckText, GROW_MIN);
     const rootNow = (await page.evaluate(textScaleState)).root;
     const rootFollows = rootNow >= scale.root * GROW_MIN;
     // Cỡ gốc gần như đứng yên là px cố định. Cỡ gốc to lên một phần (công thức phóng theo màn lớn: 22 → 32 px ở 4K) không
     // chặn thẻ; thân chữ to chưa đủ thì text-zoom báo.
-    if (scale.meta && rootNow < scale.root * ROOT_FIXED) {
+    if (lossOnly) {
+      // thẻ text-scale không đổi theo khổ
+    } else if (scale.meta && rootNow < scale.root * ROOT_FIXED) {
       out.push({ check: "text-scale", where: "html", detail: `has <meta name="text-scale"> but sets the root font size (${+scale.root.toFixed(1)}px → ${+rootNow.toFixed(1)}px with the reader's font size at 200%), so the system text size cannot reach rem: leave the font-size of :root and html unset` });
     } else if (!scale.meta && rootFollows && scale.text > 0 && !stuck.length) {
-      out.push({ check: "text-scale", where: "page", detail: `sizes text in rem but has no <meta name="text-scale" content="scale">: Chrome and Edge on Android (146+) then ignore the system text size; add it to <head>` });
+      out.push({ check: "text-scale", where: "page", detail: `sizes text in rem but has no <meta name="text-scale" content="scale">: Chrome and Edge (146+) then ignore the system text size; add it to <head>` });
     }
     // Một dòng cho mỗi bộ chọn: cả trang đặt px thì không cần lặp lại từng đoạn.
     const by = new Map<string, { n: number; value: string }>();

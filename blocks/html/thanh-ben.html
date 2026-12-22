@@ -4,89 +4,159 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
 <title>Khối: khung ứng dụng có thanh bên</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
+
   /* ---- Khối: khung ứng dụng (thanh bên cố định ở màn rộng, ngăn kéo <dialog> ở màn hẹp) ---- */
-  .shell { min-height: 100dvh; display: grid; grid-template-columns: 1fr; }
-  @media (min-width: 60rem) { .shell { grid-template-columns: 16rem minmax(0, 1fr); } }
-  .side { background: var(--surface); border-right: 1px solid var(--border); padding: var(--sp-4) var(--sp-3); display: none; }
-  @media (min-width: 60rem) { .side { display: block; position: sticky; top: 0; height: 100dvh; overflow-y: auto; } }
-  .side .brand { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-4); font: 700 var(--fs-base)/1 var(--font-display); }
-  .side .brand svg { width: 1.5rem; height: 1.5rem; color: var(--accent-border, var(--accent)); }
+  .shell { --ben: 0rem; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); }
+  /* Màn rộng: thanh bên và phần chính chung một ô lưới, phần chính chừa lề bằng bề rộng thanh. Nhờ vậy một dải .tran (tràn mép) chạy tiếp
+     dưới thanh bên: hướng có thanh kính thì thấy nội dung mờ phía sau, hướng thanh đặc thì trông như dải bắt đầu từ mép thanh. */
+  .side { display: none; }
+  @media (min-width: 60rem) {
+    .shell { --ben: 16rem; }
+    .side, .main { grid-area: 1 / 1; }
+    .side { display: block; justify-self: start; width: var(--ben); position: sticky; top: 0; z-index: 3; height: 100dvh; overflow-y: auto; padding: var(--sp-4) var(--sp-3); border-right-width: var(--bw); }
+  }
+  .main { min-width: 0; padding-left: var(--ben); }
+  .brand { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-4); font: 700 var(--fs-base)/1.2 var(--font-display); }
+  .brand svg { width: 1.5rem; height: 1.5rem; flex: none; color: var(--accent-border, var(--accent)); }
   .group + .group { margin-top: var(--sp-4); }
   .group h2 { font: 600 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); letter-spacing: 0; padding: 0 var(--sp-3); margin-bottom: var(--sp-1); }
   .group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.125rem; }
-  .group a { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--hit); padding: 0 var(--sp-3); border-radius: var(--r-sm); color: var(--text-2); text-decoration: none; font: 500 var(--fs-sm)/1.2 var(--font-ui, var(--font-body)); }
+  .group a { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--hit); padding: 0 var(--sp-3); border-radius: var(--r-sm); corner-shape: var(--corner); color: var(--text-2); text-decoration: none; font: 500 var(--fs-sm)/1.2 var(--font-ui, var(--font-body)); }
   .group a svg { width: 1.125rem; height: 1.125rem; flex: none; }
-  .group a:hover { background: var(--surface-2); color: var(--text); }
-  .group a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-text); }
-  .main { min-width: 0; }
-  .topbar { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 2; }
+  .group a:hover { background: color-mix(in oklab, var(--text) 8%, transparent); color: var(--text); }
+  .group a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  .topbar { display: flex; align-items: center; gap: var(--sp-3); min-height: 3.75rem; padding: var(--sp-2) var(--sp-4); border-bottom-width: var(--bw); position: sticky; top: var(--dk-xa-top, 0); z-index: 2; }
   .topbar h1 { font-size: var(--fs-md); letter-spacing: 0; }
   @media (min-width: 60rem) { .open-side { display: none; } .topbar { padding-inline: var(--sp-6); } }
-  .content { padding: var(--sp-6) var(--sp-4); max-width: 60rem; }
+  .content { padding: var(--sp-6) var(--sp-4) var(--sp-8); max-width: 72rem; }
   @media (min-width: 60rem) { .content { padding-inline: var(--sp-6); } }
   /* Máy gập mở như sách (nhỏ hơn 60rem nên thanh bên là ngăn kéo): cột nội dung gọn ở nửa đầu. */
   @media (horizontal-viewport-segments: 2) { .content { max-width: env(viewport-segment-width 0 0); } }
-  .content p { color: var(--text-2); }
-  .drawer { margin: 0; width: min(18rem, 85vw); height: 100dvh; max-height: none; padding: var(--sp-4) var(--sp-3); border: 0; border-right: 1px solid var(--border); background: var(--surface); color: var(--text); }
-  .drawer::backdrop { background: oklch(0.15 0.01 250 / 0.5); }
-  .drawer .close { margin-left: auto; display: flex; }
+
+  .drawer { margin: 0; width: min(18rem, 85vw); height: 100dvh; max-height: none; padding: var(--sp-4) var(--sp-3); border-width: 0 var(--bw) 0 0; border-radius: 0 var(--r-lg) var(--r-lg) 0; color: var(--text); }
+  /* Giá trị lùi: ::backdrop chỉ thừa hưởng biến CSS từ Chrome 122, trước đó var(--scrim) rỗng và nền thành trong suốt. */
+  .drawer::backdrop { background: var(--scrim, rgb(0 0 0 / 0.5)); }
+  .dr-dau { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-3); }
+  .dr-dau .brand { padding-block: 0; }
   @media (prefers-reduced-motion: no-preference) {
     .drawer[open] { animation: keo var(--dur-2) var(--ease-out); }
     @keyframes keo { from { transform: translateX(-100%); } }
   }
+
+  /* Trang mẫu (không thuộc khối) */
+  .content h2 { font-size: var(--fs-md); letter-spacing: 0; line-height: var(--lh-snug); margin-bottom: var(--sp-1); }
+  .content > section + section { margin-top: var(--sp-6); }
+  .content .ghi { color: var(--text-2); margin-bottom: var(--sp-4); }
+  .tran { margin-inline: calc(-1 * var(--ben) - var(--sp-4)) calc(-1 * var(--sp-4)); padding-inline: calc(var(--ben) + var(--sp-4)) var(--sp-4); overflow-x: auto; scrollbar-width: thin; }
+  @media (min-width: 60rem) { .tran { margin-inline: calc(-1 * var(--ben) - var(--sp-6)) 0; padding-inline: calc(var(--ben) + var(--sp-6)) 0; } }
+  .tran:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+  .cot { display: grid; grid-auto-flow: column; grid-auto-columns: 1.125rem; align-items: end; gap: 0.3125rem; width: max-content; height: 12rem; padding-block: var(--sp-2); }
+  .cot i { height: calc(var(--h) * 1%); border-radius: var(--r-sm) var(--r-sm) 0 0; background: color-mix(in oklab, var(--accent-border, var(--accent)) 50%, var(--surface)); }
+  .cot i.dinh { background: var(--accent-border, var(--accent)); }
+  @media (forced-colors: active) { .cot i { background: CanvasText; forced-color-adjust: none; } }
+  .ds { list-style: none; margin: 0; padding: var(--sp-2) var(--sp-5); }
+  .ds li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); padding-block: var(--row-pad); }
+  .ds li + li { border-top: var(--bw) solid var(--border); }
+  .ds strong { display: block; font-weight: 600; }
 </style>
 </head>
 <body>
   <a class="skip-link btn btn-primary" href="#noi-dung">Tới nội dung</a>
   <!-- KHỐI BẮT ĐẦU: thanh-ben -->
-  <template id="nav-tpl">
-    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5 6.5 16M12 11.5l5.5 4.5"/></svg>Mạng nhà</div>
-    <div class="group"><h2>Theo dõi</h2><ul>
-      <li><a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Tổng quan</a></li>
-      <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>Thiết bị</a></li>
-      <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8 3 4"/></svg>Lưu lượng</a></li>
-    </ul></div>
-    <div class="group"><h2>Quản lý</h2><ul>
-      <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a6 6 0 0 1 6 6v4l2 3H4l2-3V9a6 6 0 0 1 6-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>Cảnh báo</a></li>
-      <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Cài đặt</a></li>
-    </ul></div>
-  </template>
   <div class="shell">
-    <aside class="side" aria-label="Điều hướng chính"><nav id="side-nav"></nav></aside>
+    <aside class="side bar" aria-label="Thanh bên">
+      <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5 6.5 16M12 11.5l5.5 4.5"/></svg>Mạng nhà</div>
+      <nav id="side-nav" aria-label="Điều hướng chính">
+        <div class="group"><h2>Theo dõi</h2><ul>
+          <li><a href="#tong-quan" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Tổng quan</a></li>
+          <li><a href="#thiet-bi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>Thiết bị</a></li>
+          <li><a href="#luu-luong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8 3 4"/></svg>Lưu lượng</a></li>
+        </ul></div>
+        <div class="group"><h2>Quản lý</h2><ul>
+          <li><a href="#canh-bao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a6 6 0 0 1 6 6v4l2 3H4l2-3V9a6 6 0 0 1 6-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>Cảnh báo</a></li>
+          <li><a href="#cai-dat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Cài đặt</a></li>
+        </ul></div>
+      </nav>
+    </aside>
     <div class="main">
-      <header class="topbar">
-        <button class="btn btn-ghost btn-icon open-side" type="button" aria-label="Mở điều hướng" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-        <h1>Tổng quan</h1>
+      <header class="topbar bar">
+        <button class="btn btn-ghost btn-icon open-side" type="button" commandfor="drawer" command="show-modal" aria-label="Mở điều hướng" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <h1 id="tieu-de" tabindex="-1">Tổng quan</h1>
       </header>
-      <main class="content" id="noi-dung">
-        <p>Màn rộng hơn 60rem: thanh bên luôn hiện và dính theo chiều cao màn hình. Màn hẹp: nút ở đầu trang mở ngăn kéo bằng <code>&lt;dialog&gt;</code>. Ngăn kéo tự giữ focus bên trong, đóng bằng Esc và trả focus về nút.</p>
+      <main class="content" id="noi-dung" tabindex="-1">
+        <section aria-labelledby="ll-h">
+          <h2 id="ll-h">Lưu lượng 3 ngày qua</h2>
+          <p class="ghi small">Mỗi cột là một giờ, mới nhất ở bên phải. Cao nhất 214 Mb/s lúc 21:00 tối qua.</p>
+          <div class="tran cuon-ngang" id="bieu-do" tabindex="0" role="region" aria-label="Biểu đồ lưu lượng 3 ngày, cuộn ngang để xem giờ cũ hơn">
+            <div class="cot"><i style="--h:20"></i><i style="--h:13"></i><i style="--h:9"></i><i style="--h:8"></i><i style="--h:9"></i><i style="--h:13"></i><i style="--h:22"></i><i style="--h:31"></i><i style="--h:30"></i><i style="--h:25"></i><i style="--h:26"></i><i style="--h:29"></i><i style="--h:41"></i><i style="--h:42"></i><i style="--h:31"></i><i style="--h:35"></i><i style="--h:44"></i><i style="--h:58"></i><i class="dinh" style="--h:78"></i><i class="dinh" style="--h:90"></i><i class="dinh" style="--h:96"></i><i class="dinh" style="--h:97"></i><i class="dinh" style="--h:74"></i><i style="--h:40"></i><i style="--h:22"></i><i style="--h:14"></i><i style="--h:10"></i><i style="--h:9"></i><i style="--h:8"></i><i style="--h:12"></i><i style="--h:20"></i><i style="--h:28"></i><i style="--h:33"></i><i style="--h:30"></i><i style="--h:24"></i><i style="--h:27"></i><i style="--h:40"></i><i style="--h:38"></i><i style="--h:30"></i><i style="--h:34"></i><i style="--h:42"></i><i style="--h:55"></i><i class="dinh" style="--h:72"></i><i class="dinh" style="--h:80"></i><i class="dinh" style="--h:88"></i><i class="dinh" style="--h:91"></i><i class="dinh" style="--h:70"></i><i style="--h:36"></i><i style="--h:18"></i><i style="--h:12"></i><i style="--h:9"></i><i style="--h:8"></i><i style="--h:8"></i><i style="--h:10"></i><i style="--h:16"></i><i style="--h:30"></i><i style="--h:34"></i><i style="--h:28"></i><i style="--h:26"></i><i style="--h:31"></i><i style="--h:44"></i><i style="--h:40"></i><i style="--h:33"></i><i style="--h:30"></i><i style="--h:36"></i><i style="--h:48"></i><i class="dinh" style="--h:66"></i><i class="dinh" style="--h:82"></i><i class="dinh" style="--h:94"></i><i class="dinh" style="--h:100"></i><i class="dinh" style="--h:76"></i><i style="--h:42"></i></div>
+          </div>
+        </section>
+        <section aria-labelledby="tb-h">
+          <h2 id="tb-h">Thiết bị cần xem</h2>
+          <p class="ghi small">23 trong 26 thiết bị đang trực tuyến.</p>
+          <ul class="ds surface">
+            <li><span><strong>Wi‑Fi tầng 3</strong><span class="muted small">Mất kết nối từ 08:12</span></span><span class="badge badge-bad">Mất kết nối</span></li>
+            <li><span><strong>Camera cổng</strong><span class="muted small">Rớt 4 lần trong đêm qua</span></span><span class="badge badge-warn">Chập chờn</span></li>
+            <li><span><strong>Máy in phòng làm việc</strong><span class="muted small">Có bản cập nhật 2.8.1</span></span><span class="badge badge-info">Cập nhật</span></li>
+            <li><span><strong>NAS lưu trữ</strong><span class="muted small">Sao lưu xong lúc 02:40</span></span><span class="badge badge-ok">Trực tuyến</span></li>
+            <li><span><strong>TV phòng khách</strong><span class="muted small">Đang phát, 35 Mb/s</span></span><span class="badge badge-ok">Trực tuyến</span></li>
+            <li><span><strong>Khoá cửa chính</strong><span class="muted small">Pin còn 64%</span></span><span class="badge badge-ok">Trực tuyến</span></li>
+          </ul>
+        </section>
       </main>
     </div>
   </div>
-  <dialog class="drawer" id="drawer" aria-label="Điều hướng">
-    <button class="btn btn-ghost btn-icon close" type="button" aria-label="Đóng điều hướng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <nav id="drawer-nav"></nav>
+  <dialog class="drawer pop" id="drawer" aria-label="Điều hướng">
+    <div class="dr-dau">
+      <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4M12 11.5 6.5 16M12 11.5l5.5 4.5"/></svg>Mạng nhà</div>
+      <button class="btn btn-ghost btn-icon close" type="button" commandfor="drawer" command="close" aria-label="Đóng điều hướng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <nav id="drawer-nav" aria-label="Điều hướng chính"></nav>
   </dialog>
+  <script src="_lui.js" defer></script>
+  <script>
+    // Mở và đóng ngăn kéo do trình duyệt lo (command, commandfor; _lui.js cho máy cũ). Ở đây chỉ còn: chép danh sách sang ngăn kéo,
+    // và ba lúc phải đóng mà trình duyệt không tự biết.
+    (() => {
+      const dr = document.getElementById("drawer"), sideNav = document.getElementById("side-nav"), drNav = document.getElementById("drawer-nav"), h1 = document.getElementById("tieu-de");
+      drNav.append(...[...sideNav.children].map((n) => n.cloneNode(true)));
+      // 1. Chọn một mục: app một trang không nạp lại, không đóng thì ngăn kéo che mất trang vừa mở. Focus sang tiêu đề trang mới.
+      for (const nav of [sideNav, drNav]) nav.addEventListener("click", (e) => {
+        const a = e.target.closest("a");
+        if (!a) return;
+        for (const x of document.querySelectorAll("#side-nav a, #drawer-nav a")) {
+          if (x.getAttribute("href") === a.getAttribute("href")) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+        }
+        h1.textContent = a.textContent.trim();
+        if (dr.open) { dr.close(); h1.focus({ preventScroll: true }); }
+      });
+      // 2. Chạm ra ngoài hộp. So toạ độ, vì chạm vào phần đệm của ngăn kéo cũng cho e.target là chính nó. Chưa dùng closedby="any":
+      //    Chrome trước 154 và Firefox để cú chạm đó lọt xuống nút nằm dưới nền.
+      const ngoai = (e) => { const r = dr.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+      let tuNgoai = false;
+      dr.addEventListener("pointerdown", (e) => { tuNgoai = e.target === dr && ngoai(e); });
+      dr.addEventListener("click", (e) => { if (tuNgoai && e.target === dr && ngoai(e)) dr.close(); });
+      // 3. Xoay máy hay kéo rộng cửa sổ tới khổ có thanh bên cố định.
+      matchMedia("(min-width: 60rem)").addEventListener("change", (e) => { if (e.matches && dr.open) dr.close(); });
+    })();
+  </script>
   <!-- KHỐI KẾT THÚC: thanh-ben -->
   <script>
-    const tpl = document.getElementById("nav-tpl").content;
-    document.getElementById("side-nav").append(tpl.cloneNode(true));
-    document.getElementById("drawer-nav").append(tpl.cloneNode(true));
-    const dr = document.getElementById("drawer");
-    document.querySelector(".open-side").addEventListener("click", () => dr.showModal());
-    dr.querySelector(".close").addEventListener("click", () => dr.close());
-    dr.addEventListener("click", (e) => { if (e.target === dr) dr.close(); });
+    // Trang mẫu: biểu đồ mở ở giờ mới nhất, giờ cũ nằm bên trái.
+    const bd = document.getElementById("bieu-do"); bd.scrollLeft = bd.scrollWidth;
   </script>
 </body>
 </html>

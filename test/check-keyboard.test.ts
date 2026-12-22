@@ -412,6 +412,11 @@ describe("forced-colors", () => {
   it("leaves transparent borders and outlines, underlines, system colors, forced-color-adjust, wrappers, images, plain-text buttons, weight, ticks, icons and markers", async () => {
     expect(text(await on("may-nguoi-dung-ep-mau-dung.html", (p) => forcedColorsPass(p, 30)))).toBe("");
   });
+  it("judges the item that is chosen at that moment, not the one remembered (a contents list that follows the scroll)", async () => {
+    const trang = (them: string): string => `<style>a{color:#333;text-decoration:none;display:block}[aria-current]{${them}}</style><nav><a id="m1" href="#x" aria-current="true">Một</a><a id="m2" href="#y">Hai</a><a id="m3" href="#z">Ba</a></nav><script>matchMedia("(forced-colors: active)").addEventListener("change", () => { m1.removeAttribute("aria-current"); m2.setAttribute("aria-current", "true"); })</script>`;
+    expect(await on(trang("color:#06c;text-decoration:underline"), (p) => forcedColorsPass(p), true)).toEqual([]);
+    expect((await on(trang("color:#06c"), (p) => forcedColorsPass(p), true)).map((f) => /#([\w-]+)/.exec(f.where)![1])).toEqual(["m2"]);
+  });
   it("puts colors back and leaves nothing on window", async () => {
     await on("may-nguoi-dung-ep-mau-sai.html", async (p) => {
       const list = await forcedColorsPass(p);

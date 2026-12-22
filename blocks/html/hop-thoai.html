@@ -4,26 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
 <title>Khối: hộp thoại xác nhận</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  .item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); }
-  .item strong { display: block; }
+
+  /* Trang mẫu: danh sách để xoá thật, thấy được hộp thoại trả lời thế nào. */
+  .ds { list-style: none; margin: 0; padding: var(--sp-2) var(--sp-5); }
+  .ds li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-block: var(--sp-3); }
+  .ds li + li { border-top: var(--bw) solid var(--border); }
+  .ds strong { display: block; font-weight: 600; }
+  .ket-qua { margin-top: var(--sp-4); color: var(--text-2); min-height: 1.6em; }
 
   /* ---- Khối: hộp thoại xác nhận (dùng <dialog> gốc: tự bẫy focus, Esc đóng, trả focus) ---- */
-  .dlg {
-    width: min(100% - 2 * var(--sp-4), 28rem); padding: 0; border: 1px solid var(--border); border-radius: var(--r-lg);
-    background: var(--surface); color: var(--text); box-shadow: var(--shadow-2);
-  }
-  .dlg::backdrop { background: oklch(0.15 0.01 250 / 0.55); }
+  .dlg { width: min(100% - 2 * var(--sp-4), 28rem); padding: 0; color: var(--text); }
+  /* Giá trị lùi: ::backdrop chỉ thừa hưởng biến CSS từ Chrome 122, trước đó var(--scrim) rỗng và nền thành trong suốt. */
+  .dlg::backdrop { background: var(--scrim, rgb(0 0 0 / 0.5)); }
   .dlg form { padding: var(--sp-5); display: grid; gap: var(--sp-4); }
-  .dlg h2 { font-size: var(--fs-lg); }
+  .dlg h2 { font-size: var(--fs-lg); overflow-wrap: anywhere; }
   .dlg p { margin: 0; color: var(--text-2); }
   .dlg ul { margin: 0; padding-left: 1.2em; color: var(--text-2); display: grid; gap: var(--sp-1); }
   .dlg .actions { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-2); }
@@ -33,7 +40,7 @@
   @media (max-height: 30rem) {
     .dlg { max-height: calc(100dvh - var(--sp-4)); }
     .dlg form { padding: var(--sp-4); gap: var(--sp-3); }
-    .dlg .actions { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border); background: var(--surface); }
+    .dlg .actions { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)); padding: var(--sp-3) var(--sp-4); border-top: var(--bw) solid var(--border); background: var(--surface); }
   }
   @media (prefers-reduced-motion: no-preference) {
     .dlg[open] { animation: hien var(--dur-2) var(--ease-out); }
@@ -46,19 +53,23 @@
     <h1>Hộp thoại xác nhận</h1>
     <p class="lede">Dùng cho hành động khó hoàn tác. Hộp thoại nói rõ mất gì. Nút an toàn được focus trước, nút nguy hiểm ghi đúng tên hành động.</p>
 
-    <div class="item surface">
-      <div><strong>Điểm phát Wi‑Fi tầng 3</strong><span class="muted small">192.168.1.31 · mất kết nối từ 08:12</span></div>
-      <button class="btn btn-danger" type="button" id="mo-xoa">Xoá thiết bị</button>
-    </div>
+    <ul class="ds surface" id="ds" tabindex="-1" aria-label="Thiết bị ngoại tuyến">
+      <li data-ten="Điểm phát Wi‑Fi tầng 3" data-ngay="90" data-quy-tac="4"><div><strong>Điểm phát Wi‑Fi tầng 3</strong><span class="muted small">192.168.1.31 · mất kết nối từ 08:12</span></div>
+        <button class="btn btn-danger" type="button" id="mo-xoa" commandfor="xac-nhan-xoa" command="show-modal" aria-haspopup="dialog" aria-label="Xoá thiết bị Điểm phát Wi‑Fi tầng 3">Xoá thiết bị</button></li>
+      <li data-ten="Camera sân sau" data-ngay="30" data-quy-tac="2"><div><strong>Camera sân sau</strong><span class="muted small">192.168.1.35 · mất kết nối từ hôm qua</span></div>
+        <button class="btn btn-danger" type="button" commandfor="xac-nhan-xoa" command="show-modal" aria-haspopup="dialog" aria-label="Xoá thiết bị Camera sân sau">Xoá thiết bị</button></li>
+    </ul>
+    <p class="ket-qua" id="ket-qua" role="status"></p>
 
     <!-- KHỐI BẮT ĐẦU: hop-thoai -->
-    <dialog class="dlg" id="xac-nhan-xoa" aria-labelledby="xoa-h" aria-describedby="xoa-mo-ta">
+    <!-- Không có closedby="any": lỡ chạm ra ngoài không được tính là câu trả lời cho việc xoá. -->
+    <dialog class="dlg pop" id="xac-nhan-xoa" role="alertdialog" aria-labelledby="xoa-h" aria-describedby="xoa-mo-ta">
       <form method="dialog">
-        <h2 id="xoa-h">Xoá “Điểm phát Wi‑Fi tầng 3”?</h2>
+        <h2 id="xoa-h">Xoá “<span data-cho="ten">Điểm phát Wi‑Fi tầng 3</span>”?</h2>
         <p id="xoa-mo-ta">Thiết bị sẽ biến mất khỏi danh sách theo dõi. Những thứ sau cũng bị xoá và không khôi phục được:</p>
         <ul>
-          <li>Lịch sử lưu lượng 90 ngày</li>
-          <li>4 quy tắc cảnh báo gắn với thiết bị</li>
+          <li>Lịch sử lưu lượng <span data-cho="ngay">90</span> ngày</li>
+          <li><span data-cho="quyTac">4</span> quy tắc cảnh báo gắn với thiết bị</li>
         </ul>
         <div class="actions">
           <button class="btn btn-secondary" value="huy" autofocus>Giữ lại</button>
@@ -66,14 +77,39 @@
         </div>
       </form>
     </dialog>
+    <script src="_lui.js" defer></script>
+    <script>
+      // Nút mở có command="show-modal" nên trình duyệt tự mở; ở đây chỉ điền tên trước khi mở và đọc câu trả lời khi đóng.
+      (() => {
+        const dlg = document.getElementById("xac-nhan-xoa");
+        let dong = null;
+        for (const nut of document.querySelectorAll('[commandfor="xac-nhan-xoa"]')) nut.addEventListener("click", () => {
+          dong = nut.closest("li");
+          for (const cho of dlg.querySelectorAll("[data-cho]")) cho.textContent = dong.dataset[cho.dataset.cho];
+        });
+        dlg.addEventListener("close", () => {
+          // Đọc rồi xoá ngay. Chromium 111 giữ returnValue cũ khi đóng bằng Esc: lần trước bấm Xoá thì lần này Esc cũng thành "xoa"
+          // (đo 22/12/2026; Edge 159 trả chuỗi rỗng). Xoá ở đây chứ không trước showModal(), vì command mở hộp mà không qua mã này.
+          const traLoi = dlg.returnValue;
+          dlg.returnValue = "";
+          if (traLoi === "xoa" && dong) xoa(dong);
+        });
+        function xoa(li) {
+          const ds = li.parentElement, ke = li.nextElementSibling ?? li.previousElementSibling, ten = li.dataset.ten;
+          li.remove();
+          // Nút vừa bấm đã mất theo dòng: đưa focus sang dòng kế, hết dòng thì về danh sách, đừng để rơi về đầu trang.
+          (ke?.querySelector("button") ?? ds).focus();
+          if (!ke) ds.innerHTML = '<li class="muted">Không còn thiết bị ngoại tuyến nào.</li>';
+          document.getElementById("ket-qua").textContent = `Đã xoá ${ten} cùng lịch sử và quy tắc cảnh báo.`;
+        }
+      })();
+    </script>
     <!-- KHỐI KẾT THÚC: hop-thoai -->
   </main>
 
   <script>
-    const dlg = document.getElementById("xac-nhan-xoa");
-    document.getElementById("mo-xoa").addEventListener("click", () => dlg.showModal());
     // ?mo=1 mở sẵn để cổng kiểm (design-kit check … --query mo=1) đo cả trạng thái mở.
-    if (new URLSearchParams(location.search).get("mo") === "1") dlg.showModal();
+    if (new URLSearchParams(location.search).get("mo") === "1") document.getElementById("xac-nhan-xoa").showModal();
   </script>
 </body>
 </html>

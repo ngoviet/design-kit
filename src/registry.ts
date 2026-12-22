@@ -5,6 +5,7 @@ import { HOME_HELP } from "./commands/home.js";
 import { INLINE_HELP, inlineCommand } from "./commands/inline.js";
 import { DOI_MAU_HELP, doiMauCommand, KIEM_MAU_HELP, kiemMauCommand } from "./commands/mau.js";
 import { SETUP_HELP, setupCommand } from "./commands/setup.js";
+import { UPDATE_HELP, updateCommand } from "./commands/update.js";
 import type { Runtime } from "./runtime.js";
 
 export const DESCRIPTION =
@@ -50,8 +51,15 @@ export const COMMANDS: Record<string, CommandSpec> = {
     help: SETUP_HELP,
     run: setupCommand,
   },
+  // Phải có ở đây: thiếu thì axi-sdk-js dùng `update` của nó, cài gói design-kit từ npm (tên chưa phải của mình).
+  update: {
+    usage: "update",
+    summary: "print this version and the command that installs a release from GitHub; installs nothing",
+    help: UPDATE_HELP,
+    run: updateCommand,
+  },
   "doi-mau": {
-    usage: "doi-mau --huong <dem|giay|dam> --nhan <0-360> --ra <file.css>",
+    usage: "doi-mau --huong <dem|giay|dam|kinh|net|vui> --nhan <0-360> --ra <file.css>",
     summary: "swap a direction's accent hue to fit a brand, re-solve lightness so every pair still passes WCAG",
     help: DOI_MAU_HELP,
     run: doiMauCommand,

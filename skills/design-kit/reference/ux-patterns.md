@@ -75,8 +75,8 @@ next item, pleading characters or random rewards for children · consent by defa
 - **M07 What do I type** (W) real example beside the field; wrong blocks, odd asks; numbers are text fields with a numeric keyboard. `form-dang-nhap`
 - **M08 Prove who you are** (M) one OTP box that accepts paste; code not link by SMS; offer a passkey after sign-in, never as the only way. `form-dang-nhap`
 - **M09 Booking** (S) full slots dimmed, not hidden; confirmation says day, time, place, bring what; reminders carry Move and Cancel. `trinh-tu`
-- **M10 Checkout** (M) total with fees from the product page; guest first; review before placing; order page with code and date. `trinh-tu`
-- **M11 Cannot find it** (M) no-result gives a way on; match without diacritics, rank exact first; say the search scope. `bo-loc`
+- **M10 Checkout** (M) total with fees from the product page; guest first; review before placing; order page with code and date. `gio-hang`
+- **M11 Cannot find it** (M) no-result gives a way on; match without diacritics, rank exact first; say the search scope. `tim-chon`, `bang-du-lieu`
 - **M12 Long list** (M) "filtering by" bar always visible; Back keeps filters and scroll; paginate to find again, scroll to browse. `bo-loc`, `bang-du-lieu`
 - **M13 Edit one, compare another** (W) side panel that does not cover the table; two editors: both versions, none preselected. `bang-du-lieu`
 - **M14 Act on many rows** (W) "12 of 1,240 selected"; this page vs all results; a result list of done, failed and why. `bang-du-lieu`
@@ -84,19 +84,19 @@ next item, pleading characters or random rewards for children · consent by defa
 - **M16 One number to understand and take** (W) updates in place, "how it is computed" with source and date, copy and share link. `chi-so`
 - **M17 Wait over 1 s** (M) which step, how long; disable the pressed button; Stop; let people do something else. Under 1 s: silence. `trang-thai`
 - **M18 Offline, stale data** (W) keep the content, show its age, lock only what needs the network, unsent items get Retry. `trang-thai`
-- **M19 Did the device get it** (W) locks, gates, pumps: never "done" before the device confirms; mute devices get On and Off buttons, not a switch.
+- **M19 Did the device get it** (W) locks, gates, pumps: never "done" before the device confirms; mute devices get On and Off buttons, not a switch. `nha-minh`
 - **M20 Slip of the hand** (M) easy to redo: do it, keep Undo; costly: ask and name it; chain reaction: type the name. Undo sits beside the change (a toast is gone before some people reach it); the kit's `thong-bao` keeps it in the toast for deletions. `thong-bao`, `hop-thoai`, `chon-mau`
 - **M21 Too many alerts** (M) three levels; thresholds with hysteresis; repeat less, stop when someone takes it; "mute until". Never batch smoke, gas, water, intrusion. `thong-bao`
-- **M22 One glance** (M) quiet when normal, the odd one speaks in words; find by room or dependency; show data age. `chi-so`
+- **M22 One glance** (M) quiet when normal, the odd one speaks in words; find by room or dependency; show data age. `chi-so`, `bieu-do`
 - **M23 Keep a rhythm without pressure** (M) weekly goal with days off; a part counts; after a long break an ordinary session, debt paid silently; one shared bar, no ranking.
-- **M24 Wrong: why** (S) the right answer plus one line of why; one retry first; praise the act, not the person.
-- **M25 End and let go** (M) what was done and what is next; stop at natural points; invite the next person on a shared device. `trang-thai`
-- **M26 Cannot read well yet** (M) instructions as picture and voice, clear with the sound off; three choices (convention); everyday verbs; nothing that works only by dragging, double tap or long press.
+- **M24 Wrong: why** (S) the right answer plus one line of why; one retry first; praise the act, not the person. `bai-hoc`
+- **M25 End and let go** (M) what was done and what is next; stop at natural points; invite the next person on a shared device. `trang-thai`, `bai-hoc`
+- **M26 Cannot read well yet** (M) instructions as picture and voice, clear with the sound off; three choices (convention); everyday verbs; nothing that works only by dragging, double tap or long press. `bai-hoc`
 - **M27 First time among others** (M) short rules beside the editor, one small concrete act, empty room shows the next meeting.
 - **M28 Bad people, bad posts** (M) mute, block, report in one menu; reports get an answer.
-- **M29 Trust an AI answer** (M) source beside the sentence, pointing at the passage; say what is unsure; sample-check by a person.
-- **M30 AI acts for you** (M) two questions: can it be undone, do outsiders see it; preview what will be sent or deleted; a few approvals along the way; log with Undo.
-- **M31 Fix an AI result** (M) select a part, then command; frequent commands as buttons; retry, previous version and dismiss beside the result.
+- **M29 Trust an AI answer** (M) source beside the sentence, pointing at the passage; say what is unsure; sample-check by a person. `tro-chuyen`
+- **M30 AI acts for you** (M) two questions: can it be undone, do outsiders see it; preview what will be sent or deleted; a few approvals along the way; log with Undo. `tro-chuyen`
+- **M31 Fix an AI result** (M) select a part, then command; frequent commands as buttons; retry, previous version and dismiss beside the result. `tro-chuyen`
 - **M32 Watch, listen, 3D** (M) continue first, autoplay off, captions one tap and remembered; 3D has pictures and text and a Home view.
 
 ## Vietnamese layer

@@ -28,6 +28,10 @@ export interface CopyCategory {
   res: Array<{ src: string; flags: string }>;
   /** Khối chữ khớp một trong các mẫu này thì bỏ qua cả nhóm. */
   unless: Array<{ src: string; flags: string }>;
+  /** Bộ chọn CSS: chữ nằm trong phần tử khớp thì không phải chuyện của nhóm (nhãn ô, tiêu đề cột, khung trò chuyện). Rỗng: không giới hạn. */
+  notIn: string;
+  /** Bộ chọn CSS: trang có phần tử khớp đang hiện thì bỏ cả nhóm (tài liệu cho lập trình viên có khối mã). */
+  notWith: string;
 }
 export interface CopyRules {
   categories: CopyCategory[];
@@ -78,6 +82,7 @@ export function parseCopyRules(json: string, file: string): CopyRules {
     if (!Number.isInteger(max) || max < 0 || (max > 0 && max < min)) bad(`${id}: max must be a whole number ≥ min, or absent`);
     if (c.assumed !== undefined && c.assumed !== "skip") bad(`${id}: assumed must be "skip" or absent`);
     for (const k of ["bare", "unlessLink"] as const) if (c[k] !== undefined && typeof c[k] !== "boolean") bad(`${id}: ${k} must be true or false`);
+    for (const k of ["notIn", "notWith"] as const) if (c[k] !== undefined && (typeof c[k] !== "string" || !(c[k] as string).trim())) bad(`${id}: ${k} must be a CSS selector`);
     const phrases = (c.phrases ?? []) as unknown[];
     const regex = (c.regex ?? []) as unknown[];
     const unlessRaw = (c.unless ?? []) as unknown[];
@@ -112,7 +117,7 @@ export function parseCopyRules(json: string, file: string): CopyRules {
       res.push({ src: start && !(src as string).startsWith("^") ? `^(?:${src as string})` : (src as string), flags });
     }
     if (!res.length) bad(`${id}: no phrases or regex`);
-    return { id, label, gen: Number(c.gen ?? 1), min, max, attr: c.scope === "text+attr", skipAssumed: c.assumed === "skip", bare: c.bare === true, unlessLink: c.unlessLink === true, res, unless };
+    return { id, label, gen: Number(c.gen ?? 1), min, max, attr: c.scope === "text+attr", skipAssumed: c.assumed === "skip", bare: c.bare === true, unlessLink: c.unlessLink === true, res, unless, notIn: (c.notIn as string | undefined) ?? "", notWith: (c.notWith as string | undefined) ?? "" };
   });
   const v = (o.vagueLinks ?? {}) as Record<string, unknown>;
   const names = Array.isArray(v.names) ? (v.names as unknown[]).filter((n): n is string => typeof n === "string").map((n) => n.normalize("NFC").toLowerCase()) : [];
@@ -178,15 +183,18 @@ export function probeCopy(rules: CopyRules): CopyResult {
     const d = getComputedStyle(el).display;
     return d.startsWith("inline") || d === "contents";
   };
-  /** Chữ của một khối: nút chữ và phần tử inline bên trong, dừng ở khối con (khối con được chấm riêng). */
-  const blockText = (el: Element): string => {
+  /**
+   * Chữ của một khối: nút chữ và phần tử inline bên trong, dừng ở khối con (khối con được chấm riêng). `except`: bỏ chữ của phần tử khớp bộ chọn này
+   * (nhãn, nút là inline nên chữ của chúng nằm trong khối cha).
+   */
+  const blockText = (el: Element, except = ""): string => {
     let s = "";
     for (const n of Array.from(el.childNodes)) {
       if (n.nodeType === 3) s += n.textContent ?? "";
       else if (n.nodeType === 1) {
         const c = n as Element;
         if (c.tagName === "BR") s += " ";
-        else if (!skipped(c) && getComputedStyle(c).display !== "none" && inline(c)) s += blockText(c);
+        else if (!skipped(c) && !(except && c.matches(except)) && getComputedStyle(c).display !== "none" && inline(c)) s += blockText(c, except);
         else s += " ";
       }
     }
@@ -231,14 +239,23 @@ export function probeCopy(rules: CopyRules): CopyResult {
   // Mã lỗi có lời giải thích: ít nhất ba từ khác trong cùng dòng, hay ở khối ngay trước, ngay sau.
   const explained = (el: Element, text: string, hit: string): boolean =>
     words(text.replace(hit, " ")) >= 3 || [el.previousElementSibling, el.nextElementSibling].some((x) => !!x && shown(x) && words(norm(x.textContent ?? "")) >= 3);
+  // Nguồn của điểm đánh giá: liên kết ra ngoài, dữ liệu có cấu trúc, hay liên kết trong trang mà chữ hoặc địa chỉ nói tới đánh giá.
+  const REVIEWS = /đánh giá|nhận xét|reviews?|ratings?|danh-gia|nhan-xet/iu;
   const sourced = (el: Element): boolean =>
-    !!el.closest("a[href^='http'], [itemprop], [itemscope]") || !!el.querySelector("a[href^='http'], [itemprop]");
+    !!el.closest("a[href^='http'], [itemprop], [itemscope]") || !!el.querySelector("a[href^='http'], [itemprop]") ||
+    [el.closest("a[href]"), ...Array.from(el.querySelectorAll("a[href]"))].some((a) => !!a && REVIEWS.test(`${norm(a.textContent ?? "")} ${a.getAttribute("href")}`));
   const regs = rules.categories.map((c) => ({ c, res: c.res.map((r) => new RegExp(r.src, r.flags)), unless: c.unless.map((r) => new RegExp(r.src, r.flags)) }));
+  // Hai nhóm cùng lời báo (chỗ trống trong ngoặc và chỗ trống bằng chữ) không báo hai lần cho một khối.
+  const told = new Map<string, Set<Element>>();
   for (const { c, res, unless } of regs) {
+    if (c.notWith && all.some((el) => el.matches(c.notWith) && shown(el))) continue;
+    const said = told.get(c.label) ?? new Set<Element>();
+    told.set(c.label, said);
     const distinct = new Map<string, Element>();
     const found: ProbeHit[] = [];
-    for (const t of texts) {
-      if (t.attr && !c.attr) continue;
+    for (const x of texts) {
+      const t = c.notIn && !x.attr && x.el.querySelector(c.notIn) ? { ...x, text: norm(blockText(x.el, c.notIn)) } : x;
+      if ((t.attr && !c.attr) || (!t.attr && said.has(t.el)) || (c.notIn && t.el.closest(c.notIn))) continue;
       if (unless.some((re) => re.test(t.text)) || (c.unlessLink && sourced(t.el))) continue;
       for (const re of res) {
         const m = re.exec(t.text);
@@ -248,6 +265,7 @@ export function probeCopy(rules: CopyRules): CopyResult {
         const hit = whole.slice(0, 60);
         const where = t.el === document.documentElement ? "<title>" : `${label(t.el)}${t.attr ? " (attribute)" : ""}`;
         if (c.min === 1) {
+          if (!t.attr) said.add(t.el);
           found.push({ where, value: `${c.label}: "${hit}"` });
           distinct.set(hit.toLowerCase(), t.el);
           break; // một dòng cho mỗi khối và nhóm
@@ -296,14 +314,17 @@ export function probeCopy(rules: CopyRules): CopyResult {
   const hero = h1?.closest("section, header, [class*='hero' i]") ?? h1?.parentElement ?? null;
   if (hero && hero.querySelector("a[href], button")) {
     const region = [hero, hero.nextElementSibling].filter((e): e is Element => !!e);
-    const NUM = /\d[\d.,]*\s*(\+|%|k\b|m\b|x\b|×|\/\d+)?/iu;
+    const NUM = /\d/;
+    // Số khoe ở ít nhất nửa số ô, và ít nhất một ô khoe kiểu khác phần trăm (trang máy chủ ghi CPU 45%, RAM 62%).
+    const LOUD = /\d[\d.,]*\s*(?:k|m|triệu|nghìn|ngàn)?\s*(?:\+|×|x(?![\p{L}\p{N}]))|(?<!\d)24\/7(?!\d)|(?<!\d)\d[.,]\d\s*\/\s*5(?!\d)/iu;
+    const boasts = (cells: string[]): boolean => cells.filter((s) => LOUD.test(s) || /\d\s*%/.test(s)).length * 2 >= cells.length && cells.some((s) => LOUD.test(s));
     for (const r of region) {
       // Không tính: hàng của bảng, nhóm nút lọc ("24 giờ · 7 ngày · 30 ngày"), và hình minh hoạ sản phẩm trong
       // <figure> hay aria-hidden (ảnh chụp giả của app, số liệu trạng thái chứ không phải chỉ số khoe).
       const strip = [r, ...Array.from(r.querySelectorAll("*"))].find((el) => {
         if (el.closest("table, figure, [aria-hidden='true']")) return false;
         const kids = Array.from(el.children).filter(shown);
-        return kids.length >= ss.min && kids.length <= ss.max &&
+        return kids.length >= ss.min && kids.length <= ss.max && boasts(kids.map((k) => norm(k.textContent ?? ""))) &&
           kids.every((k) => {
             if (k.matches("a[href], button, input, select, [role=button]") || k.querySelector("a[href], button, input, select, [role=button]")) return false;
             const t = norm(k.textContent ?? "");

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Menu mở khi rê và cả khi bấm, nút chưa có aria-expanded</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.menu { position: relative; display: inline-block; }
+.menu ul { display: none; position: absolute; top: 100%; left: 0; margin: 0; padding: 0.5rem; list-style: none; min-width: 12rem; background: #f4f4f4; }
+.menu:hover ul, .menu.mo ul { display: block; }
+.menu ul a { display: block; padding: 0.75rem 0.5rem; color: #1a1a1a; }
+button { font: inherit; min-height: 2.75rem; padding: 0 1rem; }
+</style>
+</head>
+<body>
+<nav aria-label="Chính">
+  <div class="menu">
+    <button type="button" onclick="this.parentElement.classList.toggle('mo')">Sản phẩm</button>
+    <ul><li><a href="#a">Camera</a></li><li><a href="#b">Bộ phát Wi-Fi</a></li></ul>
+  </div>
+</nav>
+<main><h1>Mạng nhà</h1><p>Chọn nhóm sản phẩm ở trên.</p></main>
+</body>
+</html>

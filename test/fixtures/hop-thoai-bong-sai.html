@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Hộp thoại trong shadow root: nút Lưu nằm ngoài màn</title>
+<style>
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #f5f6f8; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 60rem; margin: 0 auto; }
+h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 0.5rem; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.5rem; }
+p { margin: 0 0 1rem; }
+.truong { margin-bottom: 1rem; }
+label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+input { display: block; width: 100%; height: 2.75rem; font: inherit; padding: 0 0.75rem; border: 1px solid #767b85; border-radius: 0.5rem; background: #fff; color: inherit; }
+.nut { display: flex; gap: 0.75rem; justify-content: flex-end; }
+button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0 1.25rem; border-radius: 0.5rem; border: 1px solid #767b85; background: #fff; color: #1a1a1a; }
+button.chinh { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+button:focus-visible, input:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+
+</style>
+</head>
+<body>
+<main>
+  <h1>Thiết bị trong nhà</h1>
+  <p>Phòng khách có 6 thiết bị đang chạy.</p>
+</main>
+<them-thiet-bi></them-thiet-bi>
+<script>
+customElements.define("them-thiet-bi", class extends HTMLElement {
+  connectedCallback() {
+    const css = `*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #f5f6f8; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 60rem; margin: 0 auto; }
+h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 0.5rem; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.5rem; }
+p { margin: 0 0 1rem; }
+.truong { margin-bottom: 1rem; }
+label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+input { display: block; width: 100%; height: 2.75rem; font: inherit; padding: 0 0.75rem; border: 1px solid #767b85; border-radius: 0.5rem; background: #fff; color: inherit; }
+.nut { display: flex; gap: 0.75rem; justify-content: flex-end; }
+button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0 1.25rem; border-radius: 0.5rem; border: 1px solid #767b85; background: #fff; color: #1a1a1a; }
+button.chinh { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+button:focus-visible, input:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.nen { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5); }
+.hop { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; border-radius: 0.75rem; padding: 1.5rem; width: 100%; max-width: min(30rem, calc(100% - 2rem)); }`;
+    this.attachShadow({ mode: "open" }).innerHTML = `<style>${css}</style>
+<div class="nen" aria-hidden="true"></div>
+<div class="hop" role="dialog" aria-modal="true" aria-labelledby="tieu-de" tabindex="-1">
+    <h2 id="tieu-de">Thêm thiết bị</h2>
+    <p>Thiết bị mới sẽ xuất hiện trong danh sách của phòng đã chọn.</p>
+    <form>
+      <div class="truong"><label for="ten">Tên thiết bị</label><input id="ten" name="ten" type="text" autocomplete="off"></div>
+      <div class="truong"><label for="phong">Phòng</label><input id="phong" name="phong" type="text" autocomplete="off"></div>
+      <div class="truong"><label for="ip">Địa chỉ IP</label><input id="ip" name="ip" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div class="truong"><label for="mac">Địa chỉ MAC</label><input id="mac" name="mac" type="text" autocomplete="off"></div>
+      <div class="truong"><label for="hang">Hãng sản xuất</label><input id="hang" name="hang" type="text" autocomplete="off"></div>
+      <div class="truong"><label for="serial">Số sê-ri</label><input id="serial" name="serial" type="text" autocomplete="off"></div>
+      <div class="truong"><label for="ngay">Ngày lắp</label><input id="ngay" name="ngay" type="date"></div>
+      <div class="truong"><label for="bao-hanh">Hạn bảo hành</label><input id="bao-hanh" name="bao-hanh" type="date"></div>
+      <div class="nut"><button type="button" class="phu">Huỷ</button><button type="submit" class="chinh">Lưu thiết bị</button></div>
+    </form>
+</div>`;
+  }
+});
+</script>
+</body>
+</html>

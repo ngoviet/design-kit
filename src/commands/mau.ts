@@ -18,10 +18,10 @@ interface MauLib {
 }
 const lib = async (): Promise<MauLib> => (await import(pathToFileURL(join(kitRoot(), "scripts", "doi-mau-lib.mjs")).href)) as MauLib;
 
-export const DOI_MAU_HELP = `usage: design-kit doi-mau --huong <dem|giay|dam> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css>
+export const DOI_MAU_HELP = `usage: design-kit doi-mau --huong <dem|giay|dam|kinh|net|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css>
 description: Swap a direction's accent hue (and optionally the neutral tint) to fit a brand, keep the structure, then re-solve lightness so every color pair still passes WCAG. Writes a drop-in replacement for tokens/<huong>.css
 flags[4]:
-  --huong <dem|giay|dam>: direction to start from
+  --huong <dem|giay|dam|kinh|net|vui>: direction to start from
   --nhan <0-360>: accent hue (red 25, orange 45, amber 70, green 145, teal 180, blue 250, purple 300)
   --trung-tinh <0-360>: neutral tint hue (warm 50-70, cool 240-260); default keeps the direction's
   --ra <file.css>: output file (link it instead of tokens/<huong>.css)
@@ -30,17 +30,19 @@ examples[2]:
   design-kit doi-mau --huong giay --nhan 145 --ra src/styles/giay.css
 `;
 
-export const KIEM_MAU_HELP = `usage: design-kit kiem-mau [<file.css> --huong <dem|giay|dam>]
-description: Check every role pair (text, accent, status, border, focus) for WCAG 2 contrast and sRGB gamut, light and dark. No file: the kit's three token files
+export const KIEM_MAU_HELP = `usage: design-kit kiem-mau [<file.css> --huong <dem|giay|dam|kinh|net|vui>]
+description: Check every role pair (text, accent, status, border, focus) for WCAG 2 contrast and sRGB gamut in light, dark and system-dark (the prefers-color-scheme block), read as a browser does: later blocks override, any CSS color. No file: every direction in the kit's tokens/
 flags[1]:
-  --huong <dem|giay|dam>: direction of the file (default dem)
+  --huong <dem|giay|dam|kinh|net|vui>: direction of the file (default dem)
 examples[2]:
   design-kit kiem-mau
   design-kit kiem-mau ./dem.css --huong dem
 `;
 
+const anyOf = (names: string[]): string => `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+
 const DOI_FLAGS: Record<string, FlagSpec> = {
-  huong: { type: "string", hint: "--huong dem|giay|dam" },
+  huong: { type: "string", hint: "--huong dem|giay|dam|kinh|net|vui" },
   nhan: { type: "string", hint: "--nhan <0-360>" },
   "trung-tinh": { type: "string", hint: "--trung-tinh <0-360>" },
   ra: { type: "string", hint: "--ra <file.css>" },
@@ -58,7 +60,7 @@ export async function doiMauCommand(args: string[], rt: Runtime): Promise<Record
   const p = parseCommandArgs("doi-mau", args, DOI_FLAGS);
   const m = await lib();
   const huong = p.str("huong");
-  if (!huong || !m.HUONG.includes(huong)) fail("--huong must be dem, giay or dam", "VALIDATION_ERROR", ["Run `design-kit doi-mau --help` for usage"]);
+  if (!huong || !m.HUONG.includes(huong)) fail(`--huong must be ${anyOf(m.HUONG)}`, "VALIDATION_ERROR", ["Run `design-kit doi-mau --help` for usage"]);
   const nhan = hue(p.str("nhan"), "nhan");
   if (nhan === undefined) fail("--nhan is required (accent hue 0-360)", "VALIDATION_ERROR", ["Run `design-kit doi-mau --help` for hue examples"]);
   const ra = p.str("ra");
@@ -85,19 +87,19 @@ export async function kiemMauCommand(args: string[], rt: Runtime): Promise<Recor
   const m = await lib();
   const file = p.positionals[0];
   const huong = p.str("huong") ?? "dem";
-  if (!m.HUONG.includes(huong)) fail("--huong must be dem, giay or dam", "VALIDATION_ERROR");
-  if (!file && p.str("huong") !== undefined) fail("--huong needs a file (without one all three kit directions are checked)", "VALIDATION_ERROR", [`Example: design-kit kiem-mau tokens/${huong}.css --huong ${huong}`, "Run `design-kit kiem-mau` for the kit's three token files"]);
+  if (!m.HUONG.includes(huong)) fail(`--huong must be ${anyOf(m.HUONG)}`, "VALIDATION_ERROR");
+  if (!file && p.str("huong") !== undefined) fail("--huong needs a file (without one every kit direction is checked)", "VALIDATION_ERROR", [`Example: design-kit kiem-mau tokens/${huong}.css --huong ${huong}`, "Run `design-kit kiem-mau` for the kit's own token files"]);
   if (file && !existsSync(resolve(rt.cwd, file))) fail(`not found: ${file}`, "VALIDATION_ERROR");
   let r: ReturnType<typeof m.kiemMau>;
   try {
     r = file ? m.kiemMau([[resolve(rt.cwd, file), huong]]) : m.kiemMau();
   } catch (e) {
-    fail(`${file ?? "tokens"}: ${(e as Error).message}`, "VALIDATION_ERROR", ["Pass the --huong whose [data-dk] blocks the file holds (dem, giay or dam)"]);
+    fail(`${file ?? "tokens"}: ${(e as Error).message}`, "VALIDATION_ERROR", [`Pass the --huong whose [data-dk] blocks the file holds (${anyOf(m.HUONG)})`]);
   }
   if (r.fails.length) process.exitCode = 1;
   return {
     status: r.fails.length ? `fail: ${r.fails.length} of ${r.total} pairs below WCAG or out of sRGB gamut` : `pass: ${r.total} pairs`,
-    checked: file ? `${file} as ${huong}` : "tokens/dem.css, tokens/giay.css, tokens/dam.css",
+    checked: file ? `${file} as ${huong}` : m.HUONG.map((h) => `tokens/${h}.css`).join(", "),
     fails: r.fails.length ? r.fails : "0 failing pairs",
   };
 }

@@ -1,4 +1,5 @@
 [
   { "name": "loi", "do": [{ "click": "button.submit" }] },
+  { "name": "hien-mat-khau", "do": [{ "fill": ["#current-password", "matkhau-dai-9"] }, { "click": ".toggle" }] },
   { "name": "loi-may-chu", "do": [{ "fill": ["#email", "ha.nguyen@vidu.vn"] }, { "fill": ["#current-password", "matkhau-dai-9"] }, { "click": "button.submit" }, { "wait": 1200 }] }
 ]

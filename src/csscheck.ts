@@ -92,7 +92,8 @@ export function probeCss(skip?: string[] | void): CssHit[] {
   const FONT_CSS = /^https:\/\/(fonts\.googleapis\.com|fonts\.bunny\.net|use\.typekit\.net|fonts\.cdnfonts\.com|api\.fontshare\.com)\//;
   let blind = false;
   const mediaOn = (m: MediaList): boolean => !m.mediaText || matchMedia(m.mediaText).matches;
-  const rulesOf = (list: CSSRuleList, root: Document | ShadowRoot, parent: string, ios: boolean): void => {
+  // `scope`: gốc của @scope đang ở trong; ngoài @scope thì `:scope` là gốc trang, để nguyên.
+  const rulesOf = (list: CSSRuleList, root: Document | ShadowRoot, parent: string, ios: boolean, scope = ":scope"): void => {
     for (const r of Array.from(list)) {
       if (r instanceof CSSImportRule) {
         if (r.styleSheet && mediaOn(r.media)) sheetOf(r.styleSheet, root, ios);
@@ -108,13 +109,14 @@ export function probeCss(skip?: string[] | void): CssHit[] {
       // Luật lồng (CSS nesting): `&` là bộ chọn của luật cha. Khai báo lồng (CSSNestedDeclarations) không có bộ chọn riêng.
       let sel = parent;
       if (r instanceof CSSStyleRule) {
-        if (!parent) sel = r.selectorText;
+        if (!parent) sel = r.selectorText.replace(/:scope(?![\w-])/g, scope);
         else sel = r.selectorText.includes("&") ? r.selectorText.replace(/&/g, `:is(${parent})`) : `:is(${parent}) ${r.selectorText}`;
       }
       const style = (r as CSSStyleRule).style as CSSStyleDeclaration | undefined;
       if (sel && style?.length) decls.push({ sel, style, root, ios: touch });
       const inner = (r as CSSGroupingRule).cssRules as CSSRuleList | undefined;
-      if (inner?.length) rulesOf(inner, root, sel, touch);
+      const from = r.constructor.name === "CSSScopeRule" ? (r as CSSRule & { start: string | null }).start : null;
+      if (inner?.length) rulesOf(inner, root, sel, touch, from ? `:is(${from})` : scope);
     }
   };
   const sheetOf = (s: CSSStyleSheet, root: Document | ShadowRoot, ios: boolean): void => {
@@ -541,7 +543,14 @@ export function probeCss(skip?: string[] | void): CssHit[] {
       const cs = getComputedStyle(el);
       if (/^(absolute|fixed)$/.test(cs.position) && typed(el, "top") !== "auto" && typed(el, "bottom") !== "auto") return true;
       const p = up(el);
-      return /%/.test(h) && depth < 8 && !!p && p !== document.body && p !== de && known(p, depth + 1);
+      if (!p || depth >= 8 || p === document.body || p === de) return false;
+      if (/%/.test(h)) return known(p, depth + 1);
+      // Bị kéo cho đầy hàng flex cao cố định hay ô lưới có hàng khai bằng px: ảnh về muộn không đổi được chiều cao đó.
+      const ps = getComputedStyle(p);
+      if (h !== "auto" || !/^(stretch|normal)$/.test(cs.alignSelf === "auto" ? ps.alignItems : cs.alignSelf) || typed(el, "margin-top") === "auto" || typed(el, "margin-bottom") === "auto") return false;
+      if (/flex$/.test(ps.display)) return /^row/.test(ps.flexDirection) && ps.flexWrap === "nowrap" && known(p, depth + 1);
+      const rows = [typed(p, "grid-template-rows"), typed(p, "grid-auto-rows")].filter((v) => v && v !== "none").join(" ");
+      return /grid$/.test(ps.display) && /px/.test(rows) && !/auto|content|fr|%/.test(rows);
     };
     const groups = new Map<string, { n: number; tag: string }>();
     for (const el of all) {

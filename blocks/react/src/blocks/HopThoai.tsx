@@ -21,7 +21,7 @@ export function HopThoaiXoa({ ten, mat, onConfirm, defaultOpen }: { ten: string;
       <AlertDialogTrigger asChild>
         <Button variant="destructive">Xoá thiết bị</Button>
       </AlertDialogTrigger>
-      <AlertDialogContent className="rounded-lg bg-card p-5 sm:max-w-md sm:p-6 short:gap-3 short:p-4">
+      <AlertDialogContent className="p-5 sm:max-w-md sm:p-6 short:gap-3 short:p-4">
         <AlertDialogHeader className="place-items-start text-left">
           <AlertDialogTitle className="text-[length:var(--fs-lg)] leading-[var(--lh-tight)]">Xoá “{ten}”?</AlertDialogTitle>
           <AlertDialogDescription className="text-base">

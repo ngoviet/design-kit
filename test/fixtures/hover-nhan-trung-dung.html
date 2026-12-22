@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Hai vùng cùng lớp group, chỉ vùng ảnh bìa giấu nút</title>
+<style>
+/* Lớp như Tailwind 3 sinh ra: group-hover không nằm trong @media (hover: hover). */
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.group { position: relative; }
+.rounded-lg { border-radius: 0.5rem; border: 1px solid #999; padding: 1rem; max-width: 30rem; margin-bottom: 1.5rem; }
+.p-2 { min-width: 2.75rem; min-height: 2.75rem; padding: 0.5rem; font: inherit; }
+.opacity-0 { opacity: 0; }
+.group:hover .group-hover\:opacity-100 { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Đà Lạt tháng mười hai</h1>
+  <section aria-label="Ảnh bìa">
+    <div class="group rounded-lg">
+      <p>Ảnh bìa: hồ Tuyền Lâm lúc sáng sớm.</p>
+      <button type="button" class="p-2 opacity-0 group-hover:opacity-100" aria-label="Đổi ảnh bìa"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17l4-1L17 6l-3-3L4 13z" fill="currentColor"/></svg></button>
+    </div>
+  </section>
+  <section aria-label="Bình luận">
+    <h2>Bình luận</h2>
+    <div class="group rounded-lg">
+      <p>Bà ngoại: Đẹp quá, tết này cả nhà mình lên đó nhé.</p>
+      <button type="button" class="p-2" aria-label="Trả lời Bà ngoại"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4L2 10l6 6v-4h6v4h2V8H8z" fill="currentColor"/></svg></button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

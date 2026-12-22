@@ -1,11 +1,16 @@
-import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { CHECKS } from "../src/checks.js";
 import { main } from "../src/cli.js";
+import { installCommand } from "../src/commands/update.js";
 import { dkCache, downloadEngine, engineAsset } from "../src/impeccable.js";
+import { COMMANDS } from "../src/registry.js";
+import { SWEEP_SIZES } from "../src/sizes.js";
+import { VERSION } from "../src/version.js";
 
 const root = join(__dirname, "..");
 const hook = join(root, "hooks", "nhac-giao-dien.mjs");
@@ -299,6 +304,232 @@ describe("plugin hook: UI files changed outside Write/Edit", () => {
   });
 });
 
+describe("plugin hook: what counts as a check, and blocking once (22/12/2026)", () => {
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const T = Date.now() - 3_600_000;
+  const user = (text: string, at: number) => JSON.stringify({ type: "user", timestamp: iso(at), message: { role: "user", content: text } });
+  const use = (id: string, name: string, input: Record<string, unknown>, at: number, more: Record<string, unknown> = {}) =>
+    JSON.stringify({ type: "assistant", timestamp: iso(at), ...more, message: { content: [{ type: "tool_use", id, name, input }] } });
+  const result = (id: string, at: number, content = "ok", is_error = false) =>
+    JSON.stringify({ type: "user", timestamp: iso(at), message: { content: [{ type: "tool_result", tool_use_id: id, content, ...(is_error ? { is_error } : {}) }] } });
+  const put = (f: string, text = "<p>x</p>") => {
+    mkdirSync(dirname(f), { recursive: true });
+    writeFileSync(f, text);
+    return f;
+  };
+  const repo = (...pages: string[]) => {
+    const d = mkdtempSync(join(tmpdir(), "dk-hook-"));
+    for (const p of [...pages, "README.md"]) put(join(d, p));
+    for (const a of [["init", "-q"], ["config", "user.email", "t@example.invalid"], ["config", "user.name", "t"], ["add", "."], ["commit", "-q", "-m", "init"]]) {
+      const r = spawnSync("git", a, { cwd: d, encoding: "utf8" });
+      expect(r.status, r.stderr).toBe(0);
+    }
+    return d;
+  };
+  const stop = (cwd: string, lines: string[], session = sid(), more: Record<string, unknown> = {}) => {
+    const tr = put(join(tmp, "phien", `${session}.jsonl`), lines.join("\n") + "\n");
+    const out = runHook({ hook_event_name: "Stop", session_id: session, transcript_path: tr, cwd, ...more });
+    return out ? (JSON.parse(out) as { reason: string }).reason : "";
+  };
+
+  it("H1: names a page once per edit, also after another page of the same turn was checked", () => {
+    const d = repo("a.html", "b.html");
+    const s = sid();
+    const L = [user("sửa hai trang", T), use("e1", "Edit", { file_path: join(d, "a.html") }, T + 1000), use("e2", "Edit", { file_path: join(d, "b.html") }, T + 2000)];
+    expect(stop(d, L, s)).toMatch(/đã sửa a\.html, b\.html nhưng/);
+    L.push(use("c1", "Bash", { command: "design-kit check a.html --strict" }, T + 3000), result("c1", T + 4000, 'status: "pass: 1 pages"'), user("cảm ơn", T + 5000));
+    expect(stop(d, L, s)).toBe("");
+    // Sửa lại đúng trang đã được giải thích: lần sửa mới, nêu lại, và chỉ nêu trang đó.
+    L.push(use("e3", "Edit", { file_path: join(d, "b.html") }, T + 6000));
+    expect(stop(d, L, s)).toMatch(/đã sửa b\.html nhưng/);
+    expect(stop(d, L, s)).toBe("");
+  });
+
+  it("H2, H6: a page only git sees is named once until a check covers it, and not as this session's edit", () => {
+    const d = repo("a.html");
+    const s = sid();
+    const L = [user("phân tích dữ liệu", T)];
+    const page = join(d, "bao-cao.html");
+    const rewrite = (at: number) => {
+      put(page, `<h1>${at}</h1>`);
+      utimesSync(page, at / 1000, at / 1000);
+    };
+    rewrite(T + 10_000);
+    const first = stop(d, L, s);
+    expect(first).toContain("bao-cao.html đã đổi trong lúc phiên này chạy");
+    expect(first).not.toContain("phiên này đã sửa");
+    for (const at of [20_000, 30_000, 40_000]) {
+      rewrite(T + at);
+      expect([at, stop(d, L, s)]).toEqual([at, ""]);
+    }
+    // Kiểm rồi mà lại đổi: nêu lại một lần.
+    L.push(use("c1", "Bash", { command: "design-kit check bao-cao.html" }, T + 41_000), result("c1", T + 45_000, "status: pass"));
+    expect(stop(d, L, s)).toBe("");
+    rewrite(T + 50_000);
+    expect(stop(d, L, s)).toContain("bao-cao.html");
+    rewrite(T + 60_000);
+    expect(stop(d, L, s)).toBe("");
+    // Rồi chính phiên này sửa nó: lần sửa mới.
+    L.push(use("e1", "Edit", { file_path: page }, T + 61_000));
+    expect(stop(d, L, s)).toContain("phiên này đã sửa bao-cao.html");
+  });
+
+  it("H3: a check a subagent ran counts, one that came before the edit does not", () => {
+    const d = repo("web/index.html");
+    const page = put(join(d, "web", "index.html"), "<p>subagent sửa</p>");
+    const now = statSync(page).mtimeMs;
+    const go = (agentLines: string[], file = "agent-a1.jsonl", mainLines: string[] = []) => {
+      const s = sid();
+      put(join(tmp, "phien", s, "subagents", file), agentLines.join("\n"));
+      return stop(d, [user("làm trang", T), use("t1", "Agent", { prompt: "dựng trang" }, now - 9000), ...mainLines], s);
+    };
+    const edit = use("x1", "Edit", { file_path: page }, now - 5000, { isSidechain: true });
+    const check = (at: number, cmd = "design-kit check web/index.html --strict", cwd = d) => [use("x2", "Bash", { command: cmd }, at, { isSidechain: true, cwd }), result("x2", at + 2000, "status: pass")];
+    expect(go([edit, ...check(now + 1000)])).toBe("");
+    // Workflow để transcript sâu thêm một thư mục; subagent đứng ở thư mục khác thì đường dẫn tính từ chỗ nó đứng.
+    expect(go([edit, ...check(now + 1000, "design-kit check index.html", join(d, "web"))], "workflows/wf_1/agent-a1.jsonl")).toBe("");
+    expect(go([...check(now - 8000), edit])).toContain("phiên này đã sửa web/index.html");
+    expect(go([edit, ...check(now + 1000, "design-kit check ./index.html")])).toContain("web/index.html");
+    // Phiên chính sửa sau lần kiểm của subagent (hai tệp transcript: xếp theo giờ, không theo dòng).
+    utimesSync(page, (now + 9000) / 1000, (now + 9000) / 1000);
+    expect(go(check(now + 1000), "agent-a1.jsonl", [use("e9", "Edit", { file_path: page }, now + 9000)])).toContain("web/index.html");
+  });
+
+  describe("H4: a check that never ran is not a check", () => {
+    const d = mkdtempSync(join(tmpdir(), "dk-hook-"));
+    const page = put(join(d, "a.html"));
+    const after = (out: string, isError: boolean, cmd = "design-kit check a.html --strict", tool = "Bash") =>
+      stop(d, [user("sửa trang", T), use("e1", "Edit", { file_path: page }, T + 1000), result("e1", T + 1500), use("c1", tool, { command: cmd }, T + 2000), result("c1", T + 4000, out, isError)]);
+    /** Lời thật của CLI ở nhánh này, không phải câu tự nghĩ. */
+    const cli = async (argv: string[], env: Record<string, string> = {}) => {
+      let out = "";
+      const prev = process.exitCode;
+      await main({ argv, stdout: { write: (c: string) => (out += c) }, runtime: { env: { ...process.env, ...env }, home: "", cwd: d } });
+      process.exitCode = prev;
+      return out;
+    };
+    it.each([
+      ["Exit code 127\n/usr/bin/bash: line 1: design-kit: command not found", true, "design-kit check a.html --strict", "Bash"],
+      ["/usr/bin/bash: line 1: design-kit: command not found", false, "design-kit check a.html --strict 2>&1 | tail -20", "Bash"],
+      ["Exit code 1\ndesign-kit: The term 'design-kit' is not recognized as a name of a cmdlet, function, script file, or executable program.", true, "design-kit check a.html", "PowerShell"],
+      ["The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file).", true, "design-kit check a.html", "Bash"],
+      ["Permission for this action was denied by the Claude Code auto mode classifier. Reason: [x].", true, "design-kit check a.html", "PowerShell"],
+      ["PreToolUse:Bash hook error: [bash-backslash-guard] …", true, "design-kit check a.html > ra.txt", "Bash"],
+      ["Exit code 143\nCommand timed out after 2m 0.0s", true, "design-kit check a.html --strict", "Bash"],
+      ["Exit code 1\nnpm error code E404\nnpm error 404 Not Found - GET https://registry.npmjs.org/design-kit - Not found", true, "npx design-kit check a.html", "Bash"],
+    ])("blocks after: %s", (out, isError, cmd, tool) => {
+      const r = after(out, isError, cmd, tool);
+      expect(r).toContain("a.html");
+      expect(r).toContain("chưa chạy được");
+    });
+    it("does not bring up a failed check of another page, or one before the edit", () => {
+      const dead = (id: string, cmd: string, at: number) => [use(id, "Bash", { command: cmd }, at), result(id, at + 100, "Exit code 127\n/usr/bin/bash: line 1: design-kit: command not found", true)];
+      const L = [user("sửa trang", T), ...dead("c1", "design-kit check a.html", T + 500), use("e1", "Edit", { file_path: page }, T + 1000), ...dead("c2", "design-kit check khac/b.html", T + 2000)];
+      expect(stop(d, L)).toContain("a.html");
+      expect(stop(d, L)).not.toContain("chưa chạy được");
+    });
+    it("blocks after the gate's own errors: an unknown flag, no browser, a page that does not load", async () => {
+      for (const [out, code] of [
+        [await cli(["check", "a.html", "--stric"]), "VALIDATION_ERROR"],
+        [await cli(["check", "a.html", "--no-cache"], { DK_BROWSER: join(d, "khong-co.exe") }), "BROWSER_MISSING"],
+        [await cli(["check", "http://127.0.0.1:1/a.html", "--no-cache", "--no-shots", "--no-impeccable", "--viewports", "390"]), "LOAD_FAILED"],
+      ] as const) {
+        expect(out).toContain(`code: ${code}`);
+        expect([code, after(`Exit code 2\n${out}`, true)]).toEqual([code, expect.stringContaining("a.html")]);
+        // Qua ống thì mã thoát là của lệnh cuối: vẫn là chưa kiểm.
+        expect([code, after(out, false, "design-kit check a.html | tail -20")]).toEqual([code, expect.stringContaining("a.html")]);
+      }
+    });
+    it.each([
+      ["hard failures under --strict", 'Exit code 1\nstatus: "fail: 1 of 1 pages have hard failures"', true, "design-kit check a.html --strict"],
+      ["output written to a file", "Exit code 1", true, "design-kit check a.html --strict > ra.txt 2>&1"],
+      ["output written to a file, then another tool's error", 'Exit code 1\nerror: "not found: x"\ncode: VALIDATION_ERROR', true, "design-kit check a.html > ra.txt; gh-axi x"],
+      ["another command missing after the gate ran", 'Exit code 127\nstatus: "pass: 1 pages"\n/usr/bin/bash: line 2: tho: command not found', true, "design-kit check a.html; tho"],
+      ["a filter that drops the status line", "  body-size,soft,1 soft", false, "design-kit check a.html | grep soft"],
+      ["moved to the background", "Command running in background with ID: b1. Output is being written to: x", false, "design-kit check a.html"],
+    ])("counts: %s", (_n, out, isError, cmd) => expect(after(out, isError, cmd)).toBe(""));
+    it("reads the result of a command called from a script (its message is empty, the text is in hostContent)", () => {
+      // Dạng thật (transcript 22/12/2026): xong thì message rỗng và chữ ở hostContent; mã thoát khác 0 thì không có hostContent, chữ ở message như lệnh thường.
+      const host = (content: string) =>
+        JSON.stringify({ type: "user", timestamp: iso(T + 4000), message: { content: [{ type: "tool_result", tool_use_id: "c1", content: "", is_error: false }] }, hostContent: [{ type: "tool_result", tool_use_id: "c1", content, is_error: false }] });
+      const go = (line: string) => stop(d, [user("sửa", T), use("e1", "Edit", { file_path: page }, T + 1000), use("c1", "Bash", { command: "design-kit check a.html | tail -5" }, T + 2000), line]);
+      expect(go(host("/usr/bin/bash: line 1: design-kit: command not found"))).toContain("a.html");
+      expect(go(host("status: pass"))).toBe("");
+    });
+    it("an edit that failed changed nothing: the check before it still stands", () => {
+      const L = [user("sửa", T), use("e1", "Edit", { file_path: page }, T + 1000), use("c1", "Bash", { command: "design-kit check a.html" }, T + 2000), result("c1", T + 3000, "status: pass"), use("e2", "Edit", { file_path: page }, T + 4000)];
+      expect(stop(d, [...L, result("e2", T + 4500, "<tool_use_error>String to replace not found in file.</tool_use_error>", true)])).toBe("");
+      expect(stop(d, [...L, result("e2", T + 4500)])).toContain("a.html");
+    });
+  });
+
+  it("H5: every subagent gets its own reminder, then 15 minutes of quiet", () => {
+    const s = sid();
+    const remind = (file: string, agent?: string) => runHook({ hook_event_name: "PostToolUse", session_id: s, cwd: tmp, ...(agent ? { agent_id: agent } : {}), tool_input: { file_path: join(tmp, file) } });
+    for (const who of ["agent-1", "agent-2", undefined]) {
+      expect([who, remind("trang-1.html", who)]).toEqual([who, expect.stringContaining("design-kit check trang-1.html")]);
+      expect([who, remind("trang-2.html", who)]).toEqual([who, ""]);
+      expect([who, remind("logo.svg", who)]).toEqual([who, expect.stringContaining("check-image logo.svg")]);
+      expect([who, remind("logo.svg", who)]).toEqual([who, ""]);
+    }
+  });
+
+  it("H7: real ways of running the gate that used to be missed, and mentions that still do not count", () => {
+    const d = mkdtempSync(join(tmpdir(), "dk-hook-"));
+    const page = put(join(d, "web", "index.html"));
+    const spaced = put(join(d, "du an", "trang (1).html"));
+    put(join(d, "package.json"), JSON.stringify({ scripts: { gate: "design-kit check web --strict", "check:ui": "design-kit check --strict", test: "vitest run" } }));
+    put(join(d, "scripts", "kiem.sh"), '#!/bin/bash\n# Don\'t stop on soft findings\nset -e\ndesign-kit check "$@" --strict\n');
+    put(join(d, "scripts", "khac.sh"), "#!/bin/bash\necho xong\n");
+    const go = (cmd: string, file = page) => (stop(d, [user("sửa", T), use("e", "Edit", { file_path: file }, T + 1000), use("c", "Bash", { command: cmd }, T + 2000), result("c", T + 3000)]) ? "block" : "allow");
+    for (const c of [
+      "# Check the page's layout\ndesign-kit check web/index.html --strict | grep -v 'soft'", "# Let's run the gate\ndesign-kit check web/index.html --strict; echo 'done'",
+      'RA="$(design-kit check web/index.html --strict 2>&1)"; echo "$RA" | tail -20', 'echo "kết quả: $(design-kit check "web/index.html" | head -1)"',
+      "find web -name '*.html' | xargs design-kit check --strict", "find web -name '*.html' -print0 | xargs -0 -n 1 design-kit check", "find web -name '*.html' -exec design-kit check {} +",
+      "xvfb-run design-kit check web/index.html", "xvfb-run -a design-kit check web/index.html", "design-kit check .\\web\\ --strict",
+      "npm run gate", "npm run gate -- --jobs 2", "npm run check:ui -- web/index.html", "pnpm check:ui web/index.html", "cd web && npm run gate", "bash scripts/kiem.sh web/index.html", "./scripts/kiem.sh web",
+    ]) expect([c, go(c)]).toEqual([c, "allow"]);
+    expect(go("design-kit check du\\ an/trang\\ \\(1\\).html --strict", spaced)).toBe("allow");
+    for (const c of [
+      "# design-kit check web/index.html\necho 'xong'", 'git commit -m "chưa chạy \\$(design-kit check web/index.html)"', "echo '$(design-kit check web/index.html)'",
+      "npm run test", "npm run check:ui -- khac/index.html", "bash scripts/kiem.sh khac/x.html", "bash scripts/khac.sh web/index.html", 'echo "npm run gate"', "cat scripts/kiem.sh",
+      'RA="$(design-kit check khac/x.html)"',
+    ]) expect([c, go(c)]).toEqual([c, "block"]);
+  });
+
+  it("still blocks when the machine is slow: only seconds left before its own limit", async () => {
+    // Thời gian còn lại cho git từng là số lẻ (ERR_OUT_OF_RANGE), và lưới chặn lỗi biến nó thành im lặng.
+    const d = repo("a.html");
+    const s = sid();
+    const tr = put(join(tmp, "phien", `${s}.jsonl`), [user("sửa", T), use("e", "Edit", { file_path: join(d, "a.html") }, T + 1000)].join("\n"));
+    const child = spawn(process.execPath, [hook], { stdio: ["pipe", "pipe", "ignore"] });
+    let out = "";
+    child.stdout.on("data", (c: Buffer) => (out += c.toString()));
+    await new Promise((r) => setTimeout(r, 3500));
+    child.stdin.end(JSON.stringify({ hook_event_name: "Stop", session_id: s, transcript_path: tr, cwd: d }));
+    await new Promise((r) => child.on("close", r));
+    expect(out).toContain("a.html");
+  });
+
+  it("H9, H10: odd input ends quietly with exit 0, and a broken state file still lets it block", () => {
+    const quiet = (stdin: string) => {
+      const r = spawnSync(process.execPath, [hook], { input: stdin, encoding: "utf8" });
+      return [r.status, r.stdout, r.stderr];
+    };
+    expect(quiet("null")).toEqual([0, "", ""]);
+    expect(quiet("5")).toEqual([0, "", ""]);
+    expect(quiet(JSON.stringify({ hook_event_name: "Stop", session_id: sid(), transcript_path: tmp, cwd: tmp }))).toEqual([0, "", ""]);
+    const d = mkdtempSync(join(tmpdir(), "dk-hook-"));
+    const page = put(join(d, "a.html"));
+    for (const bad of ["null", "[]", "5", "{", '{"told":null}', '{"told":7}']) {
+      const s = sid();
+      put(join(tmpdir(), "design-kit-hook", `${s}.json`), bad);
+      expect([bad, stop(d, [use("e", "Edit", { file_path: page }, T)], s)]).toEqual([bad, expect.stringContaining("a.html")]);
+      expect([bad, stop(d, [use("e", "Edit", { file_path: page }, T)], s)]).toEqual([bad, ""]);
+    }
+  });
+});
+
 describe("plugin hook: Claude Code mods", () => {
   // Repo giả có một mod (plugin có hooks/hooks.json, giao diện .tsx trong hooks/ vẽ bằng ui.render) và tools/check.sh.
   const repo = mkdtempSync(join(tmpdir(), "dk-mod-"));
@@ -511,6 +742,71 @@ describe("engine download", () => {
   });
 });
 
+describe("update never touches the npm registry (22/12/2026)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const cli = async (...argv: string[]) => {
+    const asked = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", asked);
+    let out = "";
+    const prev = process.exitCode;
+    process.exitCode = undefined;
+    await main({ argv, stdout: { write: (c: string) => (out += c) }, runtime: { env: process.env, home: "", cwd: tmp } });
+    const code = process.exitCode as number | undefined;
+    process.exitCode = prev;
+    return { out, code, asked: asked.mock.calls.length };
+  };
+  // Lệnh `update` có sẵn của axi-sdk-js cài gói design-kit từ npm, tên chưa ai đăng ký. Đừng gọi nó khi bản đè chưa có.
+  it("the help no longer offers the SDK's own update", async () => {
+    const { out } = await cli("--help");
+    expect(out).not.toContain("built-in");
+    expect(out).not.toContain("latest published version");
+    expect(out).toContain("  update: print this version");
+  });
+  it("prints this version and how to install a release, asks no server", async () => {
+    for (const argv of [["update"], ["update", "--check"]]) {
+      const r = await cli(...argv);
+      expect({ code: r.code, asked: r.asked }).toEqual({ code: undefined, asked: 0 });
+      expect(r.out).toContain(VERSION);
+      expect(r.out).toContain("github.com/ngoviet/design-kit/releases/latest");
+      expect(r.out).not.toMatch(/design-kit@latest|npx/);
+    }
+    expect((await cli("update", "--help")).out).toContain("not on the npm registry");
+    expect((await cli("update", "--now")).code).toBe(2);
+  });
+  it("both READMEs install the release this version prints", () => {
+    for (const f of ["README.md", "README.vi.md"]) expect([f, readFileSync(join(root, f), "utf8").includes(installCommand(VERSION))]).toEqual([f, true]);
+  });
+});
+
+describe("what the READMEs say against the code (22/12/2026)", () => {
+  // Tới 0.5.0 README nói 50 phép đo khi cổng có 61, thiếu cờ, thiếu khối: thêm phép đo hay cờ mà quên README thì đỏ ở đây.
+  it.each(["README.md", "README.vi.md"])("%s", (name) => {
+    const text = readFileSync(join(root, name), "utf8");
+    expect(text).toMatch(new RegExp(`^- \\*\\*${CHECKS.length} `, "m"));
+    expect(text).toContain(`checks[${CHECKS.length}]{check,gate,result}`);
+    expect(text).toMatch(new RegExp(`(?:at|ở) ${SWEEP_SIZES.length} (?:more sizes|khổ nữa)`));
+    const missing: string[] = [];
+    for (const [cmd, spec] of Object.entries(COMMANDS)) {
+      if (!text.includes(cmd === "home" ? "`home`" : `design-kit ${cmd}`)) missing.push(cmd);
+      for (const [, flag] of spec.help.matchAll(/^ {2}(--[\w-]+)/gm)) if (flag !== "--help" && !new RegExp(`${flag}(?![\\w-])`).test(text)) missing.push(`${cmd} ${flag}`);
+    }
+    // --check của update chỉ để lệnh cũ của SDK không hỏng.
+    expect(missing).toEqual(["update --check"]);
+    // Mỗi bảng cờ có --limit riêng, vì số mặc định khác nhau.
+    expect(text.match(/^\| `--limit <n>` /gm)).toHaveLength(3);
+    const blocks = readdirSync(join(root, "blocks", "html")).filter((f) => /^[a-z].*\.html$/.test(f)).map((f) => f.slice(0, -5));
+    expect(blocks.filter((b) => !text.includes(`\`${b}\``))).toEqual([]);
+    const giay = /--font-body: ([^;]+);/.exec(readFileSync(join(root, "tokens", "giay.css"), "utf8"))![1]!;
+    expect(text).toContain(`\`${giay}\``);
+    expect(text).toContain('data-dk="dem"');
+  });
+  it("the version is the same everywhere it is written", () => {
+    const json = (f: string) => JSON.parse(readFileSync(join(root, f), "utf8")) as { version: string; plugins: Array<{ version: string }>; packages: Record<string, { version: string }> };
+    // release.yml chỉ so ba tệp đầu với tag; marketplace.json lệch thì người cài plugin thấy bản cũ.
+    expect([json("package.json").version, json(".claude-plugin/plugin.json").version, json(".claude-plugin/marketplace.json").plugins[0]!.version, json("package-lock.json").packages[""]!.version]).toEqual([VERSION, VERSION, VERSION, VERSION]);
+  });
+});
+
 describe("paths in home and setup (25/11/2026)", () => {
   afterEach(() => vi.unstubAllEnvs());
   const show = async (argv: string[], env: Record<string, string | undefined>, home: string) => {
@@ -556,9 +852,9 @@ describe("paths in home and setup (25/11/2026)", () => {
       }
     };
     const [a, kitA] = await help("bộ kit (2)");
-    expect(a).toBe(`cp "${kitA}/design/<dem|giay|dam>/DESIGN.md" ./DESIGN.md`);
+    expect(a).toBe(`cp "${kitA}/design/<dem|giay|dam|kinh|net|vui>/DESIGN.md" ./DESIGN.md`);
     const [b, kitB] = await help("design-kit");
-    expect(b).toBe(`cp ${kitB}/design/<dem|giay|dam>/DESIGN.md ./DESIGN.md`);
+    expect(b).toBe(`cp ${kitB}/design/<dem|giay|dam|kinh|net|vui>/DESIGN.md ./DESIGN.md`);
   });
 });
 
@@ -649,10 +945,10 @@ describe("color commands", () => {
   }
   it("doi-mau writes a token file that still passes every pair, kiem-mau confirms it", async () => {
     const a = await run(["doi-mau", "--huong", "dem", "--nhan", "45", "--trung-tinh", "60", "--ra", "dem.css"]);
-    expect(a.out).toContain("pass: 42 pairs");
+    expect(a.out).toContain("pass: 63 pairs");
     expect(readFileSync(join(tmp, "dem.css"), "utf8")).toContain("--trung-tinh 60");
     const b = await run(["kiem-mau", "dem.css", "--huong", "dem"]);
-    expect(b.out).toContain("pass: 42 pairs");
+    expect(b.out).toContain("pass: 63 pairs");
   });
   it.each([["dem", 250], ["giay", 240], ["dam", 40]] as const)("doi-mau --trung-tinh also moves the shadows of %s (hue %i)", async (huong, goc) => {
     const shadows = (css: string) => [...css.matchAll(/--shadow-\d:[^;]*oklch\(([^)]*)\)/g)].map((m) => m[1]!);
@@ -665,7 +961,7 @@ describe("color commands", () => {
   it("doi-mau stays inside sRGB at hues where rounding used to push chroma out (dem 20, 250)", async () => {
     for (const h of ["20", "250"]) {
       const a = await run(["doi-mau", "--huong", "dem", "--nhan", h, "--ra", `dem-${h}.css`]);
-      expect(a.out).toContain("pass: 42 pairs");
+      expect(a.out).toContain("pass: 63 pairs");
     }
   });
   it("kiem-mau with the wrong --huong says which block is missing", async () => {
@@ -692,6 +988,6 @@ describe("installed next to other packages", () => {
     const r = spawnSync(process.execPath, [join(pkg, "scripts", "kiem-cap-mau.mjs")], { encoding: "utf8", cwd: d, env: { ...process.env, DK_COLORJS: undefined } });
     rmSync(d, { recursive: true, force: true });
     expect(r.stderr).toBe("");
-    expect(r.stdout).toContain("126 cặp");
+    expect(r.stdout).toContain("378 cặp"); // sáu hướng × 63
   });
 });

@@ -20,7 +20,7 @@ const ICON = { rong: Inbox, loi: AlertCircle, "khong-quyen": Lock } as const;
 
 /** Một trong bốn trạng thái của vùng dữ liệu. Mỗi trạng thái nói chuyện gì đang xảy ra và làm gì tiếp. */
 export function TrangThai({ kind, title, children, actions, code, className }: Props) {
-  const box = cn("grid min-h-64 content-center justify-items-start gap-3 rounded-lg border bg-card px-5 py-6", className);
+  const box = cn("grid min-h-64 content-center justify-items-start gap-3 rounded-lg border-(length:--bw) border-(--card-border) bg-(--card-bg) px-5 py-6 [corner-shape:var(--corner)] [box-shadow:var(--card-shadow)] [backdrop-filter:var(--card-blur)]", className);
   if (kind === "dang-tai") {
     return (
       <section aria-busy="true" className={cn(box, "content-start justify-items-stretch gap-4")}>
@@ -46,7 +46,7 @@ export function TrangThai({ kind, title, children, actions, code, className }: P
       <Icon aria-hidden strokeWidth={1.75} className={cn("size-7 text-muted-foreground", kind === "loi" && "text-destructive")} />
       <h2 id={headingId} className="text-[length:var(--fs-md)] leading-[var(--lh-snug)] tracking-normal">{title}</h2>
       <div className="grid gap-3 text-muted-foreground [&_p]:m-0">{children}</div>
-      {code && <code className="rounded-sm bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">{code}</code>}
+      {code && <code className="max-w-full rounded-sm bg-muted [overflow-wrap:anywhere] px-2 py-0.5 font-mono text-xs text-muted-foreground">{code}</code>}
       {actions && <div className="mt-2 flex flex-wrap gap-2">{actions}</div>}
     </section>
   );

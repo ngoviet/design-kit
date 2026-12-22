@@ -1,0 +1,5 @@
+[
+  { "name": "bang-nhanh", "do": [{ "click": "[popovertarget=bang-nhanh]" }] },
+  { "name": "xin-mo-khoa", "do": [{ "click": "[data-khoa]" }] },
+  { "name": "tat-het-den", "do": [{ "click": "#tat-het" }, { "wait": 1200 }] }
+]

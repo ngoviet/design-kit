@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="vi" data-dk="dem">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
+<title>Khối: biểu đồ kèm bảng số</title>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<link rel="stylesheet" href="../../tokens/fonts-local.css">
+<link rel="stylesheet" href="../../tokens/core.css">
+<link rel="stylesheet" href="../../tokens/dem.css">
+<link rel="stylesheet" href="../../tokens/giay.css">
+<link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
+<link rel="stylesheet" href="_base.css">
+<script src="dinh-dang.js"></script>
+<style>
+  /* ---- Khối: biểu đồ kèm bảng số (đường, cột; đọc từng điểm bằng chuột, chạm, phím; SVG vẽ theo cỡ thật của hộp nên chữ không bị co) ---- */
+  .bd {
+    /* Màu từng loạt pha từ token nên theo mọi hướng, mọi bộ màu. Loạt 2 và 3 pha sáng lên (về phía --surface): Giấy và Kính có màu nhấn gần
+       trùng --info, chỉ khác độ sáng mới tách được. Đo 22/12/2026 trên 12 bộ hướng × sáng tối: ba loạt đầu cách nhau ≥ 11 (OKLab ×100), mù màu
+       đỏ lục vẫn ≥ 5. Màu không bao giờ đứng một mình: mỗi loạt còn có kiểu nét và nhãn ở đầu đường. Quá năm loạt thì tách thành nhiều biểu đồ. */
+    --s-1: var(--accent-border, var(--accent));
+    --s-2: color-mix(in oklab, var(--info), var(--surface) 30%);
+    --s-3: color-mix(in oklab, color-mix(in oklab, var(--warn), var(--bad) 50%), var(--surface) 30%);
+    --s-4: color-mix(in oklab, color-mix(in oklab, var(--info), var(--ok) 50%), var(--text) 40%);
+    --s-5: color-mix(in oklab, color-mix(in oklab, var(--warn), var(--bad) 25%), var(--text) 40%);
+    --luoi: var(--border); --chu: var(--text-2);
+    padding: var(--sp-4) var(--sp-5) var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0;
+    font-family: var(--font-ui, var(--font-body));
+  }
+  .bd h2 { font-size: var(--fs-md); line-height: var(--lh-snug); letter-spacing: 0; }
+  .bd :is(h2, h3, p) { overflow-wrap: anywhere; }
+  .bd p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); }
+  .bd p strong { color: var(--text); font-weight: 600; }
+  .bd-dau { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
+  .bd-dau > div { flex: 1 1 12rem; min-width: 0; }
+  .bd-doi { margin-inline-end: calc(-1 * var(--sp-3)); padding-inline: var(--sp-3); }
+  .bd-chu-giai { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-5); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .bd-chu-giai li { display: flex; align-items: center; gap: var(--sp-2); }
+  .bd-chu-giai b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bd-khoa { width: 1.75rem; height: 0.75rem; flex: none; }
+
+  /* Hộp vẽ giãn cho đầy thẻ: hai thẻ cạnh nhau có chú giải dài ngắn khác nhau vẫn bằng đáy. */
+  .bd-ve { position: relative; flex: 1 0 clamp(12rem, 34vh, 17rem); min-width: 0; }
+  .bd-rong .bd-ve { flex-basis: clamp(13rem, 40vh, 21rem); }
+  /* Script chưa vẽ (trang còn đang tải): chừa đúng chỗ của hộp vẽ, thêm một dòng nếu có chú giải (data-chu-giai), để số về thì trang không nhảy. */
+  .bd:not(:has(> :is(.bd-ve, .bd-cho, .bd-trong)))::after { content: ""; flex: 1 0 calc(clamp(12rem, 34vh, 17rem) + var(--cho-chu-giai, 0rem)); }
+  .bd-rong:not(:has(> .bd-ve))::after { flex-basis: calc(clamp(13rem, 40vh, 21rem) + var(--cho-chu-giai, 0rem)); }
+  .bd[data-chu-giai] { --cho-chu-giai: calc(1.5 * var(--fs-sm) + var(--sp-3)); }
+  .bd-ve > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; font: 500 var(--fs-xs)/1 var(--font-ui, var(--font-body)); font-variant-numeric: tabular-nums; }
+  .bd text { fill: var(--chu); }
+  .bd text.dam { fill: var(--text); font-weight: 600; }
+  .bd .luoi { stroke: var(--luoi); stroke-width: var(--bw); shape-rendering: crispEdges; }
+  .bd .truc { stroke: var(--border-strong); }
+  .bd .duong { fill: none; stroke-width: 0.125rem; stroke-linejoin: round; stroke-linecap: round; }
+  .bd .s1 { --s: var(--s-1); } .bd .s2 { --s: var(--s-2); } .bd .s3 { --s: var(--s-3); } .bd .s4 { --s: var(--s-4); } .bd .s5 { --s: var(--s-5); }
+  .bd .duong { stroke: var(--s); }
+  .bd .duong.s2 { stroke-dasharray: 0.5rem 0.3125rem; }
+  .bd .duong.s3 { stroke-dasharray: 0.0625rem 0.3125rem; stroke-width: 0.1875rem; }
+  .bd .duong.s4 { stroke-dasharray: 0.75rem 0.3125rem 0.0625rem 0.3125rem; }
+  .bd .duong.s5 { stroke-dasharray: 0.25rem 0.25rem; stroke-width: 0.15625rem; }
+  .bd .nen-duong { fill: var(--s); opacity: 0.1; }
+  .bd .cham { fill: var(--s); stroke: var(--surface); stroke-width: 0.125rem; }
+  .bd .cot { fill: var(--s); }
+  .bd .cot.dang { fill: color-mix(in oklab, var(--s), var(--text) 30%); }
+  .bd .moc { stroke: var(--text-2); stroke-width: 0.09375rem; stroke-dasharray: 0.375rem 0.25rem; fill: none; }
+  .bd .chi { stroke: var(--border-strong); stroke-width: var(--bw); }
+  .bd .ria { stroke: var(--text-2); stroke-width: var(--bw); }
+  .bd .khoang { fill: var(--surface-2); }
+  .bd .soc { stroke: var(--border-strong); stroke-width: 0.0625rem; opacity: 0.7; }
+
+  /* Lớp đọc số: phủ đúng vùng vẽ. role=slider nên trình đọc màn hình đọc ngày và số, máy chạm kéo ngang để dò mà vẫn cuộn dọc được trang. */
+  .bd-doc { position: absolute; cursor: crosshair; touch-action: pan-y; border-radius: var(--r-sm); -webkit-tap-highlight-color: transparent; }
+  .bd-the {
+    position: absolute; z-index: 1; top: 0; left: 0; width: max-content; max-width: min(100%, 17rem); padding: var(--sp-2) var(--sp-3); pointer-events: none;
+    border-radius: var(--r-md); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2);
+  }
+  .bd-the strong { display: block; color: var(--text); font-weight: 600; }
+  .bd-the span { display: flex; align-items: center; gap: var(--sp-2); }
+  .bd-the b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bd-the small { display: none; font-size: var(--fs-xs); }
+  .bd-doc:focus-visible ~ .bd-the small { display: block; }
+
+  .bd-bang { border-top: var(--bw) solid var(--border); }
+  .bd-bang table { width: 100%; border-collapse: collapse; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .bd-bang th, .bd-bang td { padding: var(--row-pad) var(--sp-3) var(--row-pad) 0; text-align: end; border-bottom: var(--bw) solid var(--border); font-variant-numeric: tabular-nums; }
+  .bd-bang :is(th, td):first-child { text-align: start; }
+  .bd-bang :is(th, td):last-child { padding-inline-end: 0; }
+  .bd-bang thead th { font-weight: 600; color: var(--text-2); }
+  .bd-bang tbody th { font-weight: 400; }
+  .bd-bang tbody tr:last-child > * { border-bottom: 0; }
+  .bd-bang .thieu { color: var(--text-2); }
+
+  /* Số cũ, trống, đang tải: cùng khung với biểu đồ thật nên số về thì trang không nhảy. */
+  .bd-cu { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+  .bd-cu p { flex: 1 1 14rem; }
+  .bd-cho { flex: 1 0 clamp(12rem, 34vh, 17rem); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: var(--sp-2); border-bottom: var(--bw) solid var(--border); }
+  .bd-cho i { background: var(--surface-2); border-radius: var(--r-sm) var(--r-sm) 0 0; }
+  .bd-trong { flex: 1 0 auto; display: grid; align-content: center; justify-items: start; gap: var(--sp-3); padding-block: var(--sp-5); }
+  .bd-trong h3 { font-size: var(--fs-base); }
+  @media (prefers-reduced-motion: no-preference) {
+    .bd-cho i { animation: bd-tho 1.6s var(--ease-in-out) infinite alternate; }
+    @keyframes bd-tho { from { opacity: 1; } to { opacity: 0.45; } }
+  }
+
+  /* Màu ép buộc: SVG không tự đổi màu theo hệ thống, phải nêu tên. Ba màu hệ thống không đủ cho năm loạt, kiểu nét gánh phần còn lại. */
+  @media (forced-colors: active) {
+    .bd { --s-1: CanvasText; --s-2: LinkText; --s-3: CanvasText; --s-4: LinkText; --s-5: CanvasText; --luoi: GrayText; --chu: CanvasText; }
+    .bd text.dam { fill: CanvasText; }
+    .bd .cham, .bd .cot { stroke: Canvas; }
+    .bd .cot.dang { fill: Highlight; }
+    .bd .khoang { fill: Canvas; }
+    .bd .truc, .bd .moc, .bd .chi, .bd .ria, .bd .soc { stroke: CanvasText; }
+    .bd-cho i { border: 0.0625rem solid GrayText; border-bottom: 0; }
+  }
+
+  /* Khoảng thời gian: một hàng, đổi mọi biểu đồ bên dưới. */
+  .khoang-chon { border: 0; margin: 0 0 var(--sp-5); padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font: 500 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); }
+  .khoang-chon legend { padding: 0; margin-block-end: var(--sp-2); color: var(--text-2); }
+  @media (min-width: 36rem) { .khoang-chon legend { float: left; margin: 0 var(--sp-2) 0 0; } }
+  .khoang-chon label { position: relative; display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 var(--sp-4); border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-btn); corner-shape: var(--corner-btn); background: var(--surface); cursor: pointer; }
+  .khoang-chon input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .khoang-chon label:hover { background: var(--surface-2); }
+  .khoang-chon label:has(:checked) { background: var(--accent-soft); border-color: var(--accent-border, var(--accent)); color: var(--accent-text); font-weight: 600; }
+  .khoang-chon label:has(:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
+  @media (forced-colors: active) { .khoang-chon label:has(:checked) { background: Highlight; color: HighlightText; forced-color-adjust: none; } }
+
+  /* Máy xin tương phản cao: chữ màu trên nền nhạt về màu chữ chính (7:1). */
+  @media (prefers-contrast: more) { .khoang-chon label:has(:checked), .bd .badge { color: var(--text); } }
+
+  .luoi-bd { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 56rem) { .luoi-bd { grid-template-columns: repeat(6, minmax(0, 1fr)); } .luoi-bd > * { grid-column: span 3; } .luoi-bd > .bd-rong { grid-column: 1 / -1; } .luoi-bd > .bd-ba { grid-column: span 2; } }
+</style>
+</head>
+<body>
+  <main class="demo">
+    <h1>Mạng và điện trong nhà</h1>
+    <p class="lede">Rê chuột, chạm, hoặc dùng phím mũi tên trái, phải để đọc số từng ngày. Biểu đồ nào cũng có bảng số của chính nó.</p>
+
+    <!-- KHỐI BẮT ĐẦU: bieu-do -->
+    <fieldset class="khoang-chon">
+      <legend>Khoảng thời gian</legend>
+      <label><input type="radio" name="khoang" value="7">7 ngày</label>
+      <label><input type="radio" name="khoang" value="14" checked>14 ngày</label>
+      <label><input type="radio" name="khoang" value="30">30 ngày</label>
+    </fieldset>
+
+    <div class="luoi-bd">
+      <section class="bd bd-rong surface" id="bd-tang" data-chu-giai aria-labelledby="bd-tang-ten">
+        <div class="bd-dau"><div><h2 id="bd-tang-ten">Tốc độ tải xuống theo tầng</h2><p>Trung bình mỗi ngày, Mb/s</p></div></div>
+      </section>
+      <section class="bd surface" id="bd-tre" aria-labelledby="bd-tre-ten">
+        <div class="bd-dau"><div><h2 id="bd-tre-ten">Độ trễ đến Internet</h2><p>Trung bình mỗi ngày, ms. Càng thấp càng tốt</p></div></div>
+      </section>
+      <section class="bd surface" id="bd-dien" data-chu-giai aria-labelledby="bd-dien-ten">
+        <div class="bd-dau"><div><h2 id="bd-dien-ten">Điện tiêu thụ</h2><p>Mỗi ngày, kWh</p></div></div>
+      </section>
+      <section class="bd bd-ba surface" id="bd-tu" aria-labelledby="bd-tu-ten">
+        <div class="bd-dau"><div><h2 id="bd-tu-ten">Nhiệt độ tủ mạng</h2><p>Cao nhất mỗi ngày, °C</p></div></div>
+        <div class="bd-cu" role="status">
+          <span class="badge badge-warn">Số cũ</span>
+          <p>Lấy lúc <strong data-luc></strong>. Cảm biến trong tủ đang mất kết nối.</p>
+          <button class="btn btn-secondary btn-sm" type="button" data-lay-lai>Lấy số mới</button>
+        </div>
+      </section>
+      <section class="bd bd-ba surface" aria-labelledby="bd-tb-ten" aria-busy="true">
+        <div class="bd-dau"><div><h2 id="bd-tb-ten">Thiết bị trực tuyến</h2><p role="status">Đang lấy số của các ngày đã chọn</p></div></div>
+        <div class="bd-cho" aria-hidden="true"><i style="height:52%"></i><i style="height:64%"></i><i style="height:58%"></i><i style="height:76%"></i><i style="height:70%"></i><i style="height:84%"></i><i style="height:66%"></i></div>
+      </section>
+      <section class="bd bd-ba surface" aria-labelledby="bd-nuoc-ten">
+        <div class="bd-dau"><div><h2 id="bd-nuoc-ten">Nước tiêu thụ</h2><p>Mỗi ngày, lít</p></div></div>
+        <div class="bd-trong">
+          <h3>Chưa có số đo nào</h3>
+          <p>Gắn đồng hồ nước có Wi-Fi rồi ghép với nhà này. Số đầu tiên hiện ở đây sau khoảng một giờ.</p>
+          <a class="btn btn-secondary btn-sm" href="#ghep-dong-ho">Ghép đồng hồ nước</a>
+        </div>
+      </section>
+    </div>
+    <!-- KHỐI KẾT THÚC: bieu-do -->
+  </main>
+
+  <script>
+    /* veBieuDo(khung, dl): vẽ lại được nhiều lần trên cùng một khung.
+       dl = { kieu: "duong" | "cot", donVi, ngay: [Date], loat: [{ ten, so: [số | null] }], moc: { ten, so }, thieu: "Mất điện" }
+       null là không có số đo: đường đứt ở đó và lời đọc nói rõ, không bao giờ vẽ thành 0. Số âm chưa hỗ trợ. */
+    const NS = "http://www.w3.org/2000/svg";
+    const the = (ten, thuoc = {}, cha, chu) => {
+      const e = ["svg", "g", "path", "line", "circle", "rect", "text"].includes(ten) ? document.createElementNS(NS, ten) : document.createElement(ten);
+      for (const [k, v] of Object.entries(thuoc)) e.setAttribute(k, v);
+      if (chu !== undefined) e.textContent = chu;   // tên loạt là dữ liệu: luôn textContent, không innerHTML
+      cha?.append(e);
+      return e;
+    };
+    /** Bước tròn nhỏ nhất (1, 2, 5 × 10^k) mà trục từ a tới b không quá n khoảng. */
+    const tronBuoc = (a, b, n) => { for (let m = 10 ** Math.floor(Math.log10((b - a) / n || 1)); ; m *= 10) for (const s of [m, m * 2, m * 5]) if (Math.ceil(b / s) - Math.floor(a / s) <= n) return s; };
+    const khoa = (i, cha) => { const s = the("svg", { class: "bd-khoa", "aria-hidden": "true" }, cha); the("line", { class: `duong s${i + 1}`, x1: "4%", x2: "96%", y1: "50%", y2: "50%" }, s); return s; };
+    const ngayNgan = (d) => dinhDang.thu(d).split(", ")[1];
+    const kho = new WeakMap();   // khung → { dl, chon, ve, … }
+
+    function veBieuDo(khung, dl) {
+      let k = kho.get(khung);
+      if (!k) { k = dungKhung(khung); kho.set(khung, k); }
+      k.dl = dl; k.chon = -1;
+      const { loat, ngay, donVi, moc } = dl, ten = khung.querySelector("h2").textContent;
+      const doc = (v) => (v === null ? "không có số đo" : `${dinhDang.so(v)} ${donVi}`);
+
+      // Chú giải: từ hai loạt trở lên, kèm số mới nhất. Một loạt thì tên biểu đồ đã nói đủ.
+      k.chuGiai.replaceChildren();
+      if (loat.length > 1) loat.forEach((l, i) => { const li = the("li", {}, k.chuGiai); khoa(i, li); the("span", {}, li, l.ten); the("b", {}, li, doc(l.so.at(-1))); });
+      if (moc) { const li = the("li", {}, k.chuGiai), s = the("svg", { class: "bd-khoa", "aria-hidden": "true" }, li); the("line", { class: "moc", x1: "4%", x2: "96%", y1: "50%", y2: "50%" }, s); the("span", {}, li, moc.ten); the("b", {}, li, doc(moc.so)); }
+      k.chuGiai.hidden = !k.chuGiai.children.length;
+
+      // Bảng số: ngày mới nhất ở trên.
+      const bang = the("table");
+      the("caption", { class: "sr-only" }, bang, `${ten}, ${donVi}`);
+      const dau = the("tr", {}, the("thead", {}, bang));
+      the("th", { scope: "col" }, dau, "Ngày");
+      loat.forEach((l) => the("th", { scope: "col" }, dau, loat.length > 1 ? l.ten : donVi));
+      const than = the("tbody", {}, bang);
+      for (let i = ngay.length - 1; i >= 0; i--) {
+        const tr = the("tr", {}, than);
+        the("th", { scope: "row" }, tr, dinhDang.thu(ngay[i]));
+        loat.forEach((l) => the("td", l.so[i] === null ? { class: "thieu" } : {}, tr, l.so[i] === null ? "không có số đo" : dinhDang.so(l.so[i])));
+      }
+      k.bang.replaceChildren(bang);
+
+      k.loi = (i) => `${dinhDang.thu(ngay[i])}: ${loat.length > 1 ? loat.map((l) => `${l.ten} ${doc(l.so[i])}`).join(", ") : doc(loat[0].so[i])}`;
+      k.doc = doc;
+      k.lop.setAttribute("aria-label", `Đọc từng ngày: ${ten}`);
+      k.lop.setAttribute("aria-valuemin", "1"); k.lop.setAttribute("aria-valuemax", String(ngay.length));
+      dat(k, ngay.length - 1, false);
+      ve(k);
+    }
+
+    function dungKhung(khung) {
+      const k = {};
+      k.nut = the("button", { type: "button", class: "btn btn-ghost btn-sm bd-doi" }, khung.querySelector(".bd-dau"), "Xem bảng số");
+      k.chuGiai = the("ul", { class: "bd-chu-giai", "data-copy-ok": "chú giải của biểu đồ, không phải dải số khoe" }, khung);
+      k.hop = the("div", { class: "bd-ve" }, khung);
+      k.svg = the("svg", { "aria-hidden": "true" }, k.hop);
+      k.lop = the("div", { class: "bd-doc", role: "slider", tabindex: "0", "aria-orientation": "horizontal" }, k.hop);
+      k.the = the("div", { class: "bd-the pop", "aria-hidden": "true", hidden: "" }, k.hop);
+      k.bang = the("div", { class: "bd-bang cuon-ngang", hidden: "" }, khung);
+      k.nut.addEventListener("click", () => {
+        const bang = k.bang.hidden;
+        k.bang.hidden = !bang; k.hop.hidden = bang;
+        k.nut.textContent = bang ? "Xem biểu đồ" : "Xem bảng số";
+      });
+      const tu = (e) => { const r = k.lop.getBoundingClientRect(); return k.gan(e.clientX - r.left); };
+      k.lop.addEventListener("pointermove", (e) => dat(k, tu(e), true));
+      k.lop.addEventListener("pointerdown", (e) => dat(k, tu(e), true));
+      k.lop.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && document.activeElement !== k.lop) dat(k, k.dl.ngay.length - 1, false); });
+      // Chuột bấm cũng làm focus vào lớp đọc: chỉ mở số khi focus bằng phím, còn lại pointerdown đã lo.
+      k.lop.addEventListener("focus", () => { if (k.the.hidden) dat(k, k.chon, true); });
+      k.lop.addEventListener("blur", () => dat(k, k.dl.ngay.length - 1, false));
+      k.lop.addEventListener("keydown", (e) => {
+        const n = k.dl.ngay.length - 1;
+        const toi = { ArrowLeft: k.chon - 1, ArrowRight: k.chon + 1, PageUp: k.chon - 7, PageDown: k.chon + 7, Home: 0, End: n }[e.key];
+        if (e.key === "Escape" && !k.the.hidden) { dat(k, k.chon, false); return; }
+        // Ở điểm đầu, điểm cuối thì trả phím lại cho trình duyệt: TV đi bằng phím mũi tên mới ra khỏi biểu đồ được. Lên, xuống không giữ.
+        if (toi === undefined || Math.min(n, Math.max(0, toi)) === k.chon) return;
+        e.preventDefault();
+        dat(k, Math.min(n, Math.max(0, toi)), true);
+      });
+      new ResizeObserver(() => {
+        if (!k.hop.hidden) ve(k);
+        const tran = k.bang.scrollWidth > k.bang.clientWidth + 1;
+        for (const [t, v] of [["tabindex", "0"], ["role", "region"], ["aria-label", "Bảng số, cuộn ngang được"]]) if (tran) k.bang.setAttribute(t, v); else k.bang.removeAttribute(t);
+      }).observe(khung);
+      return k;
+    }
+
+    /** Chọn điểm i; hien: có mở thẻ số và vạch dò hay không. */
+    function dat(k, i, hien) {
+      const { loat, ngay, moc } = k.dl;
+      if (hien && i === k.chon && !k.the.hidden) return;
+      k.chon = i;
+      k.lop.setAttribute("aria-valuenow", String(i + 1));
+      k.lop.setAttribute("aria-valuetext", k.loi(i));
+      k.the.hidden = !hien;
+      if (hien) {
+        k.the.replaceChildren();
+        the("strong", {}, k.the, dinhDang.thu(ngay[i]));
+        loat.forEach((l, j) => { const d = the("span", {}, k.the); if (loat.length > 1) khoa(j, d); the(l.so[i] === null ? "span" : "b", {}, d, k.doc(l.so[i])); if (loat.length > 1) the("span", {}, d, l.ten); });
+        if (l1Thieu(k, i)) the("span", {}, k.the, k.dl.thieu);
+        else if (moc) the("span", {}, k.the, `${moc.ten} ${k.doc(moc.so)}`);
+        the("small", {}, k.the, "← → đổi ngày");
+      }
+      doVach(k);
+    }
+    const l1Thieu = (k, i) => k.dl.thieu && k.dl.loat.every((l) => l.so[i] === null);
+
+    /** Vạch dò, chấm và thẻ số: tách khỏi ve() để rê chuột không phải vẽ lại cả biểu đồ. */
+    function doVach(k) {
+      if (!k.x) return;
+      k.lopDo.replaceChildren();
+      k.svg.querySelectorAll(".cot").forEach((c) => c.classList.toggle("dang", !k.the.hidden && Number(c.dataset.i) === k.chon));
+      if (k.the.hidden) return;
+      const i = k.chon, x = k.x(i), { loat, kieu } = k.dl;
+      if (kieu === "duong") {
+        the("line", { class: "ria", x1: x, x2: x, y1: k.tren, y2: k.duoi }, k.lopDo);
+        loat.forEach((l, j) => l.so[i] !== null && the("circle", { class: `cham s${j + 1}`, cx: x, cy: k.y(l.so[i]), r: k.c * 0.42 }, k.lopDo));
+      }
+      const W = k.hop.clientWidth, w = k.the.offsetWidth, cach = k.c;
+      const trai = x + cach + w <= W ? x + cach : x - cach - w >= 0 ? x - cach - w : Math.max(0, Math.min(W - w, x - w / 2));
+      k.the.style.transform = `translate(${Math.round(trai)}px, 0)`;
+    }
+
+    function ve(k) {
+      const W = k.hop.clientWidth, H = k.hop.clientHeight, { loat, ngay, kieu, moc, thieu, donVi } = k.dl, n = ngay.length;
+      if (!W || !H) return;
+      const svg = k.svg; svg.replaceChildren();
+      const c = parseFloat(getComputedStyle(svg).fontSize); k.c = c;       // cỡ chữ nhãn thật: mọi lề tính theo nó, nên phóng chữ 200% vẫn vừa
+      const chu = (t, lop = "", th = {}) => the("text", { class: lop, ...th }, svg, t);
+      const rong = (ds, lop) => { const t = ds.map((d) => chu(d, lop)); const r = Math.max(0, ...t.map((e) => e.getComputedTextLength())); t.forEach((e) => e.remove()); return r; };
+
+      // Trục đứng: số tròn. Cột luôn bắt đầu từ 0; đường thì bỏ phần trống ở dưới khi mọi số nằm gần nhau.
+      const so = [...loat.flatMap((l) => l.so.filter((v) => v !== null)), ...(moc ? [moc.so] : [])];
+      const max = Math.max(...so), min = Math.min(...so), khongTu0 = kieu === "duong" && min > max * 0.6;
+      const buoc = tronBuoc(khongTu0 ? min : 0, max || 1, Math.max(2, Math.min(5, Math.floor(H / (c * 3.6)))));
+      const day = khongTu0 ? Math.floor(min / buoc) * buoc : 0, dinh = Math.max(day + buoc, Math.ceil(max / buoc) * buoc);
+      const vach = []; for (let v = day; v <= dinh + buoc / 2; v += buoc) vach.push(Math.round(v * 1e6) / 1e6);
+
+      const nhanX = rong(ngay.map(ngayNgan)), cuoi = loat.map((l) => l.so.at(-1));
+      const nhanCuoi = kieu === "duong" ? (loat.length > 1 ? loat.map((l) => l.ten) : [cuoi[0] === null ? "" : dinhDang.so(cuoi[0])]) : [];
+      const rCuoi = rong(nhanCuoi, "dam"), coNhan = rCuoi > 0 && rCuoi < W * 0.3;   // tên dài quá thì để chú giải lo
+      const trai = Math.max(rong(vach.map((v) => dinhDang.so(v))) + c * 0.75, kieu === "duong" ? nhanX / 2 : 0);
+      const phai = W - (coNhan ? rCuoi + c * 1.6 : kieu === "duong" ? nhanX / 2 : 0);
+      const tren = c * 1.7, duoi = H - c * 2.3; k.tren = tren; k.duoi = duoi;
+      const o = kieu === "cot" ? (phai - trai) / n : (phai - trai) / Math.max(1, n - 1);
+      const x = (i) => (kieu === "cot" ? trai + o * (i + 0.5) : n === 1 ? (trai + phai) / 2 : trai + o * i), y = (v) => duoi - ((v - day) / (dinh - day)) * (duoi - tren);
+      k.x = x; k.y = y; k.gan = (px) => Math.max(0, Math.min(n - 1, kieu === "cot" ? Math.floor(px / o) : Math.round((px - 0) / o)));
+      Object.assign(k.lop.style, { left: `${trai}px`, top: `${tren}px`, width: `${phai - trai}px`, height: `${duoi - tren}px` });
+
+      for (const v of vach) {
+        the("line", { class: v === day ? "luoi truc" : "luoi", x1: trai, x2: phai, y1: Math.round(y(v)) + 0.5, y2: Math.round(y(v)) + 0.5 }, svg);
+        chu(dinhDang.so(v), "", { x: trai - c * 0.6, y: y(v) + c * 0.35, "text-anchor": "end" });
+      }
+      const nhay = Math.max(1, Math.ceil((nhanX + c) / o));
+      for (let i = n - 1; i >= 0; i -= nhay) chu(ngayNgan(ngay[i]), "", { x: Math.min(x(i), W - nhanX / 2), y: duoi + c * 1.8, "text-anchor": "middle" });
+
+      // Đoạn thiếu số: nền có sọc và gọi tên lý do nếu đủ chỗ.
+      for (let a = 0; a < n; a++) {
+        if (!l1Thieu(k, a)) continue;
+        let b = a; while (b + 1 < n && l1Thieu(k, b + 1)) b++;
+        const x1 = Math.max(trai, x(a) - o * (kieu === "cot" ? 0.5 : 1)), x2 = Math.min(phai, x(b) + o * (kieu === "cot" ? 0.5 : 1));
+        the("rect", { class: "khoang", x: x1, y: tren, width: x2 - x1, height: duoi - tren }, svg);
+        const o2 = x2 - x1, cao2 = duoi - tren, hop = the("svg", { x: x1, y: tren, width: o2, height: cao2, overflow: "hidden" }, svg);
+        for (let s = c * 0.6; s < cao2 + o2; s += c * 0.75) the("line", { class: "soc", x1: 0, x2: o2, y1: s, y2: s - o2 }, hop);
+        const t = chu(thieu, "dam", { x: (x1 + x2) / 2, y: tren - c * 0.55, "text-anchor": "middle" });
+        const r = t.getBBox(); if (r.x < 0 || r.x + r.width > W) t.setAttribute("x", r.x < 0 ? r.width / 2 : W - r.width / 2);
+        a = b;
+      }
+
+      if (kieu === "cot") {
+        const w = Math.min(o * 0.68, c * 2), goc = Math.min(w / 2, parseFloat(getComputedStyle(k.hop).getPropertyValue("--r-sm")) * (c / 0.75) * 0.6 || 0);
+        loat[0].so.forEach((v, i) => {
+          if (v === null) return;
+          const l = x(i) - w / 2, t = y(v), g = Math.min(goc, duoi - t);
+          the("path", { class: "cot s1", "data-i": i, d: `M${l} ${duoi}V${t + g}Q${l} ${t} ${l + g} ${t}H${l + w - g}Q${l + w} ${t} ${l + w} ${t + g}V${duoi}Z` }, svg);
+        });
+        // Chỉ ghi số ở cột cao nhất và cột mới nhất.
+        const cao = loat[0].so.indexOf(Math.max(...loat[0].so.filter((v) => v !== null)));
+        const rSo = rong([dinhDang.so(max), dinhDang.so(cuoi[0] ?? 0)], "dam");
+        // Cột mới nhất hẹp hơn số của nó mà cột bên lại cao hơn thì số đè lên cột bên: bỏ, thẻ đọc số và bảng vẫn có.
+        const vua = cuoi[0] !== null && (n - 1 - cao) * o > rSo + c && (rSo / 2 <= o - w / 2 || (loat[0].so[n - 2] ?? 0) <= cuoi[0]);
+        for (const i of vua ? [cao, n - 1] : [cao]) {
+          const t = chu(dinhDang.so(loat[0].so[i]), "dam", { x: Math.min(x(i), W - rSo / 2), y: y(loat[0].so[i]) - c * 0.5, "text-anchor": "middle" });
+          t.classList.add("so-cot");
+        }
+      }
+      if (moc) the("line", { class: "moc", x1: trai, x2: phai, y1: y(moc.so), y2: y(moc.so) }, svg);
+      if (kieu === "duong") {
+        for (let j = loat.length - 1; j >= 0; j--) {
+          let d = "", but = false, dau = 0;
+          const doan = [];
+          loat[j].so.forEach((v, i) => {
+            if (v === null) { but = false; return; }
+            d += `${but ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
+            if (!but) { dau = i; doan.push([i, i]); } else doan.at(-1)[1] = i;
+            but = true;
+          });
+          if (loat.length === 1) for (const [a, b] of doan) if (b > a) the("path", { class: "nen-duong s1", d: `M${x(a)} ${duoi}` + loat[0].so.slice(a, b + 1).map((v, i) => `L${x(a + i)} ${y(v)}`).join("") + `L${x(b)} ${duoi}Z` }, svg);
+          the("path", { class: `duong s${j + 1}`, d }, svg);
+          for (const [a, b] of doan) if (a === b) the("circle", { class: `cham s${j + 1}`, cx: x(a), cy: y(loat[j].so[a]), r: c * 0.33 }, svg);
+          if (cuoi[j] !== null) the("circle", { class: `cham s${j + 1}`, cx: x(n - 1), cy: y(cuoi[j]), r: c * 0.38 }, svg);
+        }
+        // Nhãn cuối đường: sát nhau quá thì tách ra và nối bằng chỉ mảnh.
+        if (coNhan) {
+          const ds = nhanCuoi.map((t, j) => ({ t, y0: cuoi[j] === null ? null : y(cuoi[j]) })).filter((e) => e.y0 !== null && e.t).sort((a, b) => a.y0 - b.y0);
+          const cao = c * 1.35;
+          ds.forEach((e, i) => { e.y = i ? Math.max(e.y0, ds[i - 1].y + cao) : e.y0; });
+          for (let i = ds.length - 1, tran = duoi; i >= 0; i--) { ds[i].y = Math.min(ds[i].y, tran); tran = ds[i].y - cao; }
+          for (const e of ds) {
+            if (Math.abs(e.y - e.y0) > c * 0.3) the("path", { class: "chi", fill: "none", d: `M${phai + c * 0.5} ${e.y0}L${phai + c * 1.2} ${e.y}` }, svg);
+            chu(e.t, "dam", { x: phai + c * 1.4, y: e.y + c * 0.35 });
+          }
+        }
+      }
+      k.lopDo = the("g", {}, svg);
+      doVach(k);
+    }
+
+    // ---- Dữ liệu mẫu: 30 ngày, tính lùi từ hôm nay nên không bị cũ. Thay bằng số của app. ----
+    const NAY = new Date(), NGAY = Array.from({ length: 30 }, (_, i) => dinhDang.sauNgay(i - 29, NAY));
+    const DL = {
+      "bd-tang": { kieu: "duong", donVi: "Mb/s", loat: [
+        { ten: "Tầng 1", so: [168, 172, 165, 180, 176, 188, 192, 185, 179, 183, 190, 186, 174, 181, 187, 195, 189, 184, 178, 186, 193, 198, 190, 182, 176, 188, 201, 194, 189, 182] },
+        { ten: "Tầng 2", so: [121, 126, 118, 124, 131, 128, 135, 130, 122, 119, 127, 133, 129, 125, 132, 138, 134, 126, 120, 128, 136, 141, 133, 127, 118, 109, 96, 92, 104, 112] },
+        { ten: "Tầng 3", so: [74, 71, 78, 82, 77, 69, 73, 80, 84, 79, 72, 76, 81, 85, 78, 70, 74, 83, 88, 81, 76, 72, 79, 86, 90, 84, 77, 82, 89, 94] },
+      ] },
+      "bd-tre": { kieu: "duong", donVi: "ms", thieu: "Mất điện", loat: [
+        { ten: "Độ trễ", so: [13, 14, 13, 15, 14, 16, 15, 14, 13, 14, 15, 17, 16, 14, 13, 14, 16, 15, 14, 15, 17, null, null, 24, 21, 19, 17, 18, 16, 18] },
+      ] },
+      "bd-dien": { kieu: "cot", donVi: "kWh", moc: { ten: "Mức thường", so: 18 }, loat: [
+        { ten: "Điện", so: [15.8, 16.4, 17.1, 19.6, 21.2, 16.9, 15.2, 16.1, 17.8, 18.4, 22.5, 23.1, 17.2, 16.6, 15.9, 17.4, 18.9, 21.7, 24.2, 16.3, 15.7, 9.4, 6.8, 17.7, 21.9, 26.4, 18.1, 17.3, 16.8, 12.6] },
+      ] },
+      "bd-tu": { kieu: "duong", donVi: "°C", loat: [
+        { ten: "Nhiệt độ", so: [38, 39, 38, 40, 41, 39, 38, 40, 42, 41, 39, 38, 40, 41, 43, 42, 40, 39, 41, 42, 44, 40, 37, 41, 43, 45, 44, 42, 43, 44] },
+      ] },
+    };
+    const soNgay = () => Number(document.querySelector("[name=khoang]:checked").value);
+    const veLai = () => { const n = soNgay(); for (const [id, d] of Object.entries(DL)) veBieuDo(document.getElementById(id), { ...d, ngay: NGAY.slice(-n), loat: d.loat.map((l) => ({ ...l, so: l.so.slice(-n) })) }); };
+    veLai();
+    document.querySelectorAll("[name=khoang]").forEach((r) => r.addEventListener("change", veLai));
+    // Font về hay đổi hướng, đổi cỡ chữ: bề rộng chữ khác đi, đo lại lề.
+    document.fonts.ready.then(veLai);
+    new MutationObserver(veLai).observe(document.documentElement, { attributes: true, attributeFilter: ["data-dk", "data-chu-de", "data-dk-xa"] });
+
+    // Số cũ: giữ hình cũ trên màn trong lúc lấy số mới; lấy xong mới đổi lời.
+    const tu = document.getElementById("bd-tu"), bao = tu.querySelector(".bd-cu"), lay = tu.querySelector("[data-lay-lai]");
+    tu.querySelector("[data-luc]").textContent = `${dinhDang.gio(new Date(NAY - 3.2 * 3600000))}, ${dinhDang.cachDay(new Date(NAY - 3.2 * 3600000), NAY)}`;
+    lay.addEventListener("click", () => {
+      if (lay.getAttribute("aria-disabled") === "true") return;
+      lay.setAttribute("aria-disabled", "true"); lay.textContent = "Đang lấy số mới"; tu.setAttribute("aria-busy", "true");
+      setTimeout(() => {
+        DL["bd-tu"].loat[0].so[29] = 42; tu.removeAttribute("aria-busy"); veLai();
+        bao.querySelector(".badge").className = "badge badge-ok"; bao.querySelector(".badge").textContent = "Số mới";
+        bao.querySelector("p").textContent = `Lấy lúc ${dinhDang.gio(new Date())}. Cảm biến đã kết nối lại.`;
+        const nut = tu.querySelector(".bd-doi"); if (document.activeElement === lay) nut.focus();
+        lay.remove();
+      }, 900);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="vi" data-dk="dem">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
+<title>Khối: menu, thẻ và phần gập</title>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<link rel="stylesheet" href="../../tokens/fonts-local.css">
+<link rel="stylesheet" href="../../tokens/core.css">
+<link rel="stylesheet" href="../../tokens/dem.css">
+<link rel="stylesheet" href="../../tokens/giay.css">
+<link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+
+  .phan { margin-top: var(--sp-7); }
+  .phan > h2 { font-size: var(--fs-lg); margin-bottom: var(--sp-1); }
+  .phan > p { color: var(--text-2); margin-bottom: var(--sp-4); }
+  .hang { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+
+  /* ---- Khối: menu nổi (dùng cho cả danh sách liên kết lẫn menu lệnh) ---- */
+  /* popover: tự đóng khi bấm ra ngoài hay Esc, nằm trên cùng nên không khung nào cắt được. Nút có popovertarget tự là neo của nó. */
+  .neo { display: inline-flex; }
+  .menu { margin: 0; padding: var(--sp-2); width: max-content; min-width: 12rem; max-width: calc(100vw - 2 * var(--sp-3)); max-height: calc(100dvh - 2 * var(--sp-4)); overflow-y: auto; color: var(--text); font: 500 var(--fs-sm)/1.35 var(--font-ui, var(--font-body)); }
+  .menu:popover-open { display: grid; gap: 0.125rem; }
+  .menu a, .menu button {
+    display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-sm); corner-shape: var(--corner);
+    background: transparent; color: var(--text); font: inherit; text-align: start; text-decoration: none; cursor: pointer;
+  }
+  .menu a:hover, .menu button:hover, .menu [role^="menuitem"]:focus { background: color-mix(in oklab, var(--text) 9%, transparent); }
+  .menu [role^="menuitem"]:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+  .menu svg { width: 1.125rem; height: 1.125rem; flex: none; color: var(--text-2); }
+  .menu hr { width: calc(100% - 2 * var(--sp-3)); margin: var(--sp-1) auto; border: 0; border-top: var(--bw) solid var(--border); }
+  .menu small { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--text-2); }
+  .menu .nguy { color: var(--bad); }
+  .menu .nguy svg { color: inherit; }
+  .menu .nguy:hover, .menu .nguy:focus { background: var(--bad-soft); }
+  /* Mục tắt vẫn nhận mũi tên để nghe được lý do; mờ đi vừa phải, chữ lý do giữ đủ tương phản. */
+  .menu [aria-disabled="true"] { color: var(--text-2); cursor: not-allowed; }
+  .menu [role="menuitemcheckbox"] svg { color: var(--accent-text); }
+  .menu [role="menuitemcheckbox"][aria-checked="false"] svg { visibility: hidden; }
+  /* Hai từ, không một từ: position-area một từ tràn khỏi màn ở Chrome 129 tới 143. Hết chỗ phía dưới thì lật lên, hết chỗ bên này thì sang bên kia.
+     Có popover mà chưa có neo (Chrome 114 tới 128, Safari 17) thì menu ra giữa màn, vẫn dùng được. */
+  @supports (position-area: block-end) {
+    .menu { inset: auto; margin-block: var(--sp-1); max-width: calc(100% - var(--sp-2)); position-area: block-end span-inline-start; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
+    .menu.tu-trai { position-area: block-end span-inline-end; }
+  }
+  @supports not selector(:popover-open) {
+    .neo, .nhan-hoi { position: relative; }
+    /* Mặt đặc: nằm trong một thanh kính thì bộ lọc của menu không thấy trang phía sau, chữ hiện xuyên qua (đo trên Chromium 111). */
+    .menu { position: absolute; z-index: 10; top: calc(100% + var(--sp-1)); right: 0; background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .menu.tu-trai { right: auto; left: 0; }
+    .menu.mo { display: grid; gap: 0.125rem; }
+  }
+
+  /* Nút "?": cùng cách mở với menu nên bấm, chạm, bàn phím đều được. Không mở bằng rê chuột: điện thoại và TV không có con trỏ. */
+  .nhan-hoi { display: flex; align-items: center; gap: var(--sp-2); }
+  .hoi { min-width: var(--hit-min); min-height: var(--hit-min); width: 1.75rem; height: 1.75rem; border-color: var(--border-strong); border-radius: 50%; corner-shape: round; color: var(--text-2); position: relative; }
+  @media (any-pointer: coarse) { .hoi::after { content: ""; position: absolute; inset: -0.625rem; } }
+  .menu.goi-y { padding: var(--sp-4); width: min(20rem, calc(100vw - 2 * var(--sp-4))); font: 400 var(--fs-base)/1.55 var(--font-ui, var(--font-body)); }
+  .goi-y p { margin: 0; }
+  .goi-y p + p { margin-top: var(--sp-2); }
+
+  /* Thẻ */
+  /* Hàng thẻ dài hơn màn (điện thoại nhỏ, chữ phóng to) thì cuộn ngang trong chính nó (.cuon-ngang của _base.css). Đường kẻ là bóng trong:
+     viền dưới cộng vạch chọn lấn ra ngoài sẽ bị hộp cuộn cắt. */
+  .tablist { display: flex; gap: var(--sp-1); scrollbar-width: none; box-shadow: inset 0 calc(-1 * var(--bw)) var(--border); }
+  .tab { position: relative; flex: none; min-height: var(--hit-lg); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm) var(--r-sm) 0 0; background: transparent; color: var(--text-2); font: 500 var(--fs-sm)/1.2 var(--font-ui, var(--font-body)); cursor: pointer; }
+  .tab:hover { color: var(--text); background: color-mix(in oklab, var(--text) 6%, transparent); }
+  .tab:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+  .tab[aria-selected="true"] { color: var(--text); font-weight: 600; }
+  /* Chữ đậm lên làm thẻ rộng ra và đẩy thẻ bên cạnh: bản đậm ẩn giữ sẵn chỗ. */
+  .tab::before { content: attr(data-chu); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
+  .tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto var(--sp-3) 0; height: 0.1875rem; border-radius: var(--r-full) var(--r-full) 0 0; background: var(--accent-border, var(--accent)); }
+  @media (forced-colors: active) { .tab[aria-selected="true"]::after { background: Highlight; forced-color-adjust: none; } }
+  .tabpanel { padding: var(--sp-5) 0 0; }
+  .tabpanel dl { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: var(--sp-2) var(--sp-5); margin: 0; }
+  .tabpanel dt { color: var(--text-2); }
+  .tabpanel dd { margin: 0; overflow-wrap: anywhere; }
+  @media (max-width: 22rem) { .tabpanel dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .tabpanel dd + dt { margin-top: var(--sp-3); } }
+  .tabpanel p { margin: 0 0 var(--sp-3); }
+  .tabpanel p:last-child { margin: 0; }
+
+  /* Phần gập: <details>, mở nhiều mục cùng lúc để so được. Không đặt h2, h3 trong summary (JAWS, TalkBack bỏ mất tiêu đề). */
+  /* Không overflow: hidden để cắt góc: chữ bị cắt theo khi người đọc giãn chữ. Nền khi rê là một ô bo góc nằm lọt trong thẻ. */
+  .ds-gap details + details { border-top: var(--bw) solid var(--border); }
+  .ds-gap summary { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: var(--hit-lg); margin: var(--sp-1); padding: var(--sp-2) calc(var(--sp-5) - var(--sp-1)); border-radius: calc(var(--r-lg) - var(--sp-1)); font: 600 var(--fs-base)/1.4 var(--font-ui, var(--font-body)); cursor: pointer; list-style: none; }
+  .ds-gap summary::-webkit-details-marker { display: none; }
+  .ds-gap summary:hover { background: color-mix(in oklab, var(--text) 4%, transparent); }
+  .ds-gap summary:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+  .ds-gap summary svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--text-2); transition: transform var(--dur-spring) var(--ease-spring); }
+  .ds-gap details[open] summary svg { transform: rotate(180deg); }
+  .ds-gap p { margin: 0; padding: var(--sp-1) var(--sp-5) var(--sp-5); color: var(--text-2); }
+
+  /* Danh sách thiết bị: nơi đặt nút "…" của từng dòng */
+  .ds { list-style: none; margin: 0; padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-5); }
+  .ds li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); padding-block: var(--row-pad); }
+  .ds li + li { border-top: var(--bw) solid var(--border); }
+  .ds strong { display: block; font-weight: 600; }
+  @media (max-width: 24rem) { .ds li { grid-template-columns: minmax(0, 1fr) auto; } .ds li > .badge { grid-row: 2; justify-self: start; } .ds .neo { grid-row: 1 / span 2; grid-column: 2; } }
+  .ket-qua { min-height: 1.6em; }
+</style>
+</head>
+<body>
+  <main class="demo">
+    <h1>Menu, thẻ và phần gập</h1>
+    <p class="lede">Năm cách giấu bớt lựa chọn mà người dùng vẫn tìm ra. Cách nào cũng dùng được bằng chuột, chạm và chỉ bàn phím.</p>
+
+    <!-- KHỐI BẮT ĐẦU: thuc-don / danh-sach -->
+    <section class="phan" aria-labelledby="ds-h">
+      <h2 id="ds-h">Vài lệnh sau một nút</h2>
+      <p>Đi bằng phím Tab như mọi nút khác. Không gắn <code>role="menu"</code>: vai trò đó hứa có phím mũi tên.</p>
+      <span class="neo">
+        <button class="btn btn-secondary" type="button" id="chia-se" popovertarget="chia-se-ds">Chia sẻ sơ đồ mạng<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="menu pop tu-trai" id="chia-se-ds" popover data-dong-khi-chon>
+          <button type="button" data-viec="Đã chép liên kết, hết hạn sau 7 ngày"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg><span>Chép liên kết xem<small>Hết hạn sau 7 ngày</small></span></button>
+          <button type="button" data-viec="Đang tải so-do-mang.png"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 19.5h14"/></svg><span>Tải ảnh PNG<small>1920 × 1080, nền trong</small></span></button>
+          <a href="#ban-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4.5V9h15v8H17M7 14h10v6H7z"/></svg><span>Mở bản để in<small>Một trang A4 ngang</small></span></a>
+        </div>
+      </span>
+    </section>
+    <!-- KHỐI KẾT THÚC -->
+
+    <!-- KHỐI BẮT ĐẦU: thuc-don / tro-giup -->
+    <section class="phan" aria-labelledby="hoi-h">
+      <h2 id="hoi-h">Giải thích ngay cạnh ô khó hiểu</h2>
+      <p>Lời giải nằm sau nút “?”, mở bằng một lần bấm và ở yên cho tới khi người dùng đóng.</p>
+      <div class="field" style="max-width: 20rem">
+        <div class="nhan-hoi">
+          <label class="label" for="nguong">Ngưỡng báo mất kết nối</label>
+          <!-- popover thường, không dùng popover="hint": trình duyệt chưa biết "hint" hiểu thành "manual", mất cả Esc lẫn bấm ra ngoài. -->
+          <button class="btn btn-ghost btn-icon hoi" type="button" id="hoi-nguong" popovertarget="goi-y-nguong" aria-label="Giải thích ngưỡng báo mất kết nối">?</button>
+          <div class="menu pop goi-y tu-trai" id="goi-y-nguong" popover>
+            <p>Thiết bị im lặng lâu hơn mức này thì bạn nhận được thông báo.</p>
+            <p>Để 2 phút là vừa với đa số nhà. Camera chạy pin nên để 10 phút, vì chúng tự ngủ giữa hai lần ghi.</p>
+          </div>
+        </div>
+        <select class="input" id="nguong"><option>30 giây</option><option selected>2 phút</option><option>10 phút</option><option>1 giờ</option></select>
+      </div>
+    </section>
+    <!-- KHỐI KẾT THÚC -->
+
+    <!-- KHỐI BẮT ĐẦU: thuc-don / the -->
+    <section class="phan" aria-labelledby="the-h">
+      <h2 id="the-h">Thẻ: cùng một thứ, nhiều mặt</h2>
+      <p>Tab vào đúng thẻ đang chọn, mũi tên để đổi thẻ, Tab lần nữa để vào nội dung.</p>
+      <div class="tabs">
+        <div class="tablist cuon-ngang" role="tablist" aria-label="Camera cổng">
+          <button class="tab" type="button" role="tab" id="t-ket-noi" aria-controls="p-ket-noi" aria-selected="true" data-chu="Kết nối">Kết nối</button>
+          <button class="tab" type="button" role="tab" id="t-luu-luong" aria-controls="p-luu-luong" aria-selected="false" data-chu="Lưu lượng">Lưu lượng</button>
+          <button class="tab" type="button" role="tab" id="t-canh-bao" aria-controls="p-canh-bao" aria-selected="false" data-chu="Cảnh báo">Cảnh báo</button>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="p-ket-noi" aria-labelledby="t-ket-noi" tabindex="0">
+          <dl><dt>Địa chỉ</dt><dd class="num">192.168.1.31</dd><dt>Nối qua</dt><dd>Wi‑Fi sân trước, băng tần 2,4 GHz</dd><dt>Sóng</dt><dd>Yếu, −74 dBm</dd><dt>Lần rớt gần nhất</dt><dd>04:17 sáng nay, trong 38 giây</dd></dl>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="p-luu-luong" aria-labelledby="t-luu-luong" tabindex="0">
+          <p>Hôm nay camera đẩy lên 9,6 GB, bằng mức thường ngày.</p><p>Nhiều nhất từ 18:00 đến 20:00, lúc cả nhà về và camera ghi liên tục.</p>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="p-canh-bao" aria-labelledby="t-canh-bao" tabindex="0">
+          <p>4 lần chập chờn trong đêm qua, lần nào cũng dưới 1 phút.</p><p>Sóng ở cổng yếu: dời điểm phát sân trước lại gần 3 m, hoặc nối dây mạng.</p>
+        </div>
+      </div>
+    </section>
+    <!-- KHỐI KẾT THÚC -->
+
+    <!-- KHỐI BẮT ĐẦU: thuc-don / gap -->
+    <section class="phan" aria-labelledby="gap-h">
+      <h2 id="gap-h">Phần gập: hỏi đáp</h2>
+      <p>Mở được nhiều mục cùng lúc, và tìm trong trang (Ctrl F) vẫn thấy chữ đang gập.</p>
+      <div class="ds-gap surface">
+        <details class="gap" open><summary>Mất điện thì cài đặt có mất không?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Không. Cài đặt nằm trên thẻ nhớ của Home Assistant. Có điện lại khoảng 2 phút là sơ đồ hiện đủ thiết bị.</p></details>
+        <details class="gap"><summary>Vì sao có thiết bị tên “Không rõ”?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Thiết bị đó không tự khai tên. Bấm vào để xem hãng sản xuất theo địa chỉ MAC, rồi đặt tên cho dễ nhớ.</p></details>
+        <details class="gap"><summary>Người nhà có xem được không?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Được, nếu bạn mời họ ở mục Người nhà. Họ xem được sơ đồ và cảnh báo, không xoá hay đổi được thiết bị.</p></details>
+      </div>
+    </section>
+    <!-- KHỐI KẾT THÚC -->
+
+    <!-- KHỐI BẮT ĐẦU: thuc-don / menu-lenh -->
+    <section class="phan" aria-labelledby="lenh-h">
+      <h2 id="lenh-h">Menu lệnh trên từng dòng</h2>
+      <p>Có đủ mũi tên, Home, End, gõ chữ đầu để nhảy, Esc trả về nút, nên mới gắn <code>role="menu"</code>. Dòng cuối sát đáy màn thì menu lật lên.</p>
+      <ul class="ds surface" id="ds-thiet-bi">
+        <li data-ten="Camera cổng"><div><strong>Camera cổng</strong><span class="muted small">192.168.<wbr>1.31</span></div><span class="badge badge-warn">Chập chờn</span>
+          <span class="neo"><button class="btn btn-ghost btn-icon" type="button" id="cam" popovertarget="cam-menu" aria-haspopup="menu" aria-label="Thao tác với Camera cổng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></span></li>
+        <li data-ten="TV phòng khách"><div><strong>TV phòng khách</strong><span class="muted small">192.168.<wbr>1.20</span></div><span class="badge badge-ok">Trực tuyến</span>
+          <span class="neo"><button class="btn btn-ghost btn-icon" type="button" id="tv" popovertarget="tv-menu" aria-haspopup="menu" aria-label="Thao tác với TV phòng khách"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></span></li>
+        <li data-ten="NAS lưu trữ"><div><strong>NAS lưu trữ</strong><span class="muted small">192.168.<wbr>1.12</span></div><span class="badge badge-ok">Trực tuyến</span>
+          <span class="neo"><button class="btn btn-ghost btn-icon" type="button" id="nas" popovertarget="nas-menu" aria-haspopup="menu" aria-label="Thao tác với NAS lưu trữ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></span></li>
+      </ul>
+      <p class="ket-qua small" id="ket-qua" role="status"></p>
+      <!-- Một mẫu cho mọi dòng; script chép vào cạnh từng nút. Mục là <button> với tabindex="-1": cả menu chỉ là một chặng Tab. -->
+      <template id="menu-mau">
+        <div class="menu pop" role="menu" popover>
+          <button type="button" role="menuitem" tabindex="-1" data-lam="doi-ten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Đổi tên</button>
+          <button type="button" role="menuitem" tabindex="-1" data-lam="khoi-dong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.3-5.2M19 4v4h-4"/></svg>Khởi động lại</button>
+          <button type="button" role="menuitem" tabindex="-1" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V6M7 11l5-5 5 5"/></svg><span>Cập nhật phần mềm<small>Đang là bản mới nhất, 4.2.0</small></span></button>
+          <hr>
+          <button type="button" role="menuitemcheckbox" tabindex="-1" aria-checked="true" data-lam="bao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Báo khi mất kết nối</button>
+          <hr>
+          <button class="nguy" type="button" role="menuitem" tabindex="-1" data-lam="xoa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7"/></svg>Xoá khỏi danh sách</button>
+        </div>
+      </template>
+    </section>
+    <!-- KHỐI KẾT THÚC -->
+  </main>
+
+  <script src="dinh-dang.js"></script>
+  <script>
+    // popover đời mới và lối lùi của _lui.js (lớp .mo, sự kiện doi-popover) đi qua cùng ba hàm này.
+    const coPopover = "showPopover" in HTMLElement.prototype;
+    const dangMo = (m) => (coPopover ? m.matches(":popover-open") : m.classList.contains("mo"));
+    const nutCua = (m) => document.querySelector(`[popovertarget="${m.id}"]`);
+    const dong = (m) => { if (!dangMo(m)) return; if (coPopover) m.hidePopover(); else nutCua(m).click(); };
+    const baoKetQua = (chu) => { document.getElementById("ket-qua").textContent = chu; };
+
+    /* (a) Danh sách lệnh: chọn xong thì đóng (liên kết trong trang không tự đóng popover). */
+    for (const m of document.querySelectorAll("[data-dong-khi-chon]")) m.addEventListener("click", (e) => {
+      const muc = e.target.closest("a, button");
+      if (!muc) return;
+      dong(m);
+      if (muc.dataset.viec) baoKetQua(muc.dataset.viec);
+    });
+
+    /* Đi tiếp bằng Tab thì menu đóng: popover không tự đóng khi mất focus, mở hoài là che mất nút đang được focus (WCAG 2.4.11). */
+    document.addEventListener("focusin", (e) => { for (const m of document.querySelectorAll(".menu")) if (dangMo(m) && !m.contains(e.target) && !nutCua(m).contains(e.target)) dong(m); });
+
+    /* (b) Menu lệnh: phần bàn phím mà role="menu" hứa. */
+    function menuLenh(nut, m, lam) {
+      const muc = [...m.querySelectorAll('[role^="menuitem"]')];
+      const chu = muc.map((x) => dinhDang.khongDau(x.textContent));
+      let vaoCuoi = false, go = "", hen = 0;
+      const toi = (i) => muc[(i + muc.length) % muc.length].focus();
+      const doi = (mo) => { nut.setAttribute("aria-expanded", String(mo)); if (mo) { toi(vaoCuoi ? -1 : 0); vaoCuoi = false; } };
+      m.addEventListener("toggle", (e) => doi(e.newState === "open"));
+      m.addEventListener("doi-popover", (e) => doi(e.detail));
+      nut.setAttribute("aria-expanded", "false");
+      nut.addEventListener("keydown", (e) => {
+        if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || dangMo(m)) return;
+        e.preventDefault(); vaoCuoi = e.key === "ArrowUp"; nut.click();
+      });
+      const chon = (x, giuMo) => {
+        if (x.getAttribute("aria-disabled") === "true") return;
+        if (x.getAttribute("role") === "menuitemcheckbox") x.setAttribute("aria-checked", String(x.getAttribute("aria-checked") !== "true"));
+        if (!giuMo) { dong(m); nut.focus(); }
+        lam(x);
+      };
+      m.addEventListener("click", (e) => { const x = e.target.closest('[role^="menuitem"]'); if (x) chon(x, false); });
+      m.addEventListener("keydown", (e) => {
+        const i = muc.indexOf(document.activeElement);
+        // Tab rời menu: trả focus về nút rồi để trình duyệt đi tiếp từ đó, đúng thứ tự trang.
+        if (e.key === "Tab") { dong(m); nut.focus(); return; }
+        if (e.key === "ArrowDown") toi(i + 1);
+        else if (e.key === "ArrowUp") toi(i < 0 ? -1 : i - 1);
+        else if (e.key === "Home") toi(0);
+        else if (e.key === "End") toi(-1);
+        else if (e.key === " " && !go) { if (muc[i]) chon(muc[i], muc[i].getAttribute("role") === "menuitemcheckbox"); }
+        else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          // Gõ chữ để nhảy: không dấu cũng khớp ("d" ra "Đổi tên"). Gõ lại cùng một chữ thì sang mục kế cùng chữ đầu.
+          clearTimeout(hen); hen = setTimeout(() => { go = ""; }, 600);
+          const k = dinhDang.khongDau(e.key) || " ";
+          go = go === k ? k : go + k;
+          const tu = go.length > 1 ? Math.max(i, 0) : i + 1;
+          const thay = muc.findIndex((_, n) => chu[(n + tu) % muc.length].startsWith(go));
+          if (thay >= 0) toi(thay + tu);
+        } else return;
+        e.preventDefault();
+      });
+    }
+    const TEN = { "doi-ten": "Đổi tên", "khoi-dong": "Khởi động lại", xoa: "Xoá khỏi danh sách" };
+    for (const nut of document.querySelectorAll('#ds-thiet-bi [aria-haspopup="menu"]')) {
+      const m = document.getElementById("menu-mau").content.firstElementChild.cloneNode(true);
+      const ten = nut.closest("li").dataset.ten;
+      m.id = nut.getAttribute("popovertarget");
+      m.setAttribute("aria-label", `Thao tác với ${ten}`);
+      nut.after(m);
+      // Nối việc thật vào đây. "Xoá" không hoàn tác được thì mở hộp thoại của khối hop-thoai, hoàn tác được thì xoá luôn rồi hiện khối thong-bao.
+      menuLenh(nut, m, (x) => baoKetQua(x.dataset.lam === "bao" ? `${ten}: ${x.getAttribute("aria-checked") === "true" ? "đã bật" : "đã tắt"} báo khi mất kết nối.` : `${ten}: đã chọn “${TEN[x.dataset.lam]}”.`));
+    }
+
+    /* (c) Thẻ: một chặng Tab, mũi tên đổi thẻ. Chưa có script thì cả ba phần đều hiện, không mất nội dung. */
+    for (const ds of document.querySelectorAll('[role="tablist"]')) {
+      const the = [...ds.querySelectorAll('[role="tab"]')];
+      const chon = (t, focus) => {
+        for (const x of the) {
+          const dung = x === t;
+          x.setAttribute("aria-selected", String(dung)); x.tabIndex = dung ? 0 : -1;
+          document.getElementById(x.getAttribute("aria-controls")).hidden = !dung;
+        }
+        if (focus) t.focus();
+      };
+      chon(the.find((t) => t.getAttribute("aria-selected") === "true") ?? the[0], false);
+      ds.addEventListener("click", (e) => { const t = e.target.closest('[role="tab"]'); if (!t) return; chon(t, false); t.scrollIntoView({ block: "nearest", inline: "nearest" }); });
+      ds.addEventListener("keydown", (e) => {
+        const i = the.indexOf(document.activeElement);
+        const toi = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: the.length - 1 }[e.key];
+        if (toi === undefined || i < 0) return;
+        e.preventDefault(); chon(the[(toi + the.length) % the.length], true);
+      });
+    }
+  </script>
+  <script src="_lui.js" defer></script>
+</body>
+</html>

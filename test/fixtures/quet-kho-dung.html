@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Gói chăm vườn</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 400 1rem/1.6 system-ui, "Segoe UI", Arial, sans-serif; background: #fff; color: #1c1c1c; }
+  main { max-width: 34rem; margin: 0 auto; padding: 1.5rem 1rem; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 .75rem; }
+  @media (prefers-color-scheme: dark) { body { background: #121212; color: #eee; } }
+  main { max-width: 70rem; }
+  .goi { display: grid; gap: 1rem; margin-top: 1.5rem; }
+  .goi section { border: 1px solid; border-radius: 12px; padding: 1rem; }
+  /* Ba cột tối thiểu 280 px từ 600 px: vừa ở 1280, tràn ở 768 (chỉ --sweep thấy). */
+  @media (min-width: 600px) { .goi { grid-template-columns: repeat(3, minmax(17.5rem, 1fr)); } }
+</style>
+</head>
+<body>
+<main>
+<h1>Gói chăm vườn</h1>
+<p id="mo-dau">Chúng tôi mang theo dụng cụ, phân bón và cây giống, dọn sạch trước khi về.</p>
+<div class="goi">
+<section><p>Ban công dưới 10 mét vuông, ghé thăm mỗi tháng.</p></section>
+<section><p>Sân nhà dưới 50 mét vuông, ghé thăm mỗi hai tuần.</p></section>
+<section><p>Vườn trên 50 mét vuông, có người phụ trách riêng.</p></section>
+</div>
+</main>
+</body>
+</html>

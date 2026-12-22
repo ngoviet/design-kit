@@ -1,0 +1,159 @@
+/* design-kit · hướng KÍNH: nhà thông minh, nghe nhạc xem phim, ảnh, bản đồ, ứng dụng kiểu điện thoại, màn treo tường.
+   Nội dung (thẻ, bảng, biểu mẫu) nằm trên mặt ĐẶC. Chỉ lớp nổi trên cùng là kính: thanh đầu trang, thanh tab, trình phát, menu, hộp thoại.
+   Apple và Microsoft đều giới hạn như vậy; phủ kính lên mọi thẻ là lỗi hay gặp nhất của kiểu này (docs/quyet-dinh.md, 22/12/2026).
+   Kính cần có thứ thật ở phía sau: đặt ảnh hay tranh vào --page-image. Trang nền trơn thì dùng Đêm.
+   Bộ lọc kết thúc bằng một bước KẸP độ sáng của nền (contrast, brightness): phía sau trắng tinh hay đen tuyền thì chữ trên kính vẫn đủ 4,5:1,
+   nhờ vậy lớp màu phủ được trong hơn. Trung tính nhuốm lam (h 240), màu nhấn xanh trời (h 248). Chữ trên kính từ 500 trở lên. */
+
+[data-dk="kinh"] {
+  --font-body: "Hanken Grotesk", "Hanken Grotesk Fallback", system-ui, sans-serif;
+  --font-display: "Hanken Grotesk", "Hanken Grotesk Fallback", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+  --fs-body: var(--fs-base);
+  --weight-display: 700;
+  --tracking-display: -0.015em;
+
+  /* Hình khối: góc lồng nhau đồng tâm, bán kính trong = bán kính ngoài − đệm. */
+  --r-sm: 0.625rem; --r-md: 1rem; --r-lg: 1.5rem;
+  --r-btn: var(--r-full); --r-input: 0.875rem; --corner: squircle; --corner-btn: round;
+  --btn-press: scale(0.97);
+  --card-border: color-mix(in oklab, var(--text) 8%, transparent);
+  --card-shadow: 0 1px 2px oklch(0.25 0.03 245 / 0.05), 0 12px 28px -20px oklch(0.25 0.03 245 / 0.3);
+  --pop-bg: color-mix(in oklab, var(--surface) 78%, transparent);
+  --bar-bg: color-mix(in oklab, var(--surface) 72%, transparent);
+  --pop-blur: blur(24px) saturate(1.6) contrast(0.35) brightness(1.5);
+  --bar-blur: blur(20px) saturate(1.6) contrast(0.35) brightness(1.5);
+  --pop-border: transparent; --bar-border: transparent;
+  --pop-shadow: inset 0 1px 0 oklch(1 0 0 / 0.9), inset 0 0 0 1px oklch(1 0 0 / 0.45), 0 0 0 1px oklch(0.2 0.02 250 / 0.12), 0 24px 56px -20px oklch(0.2 0.02 250 / 0.45);
+  --bar-shadow: inset 0 1px 0 oklch(1 0 0 / 0.9), inset 0 0 0 1px oklch(1 0 0 / 0.45), 0 0 0 1px oklch(0.2 0.02 250 / 0.12), 0 12px 32px -14px oklch(0.2 0.02 250 / 0.35);
+  --pop-text-2: color-mix(in oklab, var(--text-2), var(--text) 55%);
+  --pop-accent-text: color-mix(in oklab, var(--accent-text), var(--text) 35%);
+  --scrim: oklch(0.25 0.03 245 / 0.32);
+
+  color-scheme: light;
+  --bg:          oklch(0.968 0.008 240);
+  --surface:     oklch(0.998 0.001 240);
+  --surface-2:   oklch(0.940 0.012 240);
+  --border:      oklch(0.880 0.014 240);
+  --border-strong: oklch(0.580 0.022 240);
+  --text:        oklch(0.225 0.022 245);
+  --text-2:      oklch(0.425 0.024 245);
+  --accent:      oklch(0.510 0.133 248);
+  --accent-text: oklch(0.470 0.126 248);
+  --on-accent:   oklch(0.990 0.004 248);
+  --accent-soft: oklch(0.935 0.034 240);
+  --ok:   oklch(0.455 0.105 155); --ok-soft:   oklch(0.945 0.040 155);
+  --warn: oklch(0.470 0.096 65);  --warn-soft: oklch(0.955 0.040 80);
+  --bad:  oklch(0.495 0.170 22);  --bad-soft:  oklch(0.950 0.024 22);
+  --info: oklch(0.465 0.120 262); --info-soft: oklch(0.945 0.026 262);
+  --focus: oklch(0.500 0.130 248);
+  --shadow-1: 0 1px 2px oklch(0.25 0.03 245 / 0.08);
+  --shadow-2: 0 14px 36px -14px oklch(0.25 0.03 245 / 0.32);
+}
+@media (prefers-color-scheme: dark) {
+  [data-dk="kinh"]:not([data-theme="light"]) {
+    --card-border: color-mix(in oklab, var(--text) 10%, transparent);
+    --card-shadow: none;
+    --pop-bg: color-mix(in oklab, var(--surface) 74%, transparent);
+    --bar-bg: color-mix(in oklab, var(--surface) 68%, transparent);
+    --pop-blur: blur(24px) saturate(1.6) brightness(0.5);
+    --bar-blur: blur(20px) saturate(1.6) brightness(0.5);
+    --pop-border: transparent; --bar-border: transparent;
+    --pop-shadow: inset 0 1px 0 oklch(1 0 0 / 0.32), inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 0 0 1px oklch(0 0 0 / 0.35), 0 24px 56px -18px oklch(0 0 0 / 0.75);
+    --bar-shadow: inset 0 1px 0 oklch(1 0 0 / 0.32), inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 0 0 1px oklch(0 0 0 / 0.35), 0 12px 32px -12px oklch(0 0 0 / 0.55);
+    --scrim: oklch(0.08 0.02 245 / 0.5);
+    color-scheme: dark;
+    --bg:          oklch(0.175 0.020 250);
+    --surface:     oklch(0.235 0.024 250);
+    --surface-2:   oklch(0.285 0.028 250);
+    --border:      oklch(0.360 0.028 250);
+    --border-strong: oklch(0.600 0.030 250);
+    --text:        oklch(0.950 0.008 240);
+    --text-2:      oklch(0.800 0.018 240);
+    --accent:      oklch(0.800 0.108 238);
+    --accent-text: oklch(0.825 0.098 238);
+    --on-accent:   oklch(0.190 0.036 248);
+    --accent-soft: oklch(0.310 0.052 245);
+    --ok:   oklch(0.815 0.130 158); --ok-soft:   oklch(0.300 0.048 158);
+    --warn: oklch(0.845 0.115 80);  --warn-soft: oklch(0.310 0.048 78);
+    --bad:  oklch(0.795 0.115 22);  --bad-soft:  oklch(0.310 0.058 22);
+    --info: oklch(0.800 0.092 265); --info-soft: oklch(0.310 0.052 265);
+    --focus: oklch(0.800 0.108 238);
+    --shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
+    --shadow-2: 0 16px 40px -14px oklch(0 0 0 / 0.75);
+  }
+}
+[data-dk="kinh"][data-theme="dark"] {
+  --card-border: color-mix(in oklab, var(--text) 10%, transparent);
+  --card-shadow: none;
+  --pop-bg: color-mix(in oklab, var(--surface) 74%, transparent);
+  --bar-bg: color-mix(in oklab, var(--surface) 68%, transparent);
+  --pop-blur: blur(24px) saturate(1.6) brightness(0.5);
+  --bar-blur: blur(20px) saturate(1.6) brightness(0.5);
+  --pop-border: transparent; --bar-border: transparent;
+  --pop-shadow: inset 0 1px 0 oklch(1 0 0 / 0.32), inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 0 0 1px oklch(0 0 0 / 0.35), 0 24px 56px -18px oklch(0 0 0 / 0.75);
+  --bar-shadow: inset 0 1px 0 oklch(1 0 0 / 0.32), inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 0 0 1px oklch(0 0 0 / 0.35), 0 12px 32px -12px oklch(0 0 0 / 0.55);
+  --scrim: oklch(0.08 0.02 245 / 0.5);
+  color-scheme: dark;
+  --bg:          oklch(0.175 0.020 250);
+  --surface:     oklch(0.235 0.024 250);
+  --surface-2:   oklch(0.285 0.028 250);
+  --border:      oklch(0.360 0.028 250);
+  --border-strong: oklch(0.600 0.030 250);
+  --text:        oklch(0.950 0.008 240);
+  --text-2:      oklch(0.800 0.018 240);
+  --accent:      oklch(0.800 0.108 238);
+  --accent-text: oklch(0.825 0.098 238);
+  --on-accent:   oklch(0.190 0.036 248);
+  --accent-soft: oklch(0.310 0.052 245);
+  --ok:   oklch(0.815 0.130 158); --ok-soft:   oklch(0.300 0.048 158);
+  --warn: oklch(0.845 0.115 80);  --warn-soft: oklch(0.310 0.048 78);
+  --bad:  oklch(0.795 0.115 22);  --bad-soft:  oklch(0.310 0.058 22);
+  --info: oklch(0.800 0.092 265); --info-soft: oklch(0.310 0.052 265);
+  --focus: oklch(0.800 0.108 238);
+  --shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
+  --shadow-2: 0 16px 40px -14px oklch(0 0 0 / 0.75);
+}
+/* Mặt đặc khi: máy xin bớt trong suốt (chỉ Chrome, Edge nhận), xin tương phản cao, màu ép buộc, người dùng bật "Giảm trong suốt" của app
+   (data-trong-suot="tat" trên <html>, khối chon-mau), hoặc trình duyệt không có backdrop-filter. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  [data-dk="kinh"] { --pop-bg: var(--surface); --bar-bg: var(--surface); --pop-blur: none; --bar-blur: none; --pop-border: var(--border); --bar-border: var(--border); }
+}
+[data-dk="kinh"][data-trong-suot="tat"][data-trong-suot] { --pop-bg: var(--surface); --bar-bg: var(--surface); --pop-blur: none; --bar-blur: none; --pop-border: var(--border); --bar-border: var(--border); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-dk="kinh"] { --pop-bg: var(--surface); --bar-bg: var(--surface); }
+}
+
+/* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
+@media (prefers-contrast: more) {
+  [data-dk="kinh"] {
+    --text-2: #414d58;
+    --accent: #025994;
+    --accent-text: #044e81;
+    --ok: #015830;
+    --warn: #714100;
+    --bad: #9b0d23;
+    --info: #264a8e;
+    --border-strong: #5e6b74;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="kinh"]:not([data-theme="light"]) {
+      --text: #f1f6fa;
+      --text-2: #b6c2ca;
+      --bad: #fda6a3;
+      --info: #a3bffc;
+      --border-strong: #8393a3;
+      --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+    }
+  }
+  [data-dk="kinh"][data-theme="dark"] {
+    --text: #f1f6fa;
+    --text-2: #b6c2ca;
+    --bad: #fda6a3;
+    --info: #a3bffc;
+    --border-strong: #8393a3;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+}
+/* ---- hết tương phản cao ---- */

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>90 biểu tượng kênh rồi tới ảnh mờ</title>
+<style>
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 60rem; margin: 0 auto; }
+h1, h2 { line-height: 1.3; margin: 0 0 0.5rem; }
+ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.75rem; }
+li { display: flex; align-items: center; gap: 0.5rem; }
+li img { width: 40px; height: 40px; }
+#ban-do { display: block; width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Các kênh đang phát</h1>
+  <ul id="kenh"></ul>
+  <h2>Vùng phủ sóng</h2>
+  <img id="ban-do" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAC0CAMAAADSOgUjAAAAElBMVEXW5PCowM5cfHA2VEr21oIcKCaOlmvbAAACWElEQVR42u3WW27bQBBE0Q7N2f+Wg8CJI9mkOS+KsvrcHwGEitVzYasnAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8whAEEkgggQSCQAIJJBAEEkgggZgqcFmWofe/fD6O4svICAnycRzvHiFFPmriXSMkyUdVunmGPPmojjeMkCkfDfHKEXLloyleMUK2fLSlD2ZImI/2+O4IKfPRE98cIWk++uJfRkibj9743QiJ89Gd/nhH7nwsGIJAAgkkkEAQSOBrCnz7w8DrXz8fh/GBETLkoyLeOUKOfFTFO0bIko+6dOMMifJRH68eIVU+WuJVIyTLR1v8cIR0+WiNfztCwnw0p3dnyJmPrvjGCFnz0Rn/NELefHTHb0bInI/+9N93JM/HGwgkkEACQSCBBBIIAgkkkEAQSCCBBIJAAgkkEAQS+AMFlvKwAR7YVB4isNxw+okuaConCiybnH6iC5rKdIHlgNNPdEFTmSSwVHP6iS5oGq6K0sjpJ7qgaaQqzu8rIzxr1UcqTu0rc3iuqvtAnNVXZvMMVRvfjRP6ynlcV7X3tf8C1/XmY/338f6suq9utrvX3vU2HK2lat2oWqurvv1G7Lx9q3icT1W7z2ZXbR9xSk+DwAmNtQKHqtYmgaNVUTD6FwgCCfzRAhuXyPEv8eFyaH22W7V2LYy2ZwdbfarAGbIeJmbSM//CfgMJJNAWtkRGlgiBBLrGWCIEgkDXGFuYQAJdYywRAgmEa4wtTKBrDCwRAm1hS4RAAm1hS4RAEOgaYwsTSKBrjCVCIIFwjbGFbWG/gXjnN0XcKcaOphADAAAAAElFTkSuQmCC" width="320" height="180" alt="Bản đồ vùng phủ sóng">
+</main>
+<script>
+document.getElementById("kenh").innerHTML = Array.from({ length: 90 }, (_, i) => `<li><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAAABlBMVEXm7PQdTthzVuIwAAAArklEQVR42u3ZsRWAMAwD0dz+S1PTAHnhDBhpAP8OHHmMJEn+FPZRh9+McBR5/DrBlcjjFwhQBeZiz58WwBXAFcAVwBXAFcAVQBZsAFwBZMEGQBZsAGTBBkAWPg+ALAQ4A0AWAgQIECDA277X+WU+vrf0XR2/v743eEI1eMb6L/0GZYjfF/mNl9/Z+a2j35v6za/fXfvtu38/KLiA+DecgitUwR2t4BJYcctMkmQpGz9gEmZ1PxiGAAAAAElFTkSuQmCC" width="96" height="96" alt="">Kênh ${i + 1}</li>`).join("");
+</script>
+</body>
+</html>

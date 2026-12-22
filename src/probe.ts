@@ -33,6 +33,8 @@ export interface ProbeResult {
   innerScroll: ProbeHit[];
   /** Chữ bị cắt mất nội dung: ellipsis hay line-clamp đang giấu chữ, overflow hidden/clip cắt ngang chữ hoặc cắt mất dấu. */
   textClip: ProbeHit[];
+  /** Từ thường hay số có nhóm nghìn bị hộp hẹp bẻ đôi giữa chừng ("Trươ/ng", "1.250/.000"). */
+  wordBreak: ProbeHit[];
   /** Số ô nhập đang hiện cùng lúc (form dài một màn ⇒ nên chia bước). */
   visibleFields: number;
   /** Ô gõ chữ đang hiện (mở bàn phím khi chạm) và cỡ chữ đã hiển thị: iOS phóng to trang khi chạm vào ô chữ nhỏ. */
@@ -60,6 +62,7 @@ export function probePage(): ProbeResult {
     fontFallback: [],
     innerScroll: [],
     textClip: [],
+    wordBreak: [],
     visibleFields: 0,
     typingFields: [],
     vagueNext: [],
@@ -98,7 +101,8 @@ export function probePage(): ProbeResult {
     return r.width > 1 && r.height > 1; // bỏ chữ chỉ cho trình đọc màn hình (sr-only 1px)
   };
   const VI = /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i;
-  const GENERIC = /^(system-ui|sans-serif|serif|monospace|ui-monospace|ui-sans-serif|ui-serif|cursive|fantasy|-apple-system|blinkmacsystemfont|segoe ui|arial|helvetica|georgia|times new roman|consolas|courier new|tahoma|verdana)$/i;
+  const GENERIC = /^(system-ui|sans-serif|serif|monospace|ui-monospace|ui-sans-serif|ui-serif|cursive|fantasy|-apple-system|blinkmacsystemfont|segoe ui|arial|helvetica|georgia|times( new roman)?|consolas|courier( new)?|tahoma|verdana|helvetica neue|sf mono|sfmono-regular|sf pro( text| display| rounded)?|menlo|monaco|cascadia (code|mono)|lucida (console|grande)|liberation (sans|serif|mono)|dejavu sans( mono)?|segoe ui (variable( text| display| small)?|emoji|symbol)|palatino( linotype)?|book antiqua|iowan old style|charter|cambria|calibri|candara|constantia|avenir( next)?|optima|baskerville|garamond|trebuchet ms|gill sans|apple color emoji)$/i;
+  // Font có sẵn trên macOS hay Windows đứng đầu danh sách (`"SF Mono", Menlo`) là chọn font của máy, không phải font web nạp hỏng.
   const canvas = document.createElement("canvas").getContext("2d");
   const seenFont = new Set<string>();
   const loaded = new Set(
@@ -107,7 +111,16 @@ export function probePage(): ProbeResult {
       .map((f) => f.family.replace(/["']/g, "").toLowerCase()),
   );
   let viChars = 0;
-  const bodyColor = getComputedStyle(document.body).color;
+  // Màu chữ chính: của body, và của từng lớp vỏ phủ gần hết trang (`<div class="min-h-screen text-zinc-100">`), đi từ body xuống. Chỉ so với body thì
+  // đặt màu ở vỏ là mọi đoạn thành "chữ phụ" (22/12/2026).
+  const mainColors = new Set([getComputedStyle(document.body).color]);
+  for (let e: Element | undefined = document.body, i = 0; e && i < 8; i++) {
+    e = Array.from((e.shadowRoot ?? e).children).find((c) => {
+      const r = c.getBoundingClientRect();
+      return r.width >= innerWidth * 0.9 && r.height >= document.documentElement.scrollHeight * 0.6;
+    });
+    if (e) mainColors.add(getComputedStyle(e).color);
+  }
 
   // Hệ số co của chữ do CSS: font-size tính toán giữ nguyên 12px dưới `transform: scale(.55)`, `scale: .55`
   // hay `zoom: .55`, nhưng chữ hiện ra chỉ 6,6px (sơ đồ lan-topo-card co theo bề rộng thẻ).
@@ -120,6 +133,13 @@ export function probePage(): ProbeResult {
     const cached = linOf.get(el);
     if (cached) return cached;
     const up = el.assignedSlot ?? el.parentElement ?? ((el.getRootNode() as ShadowRoot).host || null);
+    // Nhãn HTML trong sơ đồ SVG (Mermaid): viewBox co cả nhóm mà CSS không biết, nên hỏi ma trận của chính foreignObject.
+    if (el.tagName === "foreignObject") {
+      const t = (el as SVGGraphicsElement).getScreenCTM();
+      const q: Lin = t ? [t.a, t.b, t.c, t.d] : [1, 0, 0, 1];
+      linOf.set(el, q);
+      return q;
+    }
     const [pa, pb, pc, pd] = up ? lin(up) : [1, 0, 0, 1];
     const cs = getComputedStyle(el);
     let m: Lin = [1, 0, 0, 1];
@@ -149,12 +169,24 @@ export function probePage(): ProbeResult {
     const k = Math.hypot(c, d);
     return Math.abs(k - 1) < 0.005 ? 1 : k;
   };
+  // Chữ dưới một tổ tiên trong suốt chưa ai thấy: hệ số co của khung đó thuộc hiệu ứng mở (`scale-95 opacity-0` chờ rê chuột), lúc hiện ra thì hết.
+  // Lấy hệ số co của chỗ chứa khung. Cỡ chữ khai báo vẫn xét, vì mở ra là đọc nó (22/12/2026).
+  const parentOf = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
+  const shrinkSeen = (el: Element): number => {
+    const k = shrink(el);
+    if (k === 1) return k;
+    let hiddenBy: Element | null = null;
+    for (let e: Element | null = el; e; e = parentOf(e)) if (Number(getComputedStyle(e).opacity) < 0.05) hiddenBy = e;
+    if (!hiddenBy) return k;
+    const around = parentOf(hiddenBy);
+    return around ? shrink(around) : 1;
+  };
   const px = (fs: number, k: number): string =>
     k === 1 ? `${fs.toFixed(1)}px` : `${(fs * k).toFixed(1)}px rendered (${+fs.toFixed(1)}px × ${k.toFixed(2)})`;
 
   for (const el of all) {
     const text = ownText(el);
-    if (!text || el.closest("svg") || ["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(el.tagName)) continue;
+    if (!text || el.closest("svg, foreignObject")?.tagName === "svg" || ["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(el.tagName)) continue;
     const cs = getComputedStyle(el);
     if (!visible(el, cs)) continue;
     if (VI.test(text)) viChars++;
@@ -165,19 +197,25 @@ export function probePage(): ProbeResult {
     // (h2 1.4142rem, cỡ chữ clamp() co giãn; 19/11/2026).
     const ratio = Math.round((lhRaw / fs) * 100) / 100;
     const tag = el.tagName;
-    if (fs * k < 12) out.textMin.push({ where: label(el), value: px(fs, k) });
+    const ks = shrinkSeen(el);
+    if (fs * ks < 12) out.textMin.push({ where: label(el), value: px(fs, ks) });
     const isBody = tag === "P" || tag === "LI" || tag === "DD" || tag === "BLOCKQUOTE";
     // Hộp bao đã co theo k, dòng chữ khai báo thì chưa: quy về cùng một hệ. Trừ đệm và viền: `li` một dòng có padding 14px
     // từng thành "hai dòng" và bị báo body-lh, measure (25/11/2026).
     const edges = [cs.paddingTop, cs.paddingBottom, cs.borderTopWidth, cs.borderBottomWidth].reduce((s, v) => s + (parseFloat(v) || 0), 0);
-    const tall = Math.round((el.getBoundingClientRect().height / k - edges) / lhRaw);
+    const rows = (el.getBoundingClientRect().height / k - edges) / lhRaw;
+    // `text-box` xén nửa giãn dòng ở hai đầu, nên hai dòng chỉ còn cao khoảng một dòng rưỡi: làm tròn lên, `manyLines` hỏi lại sau.
+    const tall = /^(none)?$/.test(cs.getPropertyValue("text-box-trim")) ? Math.round(rows) : Math.ceil(rows - 0.05);
     // Hàng một dòng cao nhờ min-height, nút hay hình: hỏi lại chính các dòng chữ, chỉ khi sắp báo. Dòng mới là khi đáy hộp chữ xuống quá
     // nửa giãn dòng (chữ to cùng dòng lệch ít hơn; chỉ số trên, dưới thì bỏ qua). Chữ đi vào qua slot, nằm trong cây bóng, bị xoay hay viết dọc thì giữ
     // cách đếm theo chiều cao (25/11/2026).
+    const opaque = (): boolean => {
+      const [, b, c] = lin(el);
+      return b !== 0 || c !== 0 || cs.writingMode !== "horizontal-tb" || Array.from(el.querySelectorAll("*")).some((x) => x.tagName === "SLOT" || x.shadowRoot);
+    };
     const manyLines = (): boolean => {
       if (tall < 2) return false;
-      const [, b, c] = lin(el);
-      if (b || c || cs.writingMode !== "horizontal-tb" || Array.from(el.querySelectorAll("*")).some((x) => x.tagName === "SLOT" || x.shadowRoot)) return true;
+      if (opaque()) return true;
       const range = document.createRange();
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       let min = Infinity;
@@ -194,9 +232,34 @@ export function probePage(): ProbeResult {
       }
       return false;
     };
+    // Bề rộng dòng chữ rộng nhất đang có thật, không phải sức chứa của hộp: hai dòng 18 ký tự ngắt bằng <br> từng bị báo "~86 chars/line"
+    // (issue 4, 22/12/2026). Mảnh chữ gom theo khối chứa gần nhất rồi theo đáy hộp chữ, nên hai cột cạnh nhau không cộng thành một dòng. Đoạn, mục
+    // danh sách lồng bên trong được đo riêng. Không đọc được dòng thì giữ bề rộng hộp (`box`).
+    const widestLine = (box: number, kx: number): number => {
+      if (opaque()) return box;
+      const range = document.createRange();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const open = new Map<Element, { bottom: number; width: number }>();
+      let widest = 0;
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        let block = t.parentElement!;
+        while (block !== el && /^(inline|contents|ruby)/.test(getComputedStyle(block).display)) block = block.parentElement!;
+        const own = block.closest("p, li, dd, blockquote");
+        if (own !== el && own && el.contains(own)) continue;
+        range.selectNodeContents(t);
+        for (const q of Array.from(range.getClientRects())) {
+          if (q.width <= 0) continue;
+          let row = open.get(block);
+          if (!row || Math.abs(q.bottom - row.bottom) > (lhRaw * k) / 2) open.set(block, (row = { bottom: q.bottom, width: 0 }));
+          row.width += q.width;
+          widest = Math.max(widest, row.width);
+        }
+      }
+      return widest / kx;
+    };
     // Chữ phụ (gợi ý dưới ô, chú thích) có màu khác chữ thân: 14px là đúng thang, không tính là thân chữ nhỏ.
-    const secondary = cs.color !== bodyColor;
-    if (isBody && !secondary && text.length > 40 && fs * k < 16) out.bodySmall.push({ where: label(el), value: px(fs, k) });
+    const secondary = !mainColors.has(cs.color);
+    if (isBody && !secondary && text.length > 40 && fs * ks < 16) out.bodySmall.push({ where: label(el), value: px(fs, ks) });
     if (isBody && ratio < 1.5 && manyLines()) out.bodyTight.push({ where: label(el), value: ratio.toFixed(2) });
     if (/^H[1-4]$/.test(tag) && ratio < 1.2) out.headingTight.push({ where: label(el), value: ratio.toFixed(2) });
     if (isBody && tall >= 2 && canvas) {
@@ -206,8 +269,11 @@ export function probePage(): ProbeResult {
       const sample = (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 400);
       const avg = sample ? canvas.measureText(sample).width / sample.length : 0;
       const [a, b] = lin(el);
-      const width = el.getBoundingClientRect().width / (Math.hypot(a, b) || 1) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      if (avg > 0 && width / avg > 80 && manyLines()) out.measure.push({ where: label(el), value: `~${Math.round(width / avg)} chars/line` });
+      const kx = Math.hypot(a, b) || 1;
+      const box = el.getBoundingClientRect().width / kx - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // Hộp không chứa nổi 80 ký tự thì khỏi đọc từng dòng.
+      const chars = avg > 0 && box / avg > 80 && manyLines() ? widestLine(box, kx) / avg : 0;
+      if (chars > 80) out.measure.push({ where: label(el), value: `~${Math.round(chars)} chars/line` });
     }
     const first = (cs.fontFamily.split(",")[0] || "").replace(/["']/g, "").trim();
     const key = first.toLowerCase();
@@ -234,18 +300,25 @@ export function probePage(): ProbeResult {
       const tag = el.tagName === "INPUT" ? inp.type : el.tagName.toLowerCase();
       out.typingFields.push({
         where: label(el),
-        size: +(parseFloat(getComputedStyle(el).fontSize) * shrink(el)).toFixed(2),
+        size: +(parseFloat(getComputedStyle(el).fontSize) * shrinkSeen(el)).toFixed(2),
         type: tag,
         readonly: inp.readOnly === true,
         disabled: inp.disabled === true,
       });
     }
+    // Ô chữ cất trong <details> đóng hay khối chưa mở: người dùng chưa thấy, không tính vào form dài (issue 4). Cỡ chữ của nó vẫn được ghi ở trên,
+    // vì mở ra là chạm vào được.
+    if (!proxied && !rendered(el)) continue;
     out.visibleFields++;
   }
   // Vùng cuộn ngang đang giấu nội dung (bảng bị cắt cột): không tràn trang nhưng người dùng phải cuộn trong khung.
   for (const el of all) {
     const cs = getComputedStyle(el);
     if (!/(auto|scroll)/.test(cs.overflowX) || !visible(el, cs)) continue;
+    // Vùng cuộn có mép mờ (mask-image) và Tab tới được: người đọc thấy còn cột phía sau và đi tới được, không phải nội dung bị giấu.
+    if (cs.maskImage !== "none" && (el as HTMLElement).tabIndex >= 0) continue;
+    // Khối mã dòng dài và dải thẻ có điểm dừng (scroll-snap) cuộn ngang là có chủ ý; phép đo này nhắm bảng bị cắt cột.
+    if (el.tagName === "PRE" || el.tagName === "CODE" || (el.children.length === 1 && el.firstElementChild!.tagName === "PRE") || /^(x|inline|both)\b/.test(cs.scrollSnapType)) continue;
     const hidden = el.scrollWidth - el.clientWidth;
     if (hidden > 8) out.innerScroll.push({ where: label(el), value: `${hidden}px hidden of ${el.scrollWidth}px` });
   }
@@ -286,9 +359,17 @@ export function probePage(): ProbeResult {
     /** Mép phải trừ chỗ cho dấu "…" (ellipsis chỉ hiện khi dòng tràn ngang). */
     limit: number; ellipsis: boolean; clamp: boolean; ox: string; oy: string;
   }
-  interface Up { faded: boolean; hider: boolean; fixedCB: boolean; position: string; topLayer: boolean; clip: Clip | null; scrollX: boolean; scrollY: boolean }
+  // Dải chữ chạy: chữ đi qua khung chứ không bị khung cắt. Dải đứng yên, dải chỉ mờ dần, dải trượt vào một lần thì vẫn xét.
+  const rolling = new Set<Element>();
+  for (const root of [document, ...all.flatMap((e) => e.shadowRoot ?? [])]) {
+    for (const a of root.getAnimations()) {
+      const eff = a.effect as KeyframeEffect | null;
+      if (a.playState !== "running" || !eff?.target || eff.getComputedTiming().iterations !== Infinity) continue;
+      if (eff.getKeyframes().some((f) => ["transform", "translate", "left", "right", "marginLeft", "marginRight", "marginInlineStart", "offsetDistance"].some((p) => p in f))) rolling.add(eff.target);
+    }
+  }
+  interface Up { rolling: boolean; faded: boolean; hider: boolean; fixedCB: boolean; position: string; topLayer: boolean; clip: Clip | null; scrollX: boolean; scrollY: boolean }
   const upOf = new Map<Element, Up>();
-  const parentOf = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
   const fontOf = (cs: CSSStyleDeclaration): string => `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   const info = (a: Element): Up => {
     const cached = upOf.get(a);
@@ -296,17 +377,24 @@ export function probePage(): ProbeResult {
     const cs = getComputedStyle(a);
     const boxed = cs.display !== "inline" && cs.display !== "contents"; // overflow không áp cho hộp inline
     const r = a.getBoundingClientRect();
-    const x = boxed && /^(hidden|clip)$/.test(cs.overflowX);
-    const y = boxed && /^(hidden|clip)$/.test(cs.overflowY);
+    // `content-visibility: auto` và `contain: paint|content|strict` cắt ở mép hộp y như `overflow: clip`; `overflow-clip-margin` nới mép đó ra.
+    const paint = !boxed ? "" : cs.contentVisibility === "auto" ? "content-visibility: auto" : /paint|content|strict/.test(cs.contain) ? `contain: ${cs.contain}` : "";
+    const cutBy = (v: string): string => (boxed && /^(hidden|clip)$/.test(v) ? `overflow ${v}` : v === "visible" ? paint : "");
+    const [ox, oy] = [cutBy(cs.overflowX), cutBy(cs.overflowY)];
+    const x = ox !== "";
+    const y = oy !== "";
+    const room = parseFloat(/[\d.]+(?=px)/.exec(cs.getPropertyValue("overflow-clip-margin"))?.[0] ?? "0");
+    const mx = /^(clip|visible)$/.test(cs.overflowX) ? room : 0;
+    const my = /^(clip|visible)$/.test(cs.overflowY) ? room : 0;
     let clip: Clip | null = null;
     if ((x || y) && a !== document.documentElement && a !== document.body) {
       // Hộp đệm (padding box) trên màn: clientWidth chưa co theo transform nên nhân hệ số co của chính hộp.
       const h = a as HTMLElement;
       const sx = h.offsetWidth ? r.width / h.offsetWidth : 1;
       const sy = h.offsetHeight ? r.height / h.offsetHeight : 1;
-      const left = r.left + a.clientLeft * sx;
-      const top = r.top + a.clientTop * sy;
-      const right = left + a.clientWidth * sx;
+      const left = r.left + (a.clientLeft - mx) * sx;
+      const top = r.top + (a.clientTop - my) * sy;
+      const right = left + (a.clientWidth + 2 * mx) * sx;
       const clamp = cs.getPropertyValue("-webkit-line-clamp");
       const ellipsis = x && cs.textOverflow === "ellipsis";
       // Dấu "…" chiếm chỗ cuối dòng: chữ nào không lọt trước nó cũng bị giấu.
@@ -316,8 +404,8 @@ export function probePage(): ProbeResult {
         ell = canvas.measureText("…").width * sx;
       }
       clip = {
-        x, y, left, top, right, bottom: top + a.clientHeight * sy, limit: right - ell,
-        ellipsis, clamp: !!clamp && clamp !== "none", ox: cs.overflowX, oy: cs.overflowY,
+        x, y, left, top, right, bottom: top + (a.clientHeight + 2 * my) * sy, limit: right - ell,
+        ellipsis, clamp: !!clamp && clamp !== "none", ox, oy,
       };
     }
     let topLayer = false;
@@ -328,6 +416,7 @@ export function probePage(): ProbeResult {
     }
     const contain = /paint|layout|strict|content/.test(cs.contain);
     const res: Up = {
+      rolling: rolling.has(a),
       faded: Number(cs.opacity) === 0,
       // Giấu có chủ ý: sr-only (hộp ≤ 1px hoặc clip: rect), clip-path, hộp gập về 0 (accordion đóng).
       hider: cs.clipPath !== "none" || (cs.clip !== "auto" && cs.clip !== "") || (!!clip && (r.width <= 1 || r.height <= 1)),
@@ -379,7 +468,7 @@ export function probePage(): ProbeResult {
       let scrolledY = false;
       for (let a: Element | null = slot ?? el; a; a = parentOf(a)) {
         const up = info(a);
-        if (up.faded || up.hider) break;
+        if (up.faded || up.hider || up.rolling) break;
         if (escaping) {
           if (!(up.fixedCB || (escaping === "abs" && up.position !== "static"))) continue;
           escaping = null;
@@ -459,7 +548,7 @@ export function probePage(): ProbeResult {
     }
     shown = shown.replace(/\s+/g, " ").replace(/\s*…\s*/g, "…").trim();
     // Tên cách cắt theo trục đã cắt: ngang thì ellipsis hay overflow-x, dọc thì line-clamp hay overflow-y.
-    const how = x ? (c.ellipsis ? "ellipsis" : `overflow ${c.ox}`) : c.clamp ? "line-clamp" : `overflow ${c.oy}`;
+    const how = x ? (c.ellipsis ? "ellipsis" : c.ox) : c.clamp ? "line-clamp" : c.oy;
     const at = `at ${innerWidth}px by ${how}`;
     if (hidden || x) {
       // Cắt ngang ký tự cuối mà tâm còn trong hộp: không ký tự nào mất hẳn, nhưng nét cuối đã mất.
@@ -471,25 +560,94 @@ export function probePage(): ProbeResult {
       out.textClip.push({ where: label(a), value: `${at}: tops or bottoms of letters cut in "${whole}" (stacked accents, dots below, descenders): add padding-block or clip only overflow-x` });
     }
   }
+  // ---- Từ, số bị bẻ giữa chừng ----
+  // Chữ vừa hộp nên không tràn, không bị cắt, mà đọc không ra: bảng ép vào điện thoại với `overflow-wrap: anywhere` co cột tới khi từ gãy từng khúc
+  // (ý từ luật crushed-text của renderlint 0.3.0, 24/11/2026). Chỉ xét khi CSS cho phép bẻ và từ rộng hơn hộp; từ là chữ Latin, Hy Lạp, Kirin 2–20 ký tự (âm
+  // tiết Việt có khi chỉ hai chữ), hay số 3–8 chữ số, số có nhóm nghìn. Mã, email, liên kết, từ có gạch nối hay `&shy;`, chữ Hán được phép gãy.
+  // `word-break: break-all` là việc của `css` vi-hyphen.
+  const WORD = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}]{2,20}$/u;
+  const FIGURE = /^(\d{1,3}([.,]\d{3})+([.,]\d{1,2})?|\d{3,8})$/;
+  const narrow = new Map<Element, { word: string; n: number; w: number }>();
+  for (const el of all) {
+    if (el.closest("svg, code, pre, kbd, samp, textarea, select, script, style, noscript, template")) continue;
+    const nodes = Array.from(el.childNodes).filter((n): n is Text => n.nodeType === 3 && !!(n.textContent || "").trim());
+    if (!nodes.length) continue;
+    const cs = getComputedStyle(el);
+    if (!(/^(anywhere|break-word)$/.test(cs.overflowWrap) || cs.wordBreak === "break-word") || cs.wordBreak === "break-all" || cs.hyphens === "auto" || cs.writingMode !== "horizontal-tb" || !visible(el, cs)) continue;
+    let box: Element = el;
+    while (/^(inline|contents)$/.test(getComputedStyle(box).display) && parentOf(box)) box = parentOf(box)!;
+    const bs = getComputedStyle(box);
+    const inner = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+    if (!(inner > 1)) continue; // sr-only
+    for (const t of nodes) {
+      rng.selectNodeContents(t);
+      if (rng.getClientRects().length < 2) continue;
+      for (const m of t.data.matchAll(/\S+/g)) {
+        // Bỏ dấu câu và ký hiệu tiền ở hai đầu: "(Trương," "1.250.000đ".
+        const lead = /^[^\p{L}\p{N}]*/u.exec(m[0])![0].length;
+        const core = m[0].slice(lead).replace(/[^\p{L}\p{M}\p{N}]+$/u, "").replace(/^([\d.,]+)(?:đ|vnd|k|tr)$/iu, "$1");
+        if (!WORD.test(core) && !FIGURE.test(core)) continue;
+        rng.setStart(t, m.index + lead);
+        rng.setEnd(t, m.index + lead + core.length);
+        const parts = Array.from(rng.getClientRects()).filter((r) => r.width > 0);
+        if (parts.length < 2 || new Set(parts.map((r) => Math.round(r.bottom))).size < 2) continue;
+        if (parts.reduce((s, r) => s + r.width, 0) / shrink(el) <= inner + 0.5) continue;
+        const had = narrow.get(box);
+        if (had) had.n++;
+        else narrow.set(box, { word: core, n: 1, w: Math.round(inner) });
+      }
+    }
+  }
+  for (const [box, { word, n, w }] of narrow) {
+    out.wordBreak.push({ where: label(box), value: `"${word}"${n > 1 ? ` and ${n - 1} more` : ""} broken in the middle, its box is only ${w}px wide: let the table scroll or stack, or give this column a min-width (keep overflow-wrap: anywhere for links and codes)` });
+  }
   // ---- Dẫn đường (skill mục 2b) ----
   const shown = (el: Element): boolean => visible(el, getComputedStyle(el));
   const accName = (el: Element): string =>
     (el.getAttribute("aria-label") || (el.tagName === "INPUT" ? (el as HTMLInputElement).value : el.textContent) || "").replace(/\s+/g, " ").trim();
   // Nút đi tiếp mà không nói đi đâu. Phân trang (trong <nav>) và carousel được phép ghi "Sau"/"Tiếp".
   const NEXT = /^(tiếp|tiếp tục|tiếp theo|next|continue|›|»|→)$/i;
+  // Phân trang ngoài <nav> (mẫu data-table của shadcn): cùng khối có nút "Trước" và một bảng, hay dòng "Trang 2 trên 9". Trình thuật sĩ ghi "Bước 1
+  // trên 3" thì vẫn là bước. "Quay lại" không tính là nút trang trước: trình thuật sĩ cũng có nó.
+  const PREV = /^(trước|trang trước|previous|previous page|prev|‹|«|←)$/i;
+  const paging = (el: Element): boolean => {
+    if (el.closest("form, dialog, [role=dialog]")) return false;
+    for (let a = el.parentElement, i = 0; a && i < 4 && a !== document.body; a = a.parentElement, i++) {
+      if (!Array.from(a.querySelectorAll("a, button, [role=button]")).some((b) => PREV.test(accName(b)))) continue;
+      const said = a.textContent || "";
+      if (/(bước|step)\s*\d+\s*(\/|trên|of)\s*\d+/i.test(said)) return false;
+      if (a.querySelector("table, [role=table], [role=grid]") || /(trang|page)\s*\d+\s*(\/|trên|of)\s*\d+/i.test(said)) return true;
+    }
+    return false;
+  };
   for (const el of all) {
     const isBtn = el.tagName === "BUTTON" || el.getAttribute("role") === "button" || el.tagName === "A" ||
       (el.tagName === "INPUT" && ["submit", "button"].includes((el as HTMLInputElement).type));
     if (!isBtn || el.closest("nav, [aria-roledescription='carousel'], .carousel, .swiper") || !shown(el)) continue;
     const name = accName(el);
-    if (NEXT.test(name)) out.vagueNext.push({ where: label(el), value: `"${name}"` });
+    if (NEXT.test(name) && !paging(el)) out.vagueNext.push({ where: label(el), value: `"${name}"` });
   }
   // Trạng thái rỗng cụt: câu báo rỗng mà quanh nó (tối đa 3 tầng, vùng còn nhỏ) không có nút hay liên kết nào.
-  const EMPTY = /^((không|chưa) có (dữ liệu|kết quả|bản ghi)|(không|chưa) có [^.]{1,30} nào|không (tìm )?thấy|danh sách trống|no (data|results?|items?|records?)\b|nothing (here|found|yet))/i;
+  // Câu phải KẾT ở chỗ một câu báo rỗng kết thúc: "Không có phí ẩn nào" khoe một điều tốt, "No data leaves your device" là lời hứa (22/12/2026).
+  const EMPTY = new RegExp([
+    "^(?:hiện |hiện tại |bạn |hiện bạn )?(?:không|chưa) có (?:dữ liệu|kết quả|bản ghi)(?!\\p{L})",
+    "^(?:hiện |hiện tại |bạn |hiện bạn )?(?:không|chưa) có [^.]{1,30} nào(?=\\s*[.!…]?\\s*$|\\s+(?:trong|ở|tại|phù hợp|khớp|được|cả|hết|mới|gần|hôm|để|cho)(?!\\p{L}))",
+    "^không (?:tìm )?thấy (?!đau|khác|khó)",
+    "^(?:danh sách|giỏ hàng|hộp thư|thư mục|lịch sử)(?: [^.]{1,20})? (?:đang |hiện )?(?:trống|rỗng)",
+    "^no (?:data|results?|items?|records?|orders?|messages?|notifications?|comments?|projects?|files?)(?=\\s*[.!…]?\\s*$|\\s+(?:yet|found|available|match|to (?:show|display))\\b)",
+    "^no [a-z]+ [a-z]+(?=\\s+(?:yet|found)\\b)",
+    "^nothing (?:here|found|yet|to (?:show|see))",
+    "^your [a-z ]{3,20} is empty",
+  ].map((s) => `(?:${s})`).join("|"), "iu");
+  // "Chưa có thông báo": không có chữ "nào", nên chỉ nhận khi cả câu là thế và không phải ô trạng thái trong bảng.
+  const NOTYET = /^(?:hiện |hiện tại |bạn )?chưa có [^.?!:,]{2,30}[.!]?$/iu;
+  const CELL = "td:not([colspan]), th, dt, dd, label, button, a, option";
+  const GOOD = /^(?:hiện |hiện tại )?không có (?:cảnh báo|lỗi|sự cố|vấn đề|xung đột|phí|ràng buộc)|^no (?:alerts?|errors?|issues?|incidents?|problems?)/iu;
+  const bullet = (el: Element): boolean => (el.closest("li")?.parentElement?.querySelectorAll(":scope > li").length ?? 0) > 1;
   const ACTION = "a[href], button, input:not([type=hidden]), select, textarea, [role=button]";
   for (const el of all) {
     const text = ownText(el);
-    if (!text || text.length > 80 || !EMPTY.test(text) || !shown(el)) continue;
+    if (!text || text.length > 80 || !(EMPTY.test(text) || (NOTYET.test(text) && !el.closest(CELL))) || GOOD.test(text) || bullet(el) || !shown(el)) continue;
     let a: Element | null = el;
     let found = !!el.querySelector(ACTION);
     for (let i = 0; i < 3 && !found && a.parentElement && a.parentElement !== document.body; i++) {
@@ -578,15 +736,12 @@ export function probeCovered(): ProbeHit[] {
     const parts = m[1]!.split(/[,/\s]+/).filter(Boolean);
     return parts.length >= 4 ? parseFloat(parts[3]!) : 1;
   };
-  const paints = (el: Element): boolean => {
-    if (/^(IMG|VIDEO|CANVAS|SVG|IFRAME|INPUT|SELECT|TEXTAREA|BUTTON)$/i.test(el.tagName)) return true;
-    for (const pseudo of [null, "::before", "::after"]) {
-      const cs = getComputedStyle(el, pseudo);
-      if (pseudo && (cs.content === "none" || cs.content === "normal")) continue;
-      if (alpha(cs.backgroundColor) >= 0.5 || cs.backgroundImage !== "none") return true;
-    }
-    return false;
+  const painted = (el: Element, pseudo: string | null): boolean => {
+    const cs = getComputedStyle(el, pseudo);
+    return !(pseudo && (cs.content === "none" || cs.content === "normal")) && (alpha(cs.backgroundColor) >= 0.5 || cs.backgroundImage !== "none");
   };
+  const paints = (el: Element): boolean =>
+    /^(IMG|VIDEO|CANVAS|SVG|IFRAME|INPUT|SELECT|TEXTAREA|BUTTON)$/i.test(el.tagName) || [null, "::before", "::after"].some((p) => painted(el, p));
   const clippedAt = (el: Element, x: number, y: number): boolean => {
     for (let a = up(el); a && a !== de; a = up(a)) {
       const cs = getComputedStyle(a);
@@ -637,6 +792,9 @@ export function probeCovered(): ProbeHit[] {
         const hit = root.elementFromPoint(x, y);
         if (!hit || hit === ln.el || inside(ln.el, hit) || inside(hit, ln.el)) continue;
         if (overlay(hit) || !paints(hit) || clippedAt(ln.el, x, y)) continue;
+        // Ngoài hộp của chính nó thì chỉ ::before, ::after phủ tới đây: phải tự có nền mới che (`stretched-link` của Bootstrap trên một nút có nền).
+        const own = hit.getBoundingClientRect();
+        if ((x < own.left || x > own.right || y < own.top || y > own.bottom) && !["::before", "::after"].some((p) => painted(hit, p))) continue;
         hits.set(ln.el, `covered by ${label(hit)} at its ${where}: the text spills out of its box under the next one`);
         break;
       }
@@ -720,7 +878,7 @@ export function rememberUnfocused(): number {
     };
     take(e, "own");
     Array.from(e.querySelectorAll("*")).slice(0, 12).forEach((c) => take(c, "own"));
-    if (e.matches("input[type=checkbox], input[type=radio]")) {
+    if (e.matches("input[type=checkbox], input[type=radio], input[type=file]")) {
       for (const c of [e.nextElementSibling, ...Array.from((e as HTMLInputElement).labels ?? [])]) if (c) take(c, "proxy");
     }
     const inner = (p: Element, sel: string): number => [...Array.from(p.querySelectorAll(sel)), ...Array.from(p.shadowRoot?.querySelectorAll(sel) ?? [])].filter((x) => x !== e && x.getAttribute("tabindex") !== "-1" && !e.contains(x)).length;
@@ -775,6 +933,10 @@ export function rememberUnfocused(): number {
   // Phần tử giả có vẽ gì thấy được không: chữ, hay một hộp có nền, viền, bóng.
   const draws = (x: Snap | null): boolean =>
     !!x && x.shown && (x.content !== "" || ((x.size.every((v) => v >= 1) || x.border.some((v) => v >= 1)) && (px(x.bg)[3] > 0.05 || x.image !== "" || x.border.some((v) => v >= 1) || x.outline >= 1 || layers(x.shadow).length > 0)));
+  const shadowDiffers = (a: Snap, b: Snap, back: Rgba): boolean => {
+    const [la, lb] = [layers(a.shadow), layers(b.shadow)];
+    return la.length !== lb.length || la.some((l, i) => l.inset !== lb[i]!.inset || l.n.some((x, k) => Math.abs(x - (lb[i]!.n[k] ?? 0)) >= 1) || apart(l.color, lb[i]!.color, back));
+  };
   const differs = (a: Snap | null, b: Snap | null, s: Spot): boolean => {
     if (s.pseudo) {
       if (draws(a) !== draws(b)) return true;
@@ -792,8 +954,7 @@ export function rememberUnfocused(): number {
       if (far(x, y) || (x >= 1 && y >= 1 && apart(a.borderColor[i]!, b.borderColor[i]!, back))) return true;
     }
     if (apart(a.bg, b.bg, back) || a.image !== b.image) return true;
-    const [la, lb] = [layers(a.shadow), layers(b.shadow)];
-    if (la.length !== lb.length || la.some((l, i) => l.inset !== lb[i]!.inset || l.n.some((x, k) => far(x, lb[i]!.n[k] ?? 0)) || apart(l.color, lb[i]!.color, back))) return true;
+    if (shadowDiffers(a, b, back)) return true;
     const inked = s.pseudo ? b.content !== "" : !!(s.e.textContent ?? "").trim() || s.e instanceof SVGElement || !!s.e.querySelector("svg") || s.e.matches(TYPING);
     if (inked) {
       const on = over(px(b.bg), back);
@@ -833,6 +994,15 @@ export function rememberUnfocused(): number {
         return s.e.isConnected && seen(s.e) && !looping(s) && differs(s.snap, read(s.e, s.pseudo), s);
       });
     },
+    shadow(e: Element, seesOwn: boolean): boolean | null {
+      const list = base.get(e);
+      if (!list || env() !== at) return null;
+      return list.some((s) => {
+        if (s.pseudo || !(s.kind === "proxy" || (seesOwn && s.e === e))) return false;
+        const now = read(s.e, "");
+        return s.e.isConnected && !!s.snap && !!now && !looping(s) && shadowDiffers(s.snap, now, behind(s.e));
+      });
+    },
   };
   return n;
 }
@@ -841,16 +1011,23 @@ export function rememberUnfocused(): number {
  * Phần tử đang focus (đi xuyên shadow root) và chỉ báo focus của nó. `shadowOnly`: vòng focus chỉ vẽ bằng box-shadow,
  * không có outline nào (kể cả trong suốt). Chế độ màu ép buộc (Windows High Contrast) đặt box-shadow về none, nên vòng
  * biến mất; outline thì được tô lại bằng màu hệ thống (thử trên Edge 15/11/2026: outline trong suốt thành rgb(55, 0, 110)).
+ * Vòng là thứ vừa hiện ra và nhìn thấy được (22/12/2026): viền trong suốt (Tailwind 3 `focus:outline-none`) không phải vòng, bóng đã có từ trước
+ * khi focus cũng không; không có mốc để so (autofocus) thì có bóng là tính. Phần tử `tabindex` âm do script đặt focus (hộp menu của Radix)
+ * không phải điểm dừng của phím Tab: trả null.
  * `changed`: kiểu lúc focus khác kiểu chưa focus đủ thấy (viền, nền, gạch chân… chứ không chỉ outline và bóng); chỉ có nghĩa khi
  * `rememberUnfocused` đã chạy trước lần Tab đầu, không thì luôn false.
  */
 export function probeFocus(): { where: string; indicator: boolean; thin: boolean; shadowOnly: boolean; obscured: boolean; hidden: boolean; changed: boolean } | null {
   let el: Element | null = document.activeElement;
   while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
-  if (!el || el === document.body || el === document.documentElement) return null;
+  if (!el || el === document.body || el === document.documentElement || /^\s*-/.test(el.getAttribute("tabindex") ?? "")) return null;
   const cs = getComputedStyle(el);
-  const hasRing = (s: CSSStyleDeclaration): boolean =>
-    (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2) || (s.boxShadow !== "none" && s.boxShadow !== "");
+  const base = (window as unknown as { __dkFocusBase?: { changed(e: Element, seesOwn: boolean): boolean; shadow(e: Element, seesOwn: boolean): boolean | null } }).__dkFocusBase;
+  const clear = (c: string): boolean => c === "transparent" || /^rgba\(.*,\s*0(\.0+)?\)$|\/\s*0(\.0+)?%?\s*\)$/.test(c);
+  const outlined = (s: CSSStyleDeclaration, min: number): boolean => s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= min && !clear(s.outlineColor);
+  const shaded = (s: CSSStyleDeclaration): boolean => s.boxShadow !== "none" && s.boxShadow !== "";
+  let newShadow = true;
+  const hasRing = (s: CSSStyleDeclaration): boolean => outlined(s, 2) || (newShadow && shaded(s));
   const id = el.id ? `#${el.id}` : "";
   const txt = (el.textContent || (el as HTMLInputElement).placeholder || el.getAttribute("aria-label") || "").trim().slice(0, 28);
   const where = `${el.tagName.toLowerCase()}${id}${txt ? ` "${txt}"` : ""}`;
@@ -865,11 +1042,15 @@ export function probeFocus(): { where: string; indicator: boolean; thin: boolean
   // Ô tuỳ biến: checkbox/radio trong suốt hoặc thu nhỏ, hình vẽ nằm ở phần tử ngay sau hoặc ở nhãn.
   // Thấy được hình thay thế ⇒ không phải focus lạc (vòng focus do CSS `input:focus-visible + span` vẽ).
   let proxies: Element[] = [];
-  if (hidden && el.matches("input[type=checkbox], input[type=radio]")) {
+  if (hidden && el.matches("input[type=checkbox], input[type=radio], input[type=file]")) {
     const cands = [el.nextElementSibling, ...Array.from((el as HTMLInputElement).labels ?? [])];
-    proxies = cands.filter((c): c is Element => !!c && c.getBoundingClientRect().width > 1 && c.getBoundingClientRect().height > 1 && Number(getComputedStyle(c).opacity) > 0);
+    const drawn = cands.filter((c): c is Element => !!c && c.getBoundingClientRect().width > 1 && c.getBoundingClientRect().height > 1 && Number(getComputedStyle(c).opacity) > 0);
+    // Ô tệp giấu trong nhãn "Kéo ảnh vào đây": chỉ yên khi nhãn sáng lên lúc focus, không thì người dùng phím vẫn lạc.
+    newShadow = base?.shadow(el, false) ?? true;
+    if (!el.matches("[type=file]") || base?.changed(el, false) || drawn.some((c) => hasRing(getComputedStyle(c)))) proxies = drawn;
     if (proxies.length) hidden = false;
   }
+  newShadow = base?.shadow(el, !hidden && !proxies.length) ?? true;
   const proxy = proxies[0];
   const target = proxy ?? el;
   const tr = target.getBoundingClientRect();
@@ -886,20 +1067,24 @@ export function probeFocus(): { where: string; indicator: boolean; thin: boolean
   // Hình người dùng thấy: hình thay thế nếu ô thật trong suốt (viền mặc định của ô thật cũng vô hình), không thì chính nó.
   const seen = proxies.length ? proxies.map((p) => getComputedStyle(p)) : [cs];
   const anyOutline = seen.some((s) => s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0);
-  const anyShadow = seen.some((s) => s.boxShadow !== "none" && s.boxShadow !== "");
+  const anyShadow = newShadow && seen.some(shaded);
   // `auto` là vòng mặc định của trình duyệt: computed width ghi 1px nhưng Chromium vẽ vòng hai tông dày hơn, WCAG 2.4.7 chấp
   // nhận nó. Chỉ tính khi chính phần tử là thứ người dùng thấy: ô tích trong suốt có hình vẽ thay thì vòng ấy vô hình.
   const ownRing = !proxies.length && cs.outlineStyle === "auto" && parseFloat(cs.outlineWidth) > 0;
-  const base = (window as unknown as { __dkFocusBase?: { changed(e: Element, seesOwn: boolean): boolean } }).__dkFocusBase;
   const changed = base ? base.changed(el, !hidden && !proxies.length) : false;
-  return { where, indicator: hasRing(cs) || ownRing || proxies.some((p) => hasRing(getComputedStyle(p))), thin: anyOutline, shadowOnly: anyShadow && !anyOutline, obscured, hidden, changed };
+  return { where, indicator: hasRing(cs) || ownRing || proxies.some((p) => hasRing(getComputedStyle(p))), thin: seen.some((s) => outlined(s, 0.01)), shadowOnly: anyShadow && !anyOutline, obscured, hidden, changed };
 }
 
 /**
  * Chờ các hiệu ứng có hồi kết (mở mẹo, chuyển màu focus) chạy xong, tối đa `maxMs` (mặc định 600ms); bỏ qua hiệu ứng
  * lặp vô hạn. Đo giữa chừng một hiệu ứng mở (opacity 0 → 1) sẽ tưởng phần tử vô hình (gặp ở mẹo của khối bat-dau).
+ *
+ * Hiệu ứng chạy theo cuộn (`animation-timeline: view()`, `scroll()`) không bao giờ "xong": trang đứng ở đầu thì thẻ bên dưới đứng ở khung
+ * hình đầu, nên chữ mờ dần bị bỏ sót hoặc bị đo lúc mới hiện 40% (22/12/2026). Giữ nó ở đúng lúc phần tử nằm giữa màn, là lúc người ta đọc.
+ * Không huỷ hiệu ứng: trang hay đặt sẵn `opacity: 0` rồi để hiệu ứng đưa chữ ra. Thứ ở nguyên trên màn (thanh tiến độ, đầu trang dính)
+ * thì để yên. Đổi khổ thì tính lại.
  */
-export function settleAnimations(maxMs = 600): Promise<void> {
+export async function settleAnimations(maxMs = 600): Promise<void> {
   // document.getAnimations() của Chromium không trả hoạt ảnh trong shadow root: gom thêm từ từng open shadow root
   // (thẻ Lit, card HA). Thiếu bước này thì chữ trong card bị đo giữa hiệu ứng mở.
   const all: Animation[] = [...document.getAnimations()];
@@ -912,14 +1097,174 @@ export function settleAnimations(maxMs = 600): Promise<void> {
     }
   };
   walk(document);
+  interface ScrollClock {
+    source: Element | null;
+    axis: string;
+    currentTime: unknown;
+    /** Chỉ ViewTimeline: khoảng cuộn từ lúc phần tử ló ra tới lúc nó khuất. */
+    startOffset?: { value: number } | null;
+    endOffset?: { value: number } | null;
+  }
+  const percent = (v: unknown): number | undefined => (v as { value?: number } | null)?.value;
+  const w = window as unknown as { __dkHeld?: Map<Animation, { size: string; paused: boolean }> };
+  const size = `${innerWidth}x${innerHeight}`;
+  const driven = [...new Set(all)].filter((a) => a.timeline && a.timeline !== document.timeline && w.__dkHeld?.get(a)?.size !== size);
+  if (driven.length) {
+    const held = (w.__dkHeld ??= new Map());
+    // Đã giữ ở khổ khác: cho chạy lại để trình duyệt tính lại khoảng cuộn của khổ này.
+    for (const a of driven) if (held.get(a)?.paused) a.play();
+    const frames = (): Promise<void> => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok())));
+    if (driven.some((a) => a.startTime === null)) await frames();
+    for (const a of driven) {
+      const mark = { size, paused: false };
+      held.set(a, mark);
+      const clock = a.timeline as unknown as ScrollClock;
+      const el = (a.effect as KeyframeEffect | null)?.target;
+      const src = clock.source;
+      const start = percent(a.startTime);
+      if (!el || !src || start === undefined || clock.currentTime === null || a.playState !== "running") continue;
+      if (!(el.textContent ?? "").trim() && !el.matches("img, video, canvas, svg") && !el.querySelector("img, video, canvas, svg")) continue;
+      const across = clock.axis === "x" || clock.axis === "inline";
+      const max = across ? src.scrollWidth - src.clientWidth : src.scrollHeight - src.clientHeight;
+      const here = Math.abs(across ? src.scrollLeft : src.scrollTop);
+      let from = 0;
+      let to = max;
+      let middle: number;
+      if (clock.startOffset && clock.endOffset) {
+        from = clock.startOffset.value;
+        to = clock.endOffset.value;
+        middle = (from + to) / 2;
+      } else {
+        let stays = !src.contains(el);
+        for (let e: Element | null = el; e && e !== src && !stays; e = e.parentElement) stays = /^(fixed|sticky)$/.test(getComputedStyle(e).position);
+        if (stays) continue;
+        const r = el.getBoundingClientRect();
+        const v = src === document.scrollingElement ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : src.getBoundingClientRect();
+        middle = here + (across ? r.left + r.width / 2 - v.left - v.width / 2 : r.top + r.height / 2 - v.top - v.height / 2);
+      }
+      const at = Math.min(Math.max(middle, 0), max);
+      if (to - from < 1 || Math.abs(at - here) < 1) continue;
+      a.pause();
+      mark.paused = true;
+      // Làm tròn để hai lần nạp cho cùng một dấu vân.
+      a.currentTime = CSS.percent(Math.round(((at - from) / (to - from)) * 1000) / 10 - start) as unknown as number;
+    }
+    await frames();
+  }
   const finite = [...new Set(all)].filter((a) => {
     const t = a.effect?.getComputedTiming();
     return a.playState === "running" && t !== undefined && Number.isFinite(Number(t.endTime));
   });
-  return Promise.race([
+  await Promise.race([
     Promise.all(finite.map((a) => a.finished.catch(() => undefined))).then(() => undefined),
     new Promise<void>((done) => setTimeout(done, maxMs)),
   ]);
+}
+
+/**
+ * Đưa trang về trạng thái người đọc thấy sau khi đã cuộn: chữ "hiện dần khi cuộn" do script gắn lớp (IntersectionObserver, AOS, GSAP…) nằm ở
+ * opacity 0 tới khi có người cuộn tới, nên axe và các phép đo chữ bỏ qua nó, hoặc đo nó ở cỡ của hiệu ứng mở (22/12/2026).
+ *
+ * `walk: false` chỉ trả lời có chữ nào đang chờ không; trang không có thì dừng ở đó. `walk: true` đưa từng chỗ vào giữa màn, đợi nó hiện, rồi
+ * trả mọi vị trí cuộn. Thư viện ẩn lại khi cuộn ngược (AOS mặc định) thì giữ kiểu đã thấy bằng một hiệu ứng đứng yên. Mỗi phần tử thử một lần;
+ * ba chỗ liền không hiện gì (nút chờ rê chuột ở từng hàng bảng) thì thôi. LCP và CLS chốt trước khi cuộn.
+ */
+export async function revealByScroll(walk: boolean): Promise<boolean> {
+  const w = window as unknown as { __dk?: { until?: number }; __dkTried?: WeakSet<Element> };
+  const tried = (w.__dkTried ??= new WeakSet());
+  const de = document.documentElement;
+  const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
+  const AWAY = "[aria-hidden=true], [hidden], [inert], details:not([open]) > :not(summary), dialog:not([open]), [popover]:not(:popover-open)";
+  const opacity = (e: Element): number => Number(getComputedStyle(e).opacity);
+  // Mẹo, menu, slide xếp chồng (absolute, fixed) và thứ giấu có chủ ý không chờ cuộn.
+  const inFlow = (el: Element): boolean => {
+    for (let e: Element | null = el; e && e !== de; e = up(e)) if (e.matches(AWAY) || /^(absolute|fixed)$/.test(getComputedStyle(e).position)) return false;
+    return true;
+  };
+  const waiting: Element[] = [];
+  const look = (root: Document | ShadowRoot): void => {
+    for (const el of Array.from(root.querySelectorAll("*"))) {
+      if (el.shadowRoot) look(el.shadowRoot);
+      const cs = getComputedStyle(el);
+      if (!(Number(cs.opacity) < 0.05) || cs.visibility === "hidden" || cs.display === "none" || tried.has(el)) continue;
+      if ((el.textContent ?? "").trim().length < 2 && !el.shadowRoot) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width >= 1 && r.height >= 1 && inFlow(el)) waiting.push(el);
+    }
+  };
+  look(document);
+  if (!waiting.length || !walk) return waiting.length > 0;
+
+  if (w.__dk) w.__dk.until ??= performance.now();
+  const boxes = new Map<Element, [number, number]>();
+  for (const el of waiting) for (let e = up(el); e; e = up(e)) if (!boxes.has(e) && (e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth)) boxes.set(e, [e.scrollLeft, e.scrollTop]);
+  const page: [number, number] = [scrollX, scrollY];
+  const spot = (): string => [scrollX, scrollY, ...Array.from(boxes.keys()).flatMap((e) => [e.scrollLeft, e.scrollTop])].map(Math.round).join();
+  const frame = (): Promise<void> => new Promise((ok) => requestAnimationFrame(() => ok()));
+  const POSE = ["opacity", "transform", "translate", "scale", "rotate", "filter"] as const;
+  const pose = (e: Element): Record<(typeof POSE)[number], string> => {
+    const cs = getComputedStyle(e);
+    return Object.fromEntries(POSE.map((p) => [p, cs[p]])) as Record<(typeof POSE)[number], string>;
+  };
+  // Nhảy tới cuối hiệu ứng mở thay vì ngồi chờ, kể cả phần trễ.
+  const finish = (e: Element): void => {
+    for (const a of e.getAnimations({ subtree: true })) {
+      if (a.timeline !== document.timeline || a.playState !== "running" || !Number.isFinite(Number(a.effect?.getComputedTiming().endTime))) continue;
+      try {
+        a.finish();
+      } catch {
+        /* hiệu ứng không có điểm cuối */
+      }
+    }
+  };
+  const seen = new Map<Element, ReturnType<typeof pose>>();
+  waiting.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+  let misses = 0;
+  let was = spot();
+  for (const el of waiting) {
+    if (tried.has(el)) continue;
+    tried.add(el);
+    el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    // Không cuộn được gì thêm: chữ ở trên màn từ đầu mà vẫn ẩn thì không phải nó chờ cuộn.
+    if (spot() === was) continue;
+    was = spot();
+    const group = waiting.filter((e) => {
+      const r = e.getBoundingClientRect();
+      const y = r.top + r.height / 2;
+      return e === el || (!tried.has(e) && y > innerHeight * 0.1 && y < innerHeight * 0.9);
+    });
+    for (const e of group) tried.add(e);
+    // Script nghe cuộn hay hãm khoảng 100 ms, hiệu ứng viết bằng JS thì đổi từng khung hình: đợi tới khi kiểu đứng yên.
+    const end = performance.now() + 2000;
+    let calm = performance.now();
+    for (let last = ""; performance.now() < end; ) {
+      await frame();
+      group.forEach(finish);
+      const now = group.map((e) => Object.values(pose(e)).join()).join("|");
+      if (now !== last) calm = performance.now();
+      last = now;
+      if (performance.now() - calm > (group.every((e) => opacity(e) >= 0.05) ? 80 : 250)) break;
+    }
+    const shown = group.filter((e) => opacity(e) >= 0.05);
+    for (const e of shown) seen.set(e, pose(e));
+    misses = shown.length ? 0 : misses + 1;
+    if (misses >= 3) {
+      for (const e of waiting) tried.add(e);
+      break;
+    }
+  }
+  for (const [e, [x, y]] of boxes) e.scrollTo({ left: x, top: y, behavior: "instant" });
+  window.scrollTo({ left: page[0], top: page[1], behavior: "instant" });
+  for (const end = performance.now() + (seen.size ? 250 : 0); performance.now() < end; ) {
+    await frame();
+    for (const [e, p] of seen) {
+      if (opacity(e) >= Number(p.opacity) - 0.02) continue;
+      e.animate([p, p], { duration: 0, fill: "forwards" });
+      finish(e);
+      seen.delete(e);
+    }
+  }
+  return true;
 }
 
 /**
@@ -1095,17 +1440,27 @@ export function probeMotion(): { running: number; samples: string[] } {
   // Chỉ cho qua thứ chắc chắn không phải chuyển động. Danh sách cấm (bản đầu, 24/11/2026) sót background-size và
   // stroke-dashoffset, làm hai trang có chuyển động thật từ trượt thành đạt.
   const STILL = /^(opacity|visibility|[a-z]*color|fill|stroke|[a-z]*opacity)$/i;
+  // Chạy theo cuộn thì ngược lại, chỉ tính thứ chắc chắn dời chỗ hay đổi cỡ: đầu trang đổi bóng, đổi nền khi cuộn là chuyện thường.
+  const MOVES = /^(transform|translate|rotate|scale|offset|left|top|right|bottom|inset|width|height|block|inline|margin|padding|fontsize|backgroundposition|backgroundsize|objectposition)/i;
   const anims = [...new Set(all)].filter((a) => {
     if (a.playState !== "running") return false;
     const t = a.effect?.getComputedTiming();
     const dur = typeof t?.duration === "number" ? t.duration : 0;
-    if (!(dur > 50 || t?.iterations === Infinity)) return false;
     const eff = a.effect as KeyframeEffect | null;
+    // Hiệu ứng theo cuộn có thời lượng tính bằng phần trăm và chạy chừng nào trang còn cuộn được. Thanh cao tới 8px (tiến độ đọc) chỉ lặp lại
+    // thanh cuộn.
+    const scrolls = !!a.timeline && a.timeline !== document.timeline;
+    if (scrolls) {
+      const r = eff?.target?.getBoundingClientRect();
+      if (a.timeline!.currentTime === null || !r || r.height <= 8 || r.width <= 8) return false;
+    }
+    if (!(scrolls || dur > 50 || t?.iterations === Infinity)) return false;
     // Không đọc được khung hình chính (hiệu ứng lạ) thì coi là có chuyển động.
     const frames = typeof eff?.getKeyframes === "function" ? (eff.getKeyframes() as Array<Record<string, unknown>>) : [];
     const props = frames.flatMap((k) => Object.keys(k)).filter((p) => !["offset", "easing", "composite", "computedOffset"].includes(p));
     const tp = (a as CSSTransition).transitionProperty;
     const named = [...props, ...(tp ? [tp] : [])];
+    if (scrolls) return named.some((p) => MOVES.test(p.replace(/-/g, "")));
     return !named.length || named.some((p) => p.startsWith("--") || !STILL.test(p.replace(/-/g, "")));
   });
   const samples = anims.slice(0, 5).map((a) => {
@@ -1118,7 +1473,9 @@ export function probeMotion(): { running: number; samples: string[] } {
 
 /** Ghi LCP và CLS ngay từ đầu (addInitScript), cùng các host của shadow root đóng (probe không vào được). */
 export function installVitals(): void {
-  const w = window as unknown as { __dk: { lcp: number; cls: number }; __dkClosed: WeakSet<Element> };
+  // `until`: cổng bắt đầu tự cuộn trang (revealByScroll), thứ vẽ ra từ đó không phải lần mở của người dùng.
+  const w = window as unknown as { __dk: { lcp: number; cls: number; until?: number }; __dkClosed: WeakSet<Element> };
+  const counts = (e: PerformanceEntry): boolean => e.startTime <= (w.__dk.until ?? Infinity);
   w.__dk = { lcp: 0, cls: 0 };
   w.__dkClosed = new WeakSet();
   const attach = Element.prototype.attachShadow;
@@ -1129,11 +1486,11 @@ export function installVitals(): void {
   };
   try {
     new PerformanceObserver((l) => {
-      for (const e of l.getEntries()) w.__dk.lcp = Math.max(w.__dk.lcp, e.startTime);
+      for (const e of l.getEntries()) if (counts(e)) w.__dk.lcp = Math.max(w.__dk.lcp, e.startTime);
     }).observe({ type: "largest-contentful-paint", buffered: true });
     new PerformanceObserver((l) => {
       for (const e of l.getEntries() as Array<PerformanceEntry & { value: number; hadRecentInput: boolean }>) {
-        if (!e.hadRecentInput) w.__dk.cls += e.value;
+        if (!e.hadRecentInput && counts(e)) w.__dk.cls += e.value;
       }
     }).observe({ type: "layout-shift", buffered: true });
   } catch {
@@ -1258,7 +1615,7 @@ export function probeFingerprint(): { hash: string; count: number; skipped: numb
 /**
  * WCAG 2.2.2 (mức A, Pause, Stop, Hide): nội dung chuyển động tự chạy quá 5 giây, đứng cạnh nội dung khác, phải có
  * cách dừng. Báo hiệu ứng vô hạn hoặc dài hơn 5 giây (CSS/Web Animations, cả trong open shadow root) và video tự phát
- * lặp hay dài hơn 5 giây không có điều khiển, khi trang không có nút dừng nào (tên chứa dừng/tạm dừng/pause/stop/ẩn).
+ * lặp hay dài hơn 5 giây không có điều khiển, khi không nút nào dừng được nó (tên chứa dừng/tạm dừng/pause/stop/ẩn, xem `stoppable`).
  * Bỏ qua chỉ báo đang tải (trong [aria-busy=true], role status/progressbar/alert, hay nhỏ hơn 64×64px: vòng xoay)
  * và hiệu ứng ẩn khỏi trình đọc (aria-hidden) mà không có chữ.
  */
@@ -1287,7 +1644,19 @@ export function probePause(): Array<{ where: string; value: string }> {
   };
   walk(document);
   const named = (el: Element): string => [el.getAttribute("aria-label"), el.getAttribute("title"), (el as HTMLInputElement).value, el.textContent, ...Array.from((el as HTMLInputElement).labels ?? []).map((l) => l.textContent)].filter(Boolean).join(" ");
-  if (controls.some((c) => NAME.test(named(c)))) return out;
+  // Nút dừng phải thuộc về thứ đang chạy: "Ẩn mật khẩu" ở ô đăng nhập từng tắt phép đo cho cả trang (22/12/2026). Nhận khi tên nói nó dừng cái gì,
+  // khi `aria-controls` trỏ tới, khi đứng cùng khối (tối đa bốn tầng), hay khi chỉ ghi "Tạm dừng" trên trang không có tiếng, không có phim.
+  const SAYS = /chuyển động|hiệu ứng|hoạt ảnh|băng|dải|chữ chạy|trình chiếu|animations?|motion|carousel|slides?(how)?|marquee|ticker/iu;
+  const BARE = /^\s*(tạm\s*dừng|dừng( lại)?|pause|stop)\s*$/iu;
+  const media = !!document.querySelector("audio, video");
+  const stops = controls.filter((c) => NAME.test(named(c)));
+  const stoppable = (el: Element): boolean => stops.some((c) => {
+    if (SAYS.test(named(c)) || (!media && BARE.test((c.getAttribute("aria-label") ?? c.textContent) || ""))) return true;
+    const ids = (c.getAttribute("aria-controls") ?? "").split(/\s+/).filter(Boolean);
+    if (ids.map((id) => document.getElementById(id)).some((t) => !!t && (t.contains(el) || el.contains(t)))) return true;
+    for (let a: Element | null = el, i = 0; a && i < 5 && !/^(BODY|MAIN|HTML)$/.test(a.tagName); a = up(a), i++) if (a.contains(c) || a.shadowRoot?.contains(c)) return true;
+    return false;
+  });
   const seen = new Set<Element>();
   for (const a of anims) {
     if (a.playState !== "running") continue;
@@ -1297,14 +1666,14 @@ export function probePause(): Array<{ where: string; value: string }> {
     const total = Number(t?.activeDuration);
     if (!(t?.iterations === Infinity || total > 5000)) continue;
     const el = (a.effect as KeyframeEffect | null)?.target;
-    if (!el || seen.has(el) || exempt(el)) continue;
+    if (!el || seen.has(el) || exempt(el) || stoppable(el)) continue;
     seen.add(el);
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
-    out.push({ where: label(el), value: `${(a as CSSAnimation).animationName || "animation"} runs ${t?.iterations === Infinity ? "forever" : `${Math.round(total / 1000)} s`} with no pause or stop control on the page` });
+    out.push({ where: label(el), value: `${(a as CSSAnimation).animationName || "animation"} runs ${t?.iterations === Infinity ? "forever" : `${Math.round(total / 1000)} s`} with no pause or stop control on the page${(el.textContent ?? "").trim() || el.querySelector("img, video, canvas, svg") ? "" : '; if it stands in for content that is loading, put aria-busy="true" on its region'}` });
   }
   for (const v of Array.from(document.querySelectorAll("video"))) {
-    if (v.paused || v.controls || exempt(v)) continue;
+    if (v.paused || v.controls || exempt(v) || stoppable(v)) continue;
     if (v.loop || v.duration > 5) out.push({ where: label(v), value: `video plays by itself${v.loop ? " in a loop" : ` for ${Math.round(v.duration)} s`} with no controls or pause button` });
   }
   return out;
@@ -1361,6 +1730,8 @@ export async function probeReveal(): Promise<Array<{ where: string; value: strin
   // ứng của nó xong (cả độ trễ), rồi mới kết luận. Bản đầu chỉ cuộn cửa sổ và đọc sau 150 ms, nên báo nhầm hiện dần
   // đúng nằm trong khung cuộn riêng hay có transition-delay.
   const out: Array<{ where: string; value: string }> = [];
+  const kept: Element[] = [];
+  (window as unknown as { __dkFaded: Element[] }).__dkFaded = kept;
   for (const { faded, own } of candidates.slice(0, 12)) {
     faded.scrollIntoView({ block: "center", behavior: "instant" });
     await new Promise((ok) => setTimeout(ok, 200));
@@ -1368,9 +1739,24 @@ export async function probeReveal(): Promise<Array<{ where: string; value: strin
     await Promise.race([Promise.all(anims.map((a) => a.finished.catch(() => undefined))), new Promise((ok) => setTimeout(ok, 1500))]);
     const still = fadedOf(faded);
     if (!still || still === "skip") continue;
+    kept.push(still);
     const id = still.tagName.toLowerCase() + (still.id ? `#${still.id}` : typeof still.className === "string" && still.className.trim() ? `.${still.className.trim().split(/\s+/)[0]}` : "");
     out.push({ where: id, value: `"${own.slice(0, 40)}" stays invisible after scrolling the whole page with reduced motion (a scroll reveal that never runs)` });
   }
   window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   return out;
+}
+
+/** Phần tử thứ `i` mà probeReveal vừa kể: `aim` đưa nó vào giữa màn và trả chỗ đặt chuột; `focus` đặt focus vào điều khiển bên trong; cả ba trả nó còn ẩn không. */
+export async function fadedState(arg: { i: number; do: "aim" | "look" | "focus" }): Promise<{ x: number; y: number; faded: boolean }> {
+  const el = (window as unknown as { __dkFaded: Element[] }).__dkFaded[arg.i]!;
+  if (arg.do === "aim") el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  if (arg.do === "focus") {
+    const F = "a[href], button, input, select, textarea, summary, [tabindex]";
+    ((el.matches(F) ? el : el.querySelector(F)) as HTMLElement | null)?.focus({ preventScroll: true });
+  }
+  await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  for (const a of el.getAnimations()) if (Number.isFinite(Number(a.effect?.getComputedTiming().endTime))) a.finish();
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, faded: Number(getComputedStyle(el).opacity) < 0.05 };
 }

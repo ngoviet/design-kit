@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Liên kết bỏ qua đứng ngay sau bảng cookie</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 48rem; }
+h1, h2, h3 { line-height: 1.3; }
+.btn { font: inherit; min-height: 2.75rem; padding: .5rem .875rem; border: 1px solid #555; border-radius: .5rem; background: #fff; color: #1a1a1a; cursor: pointer; }
+:focus-visible { outline: 3px solid #0b4f8a; outline-offset: 2px; }
+.cookie { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: 1rem; border-bottom: 1px solid #767676; }
+nav a { display: inline-block; padding: .625rem .5rem; min-height: 2.75rem; color: #1a1a1a; }
+.bo-qua { position: absolute; left: 1rem; top: -5rem; padding: .75rem 1rem; border: 1px solid #555; background: #fff; }
+.bo-qua:focus { top: .5rem; }
+</style>
+</head>
+<body>
+<div class="cookie" role="region" aria-label="Cookie"><span>Cửa hàng dùng cookie để nhớ giỏ hàng.</span><button type="button" class="btn">Đồng ý tất cả</button><button type="button" class="btn">Chỉ cookie cần thiết</button><button type="button" class="btn">Tuỳ chỉnh</button></div>
+<a class="bo-qua" href="#noi-dung">Bỏ qua tới nội dung</a>
+<nav aria-label="Chính"><a href="hoa.html">Hoa tươi</a><a href="chau.html">Chậu</a><a href="phan.html">Phân bón</a><a href="bai.html">Bài viết</a><a href="lien-he.html">Liên hệ</a></nav>
+<main id="noi-dung"><h1>Hoa giao trong ngày</h1><p>Đặt trước 10 giờ, nhận trước 15 giờ.</p></main>
+</body>
+</html>

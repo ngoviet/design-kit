@@ -8,6 +8,7 @@
     "phrases: cụm chữ thường (không phân biệt hoa thường, khớp trọn từ), regex: biểu thức (cờ iu) hoặc {\"re\": \"...\", \"flags\": \"u\"} khi cần phân biệt hoa thường.",
     "Viết cả hai kiểu bỏ dấu khi tiếng Việt có hai cách viết (toả/tỏa, kỷ/kỉ, khoá/khóa, hy/hi).",
     "Khoá thêm 24/11/2026: unless (mẫu: khối chữ khớp thì bỏ qua cả nhóm), bare: true (chỉ báo khi đứng trần: cùng dòng và hai khối cạnh không có từ ba từ giải thích trở lên),",
+    "Khoá thêm 22/12/2026: notIn (bộ chọn CSS: chữ nằm trong phần tử khớp thì bỏ qua nhóm, vd nhãn ô, cột bảng, khung trò chuyện), notWith (bộ chọn CSS: trang có phần tử khớp đang hiện thì bỏ qua nhóm, vd trang tài liệu có khối mã). Nhiều nhóm cùng label chỉ báo một dòng cho mỗi khối.",
     "assumed: \"skip\" (bỏ qua chữ có data-assumed, đã nằm trong mục assumed), unlessLink: true (bỏ qua khi có liên kết ra ngoài hay itemprop làm nguồn), max (nhiều hơn ngần này cụm khác nhau là dữ liệu thật, không báo).",
     "raw-value, raw-word, error-code: giá trị kỹ thuật lộ ra; ý và danh sách giá trị theo renderlint placeholder-text (MIT). fake-proof, fake-rating: danh từ tiếng Anh lấy từ FixMySlop ui/fake-social-proof (MIT), mẫu tiếng Việt tự viết. Giấy phép: data/NOTICE-third-party.md."
   ],
@@ -60,6 +61,7 @@
       "label": "chatbot residue",
       "gen": 1,
       "min": 1,
+      "notIn": "[role=log], [role=feed], [aria-live]:not([aria-live=off]), [data-message-id], [data-message-author-role]",
       "phrases": [
         "chắc chắn rồi", "tất nhiên rồi", "tôi rất vui được giúp", "tôi rất vui khi được giúp", "tôi rất vui được hỗ trợ",
         "là một mô hình ngôn ngữ", "là một trợ lý ai", "câu hỏi rất hay",
@@ -68,7 +70,7 @@
       "regex": [
         "^(certainly|sure|absolutely|of course)[!,.]",
         "^here(’s| is|'s) (a|an|the|your) ",
-        "^dưới đây là (một )?(phiên bản|bản|đoạn|nội dung|gợi ý)",
+        "^dưới đây là (một )?(phiên bản|bản|đoạn|nội dung|gợi ý)(?!\\p{L})(?!\\s+(đồ|tin|nhạc|quyền)(?!\\p{L}))",
         "h[yi] vọng (điều này|thông tin này|bài viết này|nội dung này) (sẽ )?(hữu ích|giúp ích|giúp)"
       ]
     },
@@ -80,16 +82,57 @@
       "scope": "text+attr",
       "phrases": [
         "lorem ipsum", "dolor sit amet", "nội dung mẫu", "văn bản mẫu", "tiêu đề mẫu", "mô tả mẫu", "chủ điền",
-        "your text here", "your company", "company name", "insert text", "placeholder text", "sample text"
+        "your text here", "insert text", "placeholder text", "sample text"
       ],
       "regex": [
-        "\\[(?!object [A-Z])(?=[^\\]\\n]*\\p{L})(?=[^\\]\\n]*\\s)[^\\]\\n]{3,60}\\]",
+        "\\[(?=[^\\]\\n]*\\s)\\s*(?:họ (?:và )?tên|tên|số điện thoại|sđt|địa chỉ|e-?mail|logo|slogan|chức (?:danh|vụ)|mô tả|tiêu đề|nội dung|hình ảnh(?=\\s)|ảnh(?! thật)(?=\\s)|link|liên kết|giá (?:bán|sản phẩm|gốc|tiền|vé)|ngày(?! \\d)|giờ (?:mở|đóng|làm)|năm (?:thành lập|sinh)|điền|nhập|chèn|thay|viết|your|my|insert|enter|add|describe|company|business|brand|product|placeholder|full name|first name|last name|name of|phone|address|city|date of|year|image of|photo of|link to)(?![\\p{L}\\p{N}])[^\\]\\n]{0,60}\\]",
+        "\\[(?=[^\\]\\n]*\\s)[^\\]\\n]{0,60}(?<![\\p{L}\\p{N}])(?:của bạn|của anh|ở đây|tại đây|here)\\s*\\]",
         "\\[(tên|name|email|sđt|phone|địa chỉ|address|logo|ảnh|image|link|url|giá|price|ngày|date)\\]",
         "\\{\\{[^}\\n]{0,60}\\}\\}",
         "\\$\\{[^}\\n]{0,60}\\}",
         "^[\\s\"“”–—-]*((nguyễn|trần|lê|phạm)\\s+(văn|thị)\\s+[a-d]|(john|jane)\\s+(doe|smith))(?![\\p{L}\\p{N}])",
-        "(?<![\\p{L}\\p{N}])acme (inc|corp|co)(?![\\p{L}\\p{N}])",
-        { "re": "\\b(TODO|TBD|FIXME|XXX)\\b", "flags": "u" }
+        "(?<![\\p{L}\\p{N}])acme (inc|corp|co)(?![\\p{L}\\p{N}])"
+      ]
+    },
+    {
+      "id": "placeholder-word",
+      "label": "placeholder left in",
+      "gen": 1,
+      "min": 1,
+      "scope": "text+attr",
+      "notIn": "label, legend, th, dt, [role=columnheader], input, select, textarea, [role=textbox], [role=combobox]",
+      "regex": [
+        "^(your )?company name$",
+        { "re": "(?<![\\p{L}\\p{N}])Company Name(?![\\p{L}\\p{N}])", "flags": "u" },
+        "^your company$",
+        { "re": "(?<=^|[©|–—-]\\s*|\\d{4}\\s+|(?<![\\p{L}\\p{N}])(?:at|by|to|from)\\s+)Your Company(?=\\s*(?:$|[.,|–—-]|Inc|LLC|Ltd|Co(?![\\p{L}\\p{N}])))", "flags": "u" },
+        { "re": "(?<![\\p{L}\\p{N}])(?:TBD|FIXME)(?![\\p{L}\\p{N}])", "flags": "u" },
+        { "re": "(?<![\\p{L}\\p{N}]|\\d[\\s.]{0,3})XXX(?![\\p{L}\\p{N}]|[\\s.]{0,3}\\d)", "flags": "u" },
+        { "re": "(?<![\\p{L}\\p{N}])TODO(?=\\s*[:(–—-])|(?://|\\[|\\()\\s*TODO(?![\\p{L}\\p{N}])", "flags": "u" }
+      ]
+    },
+    {
+      "id": "build-talk",
+      "label": "tells the reader how the page was built, say what it does for them or cut it",
+      "gen": 2,
+      "min": 1,
+      "assumed": "skip",
+      "notIn": "button, a, label, legend, option, th, [role=button], [role=tab], [role=menuitem]",
+      "notWith": "pre, code",
+      "phrases": ["local storage", "localstorage", "sessionstorage", "indexeddb", "client-side only", "no backend", "no backend required", "mock data", "dummy data", "dữ liệu giả lập", "không cần backend"],
+      "regex": [
+        "(?<!\\p{L})(?:built|made|created|powered|developed) (?:with|using|by) (?:react|next\\.?js|vue|nuxt|svelte|angular|vite|tailwind|shadcn|bootstrap|typescript|javascript|html|vanilla)(?!\\p{L})",
+        "(?<!\\p{L})(?:xây dựng|dựng|viết|làm|phát triển|tạo)(?: \\p{L}+)? bằng (?:react|next\\.?js|vue|nuxt|svelte|angular|vite|tailwind|shadcn|bootstrap|typescript|javascript|html)(?!\\p{L})",
+        "(?<!\\p{L})(?:runs?|works?|running) (?:entirely|completely|fully|100%) (?:in (?:the|your) browser|client-side)(?!\\p{L})",
+        "(?<!\\p{L})chạy (?:hoàn toàn |100% )(?:trên|trong) trình duyệt(?!\\p{L})",
+        "(?<!\\p{L})(?:là|dùng|sử dụng|hiển thị|đây là|với) (?:các )?(?:dữ liệu|số liệu) (?:mẫu|minh hoạ|minh họa|demo)(?!\\p{L})",
+        "^(?:dữ liệu|số liệu) (?:mẫu|minh hoạ|minh họa|demo)[.!]?$"
+      ],
+      "unless": [
+        "(?<!\\p{L})(riêng tư|bảo mật|quyền riêng|cookies?|chính sách|privacy|private|consent|policy|gdpr)(?!\\p{L})",
+        "không (?:hề |bao giờ )?(?:gửi|tải|đưa|rời|chia sẻ|lưu (?:trên|ở|lại))(?!\\p{L})",
+        "(?<!\\p{L})(?:never|not|nothing|no \\p{L}+) (?:is |are |gets? )?(?:leaves?|uploaded|sent|shared|stored)(?!\\p{L})",
+        "(?<!\\p{L})(api|sdk|npm|cli|lập trình viên|nhà phát triển|developers?|framework|thư viện|library|mã nguồn|open source)(?!\\p{L})"
       ]
     },
     {
@@ -173,12 +216,19 @@
       "unless": ["(?<!\\p{L})(google|shopee|lazada|tiki|app ?store|ch ?play|trustpilot|g2|capterra|facebook|tripadvisor|foody|booking|agoda|nguồn|khảo sát|source|survey)(?!\\p{L})", "(?<![\\d.,])\\d[\\d.,]*\\s+(lượt |bài )?(đánh giá|nhận xét|reviews?|ratings?)(?!\\p{L})"]
     },
     {
+      "id": "markdown-heading",
+      "label": "markdown shown as text",
+      "gen": 1,
+      "min": 1,
+      "notIn": "label, legend, th, dt, [role=columnheader]",
+      "regex": ["^#{1,6}\\s+\\S[^.!?]{0,30}"]
+    },
+    {
       "id": "markdown",
       "label": "markdown shown as text",
       "gen": 1,
       "min": 1,
       "regex": [
-        "^#{1,6}\\s+\\S[^.!?]{0,30}",
         "\\*\\*[^*\\s][^*]{0,80}\\*\\*",
         "(^|\\s)__[^_\\s][^_]{0,80}__",
         "```",
@@ -195,7 +245,7 @@
     ]
   },
   "statStrip": {
-    "$comment": "Dải 3–4 con số chỉ số ngắn ngay trong hoặc ngay dưới hero (khối chứa h1 có nút hành động): \"10K+ khách hàng · 99% hài lòng · 24/7\".",
+    "$comment": "Dải 3–4 con số chỉ số ngắn ngay trong hoặc ngay dưới hero (khối chứa h1 có nút hành động): \"10K+ khách hàng · 99% hài lòng · 24/7\". Ít nhất nửa số ô phải là số khoe (10K+, 98%, 24/7, 4.9/5), và một ô không chỉ là phần trăm: doanh thu, đơn hàng, CPU 45% của bảng điều khiển, thông số máy không phải số khoe.",
     "label": "row of short stats under the hero",
     "min": 3,
     "max": 4,

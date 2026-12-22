@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>TV: thanh trên cùng dính trong vùng an toàn</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 5vh 5vw; font: 400 1.5rem/1.5 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+nav { position: sticky; top: 5vh; display: flex; gap: 1rem; padding: 0.25rem 0; background: #fff; border-bottom: 2px solid #999; }
+nav a { padding: 0.25rem 1rem; color: #1a1a1a; }
+article { max-width: 34em; }
+a:focus-visible { outline: 4px solid #1d4ed8; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<nav aria-label="Chính"><a href="#phim">Phim</a><a href="#nhac">Nhạc</a><a href="#anh">Ảnh</a></nav>
+<main>
+  <article id="phim"><h1>Mùa hoa cải</h1></article>
+</main>
+<script>
+document.querySelector("article").insertAdjacentHTML("beforeend", Array.from({ length: 14 }, (_, i) => `<p>Đoạn ${i + 1}. Bà cụ ra vườn từ lúc sương chưa tan, hái mớ rau cải còn đẫm nước rồi ngồi đợi chuyến xe đầu ngày chạy qua cầu.</p>`).join(""));
+</script>
+</body>
+</html>

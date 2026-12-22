@@ -4,6 +4,9 @@
 @import "../../../tokens/dem.css";
 @import "../../../tokens/giay.css";
 @import "../../../tokens/dam.css";
+@import "../../../tokens/kinh.css";
+@import "../../../tokens/net.css";
+@import "../../../tokens/vui.css";
 @import "tailwindcss";
 
 /* Cùng điều kiện với token: ép tối bằng data-theme, hoặc tối theo máy khi không ép sáng. Trước 25/11/2026 chỉ có vế đầu,
@@ -54,8 +57,10 @@
 @layer base {
   * { @apply border-border; }
   body {
-    background: var(--bg);
+    min-height: 100dvh;
+    background: var(--page-image) var(--bg);
     color: var(--text);
+    accent-color: var(--accent-border, var(--accent));
     font: 400 var(--fs-body) / var(--lh-body) var(--font-body);
   }
   h1, h2, h3 {
@@ -72,7 +77,7 @@
 /* Dưới 20rem (đồng hồ, điện thoại bàn phím 240×320): nhãn nút dài xuống dòng, nút cao theo chữ, thay vì đẩy cả trang
    tràn ngang. Ngoài lớp nên thắng whitespace-nowrap và h-11 của Button. */
 @media (max-width: 19.99rem) {
-  [data-slot="button"]:is([data-size="default"], [data-size="lg"]) { white-space: normal; height: auto; min-height: 2.75rem; text-align: center; }
+  [data-slot="button"]:is([data-size="default"], [data-size="lg"]) { flex-shrink: 1; max-width: 100%; white-space: normal; height: auto; min-height: 2.75rem; text-align: center; }
 }
 
 /* Máy gập mở như sách (hai nửa màn hai bên nếp, Chrome 138+): trang đặt giữa màn và cột nội dung dồn về nửa đầu, không

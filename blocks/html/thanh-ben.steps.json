@@ -1,3 +1,4 @@
 [
-  { "name": "ngan-keo", "viewports": [320, 390], "do": [{ "click": ".open-side" }] }
+  { "name": "ngan-keo", "viewports": [320, 390], "do": [{ "click": ".open-side" }] },
+  { "name": "chon-muc", "viewports": [320, 390], "do": [{ "click": ".open-side" }, { "click": "#drawer a[href='#thiet-bi']" }] }
 ]

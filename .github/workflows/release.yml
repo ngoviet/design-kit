@@ -1,4 +1,4 @@
-# Phát hành khi đẩy tag vX.Y.Z: tag phải khớp phiên bản ở cả ba tệp, đóng gói design-kit-X.Y.Z.tgz kèm .sha256, rồi tạo
+# Phát hành khi đẩy tag vX.Y.Z: tag phải khớp phiên bản ở cả bốn tệp, đóng gói design-kit-X.Y.Z.tgz kèm .sha256, rồi tạo
 # release đính hai tệp đó. README cài từ chính tệp .tgz này, nên thiếu tệp là lỗi, không tạo release trống.
 # Kiểm thử đã chạy ở ci.yml trên main nên không lặp lại ở đây. Ghi chú tự sinh từ commit và PR; muốn ghi chú tự viết thì sửa
 # release sau khi tạo (gh release edit).
@@ -18,20 +18,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - name: Tag khớp phiên bản ở ba tệp
+      - name: Tag khớp phiên bản ở bốn tệp
         run: |
           TAG="${GITHUB_REF#refs/tags/v}"
           PKG="$(node -p "require('./package.json').version")"
           PLUGIN="$(node -p "require('./.claude-plugin/plugin.json').version")"
+          MARKET="$(node -p "require('./.claude-plugin/marketplace.json').plugins[0].version")"
           SRC="$(sed -n 's/^export const VERSION = "\(.*\)";$/\1/p' src/version.ts)"
           if [ "$TAG" != "$PKG" ]; then echo "Tag v$TAG khác package.json $PKG"; exit 1; fi
           if [ "$TAG" != "$PLUGIN" ]; then echo "Tag v$TAG khác .claude-plugin/plugin.json $PLUGIN"; exit 1; fi
+          if [ "$TAG" != "$MARKET" ]; then echo "Tag v$TAG khác .claude-plugin/marketplace.json $MARKET"; exit 1; fi
           if [ "$TAG" != "$SRC" ]; then echo "Tag v$TAG khác src/version.ts $SRC"; exit 1; fi
 
       # `npm ci` và `npm pack` đều chạy script prepare (tsup) ⇒ gói có dist/bin/design-kit.js.
@@ -52,7 +54,7 @@ jobs:
           if [ "$GOT" != "$VER" ]; then echo "Gói cài ra phiên bản $GOT, cần $VER"; exit 1; fi
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           fail_on_unmatched_files: true

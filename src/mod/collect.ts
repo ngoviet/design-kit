@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, sta
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { fail } from "../errors.js";
-import { GENERIC_FILE, genericSource, LINE_TAG, mountable, rewriteTestImports, SHIM_FILE, shimSource, type GenericTarget } from "./shim.js";
+import { DEFAULT_PROPS, GENERIC_FILE, genericSource, LINE_TAG, mountable, rewriteTestImports, SHIM_FILE, shimSource, type GenericTarget } from "./shim.js";
 import type { Drawing } from "./tree.js";
 
 export interface ModInfo {
@@ -28,7 +28,12 @@ export interface RunResult {
   ms: number;
   /** Dòng lỗi khi cả lượt không chạy được (validate hỏng, module không nạp…). */
   broken?: string;
+  /** Lượt bị dừng giữa chừng sau ngần này giây (hạn của check-mod, hoặc của chính Claude Code): không phải mọi test đã đo. */
+  stoppedAfter?: number;
 }
+
+/** Claude Code tự giết tệp test chạy quá 600 s và báo như một test hỏng: "it did not finish: its run passed 600000 ms and was killed". */
+const KILLED = /did not finish.*\bkilled\b/;
 
 export const claudeBin = (env: Record<string, string | undefined>): string => env["CLAUDE_BIN"] ?? "claude";
 
@@ -63,6 +68,47 @@ function findTests(dir: string, base = dir): string[] {
   return out.sort();
 }
 
+/** Bản Claude Code sẽ chạy test ("2.1.354"); undefined khi không hỏi được. */
+export function claudeVersion(env: Record<string, string | undefined>): string | undefined {
+  return /^(\d+\.\d+\.\d+) \(Claude Code\)/m.exec(runSync(claudeBin(env), ["--version"]).out)?.[1];
+}
+
+/** Mọi component mà `ui.render` có thể khớp (RenderComponent của claude-code 2.1.332). */
+const RENDER_COMPONENTS = [
+  "AskUserQuestion", "UserMessage", "AssistantMessage", "CodeBlock", "ToolUse", "ToolResult", "ToolGroup", "ToolProgress", "CommandOutput", "Spinner", "TurnDuration",
+  "InfoNotice", "Welcome", "SessionMode", "PromptHint", "StatusLine", "AbovePrompt", "AbovePromptList", "BesidePrompt", "BesidePromptList", "AgentRow", "ContextMenu",
+  "Pane", "Placed", "Backdrop", "Underlay", "UnderlayList",
+];
+
+/**
+ * Các component mod hook, từ dòng `hooks:` của validate: một tên (`component=Pane`), danh sách (`component=AbovePrompt|Pane`), biểu thức
+ * (`component=/"^(AbovePrompt|Pane)$"/`), hay không nêu gì (`ui.render{}`, tức mọi component). Trước 22/12/2026 chỉ đọc được dạng một tên,
+ * nên mod viết ba dạng kia được "pass: nothing to check".
+ */
+export function renderHooks(out: string): ModInfo["components"] {
+  const found: ModInfo["components"] = [];
+  const any = Object.keys(DEFAULT_PROPS);
+  for (const [, body = ""] of out.matchAll(/ui\.render\{((?:\/"(?:[^"\\]|\\.)*"\/\w*|[^}])*)\}/g)) {
+    const re = /component=\/"((?:[^"\\]|\\.)*)"\/(\w*)/.exec(body);
+    let names = any;
+    if (re) {
+      try {
+        const m = new RegExp(re[1]!, re[2]!.replace(/[gy]/g, ""));
+        const hit = RENDER_COMPONENTS.filter((c) => m.test(c));
+        // Khớp gần hết thì cũng như không nêu tên: chỉ mount những component có props mặc định.
+        if (hit.length && hit.length < RENDER_COMPONENTS.length / 2) names = hit;
+      } catch {
+        // Biểu thức chép lại không đọc được: coi như không nêu tên.
+      }
+    } else names = /component=([\w|]+)/.exec(body)?.[1]?.split("|").filter(Boolean) ?? any;
+    const id = /requestId=([^},]+)/.exec(body)?.[1]?.trim();
+    for (const component of names) {
+      if (!found.some((f) => f.component === component && f.requestId === id)) found.push({ component, ...(id ? { requestId: id } : {}) });
+    }
+  }
+  return found;
+}
+
 export function inspectMod(dir: string, env: Record<string, string | undefined>): ModInfo {
   const manifest = join(dir, ".claude-plugin", "plugin.json");
   if (!existsSync(dir) || !statSync(dir).isDirectory()) fail(`check-mod: not a folder: ${dir}`, "VALIDATION_ERROR");
@@ -88,14 +134,7 @@ export function inspectMod(dir: string, env: Record<string, string | undefined>)
     const why = v.out.split(/\r?\n/).filter((l) => /✘|error|Error|fail/i.test(l)).slice(0, 3).join(" | ");
     fail(`check-mod: \`claude plugin validate\` refused ${name}: ${why || `exit ${v.status}`}`, "VALIDATION_ERROR", [`Run \`claude plugin validate ${dir}\` and fix what it reports first`]);
   }
-  const components: ModInfo["components"] = [];
-  const seen = new Set<string>();
-  for (const mm of v.out.matchAll(/ui\.render\{component=(\w+)(?:,\s*requestId=([^}]+))?\}/g)) {
-    const key = `${mm[1]}|${mm[2] ?? ""}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    components.push({ component: mm[1]!, ...(mm[2] ? { requestId: mm[2].trim() } : {}) });
-  }
+  const components = renderHooks(v.out);
   const opts = m.userConfig?.["language"]?.options;
   const languages = Array.isArray(opts) ? opts.filter((o): o is string => typeof o === "string" && o !== "auto") : [];
   return { dir, name, version: m.version ?? "?", components, languages, tests: findTests(dir) };
@@ -194,7 +233,7 @@ export interface CollectOptions {
   env: Record<string, string | undefined>;
   /** Giữ thư mục tạm để xem lại (DK_KEEP=1). */
   keep?: boolean;
-  /** Hạn giờ mỗi lượt `claude plugin test` (mặc định 600 s; test đặt ngắn). */
+  /** Hạn giờ mỗi lượt `claude plugin test` (mặc định 600 s; DK_MOD_TIMEOUT tính bằng giây). */
   timeoutMs?: number;
 }
 
@@ -247,7 +286,7 @@ export async function collectDrawings(info: ModInfo, o: CollectOptions): Promise
       const { root, notes: n } = prepareCopy(info, { run: p.run, language: p.language, soft: p.soft, widths: o.widths, surfaces: o.surfaces }, o);
       notes.push(...n);
       const t0 = Date.now();
-      const limitMs = o.timeoutMs ?? 600_000;
+      const limitMs = o.timeoutMs ?? (Number(o.env["DK_MOD_TIMEOUT"]) * 1000 || 600_000);
       const r = await runAsync(bin, ["plugin", "test", root], limitMs);
       const ms = Date.now() - t0;
       if (!o.keep) rmSync(dirname(root), { recursive: true, force: true });
@@ -256,7 +295,9 @@ export async function collectDrawings(info: ModInfo, o: CollectOptions): Promise
       const parsed = parseTestOutput(r.out);
       if (r.timedOut) notes.push(`run ${p.run}: stopped after ${limitMs / 1000} s, the tests had not finished: only the ${parsed.drawings.length} drawing(s) printed before that are measured`);
       if (parsed.cutLines) notes.push(`run ${p.run}: ${parsed.cutLines} drawing line(s) came back cut off and were dropped, not measured`);
-      const res: RunResult = { run: p.run, pass: parsed.pass, fail: parsed.fail, failures: parsed.failures, ms };
+      const killed = parsed.failures.filter((f) => KILLED.test(f.error));
+      const res: RunResult = { run: p.run, pass: parsed.pass, fail: parsed.fail, failures: parsed.failures.filter((f) => !killed.includes(f)), ms };
+      if (r.timedOut || killed.length) res.stoppedAfter = Math.round(r.timedOut ? limitMs / 1000 : ms / 1000);
       if (!parsed.drawings.length && !parsed.pass && !parsed.fail) res.broken = r.out.split(/\r?\n/).filter(Boolean).slice(-3).join(" | ").slice(0, 300) || `no output, exit code ${r.code}`;
       return { res, drawings: parsed.drawings };
     }),

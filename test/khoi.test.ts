@@ -1,5 +1,5 @@
 // Hành vi (JS) của khối mẫu, trong trình duyệt thật. Bố cục, màu, chữ do cổng đo; ở đây là thao tác mà cổng không bấm tới.
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -70,15 +70,15 @@ describe.skipIf(!existsSync(join(root, "blocks", "react", "node_modules", "vite"
 // Dưới mốc 320 của WCAG nhưng có thật: đồng hồ, điện thoại bàn phím 240×320 (KaiOS). Năm khối từng tràn ngang ở đây
 // (bang-du-lieu 25 px, trang-thai 33, trinh-tu 22, React bang 5, React trang-thai 15; M9, 13/12/2026).
 describe("every block fits 240x320 without horizontal scroll", () => {
-  const html = ["bai-viet", "bang-du-lieu", "bat-dau", "bo-loc", "chi-so", "chon-mau", "dau-trang", "form-dang-nhap", "hero", "hop-thoai", "thanh-ben", "thong-bao", "trang-thai", "trinh-tu"].map((b) => `blocks/html/${b}.html`);
+  const html = readdirSync(join(root, "blocks", "html")).filter((f) => f.endsWith(".html")).map((f) => `blocks/html/${f}`);
   const dist = join(root, "blocks", "react", "dist");
   const react = existsSync(dist) ? ["bang-du-lieu", "form-dang-nhap", "hop-thoai", "trang-thai"].map((b) => `blocks/react/dist/${b}.html`) : [];
-  it("in all three directions", async () => {
+  it("in every direction", async () => {
     const page = await browser.newPage({ viewport: { width: 240, height: 320 } });
     const wide: string[] = [];
     try {
       for (const path of [...html, ...react]) {
-        for (const dk of ["dem", "giay", "dam"]) {
+        for (const dk of readdirSync(join(root, "design"))) {
           await page.goto(`${server.origin}/${path}?dk=${dk}`);
           await page.evaluate(() => document.fonts.ready.then(() => undefined));
           const o = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
@@ -94,12 +94,16 @@ describe("every block fits 240x320 without horizontal scroll", () => {
 
 describe("trinh-tu: the step links", () => {
   const at = (page: Page) =>
-    page.evaluate(() => ({
-      chu: document.getElementById("buoc-chu")!.textContent,
-      buoc: [...document.querySelectorAll<HTMLElement>("[data-step]")].filter((s) => !s.hidden).map((s) => Number(s.dataset["step"])),
-      focus: document.activeElement?.id ?? "",
-      loi: [...document.querySelectorAll<HTMLElement>(".error-text")].filter((e) => !e.hidden).map((e) => e.id),
-    }));
+    page.evaluate(async () => {
+      // Đổi bước bằng view transition: trang vẽ bước mới ở khung hình sau, focus theo ngay sau đó.
+      await (document as Document & { activeViewTransition?: { updateCallbackDone: Promise<void> } | null }).activeViewTransition?.updateCallbackDone;
+      return {
+        chu: document.getElementById("buoc-chu")!.textContent,
+        buoc: [...document.querySelectorAll<HTMLElement>("[data-step]")].filter((s) => !s.hidden).map((s) => Number(s.dataset["step"])),
+        focus: document.activeElement?.id ?? "",
+        loi: [...document.querySelectorAll<HTMLElement>(".error-text")].filter((e) => !e.hidden).map((e) => e.id),
+      };
+    });
   const spoil = async (page: Page) => {
     await page.click('.steps a[data-to="2"]');
     await page.fill("#ten", "");

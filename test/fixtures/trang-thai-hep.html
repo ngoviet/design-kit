@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Lịch giao hàng</title>
+<style>:root { color-scheme: light; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, "Segoe UI", Arial, sans-serif; background: #fff; color: #1c1c1c; }
+main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem; }
+h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 .75rem; }
+button { font: inherit; min-height: 2.75rem; padding: 0 1rem; border: 1px solid; border-radius: 8px; background: #fff; color: inherit; }
+button:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
+@media (min-width: 700px) { #nut-menu { display: none; } }</style>
+</head>
+<body>
+<main>
+<button type="button" id="nut-menu" aria-expanded="false" aria-controls="muc">Menu</button><ul id="muc" hidden><li>Trang chủ</li><li>Đặt hàng</li></ul><h1>Lịch giao hàng</h1><p>Đơn đặt trước 10 giờ được giao trong ngày.</p>
+</main>
+<script>const n = document.getElementById("nut-menu"), m = document.getElementById("muc"); n.onclick = () => { m.hidden = !m.hidden; n.setAttribute("aria-expanded", String(!m.hidden)); };</script>
+</body>
+</html>

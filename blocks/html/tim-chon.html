@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="vi" data-dk="dem">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
+<title>Khối: tìm và chọn, lệnh nhanh</title>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<link rel="stylesheet" href="../../tokens/fonts-local.css">
+<link rel="stylesheet" href="../../tokens/core.css">
+<link rel="stylesheet" href="../../tokens/dem.css">
+<link rel="stylesheet" href="../../tokens/giay.css">
+<link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
+<link rel="stylesheet" href="_base.css">
+<script src="dinh-dang.js"></script>
+<style>
+  /* Trang chứa: một đơn hàng đang soạn. */
+  .don { display: grid; gap: var(--sp-5); }
+  .don-dau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-5); }
+  .don-dau h1 { font-size: var(--fs-xl); }
+  .don-dau p { margin: var(--sp-1) 0 0; }
+  .hai-cot { display: grid; gap: var(--sp-5); align-items: start; }
+  @media (min-width: 60rem) { .hai-cot { grid-template-columns: minmax(0, 1fr) 24rem; } }
+  .dong-hang { list-style: none; margin: var(--sp-3) 0 0; padding: 0; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .dong-hang li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--sp-4); padding: var(--row-pad) 0; }
+  .dong-hang li + li { border-top: var(--bw) solid var(--border); }
+  .dong-hang span:last-child { grid-column: 2; grid-row: 1; text-align: right; }
+  .tong { margin: var(--sp-3) 0 0; padding-top: var(--sp-3); border-top: var(--bw) solid var(--border-strong); font: 600 var(--fs-base)/1.5 var(--font-ui, var(--font-body)); }
+  .vua { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); margin: var(--sp-3) 0 0; }
+
+  /* ---- Khối: ô tìm có gợi ý (role=combobox; focus ở yên trong ô gõ, mục đang trỏ báo bằng aria-activedescendant) ---- */
+  .the-tim { padding: var(--sp-5); display: grid; gap: var(--sp-2); }
+  .the-tim .label { font-size: var(--fs-base); }
+  .o-tim { position: relative; }
+  .o-go { position: relative; }
+  .o-go > svg { position: absolute; left: var(--sp-3); top: 0; bottom: 0; margin-block: auto; width: 1.25rem; height: 1.25rem; color: var(--text-2); pointer-events: none; }
+  .o-go .input { padding-left: calc(var(--sp-3) + 1.25rem + var(--sp-2)); }
+  .o-go .input:not(:placeholder-shown) { padding-right: calc(var(--hit-lg) + var(--sp-1)); }
+  .xoa-chu { position: absolute; right: 0; top: 0; bottom: 0; margin-block: auto; }
+  .xoa-chu svg { width: 1rem; height: 1rem; }
+  .goi-y { display: flex; flex-direction: column; gap: var(--sp-1); min-height: 0; }
+  .o-tim > .goi-y { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + var(--sp-1)); padding: var(--sp-2); max-height: var(--cao-goi-y, 26rem); }
+  .goi-y .tin { display: flex; gap: var(--sp-2); align-items: flex-start; max-width: none; margin: 0; padding: var(--sp-1) var(--sp-3); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .goi-y .tin svg { flex: none; width: 1.125rem; height: 1.125rem; margin-top: 0.125rem; }
+  .goi-y .tin.nang { color: var(--text); font-size: var(--fs-base); padding-block: var(--sp-2); }
+  .goi-y .tin.loi svg { color: var(--bad); }
+  .loi-di { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: 0 var(--sp-3) var(--sp-2); }
+  .loi-di .btn { white-space: normal; text-align: left; padding-block: var(--sp-1); }
+  /* Danh sách tự cuộn, không cuộn lây ra trang. tabindex=-1: Chrome 130+ cho hộp cuộn vào vòng Tab, mà ở đây đi bằng mũi tên. */
+  .ds { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; }
+  .ds[aria-busy="true"] { opacity: 0.6; }
+  .ten-nhom { padding: var(--sp-2) var(--sp-3) var(--sp-1); font: 600 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .muc {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--sp-4); align-items: center; min-height: var(--hit);
+    padding: var(--row-pad) var(--sp-3); border-radius: var(--r-sm); corner-shape: var(--corner); cursor: pointer;
+    font: 400 var(--fs-base)/1.45 var(--font-ui, var(--font-body));
+  }
+  .muc small { grid-column: 1; font-size: var(--fs-sm); color: var(--text-2); }
+  .muc .gia { grid-row: 1; grid-column: 2; text-align: right; }
+  .muc .con { grid-row: 2; grid-column: 2; text-align: right; }
+  .muc:hover { background: var(--surface-2); }
+  /* Viền chứ không chỉ nền: nền hai bậc cạnh nhau quá gần để thấy đang đứng đâu, và màu ép buộc bỏ nền. */
+  .muc[aria-selected="true"] { background: var(--surface-2); outline: var(--focus-w) solid var(--focus); outline-offset: calc(-1 * var(--focus-w)); }
+  .ds mark { background: var(--accent-soft); color: inherit; font-weight: 700; }
+  .huong-dan { display: none; margin: 0; max-width: none; padding: var(--sp-2) var(--sp-3) 0; border-top: var(--bw) solid var(--border); font: 400 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  @media (pointer: fine) and (min-height: 30.01rem) { .huong-dan { display: block; } }
+  .da-chon { display: grid; gap: var(--sp-3); margin-top: var(--sp-2); padding: var(--sp-4); border-radius: var(--r-md); corner-shape: var(--corner); background: var(--surface-2); }
+  .da-chon strong { display: block; font: 600 var(--fs-md)/var(--lh-snug) var(--font-ui, var(--font-body)); }
+  .da-chon p { margin: var(--sp-1) 0 0; font: 400 var(--fs-base)/1.5 var(--font-ui, var(--font-body)); }
+  .hanh-dong { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+  /* ---- Khối: lệnh nhanh (cùng ô tìm ở trên, đặt trong <dialog>) ---- */
+  .phim { display: inline-flex; gap: var(--sp-1); }
+  .phim kbd { min-width: 1.5rem; padding: 0.125rem 0.375rem; border: var(--bw) solid var(--border-strong); border-radius: var(--r-chip); font: 500 var(--fs-xs)/1.4 var(--font-mono); text-align: center; color: var(--text-2); }
+  .muc .phim { grid-row: 1; grid-column: 2; }
+  @media (pointer: coarse) { .phim { display: none; } }
+  .lenh { width: min(100% - 2 * var(--sp-4), 38rem); max-height: min(34rem, 100dvh - 2 * var(--sp-4)); margin: min(12vh, 7rem) auto auto; padding: 0; color: var(--text); }
+  .lenh[open] { display: flex; flex-direction: column; }
+  /* ::backdrop không thừa hưởng biến ở Chromium dưới 122: có giá trị thay. */
+  .lenh::backdrop { background: var(--scrim, oklch(0.15 0.01 250 / 0.55)); }
+  .lenh .dau { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); padding: var(--sp-3); }
+  .lenh .goi-y { padding: 0 var(--sp-2) var(--sp-2); }
+  .lenh .muc { border-radius: var(--r-md); }
+  @media (max-height: 30rem) { .lenh { margin-top: var(--sp-2); max-height: calc(100dvh - 2 * var(--sp-2)); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .o-tim > .goi-y:not([hidden]), .lenh[open] { animation: ha-xuong var(--dur-1) var(--ease-out); }
+    @keyframes ha-xuong { from { opacity: 0; transform: translateY(-0.25rem); } }
+  }
+
+  /* Phần thử, không thuộc khối. */
+  .thu { margin: var(--sp-7) 0 0; padding: var(--sp-3) 0 0; border: 0; border-top: var(--bw) solid var(--border); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .thu legend { float: left; width: 100%; padding: 0; color: var(--text-2); }
+  .thu label { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); margin-right: var(--sp-5); }
+  .thu input { width: 1.25rem; height: 1.25rem; margin: 0; }
+</style>
+</head>
+<body>
+  <main class="demo">
+    <!-- KHỐI BẮT ĐẦU: tim-chon -->
+    <div class="don">
+      <header class="don-dau">
+        <div>
+          <h1>Đơn <span data-assumed="mã đơn mẫu">DH‑2218</span></h1>
+          <p class="muted">Khách <span data-assumed="tên khách mẫu">Nguyễn Thu Hà</span>, giao trong ngày.</p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="mo-lenh" aria-haspopup="dialog">Lệnh nhanh <span class="phim" data-phim="Ctrl K"></span></button>
+      </header>
+
+      <div class="hai-cot">
+        <form class="the-tim surface" id="form-tim" novalidate>
+          <label class="label" for="tim-hang">Thêm hàng vào đơn</label>
+          <div class="o-tim" id="chon-hang">
+            <div class="o-go">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <input class="input" id="tim-hang" type="text" role="combobox" aria-expanded="false" aria-controls="ds-hang" aria-autocomplete="list" aria-describedby="tim-hang-goi-y" placeholder="Ví dụ: am tra" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+              <button class="btn btn-ghost btn-icon xoa-chu" type="button" aria-label="Xoá chữ đã gõ" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>
+            <div class="goi-y pop" hidden>
+              <p class="tin" hidden></p>
+              <ul class="ds" id="ds-hang" role="listbox" aria-label="Hàng khớp" tabindex="-1" data-assumed="tên hàng, mã, giá, tồn kho mẫu" data-copy-ok="dòng kết quả tìm, không phải dải số liệu" hidden></ul>
+              <div class="loi-di" hidden></div>
+              <p class="huong-dan">Mũi tên lên, xuống để chọn. Enter để lấy. Esc để đóng.</p>
+            </div>
+            <p class="sr-only" role="status"></p>
+          </div>
+          <p class="hint" id="tim-hang-goi-y">Gõ tên, mã hay loại hàng. Không cần gõ dấu.</p>
+          <div class="da-chon" id="da-chon" hidden>
+            <div><strong id="chon-ten"></strong><p data-assumed="mã, giá, tồn kho mẫu" id="chon-mo-ta"></p></div>
+            <div class="hanh-dong">
+              <button class="btn btn-primary" type="submit">Thêm vào đơn</button>
+              <button class="btn btn-ghost" type="button" id="chon-khac">Chọn hàng khác</button>
+            </div>
+          </div>
+        </form>
+
+        <section aria-labelledby="trong-don">
+          <h2 id="trong-don" style="font-size: var(--fs-md)">Trong đơn</h2>
+          <ul class="dong-hang" id="dong" data-assumed="hàng, số lượng, giá mẫu"></ul>
+          <p class="tong num" id="tong"></p>
+          <p class="vua small" id="vua" hidden><span></span><button class="btn btn-ghost btn-sm" type="button">Hoàn tác</button></p>
+          <p class="sr-only" role="status" id="tin-don"></p>
+        </section>
+      </div>
+    </div>
+
+    <dialog class="lenh pop" id="lenh" closedby="any" aria-label="Lệnh nhanh">
+      <div class="dau">
+        <div class="o-go">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <input class="input" id="tim-lenh" type="text" role="combobox" aria-label="Tìm lệnh" aria-expanded="false" aria-controls="ds-lenh" aria-autocomplete="list" placeholder="Tìm lệnh" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" autofocus>
+        </div>
+        <button class="btn btn-ghost" type="button" id="dong-lenh">Đóng</button>
+      </div>
+      <div class="goi-y">
+        <p class="tin" hidden></p>
+        <div class="ds" id="ds-lenh" role="listbox" aria-label="Lệnh" tabindex="-1" hidden></div>
+        <div class="loi-di" hidden></div>
+        <p class="huong-dan">Mũi tên lên, xuống để chọn. Enter để chạy. Esc để đóng.</p>
+      </div>
+      <p class="sr-only" role="status"></p>
+    </dialog>
+    <!-- KHỐI KẾT THÚC: tim-chon -->
+
+    <fieldset class="thu">
+      <legend>Thử ô tìm hàng khi mạng:</legend>
+      <label><input type="radio" name="mang" id="mang-thuong" value="thuong" checked>Bình thường</label>
+      <label><input type="radio" name="mang" id="mang-treo" value="treo">Rất chậm</label>
+      <label><input type="radio" name="mang" id="mang-dut" value="dut">Đứt ở lần tìm tới</label>
+    </fieldset>
+  </main>
+
+  <script src="_lui.js" defer></script>
+  <script>
+    /* ---- Khớp chữ: gõ không dấu vẫn ra, gõ đúng dấu thì đứng trước ---- */
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const tachTu = (q) => dinhDang.khongDau(q).split(/\s+/).filter(Boolean);
+    // khongDau bỏ dấu, gạch nối và khoảng trắng ở đầu cuối nên chuỗi ra ngắn hơn chữ gốc: đổi từng chữ một và nhớ chữ ấy đứng ở đâu.
+    const banDo = (s) => {
+      const goc = [...s.normalize("NFC")], viTri = [];
+      let chu = "";
+      goc.forEach((c, i) => { for (const k of /\s/.test(c) ? " " : dinhDang.khongDau(c)) { chu += k; viTri.push(i); } });
+      return { goc, chu, viTri };
+    };
+    // Chỉ nhận ở đầu từ: "am" ra "Ấm trà" chứ không ra "Cam sành".
+    const dauTu = (chuoi, t) => {
+      for (let p = chuoi.indexOf(t); p >= 0; p = chuoi.indexOf(t, p + 1)) if (p === 0 || !/[\p{L}\p{N}]/u.test(chuoi[p - 1])) return p;
+      return -1;
+    };
+    /** 0 là không khớp. Đúng dấu hơn khớp bỏ dấu; cụm liền nhau hơn từng từ rời; khớp trong tên hơn khớp ở mã, loại, từ khoá. */
+    function diem(ten, phu, q) {
+      const tu = tachTu(q), bd = banDo(ten).chu;
+      if (!tu.length || !tu.every((t) => dauTu(bd, t) >= 0 || dauTu(banDo(phu).chu, t) >= 0)) return 0;
+      const cum = dauTu(bd, tu.join(" ")), dung = q.normalize("NFC").toLowerCase().trim().split(/\s+/), thuong = ten.normalize("NFC").toLowerCase();
+      return 1 + (dung.every((t) => dauTu(thuong, t) >= 0) ? 8 : 0) + (cum === 0 ? 4 : cum > 0 ? 3 : tu.every((t) => dauTu(bd, t) >= 0) ? 1 : 0);
+    }
+    const loc = (ds, q) => ds.map((m) => [diem(m.ten, m.phu ?? "", q), m]).filter(([d]) => d).sort((a, b) => b[0] - a[0]).map(([, m]) => m);
+    /** Tô phần khớp trên chữ gốc có dấu; trả HTML đã thoát ký tự đặc biệt. */
+    function to(ten, q) {
+      const { goc, chu, viTri } = banDo(ten), tu = tachTu(q), dau = new Set();
+      const cum = tu.length ? dauTu(chu, tu.join(" ")) : -1;
+      for (const [t, p] of cum >= 0 ? [[tu.join(" "), cum]] : tu.map((t) => [t, dauTu(chu, t)])) if (p >= 0) for (let i = viTri[p]; i <= viTri[p + t.length - 1]; i++) dau.add(i);
+      let ra = "", mo = false;
+      goc.forEach((c, i) => { if (dau.has(i) !== mo) { mo = !mo; ra += mo ? "<mark>" : "</mark>"; } ra += esc(c); });
+      return ra + (mo ? "</mark>" : "");
+    }
+
+    /* ---- Ô tìm có gợi ý, dùng cho cả hai chỗ ----
+       tim(q, signal) trả { nhom: [{ ten, muc: [...] }], tong }; veMuc(m, q) trả HTML của một dòng; chon(m) khi lấy một mục;
+       dem(tong, q) là câu báo số kết quả; khongCo(q) trả { chu, nut: [{ chu, lam }] }: câu báo trống luôn kèm lối đi tiếp. */
+    function oTimChon(goc, { tim, veMuc, chon, dem, khongCo, cho = 0, troSan = false, luonMo = false }) {
+      const $ = (s) => goc.querySelector(s);
+      const o = $("[role=combobox]"), khung = $(".goi-y"), ds = $("[role=listbox]"), tin = $(".tin"), loiDi = $(".loi-di"), doc = $("[role=status]"), xoa = $(".xoa-chu");
+      let muc = [], cuaChu = "", tro = -1, tt = "dong", ngat = null, henTim = 0, henCho = 0, henDoc = 0, layNgay = false;
+      const CHAM_THAN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>';
+
+      // Đọc một lần khi người gõ đã ngừng, không đọc theo từng phím.
+      const noi = (chu) => { clearTimeout(henDoc); henDoc = setTimeout(() => { doc.textContent = chu; }, 700); };
+      function troToi(i) {
+        const cu = ds.querySelector('[aria-selected="true"]'), moi = ds.querySelectorAll("[role=option]")[i];
+        cu?.setAttribute("aria-selected", "false");
+        tro = moi ? i : -1;
+        if (!moi) return o.removeAttribute("aria-activedescendant");
+        moi.setAttribute("aria-selected", "true");
+        o.setAttribute("aria-activedescendant", moi.id);
+        moi.scrollIntoView({ block: "nearest" });
+      }
+      // Phần còn thấy dưới ô gõ, trừ bàn phím ảo; hết chỗ thì vẫn để cao đủ ba dòng và trang cuộn được.
+      const doCao = () => {
+        const v = window.visualViewport, day = v ? v.height + v.offsetTop : innerHeight;
+        khung.style.setProperty("--cao-goi-y", `max(12rem, min(26rem, ${Math.round(day - o.getBoundingClientRect().bottom - 16)}px))`);
+      };
+      function bay(trangThai, chu, nut = []) {
+        tt = trangThai;
+        const nang = tt === "loi" || tt === "khong";
+        tin.className = `tin${nang ? " nang" : ""}${tt === "loi" ? " loi" : ""}`;
+        tin.innerHTML = tt === "loi" ? CHAM_THAN : "";
+        tin.append(Object.assign(document.createElement("span"), { textContent: chu }));
+        tin.hidden = !chu;
+        loiDi.replaceChildren(...nut.map(({ chu: c, lam }, i) => {
+          const b = Object.assign(document.createElement("button"), { type: "button", className: `btn btn-sm ${i ? "btn-ghost" : "btn-secondary"}`, textContent: c });
+          b.addEventListener("click", () => { o.focus(); lam(); });
+          return b;
+        }));
+        loiDi.hidden = !nut.length;
+        ds.hidden = !muc.length;
+        ds.setAttribute("aria-busy", String(tt === "tim"));
+        o.setAttribute("aria-expanded", String(!ds.hidden));
+        if (!luonMo) { doCao(); khung.hidden = false; }
+      }
+      function dong() {
+        clearTimeout(henTim); clearTimeout(henCho); clearTimeout(henDoc);
+        henTim = 0;
+        ngat?.abort(); ngat = null; layNgay = false; muc = []; tt = "dong";
+        doc.textContent = "";
+        troToi(-1);
+        ds.hidden = true; ds.replaceChildren();
+        o.setAttribute("aria-expanded", "false");
+        if (!luonMo) khung.hidden = true;
+      }
+      const boMuc = () => { muc = []; ds.replaceChildren(); troToi(-1); };
+      async function hoi({ troDau = false } = {}) {
+        clearTimeout(henTim); clearTimeout(henCho);
+        henTim = 0;
+        ngat?.abort();
+        const luot = (ngat = new AbortController()), q = o.value.trim();
+        // Dưới 0,3 giây thì im: chữ "Đang tìm" nháy lên rồi mất còn khó chịu hơn chờ.
+        henCho = setTimeout(() => { bay("tim", q ? `Đang tìm “${q}”…` : "Đang tải gợi ý…"); noi("Đang tìm"); }, 300);
+        let kq = null;
+        try { kq = await tim(q, luot.signal); } catch { /* xử lý ở dưới, sau khi biết lượt này còn dùng không */ }
+        // Câu trả lời của lần gõ trước về muộn: bỏ, không cho đè lên kết quả mới.
+        if (luot !== ngat) return;
+        clearTimeout(henCho);
+        boMuc();
+        if (!kq) {
+          layNgay = false;
+          bay("loi", "Mất kết nối nên chưa tìm được. Chữ bạn gõ vẫn còn.", [{ chu: "Tìm lại", lam: () => hoi() }]);
+          return noi("Mất kết nối, chưa tìm được. Nhấn Enter để tìm lại.");
+        }
+        if (!kq.tong) {
+          layNgay = false;
+          const { chu, nut } = khongCo(q);
+          bay("khong", chu, nut);
+          return noi(`${chu} Nhấn Tab để tới cách khác.`);
+        }
+        let i = 0;
+        ds.innerHTML = kq.nhom.map((n, k) => {
+          const dongMuc = n.muc.map((m) => { muc.push(m); return `<${n.ten ? "div" : "li"} class="muc" role="option" aria-selected="false" id="${ds.id}-${i++}">${veMuc(m, q)}</${n.ten ? "div" : "li"}>`; }).join("");
+          return n.ten ? `<div role="group" aria-labelledby="${ds.id}-n${k}"><div class="ten-nhom" role="presentation" id="${ds.id}-n${k}">${esc(n.ten)}</div>${dongMuc}</div>` : dongMuc;
+        }).join("");
+        cuaChu = q;
+        // Đã bấm Enter trước khi danh sách về: lấy mục mà Enter sẽ lấy, là mục duy nhất, hay mục đầu ở danh sách trỏ sẵn (bảng lệnh).
+        if (layNgay && (muc.length === 1 || troSan)) return lay(0);
+        layNgay = false;
+        const chu = dem(kq.tong, q);
+        bay("co", chu);
+        if (troSan || troDau) troToi(0);
+        if (chu) noi(chu);
+      }
+      function lay(i) { const m = muc[i]; if (!m) return; dong(); chon(m); }
+
+      // Bộ gõ tiếng Việt: chữ đang ghép vẫn lọc được (Gboard ghép suốt cả từ, chờ xong mới tìm thì không bao giờ có gợi ý),
+      // nhưng phím bấm lúc đang ghép là của bộ gõ: Enter khi ấy chốt chữ chứ không lấy mục.
+      o.addEventListener("input", () => {
+        if (xoa) xoa.hidden = !o.value;
+        layNgay = false;
+        clearTimeout(henTim); clearTimeout(henDoc);
+        if (!o.value.trim() && !luonMo) return dong();
+        henTim = setTimeout(() => { henTim = 0; hoi(); }, cho);
+      });
+      o.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          if (tt === "dong") return hoi({ troDau: true });
+          if (!muc.length) return;
+          const buoc = e.key === "ArrowDown" ? 1 : -1;
+          troToi(tro < 0 ? (buoc > 0 ? 0 : muc.length - 1) : (tro + buoc + muc.length) % muc.length);
+        } else if (e.key === "Enter") {
+          if (tt === "dong" && !henTim) return;        // danh sách đóng, không chờ tìm gì: Enter là của biểu mẫu
+          e.preventDefault();
+          if (tt === "loi") hoi();
+          // Gõ rồi Enter ngay: danh sách trên màn còn là của chữ cũ, lấy mục đang trỏ là lấy nhầm. Tìm lại theo chữ mới rồi mới lấy.
+          else if (tt === "co" && cuaChu !== o.value.trim()) { layNgay = true; hoi(); }
+          else if (tro >= 0 && tt === "co") lay(tro);
+          else if (tt === "co" && muc.length === 1) lay(0);
+          else if (tt === "co") noi("Nhấn mũi tên xuống để chọn một mục.");
+          else if (tt !== "khong") { layNgay = true; hoi(); }
+        } else if (e.key === "Escape" && !luonMo && tt !== "dong") {
+          e.preventDefault();
+          dong();
+        }
+      });
+      // Esc khi đang đứng ở nút trong bảng gợi ý: đóng bảng và về ô gõ, không để focus rơi về đầu trang.
+      if (!luonMo) khung.addEventListener("keydown", (e) => { if (e.key === "Escape") { o.focus(); dong(); } });
+      o.addEventListener("click", () => { if (tt === "dong" && !o.value) hoi(); });
+      // Giữ focus ở ô gõ khi bấm vào danh sách, không thì ô mất focus trước và danh sách đóng mất.
+      ds.addEventListener("mousedown", (e) => e.preventDefault());
+      const viTriMuc = (e) => [...ds.querySelectorAll("[role=option]")].indexOf(e.target.closest("[role=option]"));
+      ds.addEventListener("click", (e) => { const i = viTriMuc(e); if (i >= 0) lay(i); });
+      if (!luonMo) goc.addEventListener("focusout", (e) => { if (document.hasFocus() && !goc.contains(e.relatedTarget)) dong(); });
+      xoa?.addEventListener("click", () => { o.value = ""; o.focus(); o.dispatchEvent(new Event("input", { bubbles: true })); });
+      window.visualViewport?.addEventListener("resize", () => { if (!khung.hidden && !luonMo) doCao(); });
+      return { o, hoi, dong, dat: (chu) => { o.value = chu; if (xoa) xoa.hidden = !chu; } };
+    }
+
+    /* ---- Chỗ dùng 1: tìm hàng để thêm vào đơn ---- */
+    const HANG = [
+      ["Ấm trà men lam 0,8 lít", "AT‑081", "Ấm chén", 420000, 12], ["Ấm trà tử sa nắp tre", "AT‑102", "Ấm chén", 680000, 5], ["Bộ ấm trà men lam 6 chén", "AT‑206", "Ấm chén", 860000, 7],
+      ["Chén trà men rạn", "CT‑014", "Ấm chén", 45000, 96], ["Khay trà gỗ hương", "KT‑030", "Ấm chén", 520000, 9], ["Hộp đựng trà bằng thiếc", "HT‑005", "Ấm chén", 165000, 22],
+      ["Bát cơm men rạn", "BC‑021", "Bát đĩa", 35000, 180], ["Bát tô men lam 18 cm", "BC‑048", "Bát đĩa", 72000, 64], ["Đĩa sâu lòng 22 cm", "DS‑022", "Bát đĩa", 89000, 75], ["Đĩa sứ trắng 26 cm", "DS‑026", "Bát đĩa", 110000, 41],
+      ["Đèn bàn gốm chụp vải", "DB‑007", "Đèn", 690000, 6], ["Đèn thả bếp mây tre", "DB‑019", "Đèn", 740000, 4], ["Đế nến men đen", "DN‑003", "Trang trí", 95000, 30], ["Nến thơm quế hồi", "DN‑012", "Trang trí", 140000, 48],
+      ["Lọ hoa men hoả biến 28 cm", "LH‑028", "Trang trí", 400000, 11], ["Lọ hoa đen nhám 20 cm", "LH‑020", "Trang trí", 260000, 8], ["Chậu cây gốm thô 16 cm", "CC‑016", "Trang trí", 120000, 33],
+      ["Hũ đựng muối nắp gỗ", "HM‑002", "Đồ bếp", 85000, 27], ["Muôi múc canh gỗ dừa", "MC‑009", "Đồ bếp", 38000, 90], ["Vợt muỗi sạc điện", "VM‑001", "Đồ nhà", 175000, 14], ["Chảo gang 26 cm", "CG‑026", "Đồ bếp", 590000, 10],
+      ["Nồi đất kho cá 1,5 lít", "ND‑015", "Đồ bếp", 130000, 19], ["Thớt gỗ nghiến tròn", "TG‑030", "Đồ bếp", 310000, 13], ["Bàn trà thấp gỗ sồi", "BT‑011", "Đồ gỗ", 2350000, 3], ["Bàn chải rửa ấm", "BR‑004", "Đồ bếp", 35000, 60],
+      ["Khăn trải bàn vải lanh", "KB‑018", "Đồ vải", 280000, 16],
+    ].map(([ten, ma, loai, gia, ton]) => ({ ten, ma, loai, gia, ton, phu: `${ma} ${loai}` }));
+    const TOI_DA = 8;
+    const mang = () => document.querySelector("input[name=mang]:checked").value;
+    // Máy chủ giả. Việc thật thay bằng fetch(url, { signal }) rồi trả cùng dạng { nhom, tong }.
+    const hoiKho = (q, signal) => new Promise((xong, hong) => {
+      const kieu = mang();
+      signal.addEventListener("abort", () => hong(new Error("đã huỷ")));
+      if (kieu === "treo") return;
+      setTimeout(() => {
+        if (kieu === "dut") { document.getElementById("mang-thuong").checked = true; return hong(new Error("mất mạng")); }
+        const kq = q ? loc(HANG, q) : HANG.slice(6, 11);
+        xong({ tong: kq.length, nhom: [{ ten: q ? "" : "Hay bán tuần này", muc: kq.slice(0, TOI_DA) }] });
+      }, 120);
+    });
+
+    const don = [{ ten: "Bát cơm men rạn", gia: 35000, sl: 4 }, { ten: "Đèn bàn gốm chụp vải", gia: 690000, sl: 1 }];
+    const el = (id) => document.getElementById(id);
+    let daChon = null, truocDo = null;
+    const cauTong = () => {
+      const tien = don.reduce((t, d) => t + (d.gia ?? 0) * d.sl, 0), chua = don.filter((d) => d.gia === null).length;
+      return `${don.reduce((t, d) => t + d.sl, 0)} món, ${dinhDang.tien(tien)}${chua ? `, chưa gồm ${chua} món chưa có giá` : ""}`;
+    };
+    function veDon() {
+      el("dong").replaceChildren(...don.map((d) => {
+        const li = document.createElement("li");
+        li.innerHTML = "<span></span><span class=num></span>";
+        li.firstChild.textContent = d.sl > 1 ? `${d.ten} × ${d.sl}` : d.ten;
+        li.lastChild.textContent = d.gia === null ? "Chưa có giá" : dinhDang.tien(d.gia * d.sl);
+        return li;
+      }));
+      el("tong").textContent = cauTong();
+    }
+    function themVaoDon(ten, gia) {
+      truocDo = don.map((d) => ({ ...d }));
+      const cu = don.find((d) => d.ten === ten);
+      if (cu) cu.sl++; else don.push({ ten, gia, sl: 1 });
+      veDon();
+      el("vua").hidden = false;
+      el("vua").firstElementChild.textContent = `Vừa thêm ${ten}.`;
+      el("tin-don").textContent = `Đã thêm ${ten}. Đơn có ${cauTong()}.`;
+    }
+    function datChon(m) {
+      daChon = m;
+      el("da-chon").hidden = !m;
+      if (!m) return;
+      el("chon-ten").textContent = m.ten;
+      el("chon-mo-ta").textContent = `Mã ${m.ma}, giá ${dinhDang.tien(m.gia)}, còn ${m.ton} trong kho.`;
+    }
+    const oHang = oTimChon(el("chon-hang"), {
+      cho: 150, tim: hoiKho,
+      veMuc: (m, q) => `<span>${to(m.ten, q)}</span><span class="gia num">${dinhDang.tien(m.gia)}</span><small>${to(m.ma, q)}, ${esc(m.loai.toLowerCase())}</small><small class="con">còn ${m.ton}</small>`,
+      dem: (n, q) => (!q ? "" : n > TOI_DA ? `${n} hàng khớp, đang hiện ${TOI_DA}. Gõ thêm để thu hẹp.` : `${n} hàng khớp “${q}”`),
+      chon(m) {
+        datChon(m);
+        oHang.dat(m.ten);
+        oHang.o.select();
+        el("tin-don").textContent = `Đã chọn ${m.ten}, ${dinhDang.tien(m.gia)}, còn ${m.ton}. Nhấn Enter để thêm vào đơn.`;
+      },
+      khongCo(q) {
+        // Bớt dần từ cuối cho tới khi có hàng khớp.
+        const tu = q.split(/\s+/), nut = [];
+        for (let n = tu.length - 1; n > 0; n--) {
+          const ngan = tu.slice(0, n).join(" "), so = loc(HANG, ngan).length;
+          if (so) { nut.push({ chu: `Tìm “${ngan}”, có ${so} hàng`, lam: () => { oHang.dat(ngan); oHang.hoi(); } }); break; }
+        }
+        nut.push({ chu: `Thêm “${q}” vào đơn, điền giá sau`, lam: () => { oHang.dong(); oHang.dat(""); themVaoDon(q, null); } });
+        return { chu: `Không có hàng nào khớp “${q}”.`, nut };
+      },
+    });
+    // Sửa chữ trong ô thì lựa chọn cũ không còn đúng nữa.
+    oHang.o.addEventListener("input", () => datChon(null));
+    el("chon-khac").addEventListener("click", () => { datChon(null); oHang.dat(""); oHang.o.focus(); });
+    el("form-tim").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!daChon) { oHang.o.focus(); oHang.hoi(); return; }
+      const { ten, gia } = daChon;
+      datChon(null); oHang.dat(""); oHang.o.focus();
+      themVaoDon(ten, gia);
+    });
+    el("vua").querySelector("button").addEventListener("click", () => {
+      don.splice(0, don.length, ...truocDo);
+      veDon();
+      el("vua").hidden = true;
+      el("tin-don").textContent = `Đã hoàn tác. Đơn có ${cauTong()}.`;
+      oHang.o.focus();
+    });
+    veDon();
+
+    /* ---- Chỗ dùng 2: lệnh nhanh ----
+       Phím tắt ghi cạnh lệnh nào thì lệnh đó bấm được thật. Luôn kèm Alt: phím chữ đứng một mình đụng người gõ và trình đọc màn hình (WCAG 2.1.4). */
+    const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+    const phim = (s) => s.split(" ").map((k) => `<kbd>${MAC ? ({ Ctrl: "⌘", Alt: "⌥" })[k] ?? k : k}</kbd>`).join("");
+    document.querySelectorAll("[data-phim]").forEach((s) => { s.innerHTML = phim(s.dataset.phim); });
+    const toiMau = () => document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+    const baoLenh = (chu) => { el("tin-don").textContent = chu; };
+    const mauLenh = (chu) => () => baoLenh(`${chu}: lệnh mẫu, nối vào app của bạn.`);
+    const LENH = [
+      { id: "tim", nhom: "Đơn này", ten: "Tìm hàng để thêm", phim: "Alt T", phu: "thêm món sản phẩm", lam: () => oHang.o.focus() },
+      { id: "in", nhom: "Đơn này", ten: "In phiếu giao", phim: "Alt P", phu: "máy in giấy", lam: mauLenh("In phiếu giao") },
+      { id: "gia", nhom: "Đơn này", ten: "Gửi báo giá qua Zalo", phu: "nhắn khách", lam: mauLenh("Gửi báo giá") },
+      { id: "nhan", nhom: "Đơn này", ten: "Nhân đôi đơn", phu: "chép sao", lam: mauLenh("Nhân đôi đơn") },
+      { id: "moi", nhom: "Tạo", ten: "Tạo đơn mới", phim: "Alt N", phu: "thêm hoá đơn", lam: mauLenh("Tạo đơn mới") },
+      { id: "khach", nhom: "Tạo", ten: "Thêm khách hàng", phu: "tạo người mua", lam: mauLenh("Thêm khách hàng") },
+      { id: "nhap", nhom: "Tạo", ten: "Nhập hàng vào kho", phim: "Alt I", phu: "phiếu nhập", lam: mauLenh("Nhập hàng vào kho") },
+      { id: "toi-don", nhom: "Đi tới", ten: "Đơn hàng", phim: "Alt 1", phu: "danh sách hoá đơn", lam: mauLenh("Đơn hàng") },
+      { id: "toi-kho", nhom: "Đi tới", ten: "Kho hàng", phim: "Alt 2", phu: "tồn sắp hết", lam: mauLenh("Kho hàng") },
+      { id: "toi-khach", nhom: "Đi tới", ten: "Khách hàng", phim: "Alt 3", phu: "danh bạ", lam: mauLenh("Khách hàng") },
+      { id: "mau", nhom: "Giao diện", ten: "Đổi nền sáng, tối", phu: "màu chế độ đêm dark", lam: () => { const t = toiMau() ? "light" : "dark"; document.documentElement.dataset.theme = t; baoLenh(t === "dark" ? "Đã đổi sang nền tối." : "Đã đổi sang nền sáng."); } },
+    ];
+    const KHOA = "dk-lenh-vua-dung";
+    // Bộ nhớ của trình duyệt có thể bị chặn (chế độ riêng tư, trang mở từ data:): khi ấy chỉ nhớ trong lần mở này.
+    let vuaDung = [];
+    try { vuaDung = JSON.parse(localStorage.getItem(KHOA) ?? "[]"); } catch { /* bỏ qua */ }
+    const hop = el("lenh");
+    const chay = (l) => {
+      vuaDung = [l.id, ...vuaDung.filter((x) => x !== l.id)].slice(0, 3);
+      try { localStorage.setItem(KHOA, JSON.stringify(vuaDung)); } catch { /* bỏ qua */ }
+      // Đóng trước: <dialog> trả focus về chỗ cũ, rồi lệnh mới được dời focus đi nơi khác.
+      if (hop.open) hop.close();
+      l.lam();
+    };
+    const nhomLai = (ds) => [...new Set(ds.map((l) => l.nhom))].map((ten) => ({ ten, muc: ds.filter((l) => l.nhom === ten) }));
+    const oLenh = oTimChon(hop, {
+      troSan: true, luonMo: true,
+      tim: async (q) => {
+        if (q) { const kq = loc(LENH, q); return { tong: kq.length, nhom: nhomLai(kq) }; }
+        const gan = vuaDung.map((id) => LENH.find((l) => l.id === id)).filter(Boolean);
+        return { tong: LENH.length, nhom: [...(gan.length ? [{ ten: "Vừa dùng", muc: gan }] : []), ...nhomLai(LENH.filter((l) => !gan.includes(l)))] };
+      },
+      veMuc: (l, q) => `<span>${to(l.ten, q)}</span>${l.phim ? `<span class="phim">${phim(l.phim)}</span>` : ""}`,
+      dem: (n, q) => (q ? `${n} lệnh khớp “${q}”` : ""),
+      chon: chay,
+      khongCo: (q) => ({ chu: `Không có lệnh nào tên “${q}”.`, nut: [{ chu: `Tìm hàng “${q}”`, lam: () => { hop.close(); oHang.dat(q); datChon(null); oHang.o.focus(); oHang.hoi(); } }] }),
+    });
+    const moLenh = () => { if (hop.open) return; oLenh.dat(""); hop.showModal(); oLenh.o.focus(); oLenh.hoi(); };
+    el("mo-lenh").addEventListener("click", moLenh);
+    el("dong-lenh").addEventListener("click", () => hop.close());
+    hop.addEventListener("close", () => oLenh.dong());
+    document.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();                               // Ctrl+K của trình duyệt là nhảy lên thanh địa chỉ
+        if (!e.repeat) { if (hop.open) hop.close(); else moLenh(); }
+        return;
+      }
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      // e.code vì trên máy Mac, Option kèm chữ ra ký hiệu lạ.
+      const l = LENH.find((x) => x.phim && e.code === `${/\d$/.test(x.phim) ? "Digit" : "Key"}${x.phim.slice(-1)}`);
+      if (l) { e.preventDefault(); if (!e.repeat) chay(l); }
+    });
+  </script>
+</body>
+</html>

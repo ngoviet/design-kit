@@ -1,0 +1,129 @@
+/* design-kit · hướng VUI: học tập, gia đình, trẻ em, sức khoẻ, trò chơi nhỏ, chào người dùng mới.
+   Khối tròn to, mặt màu nhạt thay cho viền xám, nút có gờ như phím đồ chơi và lún xuống khi bấm, chuyển động nảy nhẹ. Tiêu đề Baloo 2, thân Nunito.
+   Trung tính nhuốm tím hồng (h 325), màu nhấn cánh sen (h 340). Nảy chỉ khi máy không xin giảm chuyển động. */
+
+[data-dk="vui"] {
+  --font-body: "Nunito", "Nunito Fallback", system-ui, sans-serif;
+  --font-display: "Baloo 2", "Baloo 2 Fallback", "Nunito", "Nunito Fallback", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+  --fs-body: 1.0625rem;
+  --weight-display: 700;
+  --tracking-display: 0em;
+
+  /* Hình khối. Gờ nút là bóng BÊN TRONG màu đen trong: khai báo ở đây không biết nút màu gì, bóng ngoài có màu sẽ sai với nút đỏ, nút phụ. */
+  --bw: 2px; --bw-ctl: 2px;
+  --r-sm: 0.875rem; --r-md: 1.125rem; --r-lg: 1.75rem;
+  --r-btn: 1.125rem; --r-input: 1rem; --corner: squircle;
+  --btn-weight: 800;
+  --btn-shadow: inset 0 -0.1875rem 0 oklch(0 0 0 / 0.2);
+  --btn-press: translateY(0.125rem) scale(0.985);
+
+  color-scheme: light;
+  --bg:          oklch(0.978 0.012 325);
+  --surface:     oklch(1 0 0);
+  --surface-2:   oklch(0.950 0.024 325);
+  --border:      oklch(0.900 0.034 325);
+  --border-strong: oklch(0.610 0.060 325);
+  --text:        oklch(0.255 0.055 320);
+  --text-2:      oklch(0.445 0.055 320);
+  --accent:      oklch(0.545 0.215 345);
+  --accent-text: oklch(0.500 0.200 345);
+  --on-accent:   oklch(0.995 0.003 345);
+  --accent-soft: oklch(0.940 0.030 345);
+  --ok:   oklch(0.480 0.125 152); --ok-soft:   oklch(0.945 0.055 152);
+  --warn: oklch(0.500 0.105 62);  --warn-soft: oklch(0.955 0.042 82);
+  --bad:  oklch(0.520 0.185 25);  --bad-soft:  oklch(0.950 0.022 25);
+  --info: oklch(0.490 0.140 255); --info-soft: oklch(0.945 0.026 255);
+  --focus: oklch(0.480 0.180 300);
+  --shadow-1: 0 2px 0 oklch(0.255 0.055 320 / 0.08);
+  --shadow-2: 0 16px 36px -14px oklch(0.255 0.055 320 / 0.3);
+}
+@media (prefers-color-scheme: dark) {
+  [data-dk="vui"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg:          oklch(0.200 0.040 315);
+    --surface:     oklch(0.250 0.050 315);
+    --surface-2:   oklch(0.305 0.060 315);
+    --border:      oklch(0.370 0.066 315);
+    --border-strong: oklch(0.640 0.075 320);
+    --text:        oklch(0.965 0.014 325);
+    --text-2:      oklch(0.825 0.040 325);
+    --accent:      oklch(0.795 0.140 345);
+    --accent-text: oklch(0.830 0.115 345);
+    --on-accent:   oklch(0.220 0.060 340);
+    --accent-soft: oklch(0.360 0.090 340);
+    --ok:   oklch(0.840 0.150 152); --ok-soft:   oklch(0.320 0.060 155);
+    --warn: oklch(0.870 0.130 85);  --warn-soft: oklch(0.340 0.060 75);
+    --bad:  oklch(0.800 0.104 20);  --bad-soft:  oklch(0.340 0.075 18);
+    --info: oklch(0.830 0.085 250); --info-soft: oklch(0.330 0.060 262);
+    --focus: oklch(0.850 0.086 300);
+    --shadow-1: 0 2px 0 oklch(0 0 0 / 0.25);
+    --shadow-2: 0 18px 40px -14px oklch(0 0 0 / 0.65);
+  }
+}
+[data-dk="vui"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg:          oklch(0.200 0.040 315);
+  --surface:     oklch(0.250 0.050 315);
+  --surface-2:   oklch(0.305 0.060 315);
+  --border:      oklch(0.370 0.066 315);
+  --border-strong: oklch(0.640 0.075 320);
+  --text:        oklch(0.965 0.014 325);
+  --text-2:      oklch(0.825 0.040 325);
+  --accent:      oklch(0.795 0.140 345);
+  --accent-text: oklch(0.830 0.115 345);
+  --on-accent:   oklch(0.220 0.060 340);
+  --accent-soft: oklch(0.360 0.090 340);
+  --ok:   oklch(0.840 0.150 152); --ok-soft:   oklch(0.320 0.060 155);
+  --warn: oklch(0.870 0.130 85);  --warn-soft: oklch(0.340 0.060 75);
+  --bad:  oklch(0.800 0.104 20);  --bad-soft:  oklch(0.340 0.075 18);
+  --info: oklch(0.830 0.085 250); --info-soft: oklch(0.330 0.060 262);
+  --focus: oklch(0.850 0.086 300);
+  --shadow-1: 0 2px 0 oklch(0 0 0 / 0.25);
+  --shadow-2: 0 18px 40px -14px oklch(0 0 0 / 0.65);
+}
+/* Lò xo giảm chấn 0,6, độ cứng 800: vọt quá 9% rồi về trong 420ms (bộ số "fast spatial" của Material 3 Expressive, tự tính chuỗi linear()).
+   Chỉ cho vị trí, cỡ, bo góc; màu và độ mờ không bao giờ nảy. Chỉ khi máy cho chuyển động. linear() nằm trong biến không tự lùi được nên
+   đặt trong @supports; trình duyệt chưa có thì giữ easing ra bình thường của core.css. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (transition-timing-function: linear(0, 1)) {
+    [data-dk="vui"] {
+      --dur-spring: 420ms;
+      --ease-spring: linear(0, 0.007 1%, 0.032 2.3%, 0.073 3.5%, 0.125 4.8%, 0.255 7.2%, 0.533 12%, 0.644 14%, 0.756 16.3%, 0.853 18.5%, 0.932 20.8%, 0.993 23%, 1.038 25.3%, 1.071 27.8%, 1.092 31%, 1.092 35%, 1.016 51%, 0.993 60.8%, 1);
+    }
+  }
+}
+
+/* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
+@media (prefers-contrast: more) {
+  [data-dk="vui"] {
+    --text-2: #5b4360;
+    --accent: #a60379;
+    --accent-text: #900a69;
+    --ok: #015a2b;
+    --warn: #764100;
+    --bad: #9e0a1a;
+    --info: #014d98;
+    --border-strong: #7f6180;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="vui"]:not([data-theme="light"]) {
+      --text: #ffffff;
+      --text-2: #dec7de;
+      --accent-text: #feb9df;
+      --bad: #feb4b4;
+      --border-strong: #ae89b6;
+      --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+    }
+  }
+  [data-dk="vui"][data-theme="dark"] {
+    --text: #ffffff;
+    --text-2: #dec7de;
+    --accent-text: #feb9df;
+    --bad: #feb4b4;
+    --border-strong: #ae89b6;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+}
+/* ---- hết tương phản cao ---- */

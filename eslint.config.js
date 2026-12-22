@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "build/", "coverage/", "node_modules/", "blocks/", ".design-kit/", ".folio/", "eval/", "test/fixtures/mods/"] },
+  { ignores: ["dist/", "build/", "coverage/", "node_modules/", "blocks/", ".design-kit/", ".folio/", ".claude/", "eval/", "test/fixtures/mods/", "test/fixtures/ban-dung-*/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

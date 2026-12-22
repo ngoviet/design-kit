@@ -4,18 +4,18 @@
 
 [![CI](https://github.com/ngoviet/design-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/ngoviet/design-kit/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ngoviet/design-kit)](https://github.com/ngoviet/design-kit/releases)
-[![Node](https://img.shields.io/badge/node-%E2%89%A520-339933)](package.json)
+[![Node](https://img.shields.io/badge/node-%E2%89%A522-339933)](package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **English** · [Tiếng Việt](README.vi.md)
 
 Standards and a measured gate that make coding agents (Claude Code first) build web and app UI that is
-beautiful, modern and easy to use on the first pass, not just "it renders". design-kit gives the agent three design
+beautiful, modern and easy to use on the first pass, not just "it renders". design-kit gives the agent six design
 directions as tokens and [DESIGN.md](https://github.com/google-labs-code/design.md) files, blocks that already
 passed the gate, and an [AXI](https://axi.md) CLI, `design-kit check`, that renders every page at 320/390/1280 px in
-light and dark and fails it on what a person would actually hit: WCAG 2.2 AA, overflow, tiny text, an invisible focus
-ring, motion that ignores reduced-motion, a "Next" button that does not say where it goes. Made for Vietnamese UI
-(fonts, line height, `lang="vi"`), and works on any page.
+light and dark and fails it on what a person would actually hit: WCAG 2.2 AA, overflow, tiny text, motion that ignores
+reduced-motion. It also reports what needs a fix or a written reason, such as an invisible focus ring or a "Next" button
+that does not say where it goes. Made for Vietnamese UI (fonts, line height, `lang="vi"`), and works on any page.
 
 > 🇻🇳 Built and maintained by one person in Việt Nam — if it saves you time, please
 > [support the project](#support-the-project).
@@ -36,19 +36,21 @@ ring, motion that ignores reduced-motion, a "Next" button that does not say wher
 - **A gate, not a vibe check.** Without guidance a model picks the most common choice (Inter, a purple gradient,
   identical cards), and models grading UI agree poorly with people. So design-kit splits the work: everything
   measurable is a check in the CLI, and taste is left to a person looking at the screenshots it saves.
-- **50 checks, 6 renders per page plus one as a real phone.** *Hard* failures block "done": a blank page (the gate
+- **63 checks, 6 renders per page plus one as a real phone.** *Hard* failures block "done": a blank page (the gate
   waits up to 5 s for content that arrives late), an uncaught script error or a script/stylesheet that fails to load, a
-  page a phone lays out wider than its screen (no viewport meta), overflow at 320 px, axe-core serious/critical,
-  text under 12 px, Vietnamese text without `lang="vi"`, animation that
+  page a phone lays out wider than its screen (no viewport meta), horizontal overflow at any width, axe-core
+  serious/critical, text under 12 px, Vietnamese text without `lang="vi"`, animation that
   ignores `prefers-reduced-motion`, a scripted step that cannot be done, Impeccable slop and quality rules. *Soft*
   findings need a fix or a written reason: body size and line height, Vietnamese headings under 1.2 line height, line length, web font loaded, focus ring missing,
   hidden or gone in forced-colors mode, a scroll box hiding content, text cut off (an ellipsis or line clamp hiding
   words, overflow cutting letters or Vietnamese accents), text painted over by the next box, typing fields under
   16 px on phones, more than 12 fields on one screen, guidance, copy, LCP, CLS, and a page that loses its CSS (or its
   Vietnamese letters) when opened in the Claude app's browser pane, text that stays small on a 4K or 8K screen, and an
-  open dialog whose buttons do not fit. Every width gets every check, 320 px included.
-- **Sees inside shadow DOM.** Lit and Home Assistant cards are measured inside open shadow roots, where the
-  Impeccable engine currently reports nothing.
+  open dialog whose buttons do not fit. Layout, text and axe are measured at every width, 320 px included; keyboard
+  focus at the widest and at 390 px; what does not depend on the width (copy, language, text zoom) once, at the widest.
+- **Sees inside shadow DOM.** Lit and Home Assistant cards are measured inside open shadow roots, by every check.
+- **Text on glass, judged at its worst.** For every `backdrop-filter` surface the `glass` check works out the contrast with
+  pure white and with pure black behind it, not with the picture that happens to be there.
 - **Gates Claude Code mods too.** A mod draws with `ui.render` (a band above the prompt, a pane, a row under a
   tool call) and has no page to open. `design-kit check-mod <mod folder>` runs the mod's own tests through Claude
   Code's test kit with a shim that draws every mount again on the terminal and the desktop surface, at 40 to 200
@@ -75,23 +77,32 @@ ring, motion that ignores reduced-motion, a "Next" button that does not say wher
   headings in fragments ("Fast. Simple.") and links that only say "Learn more". The lists live in
   `data/copy-tells.json`. Facts the agent filled in itself (opening hours, prices, numbers) carry
   `data-assumed="<why>"` and come back under `assumed` for the owner to confirm.
-- **Three directions, ready to copy.** *Đêm* (night: apps, dashboards), *Giấy* (paper: documents, reports) and
-  *Đậm* (bold: landing pages, marketing), each a token file with light and dark themes and a generated DESIGN.md.
-  All 126 color pairs pass WCAG; `design-kit doi-mau` re-hues a direction to fit a brand and re-solves lightness so
+- **Six directions that differ in shape, not only in color.** *Đêm* (night: dashboards), *Giấy* (paper: documents, reports),
+  *Đậm* (bold: landing pages, shops), *Kính* (glass on the floating layer over real pictures: smart home, media), *Nét*
+  (quiet and dense: admin, developer tools) and *Vui* (chunky and springy: learning, family). Each is a token file with
+  light, dark and high-contrast versions and a generated DESIGN.md. Blocks ask for a role (`--card-bg`, `--r-btn`,
+  `--pop-blur`), so the same markup takes the shape of any direction, and one page can hold parts in different ones.
+  All 378 color pairs pass WCAG; `design-kit doi-mau` re-hues a direction to fit a brand and re-solves lightness so
   they still pass.
-- **Nine color themes people can pick.** `tokens/themes.css` holds nine themes in light and dark, solved so that every
-  text and background pair passes WCAG 2 and APCA; the `chon-mau` block is the picker (Theo máy/Sáng/Tối, preview,
-  Undo, applied before first paint). `scripts/sinh-themes.mjs` solves your own palette the same way.
-- **From 320px phones to 8K.** Tokens are in rem and grow the text from 3840×2160 up to 7680×4320; screens 320 px
+- **Twenty color themes people can pick.** `tokens/themes.css` holds twenty themes in light and dark: Vietnamese ones sampled
+  from folk prints, lacquer, lotus and rice terraces, well-known palettes (Catppuccin, Dracula, Rosé Pine…), one for maximum
+  legibility and one almost without color. They are solved so that every text and background pair passes WCAG 2 and APCA;
+  the `chon-mau` block is the picker (style, Theo máy/Sáng/Tối, preview, Undo, applied before first paint).
+  `scripts/sinh-themes.mjs` solves your own palette the same way, and `--chi` writes only the themes you want.
+- **Current web platform, with a floor.** Popover and anchored menus, styled selects, view transitions, scroll-driven edges,
+  springs, high contrast and reduced transparency, each with a fallback that keeps pages working on Chromium 111 (2024 TVs).
+  `reference/traps.md` lists what breaks where, measured.
+- **From 320px phones to 8K.** Tokens are in rem and grow the text on screens above 2560×1440, up to 7680×4320; screens 320 px
   tall get tighter spacing and dialogs that keep their buttons in view. `--profile devices` checks 320×568 and 480×320
   to 1920×1080 with their heights and sweeps up to 7680×4320, with phones on their side, a screen zoomed to 200% and
   the widths beside the page's own breakpoints. A page for TV turns on `data-dk-xa` and checks with `--profile tv`.
 - **Fixing is quick.** Every finding has a stable id, the next run says what was fixed and what is new, `--recheck` measures
   only what you touched, and a numbered screenshot shows where each finding is.
-- **Blocks that already passed.** 14 HTML/CSS blocks and 4 React + shadcn/ui blocks, each gated in 3 directions ×
-  light/dark, with the screenshots reviewed.
-- **Claude Code plugin.** A skill, plus hooks that remind the agent when it edits a UI file and stop it once if it
-  tries to finish without running the gate.
+- **Blocks that already passed.** 21 HTML/CSS blocks and 4 React + shadcn/ui blocks, each gated in 6 directions ×
+  light/dark with every state behind a click, and with the screenshots reviewed: from sign-in and tables to an AI chat, a
+  cart and checkout, charts, a listening lesson and a smart home panel.
+- **Claude Code plugin.** A skill, plus hooks that remind the agent when it edits a UI file and stop it once per edited
+  page if it tries to finish without running the gate.
 - **Agent-friendly output.** [TOON](https://toonformat.dev/), totals first, one verdict per page and state, `help[]`
   with the next command, stable exit codes.
 
@@ -99,13 +110,14 @@ ring, motion that ignores reduced-motion, a "Next" button that does not say wher
 
 Requirements:
 
-- **Node.js ≥ 20**
+- **Node.js ≥ 22** (22.12 or later to work on design-kit itself, see [Development](#development))
 - **Microsoft Edge or Google Chrome.** Without either, the gate falls back to Playwright's Chromium:
   `npx playwright install chromium`. It is opened with `--font-render-hinting=none`, so text wraps as it does in
   Chrome and Edge.
-- **The Impeccable detector engine** (on by default, skip with `--no-impeccable`). `design-kit setup` downloads the
-  pinned version (0.1.27) and verifies its sha256; the gate uses the pinned engine first and falls back to the one
-  bundled with the Impeccable skill. The engine opens its own Chromium: Chrome, Edge or Brave where installed;
+- **The Impeccable detector engine** (on by default, skip with `--no-impeccable`). `design-kit setup` looks for
+  one and, when it finds none, downloads the pinned version (0.1.55) and verifies its sha256. The gate uses the pinned
+  engine first and falls back to the one bundled with the Impeccable skill, whatever its version: with that skill
+  installed, `design-kit setup --download` gets the pinned one. The engine opens its own Chromium: Chrome, Edge or Brave where installed;
   without them the gate hands it `DK_BROWSER` or Playwright's full Chromium (`IMPECCABLE_BROWSER` chooses one).
 
 From the latest release (no clone needed):
@@ -126,7 +138,11 @@ design-kit setup
 ```
 
 `npm install -g github:ngoviet/design-kit` does not work: npm runs the nested install in global mode, so the build
-tools are never installed. design-kit is not published to the npm registry.
+tools are never installed. design-kit is not published to the npm registry, so a package of that name there is not this
+tool.
+
+To upgrade, run `design-kit update`: it prints the installed version and the command that installs a release from GitHub.
+It installs nothing itself and asks no server.
 
 The Claude Code plugin (skill and hooks) installs from this repository, which is also its marketplace. It calls the
 CLI, so install that first:
@@ -150,9 +166,12 @@ design-kit check-image brand/logo.svg icons/ # score a logo and an icon set, sav
 ```
 
 Starting a project: copy the DESIGN.md of the closest direction into the project (the `kit:` line of `design-kit`
-shows where the kit lives), load `tokens/fonts-local.css`, `tokens/core.css` and the direction's token file, and
-build from the closest block. Each block switches direction with `?dk=dem|giay|dam` and theme with
-`&theme=light|dark`.
+shows where the kit lives), load `tokens/fonts-local.css`, `tokens/core.css`, the direction's token file and
+`blocks/html/_base.css` (element defaults the blocks build on), and put the direction on the root element:
+`<html lang="vi" data-dk="dem">`. Without `data-dk` no color or font token applies. Then build from the closest block. Each
+block switches direction with `?dk=dem|giay|dam|kinh|net|vui` and theme with `&theme=light|dark`.
+
+The samples below use files in `test/fixtures/` and `blocks/` of a clone; the release package leaves out `test/`.
 
 A page with problems (shortened: rows whose check passed are left out):
 
@@ -161,20 +180,20 @@ $ design-kit check test/fixtures/loi.html --limit 4
 status: "fail: 1 of 1 pages have hard failures"
 renders: "light+dark × 320/390/1280 px via msedge, impeccable on"
 pages[1]{page,verdict,hard,soft}:
-  test/fixtures/loi.html,fail,10,19
-checks[50]{check,gate,result}:
-  overflow,hard,2 hard
+  test/fixtures/loi.html,fail,11,19
+checks[63]{check,gate,result}:
+  overflow,hard,3 hard
   axe,hard,2 hard
   text-min,hard,1 hard
   …
   guide,soft,3 soft
-count: 4 of 29 total
+count: 4 of 30 total
 findings[4]{gate,check,where,detail,id,renders}:
   hard,text-min,"topo-card::shadow span.lbl \"Cổng 1 ↓ 12 Mb/s\"",font-size 9.9px,c6t0r4,light/1280 light/390 …
   hard,lang,<html>,"Vietnamese text but lang=\"en\"",en462c,light/1280 light/390 …
   hard,axe,color-contrast,".faint: Element has insufficient color contrast of 2.32 …",5y2qw8,light/1280 light/390 …
   hard,axe,color-contrast,"[topo-card,span]: Element has insufficient color contrast of 1.55 …",q5qnkp,light/1280 light/390 …
-help[6]: "After a fix: design-kit check <same pages> --recheck <id,id> measures only those findings again","25 more findings: add --full",…
+help[6]: "After a fix: design-kit check <same pages> --recheck <id,id> measures only those findings again","26 more findings: add --full",…
 ```
 
 A block with a steps file (two verdicts: the page as loaded, and the state after turning every filter off; the one
@@ -196,7 +215,7 @@ shows bare Times text. The `standalone` check opens each local file the same way
 `design-kit inline <page.html>` after building: it puts `core.css`, the direction file and `_base.css` into `<style>`
 tags in place and keeps the font `<link>` as an extra. Do not embed fonts as base64 for the pane: it opens a file of
 at most 512 KiB (524,288 bytes) and says "couldn't open" above that. Name a fallback font that has Vietnamese letters (Giấy uses
-`"Literata", "Times New Roman", "Noto Serif", serif`): Georgia lacks them and splits words ("Ngắ n").
+`"Literata", "Literata Fallback", "Times New Roman", "Noto Serif", serif`): Georgia lacks them and splits words ("Ngắ n").
 
 A Claude Code mod with planted faults (the fixture in `test/fixtures/mods/xau`, shortened):
 
@@ -263,8 +282,9 @@ recognisability, meaning and fit with the brand are judged there, not scored.
 | `design-kit check-mod <mod folder>` | Gate a Claude Code mod's `ui.render` drawings: its tests swept over terminal and desktop, every width and language. Needs Claude Code (`claude`, or `CLAUDE_BIN`) |
 | `design-kit check-image <file\|dir>...` | Score logos, icons and illustrations 0–100 from measurements, compare icons in one folder as a set, save contact sheets. `--strict` exits 1 on a hard failure, `--min-score <n>` on a low score |
 | `design-kit inline <page.html> [--ra <out.html>] [--dry-run]` | Put the page's relatively linked stylesheets into `<style>` tags in place, keep font links, so it opens without a server |
-| `design-kit setup [--download] [--no-browser]` | Find a browser and the Impeccable engine; download the pinned engine when it is missing |
-| `design-kit doi-mau --huong <dem\|giay\|dam> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css>` | Re-hue a direction's accent (and neutrals) for a brand; every color pair still passes WCAG |
+| `design-kit setup [--download] [--no-browser]` | Find a browser and the Impeccable engine; download the pinned engine when no engine is found (`--download`: always) |
+| `design-kit update` | Print the installed version and the command that installs a release from GitHub; installs nothing |
+| `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css>` | Re-hue a direction's accent (and neutrals) for a brand; every color pair still passes WCAG |
 | `design-kit kiem-mau [<file.css> --huong <h>]` | Check every color-role pair for WCAG contrast and sRGB gamut, light and dark |
 
 Flags of `check`:
@@ -273,16 +293,18 @@ Flags of `check`:
 | --- | --- |
 | `--query <q,q>` | Run each page once per query string, e.g. `dk=dem,dk=giay,dk=dam` |
 | `--steps <file.json\|json>` / `--no-steps` | States to reach by clicking and typing (overrides `<page>.steps.json`) / ignore steps files |
-| `--viewports <w,w\|WxH>` | Widths in px, or width x height, up to 8192 (default `320,390,1280`; every size gets every check) |
+| `--viewports <w,w\|WxH>` | Widths in px, or width x height, up to 8192 (default `320,390,1280`). Layout, text and axe at every size; focus, text spacing and long content at the widest and the narrowest above 320; the rest once, at the widest |
 | `--profile devices` | Real device sizes instead of `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus `--sweep`, and a foldable half folded (`fold`) |
 | `--profile tv` | TV sizes (960x540, 1280x720, 1920x1080) in a browser with no pointer that moves with the arrow keys: `tv-text`, `tv-safe`, `tv-nav`. A page for TV puts `data-dk-xa` on `<html>` |
 | `--touch <px>` | Smallest touch target wanted on a touch screen (default 44, 0 to skip) |
-| `--engine <chromium\|webkit>` | Browser engine (default chromium). `webkit` is Playwright's WebKit, closer to Safari but not iOS Safari; install it once with `npx playwright install webkit`. Only `render` and `errors` stay hard there |
+| `--engine <chromium\|webkit>` | Browser engine (default chromium). `webkit` is Playwright's WebKit, closer to Safari but not iOS Safari; install it once with `npx playwright install webkit`. Only `render`, `errors` and `steps` stay hard there |
 | `--schemes <light,dark>` | Color schemes to render (default both) |
 | `--shots <dir>` / `--no-shots` | Screenshot folder (default `.design-kit/shots`) / no screenshots |
 | `--no-impeccable` | Skip the Impeccable detector (faster) |
+| `--no-copy` | Skip the `copy` check and the `data-assumed` list |
 | `--no-standalone` | Do not open local files as a `data:` URL (for a page only ever served over http) |
 | `--no-density` | Skip the two extra loads at device pixel ratio 2 (390x844) and 1.25 (1536x864) that look for blurry images |
+| `--no-hover` | Skip the load in a browser with no pointer (`hover-only`: a control that shows only while the pointer is over its container) |
 | `--focus <n>` | Tab stops to inspect (default 15) |
 | `--strict` | Exit 1 when any page has a hard failure |
 | `--jobs <n>` | Pages checked at once (default 3, max 8) |
@@ -291,6 +313,7 @@ Flags of `check`:
 | `--no-cache` | Measure every page again. By default a local page whose loaded files are all unchanged since its last check with the same flags reuses that result |
 | `--fresh` | Load the page again for every width and color scheme. By default a page is loaded once, then resized and switched to dark in place; one fresh load per page must give the same layout, and a page that differs is redone fresh |
 | `--recheck <id,id>` | Measure again only the pages, states and sizes of these findings (ids from the last run of the same pages) and say which are fixed |
+| `--fields <a,b>` | Columns of the findings table to print: `gate`, `page`, `check`, `where`, `detail`, `id`, `renders` |
 | `--limit <n>` / `--full` | Findings to show (default 25) / every finding |
 
 A steps file is a list of states. Each state starts from a fresh load and runs its own actions: `click`, `fill`,
@@ -304,8 +327,8 @@ A steps file is a list of states. Each state starts from a fresh load and runs i
 ]
 ```
 
-Exit codes: 0 the pages were checked, 1 a hard failure under `--strict` or a tool error (no browser, page not
-found), 2 bad usage.
+Exit codes: 0 the pages were checked, 1 a hard failure under `--strict` or a tool error (no browser, no page could be
+loaded), 2 bad usage, a file or folder that does not exist included.
 
 Flags of `check-mod`:
 
@@ -320,6 +343,7 @@ Flags of `check-mod`:
 | `--shots <dir>` / `--no-shots` | Screenshot folder (default `.design-kit/shots/mod-<name>`) / no screenshots |
 | `--strict` | Exit 1 on a hard failure |
 | `--keep` | Keep the temporary copies of the mod (their paths are in `notes`) |
+| `--limit <n>` / `--full` | Findings to show (default 25) / every finding |
 
 Its checks: *hard* are `mount` (the surface refused the tree, so the engine draws its own), `render`, `svg-source`
 (over 131,072 characters or no `alt`), `raster-size`, `ask-rows` (an AskUserQuestion tree over 12 rows on the
@@ -341,6 +365,7 @@ Flags of `check-image`:
 | `--min-score <n>` | Exit 1 when an image scores below n |
 | `--shots <dir>` / `--no-shots` | Contact sheet folder (default `.design-kit/shots/images`) / none |
 | `--strict` | Exit 1 on a hard failure |
+| `--limit <n>` / `--full` | Findings to show (default 30) / every finding |
 
 Weights per kind: **logo** small 30, contrast 20, grayscale 20, palette 5, file 25 (complexity is reported, not
 scored: research finds no best level for logos); **icon** small 20, pixel grid 15, frame 15, contrast 10, color 10,
@@ -355,10 +380,10 @@ file 30.
    320, 390 and 1280 px in light and dark.
 3. In the page, axe-core runs the WCAG 2.2 AA rules, and a probe walks the DOM and every open shadow root: the
    rendered font size (SVG text scaled by its viewBox, text shrunk by `transform`, `scale` or `zoom`), line height, line length in `em` (`ch` is wrong for
-   Vietnamese: 68ch holds about 93 characters of Be Vietnam Pro), fonts loaded, keyboard focus at the widest and the
-   narrowest width, guidance patterns. The page is reloaded with reduced motion to catch animations that ignore it,
+   Vietnamese: 68ch holds about 93 characters of Be Vietnam Pro), fonts loaded, keyboard focus at the widest
+   width and the narrowest above 320 px, guidance patterns. The page is reloaded with reduced motion to catch animations that ignore it,
    and LCP/CLS are read from the first load.
-4. The Impeccable detector runs once per page, on the initial state. Each local file is also opened once as a
+4. The Impeccable detector runs on the initial state of each page, at the widest width, 390 and 320 px. Each local file is also opened once as a
    `data:` URL, the way the Claude app's browser pane opens it, and compared with the http render: stylesheets and
    tokens it loses, its size, and (through the Chromium DevTools protocol) whether Vietnamese letters are drawn from
    a second font.
@@ -410,10 +435,11 @@ had 45 hard failures and the design-kit builds 0. The owner picked the design-ki
 - **Claude Code**: the plugin above. The skill (`skills/design-kit/SKILL.md`) triggers on UI work and on designing
   workflows, sign-up, setup wizards or onboarding. It walks the agent through choosing a direction, writing the task
   map, building from blocks and running the gate. Two hooks back it up: after an edit to a UI file (at most every 15
-  minutes) the agent is reminded to run `design-kit check`, and when it tries to stop after a UI edit with no check
-  of that page since, the stop is blocked once with that reminder. Edits made through the shell or other tools count
-  too: a UI file git sees as changed after the session started needs a check that finished after the change. Test
-  fixtures, the session's scratchpad and files deleted since are left out. A `.tsx` file in the `hooks/` folder of a
+  minutes, for each subagent too) the agent is reminded to run `design-kit check`, and when it tries to stop after a UI
+  edit with no check of that page since, the stop is blocked with that reminder, once per edit of a page. A check a
+  subagent ran counts, and so does one behind `npm run` or a script; one that never ran does not (command not found,
+  refused, timed out, unknown flag). Edits made through the shell or other tools count too: a UI file git sees as changed
+  after the session started needs a check that finished after the change, and is named once until then. Test fixtures, the session's scratchpad and files deleted since are left out. A `.tsx` file in the `hooks/` folder of a
   Claude Code mod (drawn with `ui.render`, no HTML page) asks for `claude plugin test` on the mod, or the repository's
   `tools/check.sh`, instead of the gate. An edited logo, icon or illustration (an SVG or bitmap whose name or folder
   says logo, icon, favicon, brand, symbol…) asks for `design-kit check-image` on the file or its folder. The hook
@@ -426,10 +452,11 @@ had 45 hard failures and the design-kit builds 0. The owner picked the design-ki
 
 ```text
 tokens/            fonts-local.css + fonts/ (self-hosted, Latin + Vietnamese) or fonts.css (Google Fonts), both ending
-                   in calibrated fallback faces (no layout shift when the web font arrives), core.css, dem/giay/dam.css,
-                   themes.css (nine themes) + NOTICE-themes.txt
+                   in calibrated fallback faces (no layout shift when the web font arrives), core.css, one
+                   file per direction (dem, giay, dam, kinh, net, vui), themes.css (twenty themes) + NOTICE-themes.txt
 design/<dir>/      DESIGN.md per direction, generated from the tokens
-blocks/html/       14 HTML/CSS blocks, each with an optional <block>.steps.json
+blocks/html/       21 HTML/CSS blocks, each with an optional <block>.steps.json; _base.css (role classes), _lui.js (fallbacks for
+                   older browsers), dinh-dang.js (Vietnamese dates, numbers, money)
 blocks/react/      Vite + React + shadcn/ui blocks on the same tokens
 src/               the CLI (check, probe, copy, steps, browser, impeccable, color commands)
 src/mod/           check-mod: shim and generic test, test runner, Ink terminal, desktop page, engine rules
@@ -437,28 +464,33 @@ src/image/         check-image: canvas rendering, shape, color, sharpness, scori
 data/              copy-tells.json (copy check), NOTICE-third-party.md, themes.json (theme seeds), claude-themes.json (Claude Code theme colors for check-mod),
                    font-du-phong.json (measured fallback font metrics)
 skills/, hooks/    the Claude Code plugin; .claude-plugin/ holds its manifest and marketplace
-scripts/           color pair check, theme solver, DESIGN.md generator, font download, source export, Claude Code theme colors
+scripts/           color pair check, high-contrast and theme solver, DESIGN.md generator, font download, source export, Claude Code theme colors
 docs/              criteria, sources, decisions (Vietnamese)
 eval/              A/B evaluation pages
 ```
 
-Blocks are named in Vietnamese: `dau-trang` (header), `form-dang-nhap` (sign-in form), `bang-du-lieu` (data
-table), `trang-thai` (empty/error/loading states), `chi-so` (stats), `hop-thoai` (dialog), `hero`, `bai-viet`
+Blocks are named in Vietnamese: `dau-trang` (header), `form-dang-nhap` (sign-in form), `chon-mau` (theme picker),
+`bang-du-lieu` (data table), `trang-thai` (empty/error/loading states), `chi-so` (stats), `hop-thoai` (dialog), `hero`, `bai-viet`
 (article), `thanh-ben` (sidebar), `thong-bao` (toast with Undo), `bo-loc` (filters), `trinh-tu` (step-by-step flow),
-`bat-dau` (get-started checklist and just-in-time tips).
+`bat-dau` (get-started checklist and just-in-time tips), `thuc-don` (menus, tabs, accordion, help), `tim-chon` (search with
+suggestions, command palette), `tro-chuyen` (AI chat), `gio-hang` (cart and checkout), `bieu-do` (charts with their table),
+`bai-hoc` (listening lesson with karaoke subtitles), `nha-minh` (smart home panel).
 
 ## Development
+
+Needs Node.js 22.12 or later (vitest).
 
 ```bash
 npm ci
 npm run check                    # tsc, eslint, vitest (the tests launch a real browser)
 npx tsup                         # build dist/
-node scripts/kiem-cap-mau.mjs    # all 126 color pairs must pass
+node scripts/kiem-cap-mau.mjs    # all 378 color pairs must pass
+node scripts/sinh-tuong-phan.mjs # high-contrast block of each direction, after a color change
 node scripts/tao-design-md.mjs   # regenerate design/*/DESIGN.md after a token change
 npm run lint:design              # lint the DESIGN.md files
 node scripts/claude-themes.mjs   # refresh data/claude-themes.json from the installed Claude Code
 cd blocks/react && npm ci && npm run build && cd ../..
-design-kit check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam --strict --jobs 6   # full gate, ~2 min
+design-kit check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam,dk=kinh,dk=net,dk=vui --strict --jobs 6   # full gate
 ```
 
 The `check-mod` test on `test/fixtures/mods/xau` runs only where Claude Code is installed; elsewhere it is skipped,

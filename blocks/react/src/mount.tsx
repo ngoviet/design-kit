@@ -8,7 +8,7 @@ export function mount(node: ReactNode) {
   const d = document.documentElement;
   const k = q.get("dk");
   const t = q.get("theme");
-  if (k && /^(dem|giay|dam)$/.test(k)) d.dataset.dk = k;
+  if (k && /^[a-z]{2,12}$/.test(k)) d.dataset.dk = k;
   if (t === "light" || t === "dark") d.dataset.theme = t;
   if (q.has("xa")) d.dataset.dkXa = "";
   createRoot(document.getElementById("root")!).render(<StrictMode>{node}</StrictMode>);

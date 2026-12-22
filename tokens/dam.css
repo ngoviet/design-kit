@@ -1,5 +1,6 @@
 /* design-kit · hướng ĐẬM: landing, marketing, trang giới thiệu. Sáng trước, có bản tối.
-   Trung tính ấm rất nhẹ (h 40, C ≤ 0.015), màu nhấn đỏ son (h 32). Tiêu đề Bricolage Grotesque cỡ lớn. */
+   Trung tính ấm rất nhẹ (h 40, C ≤ 0.015), màu nhấn đỏ son (h 32). Tiêu đề Bricolage Grotesque cỡ lớn.
+   Bản tối là nâu đỏ sâu (L 0.23, C 0.026) chứ không gần đen: "gần đen với một màu nhấn đỏ son" là dấu hiệu giao diện do máy sinh (22/12/2026). */
 
 [data-dk="dam"] {
   --font-body: "Be Vietnam Pro", "Be Vietnam Pro Fallback", system-ui, sans-serif;
@@ -32,44 +33,82 @@
 @media (prefers-color-scheme: dark) {
   [data-dk="dam"]:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg:          oklch(0.160 0.010 40);
-    --surface:     oklch(0.200 0.012 40);
-    --surface-2:   oklch(0.240 0.014 40);
-    --border:      oklch(0.330 0.016 40);
-    --border-strong: oklch(0.55 0.016 40);
-    --text:        oklch(0.940 0.008 40);
-    --text-2:      oklch(0.770 0.012 40);
-    --accent:      oklch(0.720 0.170 38);
-    --accent-text: oklch(0.760 0.145 38);
-    --on-accent:   oklch(0.160 0.030 38);
-    --accent-soft: oklch(0.290 0.060 38);
-    --ok:   oklch(0.790 0.140 150); --ok-soft:   oklch(0.270 0.045 150);
-    --warn: oklch(0.830 0.120 80);  --warn-soft: oklch(0.280 0.045 80);
-    --bad:  oklch(0.760 0.140 22);  --bad-soft:  oklch(0.280 0.055 22);
-    --info: oklch(0.780 0.100 250); --info-soft: oklch(0.270 0.045 250);
-    --focus: oklch(0.720 0.170 38);
+    --bg:          oklch(0.232 0.026 32);
+    --surface:     oklch(0.272 0.030 32);
+    --surface-2:   oklch(0.318 0.034 32);
+    --border:      oklch(0.395 0.036 32);
+    --border-strong: oklch(0.64 0.030 34);
+    --text:        oklch(0.955 0.010 50);
+    --text-2:      oklch(0.820 0.018 45);
+    --accent:      oklch(0.765 0.140 40);
+    --accent-text: oklch(0.805 0.112 42);
+    --on-accent:   oklch(0.200 0.045 32);
+    --accent-soft: oklch(0.360 0.072 34);
+    --ok:   oklch(0.835 0.130 150); --ok-soft:   oklch(0.340 0.048 150);
+    --warn: oklch(0.865 0.115 82);  --warn-soft: oklch(0.350 0.050 78);
+    --bad:  oklch(0.820 0.098 14);  --bad-soft:  oklch(0.360 0.080 14);
+    --info: oklch(0.825 0.082 250); --info-soft: oklch(0.345 0.045 250);
+    --focus: oklch(0.765 0.140 40);
     --shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
     --shadow-2: 0 12px 32px -10px oklch(0 0 0 / 0.6);
   }
 }
 [data-dk="dam"][data-theme="dark"] {
   color-scheme: dark;
-  --bg:          oklch(0.160 0.010 40);
-  --surface:     oklch(0.200 0.012 40);
-  --surface-2:   oklch(0.240 0.014 40);
-  --border:      oklch(0.330 0.016 40);
-  --border-strong: oklch(0.55 0.016 40);
-  --text:        oklch(0.940 0.008 40);
-  --text-2:      oklch(0.770 0.012 40);
-  --accent:      oklch(0.720 0.170 38);
-  --accent-text: oklch(0.760 0.145 38);
-  --on-accent:   oklch(0.160 0.030 38);
-  --accent-soft: oklch(0.290 0.060 38);
-  --ok:   oklch(0.790 0.140 150); --ok-soft:   oklch(0.270 0.045 150);
-  --warn: oklch(0.830 0.120 80);  --warn-soft: oklch(0.280 0.045 80);
-  --bad:  oklch(0.760 0.140 22);  --bad-soft:  oklch(0.280 0.055 22);
-  --info: oklch(0.780 0.100 250); --info-soft: oklch(0.270 0.045 250);
-  --focus: oklch(0.720 0.170 38);
+  --bg:          oklch(0.232 0.026 32);
+  --surface:     oklch(0.272 0.030 32);
+  --surface-2:   oklch(0.318 0.034 32);
+  --border:      oklch(0.395 0.036 32);
+  --border-strong: oklch(0.64 0.030 34);
+  --text:        oklch(0.955 0.010 50);
+  --text-2:      oklch(0.820 0.018 45);
+  --accent:      oklch(0.765 0.140 40);
+  --accent-text: oklch(0.805 0.112 42);
+  --on-accent:   oklch(0.200 0.045 32);
+  --accent-soft: oklch(0.360 0.072 34);
+  --ok:   oklch(0.835 0.130 150); --ok-soft:   oklch(0.340 0.048 150);
+  --warn: oklch(0.865 0.115 82);  --warn-soft: oklch(0.350 0.050 78);
+  --bad:  oklch(0.820 0.098 14);  --bad-soft:  oklch(0.360 0.080 14);
+  --info: oklch(0.825 0.082 250); --info-soft: oklch(0.345 0.045 250);
+  --focus: oklch(0.765 0.140 40);
   --shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-2: 0 12px 32px -10px oklch(0 0 0 / 0.6);
 }
+
+/* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
+@media (prefers-contrast: more) {
+  [data-dk="dam"] {
+    --text-2: #564c48;
+    --accent: #aa1b00;
+    --accent-text: #991d07;
+    --ok: #095a28;
+    --warn: #734303;
+    --bad: #9c1029;
+    --info: #00508c;
+    --border-strong: #736864;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="dam"]:not([data-theme="light"]) {
+      --text: #ffffff;
+      --text-2: #daccc6;
+      --accent: #ff946e;
+      --accent-text: #ffc1a9;
+      --bad: #ffbdc2;
+      --info: #a5d0fe;
+      --border-strong: #ad958f;
+      --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+    }
+  }
+  [data-dk="dam"][data-theme="dark"] {
+    --text: #ffffff;
+    --text-2: #daccc6;
+    --accent: #ff946e;
+    --accent-text: #ffc1a9;
+    --bad: #ffbdc2;
+    --info: #a5d0fe;
+    --border-strong: #ad958f;
+    --border: var(--border-strong); --card-border: var(--border-strong); --pop-border: var(--border-strong);
+  }
+}
+/* ---- hết tương phản cao ---- */
