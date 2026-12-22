@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, sta
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { fail } from "../errors.js";
-import { GENERIC_FILE, genericSource, LINE_TAG, mountable, rewriteTestImports, SHIM_FILE, shimSource, type GenericTarget } from "./shim.js";
+import { DEFAULT_PROPS, GENERIC_FILE, genericSource, LINE_TAG, mountable, rewriteTestImports, SHIM_FILE, shimSource, type GenericTarget } from "./shim.js";
 import type { Drawing } from "./tree.js";
 
 export interface ModInfo {
@@ -73,6 +73,42 @@ export function claudeVersion(env: Record<string, string | undefined>): string |
   return /^(\d+\.\d+\.\d+) \(Claude Code\)/m.exec(runSync(claudeBin(env), ["--version"]).out)?.[1];
 }
 
+/** Mọi component mà `ui.render` có thể khớp (RenderComponent của claude-code 2.1.332). */
+const RENDER_COMPONENTS = [
+  "AskUserQuestion", "UserMessage", "AssistantMessage", "CodeBlock", "ToolUse", "ToolResult", "ToolGroup", "ToolProgress", "CommandOutput", "Spinner", "TurnDuration",
+  "InfoNotice", "Welcome", "SessionMode", "PromptHint", "StatusLine", "AbovePrompt", "AbovePromptList", "BesidePrompt", "BesidePromptList", "AgentRow", "ContextMenu",
+  "Pane", "Placed", "Backdrop", "Underlay", "UnderlayList",
+];
+
+/**
+ * Các component mod hook, từ dòng `hooks:` của validate: một tên (`component=Pane`), danh sách (`component=AbovePrompt|Pane`), biểu thức
+ * (`component=/"^(AbovePrompt|Pane)$"/`), hay không nêu gì (`ui.render{}`, tức mọi component). Trước 22/12/2026 chỉ đọc được dạng một tên,
+ * nên mod viết ba dạng kia được "pass: nothing to check".
+ */
+export function renderHooks(out: string): ModInfo["components"] {
+  const found: ModInfo["components"] = [];
+  const any = Object.keys(DEFAULT_PROPS);
+  for (const [, body = ""] of out.matchAll(/ui\.render\{((?:\/"(?:[^"\\]|\\.)*"\/\w*|[^}])*)\}/g)) {
+    const re = /component=\/"((?:[^"\\]|\\.)*)"\/(\w*)/.exec(body);
+    let names = any;
+    if (re) {
+      try {
+        const m = new RegExp(re[1]!, re[2]!.replace(/[gy]/g, ""));
+        const hit = RENDER_COMPONENTS.filter((c) => m.test(c));
+        // Khớp gần hết thì cũng như không nêu tên: chỉ mount những component có props mặc định.
+        if (hit.length && hit.length < RENDER_COMPONENTS.length / 2) names = hit;
+      } catch {
+        // Biểu thức chép lại không đọc được: coi như không nêu tên.
+      }
+    } else names = /component=([\w|]+)/.exec(body)?.[1]?.split("|").filter(Boolean) ?? any;
+    const id = /requestId=([^},]+)/.exec(body)?.[1]?.trim();
+    for (const component of names) {
+      if (!found.some((f) => f.component === component && f.requestId === id)) found.push({ component, ...(id ? { requestId: id } : {}) });
+    }
+  }
+  return found;
+}
+
 export function inspectMod(dir: string, env: Record<string, string | undefined>): ModInfo {
   const manifest = join(dir, ".claude-plugin", "plugin.json");
   if (!existsSync(dir) || !statSync(dir).isDirectory()) fail(`check-mod: not a folder: ${dir}`, "VALIDATION_ERROR");
@@ -98,14 +134,7 @@ export function inspectMod(dir: string, env: Record<string, string | undefined>)
     const why = v.out.split(/\r?\n/).filter((l) => /✘|error|Error|fail/i.test(l)).slice(0, 3).join(" | ");
     fail(`check-mod: \`claude plugin validate\` refused ${name}: ${why || `exit ${v.status}`}`, "VALIDATION_ERROR", [`Run \`claude plugin validate ${dir}\` and fix what it reports first`]);
   }
-  const components: ModInfo["components"] = [];
-  const seen = new Set<string>();
-  for (const mm of v.out.matchAll(/ui\.render\{component=(\w+)(?:,\s*requestId=([^}]+))?\}/g)) {
-    const key = `${mm[1]}|${mm[2] ?? ""}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    components.push({ component: mm[1]!, ...(mm[2] ? { requestId: mm[2].trim() } : {}) });
-  }
+  const components = renderHooks(v.out);
   const opts = m.userConfig?.["language"]?.options;
   const languages = Array.isArray(opts) ? opts.filter((o): o is string => typeof o === "string" && o !== "auto") : [];
   return { dir, name, version: m.version ?? "?", components, languages, tests: findTests(dir) };

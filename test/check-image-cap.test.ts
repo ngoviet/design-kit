@@ -68,6 +68,10 @@ describe("check-image: icons", () => {
     expect(line("icon-512-net-sai.png", ",small,")).toContain("at 48 px");
     expect(found("icon-24-net-dung.svg")).toContain("hard small-size");
   });
+  it("a maskable icon with transparent corners gets the system's own fill there", () => {
+    expect(found("icon-maskable-goc-tron-sai.svg")).toEqual(["soft frame"]);
+    expect(found("icon-maskable-tran-dung.svg")).toEqual([]);
+  });
   it("an .ico that holds a 16 px frame is not told to draw one", () => {
     expect(found("favicon-ba-khung-sai.ico")).not.toContain("soft small-size");
     expect(found("favicon-mot-khung-dung.ico")).toContain("soft small-size");

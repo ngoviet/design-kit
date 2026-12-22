@@ -31,7 +31,7 @@ criteria[3]:
   illustration: sharpness (edge width, Marziliano 2002) 30, resolution (with --display) 15, contrast 15, mono 10, file (format and weight) 30
 gates[3]:
   hard: a file the browser cannot draw, nothing visible, SVG that is not well-formed or carries script (<script>, on* attributes, javascript: links), a shape that stands out from no background (under about 2:1 almost everywhere), an icon mostly finer than 1 px at its own size, a bitmap smaller than the size it is shown at
-  soft: small-size, pixel-grid, frame (also a white background left in the file), contrast on one background (ship a reversed version or use currentColor; a file with its own prefers-color-scheme rule, or with a light/dark twin in the same run, is judged with it) or under 3:1 on its own background, mono, palette (over 4 colors, gradient), color (hard-coded color on a one-color icon), complexity, sharpness (looks upscaled), resolution (under 2×), vector (a logo or UI icon as a bitmap; favicons and app icons are meant to be), format (JPEG for flat art, PNG for photo-like art, a name that does not match the bytes), weight, svg-text, svg-raster, svg-external, svg-viewbox, svg-stretch, set (an icon that differs from the rest of its set in stroke, weight, size or grid)
+  soft: small-size, pixel-grid, frame (also a white background left in the file, a maskable icon with transparent parts), contrast on one background (ship a reversed version or use currentColor; a file with its own prefers-color-scheme rule, or with a light/dark twin in the same run, is judged with it) or under 3:1 on its own background, mono, palette (over 4 colors, gradient), color (hard-coded color on a one-color icon), complexity, sharpness (looks upscaled), resolution (under 2×), vector (a logo or UI icon as a bitmap; favicons and app icons are meant to be), format (JPEG for flat art, PNG for photo-like art, a name that does not match the bytes), weight, svg-text, svg-raster, svg-external, svg-viewbox, svg-stretch, set (an icon that differs from the rest of its set in stroke, weight, size or grid)
   human: open the contact sheets: is it recognisable at 16 px, does it mean the right thing, does it fit the brand and the other icons
 notes[5]:
   Scores rest on measurements, not on a vision model judging taste (the kit's research found such judges pass broken visuals); thresholds and sources: docs/tieu-chi.md
@@ -278,7 +278,12 @@ async function measure(page: Page, file: string, label: string, opts: { kind?: K
     m.pc = perimetricComplexity(ink, regions);
     m.symmetry = mirrorSymmetry(ink, box);
     m.dcm = massOffset(ink, box);
-    if (kind === "icon" && /maskable/i.test(basename(file))) m.maskOutside = outsideCircle(ink, 0.4);
+    if (kind === "icon" && /maskable/i.test(basename(file))) {
+      m.maskOutside = outsideCircle(ink, 0.4);
+      let holes = 0;
+      for (let p = 3; p < ref.data.length; p += 4) if (ref.data[p]! < 128) holes++;
+      m.maskHoles = holes / (ref.w * ref.h);
+    }
     if (kind === "icon") {
       // Độ dày nét quy về cỡ gốc: điểm tham chiếu × cỡ gốc / cạnh dài tham chiếu.
       m.stroke = (strokeWidth(ink) * nativeGuess) / Math.max(ref.w, ref.h);

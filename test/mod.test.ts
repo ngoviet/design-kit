@@ -1,7 +1,7 @@
 // Phần check-mod chạy không cần Claude Code: đọc kết quả test, lớp chặn, màu, dựng terminal, trang desktop, luật engine.
 import { describe, expect, it } from "vitest";
 import { launchBrowser } from "../src/browser.js";
-import { parseTestOutput } from "../src/mod/collect.js";
+import { parseTestOutput, renderHooks } from "../src/mod/collect.js";
 import { contrast, nearestThemeKey, resolveColor } from "../src/mod/colors.js";
 import { desktopHtml, scrubSvg, svgMotionIssue } from "../src/mod/desktop.js";
 import { engineRules } from "../src/mod/rules.js";
@@ -51,6 +51,19 @@ describe("shim", () => {
     expect(s).toContain(ENGINE_KEY);
     expect(s).toContain('"component":"AbovePrompt"');
     expect(s).not.toContain("Unknown");
+  });
+});
+
+describe("renderHooks: what the mod draws, from claude plugin validate", () => {
+  const names = (matcher: string) => renderHooks(`  ❯ ./register.tsx hooks: session.start{}, ui.render${matcher} (default matcher key: plugin)`).map((c) => c.component + (c.requestId ? `#${c.requestId}` : ""));
+  it("reads a name, a list, a regular expression and an empty matcher (22/12/2026)", () => {
+    expect(names("{component=AbovePrompt}")).toEqual(["AbovePrompt"]);
+    expect(names("{component=Pane, requestId=notes}")).toEqual(["Pane#notes"]);
+    expect(names("{component=AbovePrompt|Pane}")).toEqual(["AbovePrompt", "Pane"]);
+    expect(names('{component=/"^(AbovePrompt|Pane)$"/}')).toEqual(["AbovePrompt", "Pane"]);
+    expect(names('{component=/"^Tool\\w{3}$"/i}')).toEqual(["ToolUse"]);
+    for (const m of ["{}", '{component=/".*"/}', "{requestId=x}"]) expect(names(m).map((n) => n.split("#")[0]), m).toEqual(["AbovePrompt", "Pane", "ToolUse"]);
+    expect(renderHooks("  ❯ ./register.tsx hooks: session.start{}")).toEqual([]);
   });
 });
 

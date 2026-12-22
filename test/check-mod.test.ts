@@ -121,6 +121,11 @@ describe("check-mod with a stand-in claude (25/11/2026)", () => {
     expect(b.code).toBeUndefined();
   });
 
+  it("checks a mod whose hook matches a list of components instead of calling it a mod with nothing to draw (22/12/2026)", async () => {
+    const { dir, env } = fakeMod(["AbovePrompt|Pane"], [drawing("AbovePrompt", 80, { type: "Text", children: ["xin chào"] })]);
+    expect((await run(["check-mod", dir, ...terminal], env)).out).toMatch(/^status: "pass: 1 distinct drawings/m);
+  });
+
   it("prints skipped for a check this run could not measure", async () => {
     const rows = { type: "Box", props: { flexDirection: "column" }, children: Array.from({ length: 20 }, (_, i) => ({ type: "Text", children: ["row " + i] })) };
     const wideMod = fakeMod(["AskUserQuestion"], [52, 80].map((c) => drawing("AskUserQuestion", c, rows)));

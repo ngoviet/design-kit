@@ -60,6 +60,8 @@ export interface Measures {
   display?: number;
   /** Icon maskable: phần hình nằm ngoài vòng an toàn (bán kính 40% cạnh ngắn). */
   maskOutside?: number;
+  /** Icon maskable: phần khung trong suốt (góc bo, nền trống); máy sẽ tự lấp bằng một màu của nó. */
+  maskHoles?: number;
   /** Icon ứng dụng: trên 64 px và có nền riêng. Màn hình chính vẽ nó ở 48 px trở lên, không phải 24 như icon thanh công cụ. */
   appIcon?: boolean;
   /** Tên tệp nói là favicon: hiện trên thanh thẻ của trình duyệt, nơi currentColor luôn là đen. */
@@ -307,6 +309,11 @@ export function scoreImage(m: Measures): Scored {
       f -= 0.3;
       why.push("outside maskable safe zone");
     }
+    if (m.maskHoles !== undefined && m.maskHoles > 0.005) {
+      soft("frame", `maskable icon: ${pct(Math.max(0.01, m.maskHoles))} of it is transparent, and the system fills that with a color of its own choice (W3C manifest); draw the background to every edge, square corners included`);
+      f -= 0.2;
+      why.push("transparent maskable");
+    }
     dim("frame", f, `margin ${r1(g.min * n)} px, fills ${pct(g.fill)}, center offset ${r1(off * n)} px${why.length ? "" : ", ok"}`);
   }
 
@@ -354,7 +361,7 @@ export function scoreImage(m: Measures): Scored {
     else {
       const worst = m.mono.pairs.filter((p) => p.weight >= 0.05).sort((a, b) => a.ratio - b.ratio)[0];
       dim("mono", m.mono.credit, `${m.mono.pairs.length} touching color pair(s)${worst ? `, weakest ${worst.a}/${worst.b} at ${ratioTxt(worst.ratio)} in grayscale` : ""}`);
-      if (worst && (m.mono.credit < 0.5 || worst.ratio < 1.25)) soft("mono", `${worst.a} and ${worst.b} touch over ${pct(worst.weight)} of the color borders but differ only ${ratioTxt(worst.ratio)} in lightness: in one-color print, grayscale and for color-blind viewers they merge; separate them by lightness or with a gap`);
+      if (worst && (m.mono.credit < 0.5 || worst.ratio < 1.25)) soft("mono", `${worst.a} and ${worst.b} touch over ${pct(worst.weight)} of the color borders but differ only ${ratioTxt(worst.ratio)} in lightness: in one-color print and in grayscale they merge; separate them by lightness or with a gap`);
     }
   }
 
