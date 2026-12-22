@@ -61,6 +61,7 @@
     font: 600 var(--fs-xs)/1 var(--font-ui, var(--font-body)); text-decoration: none; white-space: nowrap;
   }
   .trich:hover { text-decoration: underline; }
+  @media (any-pointer: coarse) { .trich { position: relative; } .trich::after { content: ""; position: absolute; inset: calc(50% - var(--hit-lg) / 2); } }
 
   .nghi { display: flex; align-items: center; gap: var(--sp-3); margin: 0; color: var(--text-2); font-family: var(--font-ui, var(--font-body)); }
   .nghi i { display: inline-flex; gap: 0.25rem; flex: none; }
@@ -209,7 +210,7 @@
       for (let i = tu; i < sk.length; i++) {
         while (!NHANH && (performance.now() - luc) * 0.04 < i - tu) await cho(50, signal);
         if (NHANH && i % 8 === 0) await cho(1, signal);
-        if (kb.giu === i) await cho(Infinity, signal);
+        if (kb.giu === i && tu < i) await cho(Infinity, signal);   // bấm Viết tiếp thì đi qua
         if (kb.matMang === i) { kb.matMang = -1; giaLap.matMang = true; dispatchEvent(new Event("offline")); await cho(Infinity, signal); }
         yield sk[i];
       }
@@ -248,8 +249,9 @@
       $("len-cuoi").hidden = true;
       cuoc.lastElementChild?.focus({ preventScroll: true });   // nút vừa biến mất: focus tới tin cuối, không bật bàn phím điện thoại
     });
-    // Khung gõ cao lên, bàn phím mở ra: đang ở đáy thì vẫn ở đáy.
-    new ResizeObserver(() => { document.documentElement.style.setProperty("--go-cao", go.offsetHeight + "px"); if (luot || cuoc.childElementCount) theoCuoi(); }).observe(go);
+    // Chữ dài ra, khung gõ cao lên, font tới muộn, bàn phím mở ra: đang ở đáy thì vẫn ở đáy. Đo một lần mỗi khung hình, không phải mỗi chữ.
+    const theoDoi = new ResizeObserver(() => { document.documentElement.style.setProperty("--go-cao", go.offsetHeight + "px"); if (cuoc.childElementCount) theoCuoi(); });
+    theoDoi.observe(go); theoDoi.observe(cuoc);
     addEventListener("resize", () => { if (cuoc.childElementCount) theoCuoi(); });
 
     // ---- Nút Gửi và Dừng là một nút, đổi việc theo trạng thái: focus không bị mất, tay không phải dời. ----
@@ -329,7 +331,6 @@
           if (signal.aborted) throw signal.reason;
           nhanSuKien[e.loai](l, e);
           if (e.loai !== "buoc") l.nhan++;
-          theoCuoi();
         }
         ketThuc(l);
         bao(l.xin ? "Trợ lý xin phép: " + l.xin + " Có nút Đồng ý và Không ở cuối câu trả lời." : "Đã trả lời xong.");
@@ -339,7 +340,6 @@
         else if (loi === "dung") { ketThuc(l); chanTin(l, l.nhan ? "Đã dừng ở đây." : "Đã dừng trước khi trả lời.", l.nhan ? "Viết tiếp" : "Hỏi lại"); }
         else { ketThuc(l); chanTin(l, loi.message + " Câu hỏi vẫn còn, chưa có gì bị đổi.", "Thử lại", true); }
       }
-      theoCuoi();
     }
     function ketThuc(l) { dongDuoi(l); l.nghi?.remove(); luot = null; bo = null; veNut(); }
     /** Dòng cuối câu trả lời dở dang: vì sao dừng và nút làm tiếp. */
@@ -375,7 +375,7 @@
         hang.remove(); the.querySelector(".ket")?.remove();
         const p = tao("p", "ket", chu); p.tabIndex = -1; the.append(p);
         if (lui) { hang.replaceChildren(nut("btn-secondary btn-sm", "Hoàn tác", async () => { await lamViec(v, "lui"); ket("badge-muted", "Đã hoàn tác", v.lui); })); the.append(hang); }
-        p.focus({ preventScroll: true }); theoCuoi();
+        p.focus({ preventScroll: true });
       };
       const dongY = nut("btn-primary", "Đồng ý", async () => {
         if (dongY.getAttribute("aria-disabled") === "true") return;
