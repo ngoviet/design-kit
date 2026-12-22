@@ -1,6 +1,6 @@
 // Kiểm tương phản mọi cặp màu theo vai trò (WCAG 2), ở cả sáng lẫn tối, kèm gamut sRGB.
 // Lõi ở doi-mau-lib.mjs; cách gọi chính là `design-kit kiem-mau`.
-// Dùng: node scripts/kiem-cap-mau.mjs                      → kiểm tokens/dem.css, giay.css, dam.css
+// Dùng: node scripts/kiem-cap-mau.mjs                      → kiểm mọi hướng trong tokens/
 //       node scripts/kiem-cap-mau.mjs <tệp.css> <hướng>    → kiểm một tệp (ví dụ bản đã đổi màu nhấn)
 import { kiemMau } from "./doi-mau-lib.mjs";
 

@@ -75,7 +75,7 @@ chế độ giảm chuyển động, nút "Tiếp" không nói đi đâu. Làm c
   kết chỉ ghi "Xem thêm". Danh sách nằm ở `data/copy-tells.json`. Dữ kiện agent tự điền (giờ mở cửa, giá, số liệu)
   gắn `data-assumed="<lý do>"` và hiện ở mục `assumed` để chủ duyệt.
 - **Ba hướng, chép là dùng.** *Đêm* (ứng dụng, dashboard), *Giấy* (tài liệu, báo cáo) và *Đậm* (landing,
-  marketing). Mỗi hướng là một tệp token có bản sáng và tối, kèm DESIGN.md sinh tự động. Cả 126 cặp màu đạt WCAG;
+  marketing). Mỗi hướng là một tệp token có bản sáng và tối, kèm DESIGN.md sinh tự động. Cả 189 cặp màu đạt WCAG;
   `design-kit doi-mau` đổi sắc một hướng theo thương hiệu rồi dò lại độ sáng để mọi cặp vẫn đạt.
 - **Chín bộ màu cho người dùng tự chọn.** `tokens/themes.css` có chín bộ, mỗi bộ bản sáng và bản tối, đã giải để mọi cặp
   chữ/nền đạt cả WCAG 2 lẫn APCA; khối `chon-mau` là màn chọn (Theo máy/Sáng/Tối, xem trước, Hoàn tác, áp trước lần
@@ -443,7 +443,7 @@ Tên khối: `dau-trang`, `form-dang-nhap`, `bang-du-lieu`, `trang-thai` (trốn
 npm ci
 npm run check                    # tsc, eslint, vitest (test mở trình duyệt thật)
 npx tsup                         # build dist/
-node scripts/kiem-cap-mau.mjs    # cả 126 cặp màu phải đạt
+node scripts/kiem-cap-mau.mjs    # cả 189 cặp màu phải đạt
 node scripts/tao-design-md.mjs   # sinh lại design/*/DESIGN.md sau khi đổi token
 npm run lint:design              # lint các tệp DESIGN.md
 node scripts/claude-themes.mjs   # sinh lại data/claude-themes.json từ Claude Code đã cài

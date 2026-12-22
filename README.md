@@ -77,7 +77,7 @@ ring, motion that ignores reduced-motion, a "Next" button that does not say wher
   `data-assumed="<why>"` and come back under `assumed` for the owner to confirm.
 - **Three directions, ready to copy.** *Đêm* (night: apps, dashboards), *Giấy* (paper: documents, reports) and
   *Đậm* (bold: landing pages, marketing), each a token file with light and dark themes and a generated DESIGN.md.
-  All 126 color pairs pass WCAG; `design-kit doi-mau` re-hues a direction to fit a brand and re-solves lightness so
+  All 189 color pairs pass WCAG; `design-kit doi-mau` re-hues a direction to fit a brand and re-solves lightness so
   they still pass.
 - **Nine color themes people can pick.** `tokens/themes.css` holds nine themes in light and dark, solved so that every
   text and background pair passes WCAG 2 and APCA; the `chon-mau` block is the picker (Theo máy/Sáng/Tối, preview,
@@ -453,7 +453,7 @@ table), `trang-thai` (empty/error/loading states), `chi-so` (stats), `hop-thoai`
 npm ci
 npm run check                    # tsc, eslint, vitest (the tests launch a real browser)
 npx tsup                         # build dist/
-node scripts/kiem-cap-mau.mjs    # all 126 color pairs must pass
+node scripts/kiem-cap-mau.mjs    # all 189 color pairs must pass
 node scripts/tao-design-md.mjs   # regenerate design/*/DESIGN.md after a token change
 npm run lint:design              # lint the DESIGN.md files
 node scripts/claude-themes.mjs   # refresh data/claude-themes.json from the installed Claude Code

@@ -292,7 +292,7 @@ describe("font-unit: a rule on html", () => {
 describe("color commands: arguments", () => {
   it("doi-mau creates the folder of --ra", async () => {
     const { out } = await run(["doi-mau", "--huong", "giay", "--nhan", "145", "--ra", "src/styles/giay.css"]);
-    expect(out).toContain("pass: 42 pairs");
+    expect(out).toContain("pass: 63 pairs");
     expect(existsSync(join(tmp, "src", "styles", "giay.css"))).toBe(true);
   });
   it("an empty hue is refused, not read as 0", async () => {
@@ -307,7 +307,7 @@ describe("color commands: arguments", () => {
     const a = await run(["kiem-mau", "--huong", "giay"]);
     expect(a.out).toContain("--huong needs a file");
     expect(a.code).toBe(2);
-    expect((await run(["kiem-mau"])).out).toContain("pass: 126 pairs");
+    expect((await run(["kiem-mau"])).out).toContain("pass: 189 pairs");
   });
 });
 

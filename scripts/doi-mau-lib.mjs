@@ -1,14 +1,17 @@
 // Lõi đổi màu theo thương hiệu (dùng chung cho scripts/doi-mau.mjs và lệnh `design-kit doi-mau`).
 // Giữ cấu trúc hướng (nhịp, thang chữ, độ sáng nền); chỉ đổi sắc (hue) rồi dò lại độ sáng của màu nhấn
 // để mọi cặp vẫn đạt WCAG. Trả về CSS thay thế tương đương tokens/<hướng>.css.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { blocks, checkPairs, maxChroma, ok, parse, wcag } from "./mau-lib.mjs";
+import { blocks, checkPairs, maxChroma, modes, ok, parse, wcag } from "./mau-lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const NEUTRAL = ["bg", "surface", "surface-2", "border", "border-strong", "text", "text-2"];
-export const HUONG = ["dem", "giay", "dam"];
+/** Mọi hướng của kit: tệp tokens/<tên>.css có khối [data-dk="<tên>"]. Thêm hướng là thêm tệp, không sửa danh sách ở đây. */
+export const HUONG = readdirSync(join(root, "tokens"))
+  .filter((f) => f.endsWith(".css") && readFileSync(join(root, "tokens", f), "utf8").includes(`[data-dk="${f.slice(0, -4)}"]`))
+  .map((f) => f.slice(0, -4));
 
 /**
  * @param {{ huong: string, nhan: number, trungTinh?: number }} o
@@ -66,15 +69,15 @@ export function doiMau({ huong, nhan: H, trungTinh: N }) {
   if (N !== undefined) css = css.replace(new RegExp(`oklch\\(([\\d.]+) ([\\d.]+) ${goc} /`, "g"), `oklch($1 $2 ${N} /`);
   css = `/* Sinh bằng: design-kit doi-mau --huong ${huong} --nhan ${H}${N !== undefined ? ` --trung-tinh ${N}` : ""}\n   Từ tokens/${huong}.css: giữ cấu trúc, đổi sắc màu nhấn${N !== undefined ? " và trung tính" : ""}, dò lại độ sáng để giữ tương phản. */\n` + css;
 
-  return { css, check: checkPairs(blocks(css, huong)), accent: { light: next.light.accent, dark: next.dark.accent } };
+  return { css, check: checkPairs(modes(css, huong)), accent: { light: next.light.accent, dark: next.dark.accent } };
 }
 
-/** Kiểm mọi cặp màu của các tệp token: [[tệp, hướng], …]; mặc định ba tệp của kit. */
+/** Kiểm mọi cặp màu của các tệp token: [[tệp, hướng], …]; mặc định mọi hướng của kit. */
 export function kiemMau(targets = HUONG.map((h) => [join(root, "tokens", `${h}.css`), h])) {
   let total = 0;
   const fails = [];
   for (const [file, huong] of targets) {
-    const r = checkPairs(blocks(readFileSync(file, "utf8"), huong));
+    const r = checkPairs(modes(readFileSync(file, "utf8"), huong));
     total += r.total;
     for (const f of r.fails) fails.push({ huong, ...f });
   }
