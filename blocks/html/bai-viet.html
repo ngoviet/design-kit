@@ -26,12 +26,14 @@
   }
   @media (forced-colors: active) { .tien-do { background: Highlight; forced-color-adjust: none; } }
   .article-wrap { max-width: 70rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-9); display: grid; gap: var(--sp-7); }
-  @media (min-width: 64rem) { .article-wrap { grid-template-columns: minmax(0, 44rem) 14rem; justify-content: center; column-gap: var(--sp-8); } .toc { order: 2; } }
+  @media (min-width: 64rem) { .article-wrap { grid-template-columns: minmax(0, 44rem) 14rem; justify-content: center; column-gap: var(--sp-8); }
+    /* Nêu rõ cột: để tự xếp thì lúc bài chưa tải tới, mục lục (đứng trước trong HTML) chiếm cột trái rồi mới nhảy sang phải. */
+    .toc { grid-area: 1 / 2; } .article-wrap > article { grid-area: 1 / 1; } }
   .crumbs ol { list-style: none; padding: 0; margin: 0 0 var(--sp-5); display: flex; flex-wrap: wrap; gap: var(--sp-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .crumbs li { margin: 0; }
   .crumbs li + li::before { content: "/"; margin-right: var(--sp-2); color: var(--border-strong); }
   article { min-width: 0; }
-  article h1 { font-size: var(--fs-2xl); max-width: 20ch; }
+  article h1 { font-size: var(--fs-2xl); max-width: 14em; }
   .meta { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: var(--sp-4) 0 var(--sp-6); color: var(--text-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
   .lead { font-size: var(--fs-md); line-height: 1.6; color: var(--text-2); }
   article h2 { font-size: var(--fs-xl); margin: var(--sp-7) 0 var(--sp-3); scroll-margin-top: var(--sp-5); }

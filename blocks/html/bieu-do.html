@@ -47,6 +47,10 @@
   /* Hộp vẽ giãn cho đầy thẻ: hai thẻ cạnh nhau có chú giải dài ngắn khác nhau vẫn bằng đáy. */
   .bd-ve { position: relative; flex: 1 0 clamp(12rem, 34vh, 17rem); min-width: 0; }
   .bd-rong .bd-ve { flex-basis: clamp(13rem, 40vh, 21rem); }
+  /* Script chưa vẽ (trang còn đang tải): chừa đúng chỗ của hộp vẽ, thêm một dòng nếu có chú giải (data-chu-giai), để số về thì trang không nhảy. */
+  .bd:not(:has(> :is(.bd-ve, .bd-cho, .bd-trong)))::after { content: ""; flex: 1 0 calc(clamp(12rem, 34vh, 17rem) + var(--cho-chu-giai, 0rem)); }
+  .bd-rong:not(:has(> .bd-ve))::after { flex-basis: calc(clamp(13rem, 40vh, 21rem) + var(--cho-chu-giai, 0rem)); }
+  .bd[data-chu-giai] { --cho-chu-giai: calc(1.5 * var(--fs-sm) + var(--sp-3)); }
   .bd-ve > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; font: 500 var(--fs-xs)/1 var(--font-ui, var(--font-body)); font-variant-numeric: tabular-nums; }
   .bd text { fill: var(--chu); }
   .bd text.dam { fill: var(--text); font-weight: 600; }
@@ -146,13 +150,13 @@
     </fieldset>
 
     <div class="luoi-bd">
-      <section class="bd bd-rong surface" id="bd-tang" aria-labelledby="bd-tang-ten">
+      <section class="bd bd-rong surface" id="bd-tang" data-chu-giai aria-labelledby="bd-tang-ten">
         <div class="bd-dau"><div><h2 id="bd-tang-ten">Tốc độ tải xuống theo tầng</h2><p>Trung bình mỗi ngày, Mb/s</p></div></div>
       </section>
       <section class="bd surface" id="bd-tre" aria-labelledby="bd-tre-ten">
         <div class="bd-dau"><div><h2 id="bd-tre-ten">Độ trễ đến Internet</h2><p>Trung bình mỗi ngày, ms. Càng thấp càng tốt</p></div></div>
       </section>
-      <section class="bd surface" id="bd-dien" aria-labelledby="bd-dien-ten">
+      <section class="bd surface" id="bd-dien" data-chu-giai aria-labelledby="bd-dien-ten">
         <div class="bd-dau"><div><h2 id="bd-dien-ten">Điện tiêu thụ</h2><p>Mỗi ngày, kWh</p></div></div>
       </section>
       <section class="bd bd-ba surface" id="bd-tu" aria-labelledby="bd-tu-ten">

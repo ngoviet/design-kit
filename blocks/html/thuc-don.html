@@ -60,7 +60,7 @@
 
   /* Nút "?": cùng cách mở với menu nên bấm, chạm, bàn phím đều được. Không mở bằng rê chuột: điện thoại và TV không có con trỏ. */
   .nhan-hoi { display: flex; align-items: center; gap: var(--sp-2); }
-  .hoi { min-width: var(--hit-min); min-height: var(--hit-min); width: 1.75rem; height: 1.75rem; border-color: var(--border-strong); border-radius: 50%; color: var(--text-2); position: relative; }
+  .hoi { min-width: var(--hit-min); min-height: var(--hit-min); width: 1.75rem; height: 1.75rem; border-color: var(--border-strong); border-radius: 50%; corner-shape: round; color: var(--text-2); position: relative; }
   @media (any-pointer: coarse) { .hoi::after { content: ""; position: absolute; inset: -0.625rem; } }
   .menu.goi-y { padding: var(--sp-4); width: min(20rem, calc(100vw - 2 * var(--sp-4))); font: 400 var(--fs-base)/1.55 var(--font-ui, var(--font-body)); }
   .goi-y p { margin: 0; }

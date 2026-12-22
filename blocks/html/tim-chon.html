@@ -214,7 +214,7 @@
     function oTimChon(goc, { tim, veMuc, chon, dem, khongCo, cho = 0, troSan = false, luonMo = false }) {
       const $ = (s) => goc.querySelector(s);
       const o = $("[role=combobox]"), khung = $(".goi-y"), ds = $("[role=listbox]"), tin = $(".tin"), loiDi = $(".loi-di"), doc = $("[role=status]"), xoa = $(".xoa-chu");
-      let muc = [], tro = -1, tt = "dong", ngat = null, henTim = 0, henCho = 0, henDoc = 0, layNgay = false;
+      let muc = [], cuaChu = "", tro = -1, tt = "dong", ngat = null, henTim = 0, henCho = 0, henDoc = 0, layNgay = false;
       const CHAM_THAN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>';
 
       // Đọc một lần khi người gõ đã ngừng, không đọc theo từng phím.
@@ -291,7 +291,9 @@
           const dongMuc = n.muc.map((m) => { muc.push(m); return `<${n.ten ? "div" : "li"} class="muc" role="option" aria-selected="false" id="${ds.id}-${i++}">${veMuc(m, q)}</${n.ten ? "div" : "li"}>`; }).join("");
           return n.ten ? `<div role="group" aria-labelledby="${ds.id}-n${k}"><div class="ten-nhom" role="presentation" id="${ds.id}-n${k}">${esc(n.ten)}</div>${dongMuc}</div>` : dongMuc;
         }).join("");
-        if (layNgay && muc.length === 1) return lay(0);
+        cuaChu = q;
+        // Đã bấm Enter trước khi danh sách về: lấy mục mà Enter sẽ lấy, là mục duy nhất, hay mục đầu ở danh sách trỏ sẵn (bảng lệnh).
+        if (layNgay && (muc.length === 1 || troSan)) return lay(0);
         layNgay = false;
         const chu = dem(kq.tong, q);
         bay("co", chu);
@@ -321,6 +323,8 @@
           if (tt === "dong" && !henTim) return;        // danh sách đóng, không chờ tìm gì: Enter là của biểu mẫu
           e.preventDefault();
           if (tt === "loi") hoi();
+          // Gõ rồi Enter ngay: danh sách trên màn còn là của chữ cũ, lấy mục đang trỏ là lấy nhầm. Tìm lại theo chữ mới rồi mới lấy.
+          else if (tt === "co" && cuaChu !== o.value.trim()) { layNgay = true; hoi(); }
           else if (tro >= 0 && tt === "co") lay(tro);
           else if (tt === "co" && muc.length === 1) lay(0);
           else if (tt === "co") noi("Nhấn mũi tên xuống để chọn một mục.");

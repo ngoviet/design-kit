@@ -307,7 +307,9 @@ describe("prefers-contrast: more", () => {
       return createHash("sha256").update(JSON.stringify(part)).digest("hex");
     };
     expect(hash("tokens")).toBe("98e96cafff7dd40ca1f9731fae150fde7a47d2c648e142a921fc6a527b8aada1");
-    expect(hash("more")).toBe("d3144214893fb5f0b98cb3d4aeb8b01e3c157250bb42a142d4387f621349c181");
+    // Bản tương phản cao: từ 22/12/2026 chữ phụ đạt 7:1 cả trên nền nhấn nhạt (dòng giải thích của gói đang chọn). So với mã cũ d3144214…
+    // chỉ --text-2 đổi.
+    expect(hash("more")).toBe("df02d641257c8d27d94b22ed22d4bf07ded0b1d07fffd9c6fe252e6393e3f22d");
   });
   it.each(all.map((b) => [b.id, b.mode, b] as const))("%s %s reaches the higher bars and passes its own gate", (_i, mode, b) => {
     const t = b.more;
@@ -602,7 +604,7 @@ describe("themes in a browser", () => {
 });
 
 /** Như launchBrowser, nhưng để nguyên bộ nhớ đệm Quay lại của trình duyệt. */
-async function launchWithBfcache(): Promise<{ browser: Browser }> {
+async function launchWithBfcache(): Promise<{ browser: Browser; shell?: true }> {
   const keep = { ignoreDefaultArgs: ["--disable-back-forward-cache"] };
   const exe = process.env["DK_BROWSER"];
   if (exe) return { browser: await chromium.launch({ ...keep, executablePath: exe }) };
@@ -613,7 +615,7 @@ async function launchWithBfcache(): Promise<{ browser: Browser }> {
       // máy không có trình duyệt này: thử cái kế
     }
   }
-  return { browser: await chromium.launch({ ...keep, ...FALLBACK_LAUNCH }) };
+  return { browser: await chromium.launch({ ...keep, ...FALLBACK_LAUNCH }), shell: true };
 }
 
 /** HTML của trang chọn sau khi app xoá phần Kiểu dáng (đúng như lời dặn trong tệp: chỉ xoá fieldset ấy). */
@@ -769,12 +771,13 @@ describe("the picker block, in a browser", { timeout: 300_000 }, () => {
       expect(await blur(".khung .bar")).toContain("blur");
       await page.check("#dac");
       expect(await saved(page)).toEqual({ kieu: "kinh", dac: "1" });
-      expect([await blur(".khung .bar"), await blur(".mau-kieu[data-dk=kinh] .bar")]).toEqual(["none", "none"]);
+      // Máy giảm chuyển động vẫn còn transition 0,01 ms: giá trị mới có ở khung hình sau.
+      await expect.poll(async () => [await blur(".khung .bar"), await blur(".mau-kieu[data-dk=kinh] .bar")]).toEqual(["none", "none"]);
       await page.reload();
       expect(await page.isChecked("#dac")).toBe(true);
-      expect(await blur(".khung .bar")).toBe("none");
+      await expect.poll(() => blur(".khung .bar")).toBe("none");
       await page.uncheck("#dac");
-      expect(await blur(".khung .bar")).toContain("blur");
+      await expect.poll(() => blur(".khung .bar")).toContain("blur");
       // Máy xin tương phản cao thì Kính đã là mặt đặc: công tắc không còn việc gì.
       await page.emulateMedia({ contrast: "more" });
       await page.waitForFunction(() => document.getElementById("mat-kinh")!.hidden);
@@ -843,9 +846,21 @@ describe("going back from the picker", { timeout: 300_000 }, () => {
   // thường. startServer gửi no-store cũng loại trang khỏi bộ nhớ ấy: ở đây cần máy chủ riêng.
   it("the page before it shows the new theme, although the browser brings it back without loading it", async () => {
     const head = /<script>[\s\S]*?<\/script>/.exec(readFileSync(join(root, "blocks", "html", "chon-mau.html"), "utf8"))![0];
-    const home = `<!doctype html><html lang="vi" data-dk="dem"><head><meta charset="utf-8"><title>Trang chủ</title>${head}${["core", "dem", "vui", "themes"].map((f) => `<link rel="stylesheet" href="/tokens/${f}.css">`).join("")}</head><body style="background: var(--bg)"><a id="gd" href="/blocks/html/chon-mau.html">Giao diện</a></body></html>`;
+    const home = `<!doctype html><html lang="vi" data-dk="dem"><head><meta charset="utf-8"><title>Trang chủ</title>${head}${["core", "dem", "vui", "themes"].map((f) => `<link rel="stylesheet" href="/tokens/${f}.css">`).join("")}</head><body style="background: var(--bg)"><a id="gd" href="/blocks/html/chon-mau.html">Giao diện</a><script>
+      // Trang tự báo về máy chủ khi hiện lại: Playwright mất dấu trang vừa về từ bộ nhớ đệm.
+      let moi = !sessionStorage.getItem("da-mo");
+      sessionStorage.setItem("da-mo", "1");
+      addEventListener("pageshow", (e) => { if (moi) return (moi = false); setTimeout(() => navigator.sendBeacon("/bao", JSON.stringify({ persisted: e.persisted, ...document.documentElement.dataset, bg: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() })), 50); });
+    </script></body></html>`;
+    let bao: (v: Record<string, unknown>) => void = () => undefined;
+    const hienLai = new Promise<Record<string, unknown>>((ok) => (bao = ok));
     const web = createServer((req, res) => {
       const path = new URL(req.url ?? "/", "http://x").pathname;
+      if (path === "/bao") {
+        let than = "";
+        req.on("data", (c) => (than += String(c))).on("end", () => bao(JSON.parse(than) as Record<string, unknown>));
+        return void res.writeHead(204).end();
+      }
       try {
         const body = path === "/" ? home : readFileSync(join(root, path));
         res.writeHead(200, { "content-type": /css$/.test(path) ? "text/css" : /woff2$/.test(path) ? "font/woff2" : "text/html; charset=utf-8" }).end(body);
@@ -854,20 +869,20 @@ describe("going back from the picker", { timeout: 300_000 }, () => {
       }
     });
     await new Promise<void>((ok) => web.listen(0, "127.0.0.1", ok));
-    const { browser } = await launchWithBfcache();
+    const { browser, shell } = await launchWithBfcache();
     try {
       const page = await (await browser.newContext({ colorScheme: "light", reducedMotion: "reduce" })).newPage();
       await page.goto(`http://127.0.0.1:${(web.address() as AddressInfo).port}/`);
-      await page.evaluate(() => addEventListener("pageshow", (e) => (document.title = e.persisted ? "từ bộ nhớ đệm" : "tải lại")));
       await page.click("#gd");
       await page.click(".the[data-mau=sanchoi]");
       await page.click(".the:has(input[value=vui])");
       await page.click(".che label:has(input[value=dark])");
       // page.goBack() treo khi trang về từ bộ nhớ đệm.
       await page.evaluate(() => history.back()).catch(() => undefined);
-      await page.waitForFunction(() => /bộ nhớ đệm|tải lại/.test(document.title));
-      const got = await page.evaluate(() => ({ title: document.title, ...document.documentElement.dataset, bg: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() }));
-      expect(got).toEqual({ title: "từ bộ nhớ đệm", dk: "vui", chuDe: "sanchoi", theme: "dark", bg: all.find((b) => b.id === "sanchoi" && b.mode === "dark")!.tokens["bg"] });
+      const { persisted, ...got } = await hienLai;
+      // Headless shell của Playwright (CI Linux) không giữ trang trong bộ nhớ đệm, trang được tải lại: ở đó chỉ còn soát được màu.
+      if (!shell) expect(persisted).toBe(true);
+      expect(got).toEqual({ dk: "vui", chuDe: "sanchoi", theme: "dark", bg: all.find((b) => b.id === "sanchoi" && b.mode === "dark")!.tokens["bg"] });
     } finally {
       await browser.close();
       web.close();

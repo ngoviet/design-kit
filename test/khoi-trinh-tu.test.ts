@@ -85,6 +85,8 @@ describe("trinh-tu: the draft keeps the answers and the place", () => {
   it("a reload at step 3 stays at step 3, and so does text typed without leaving the field", async () => {
     await open(async (page) => {
       await page.click("#tiep");
+      // `fill` đợi ô hiện ra, `pressSequentially` thì không: chưa đổi bước xong mà gõ thì những phím đầu rơi ra ngoài ô.
+      await at(page);
       await page.locator("#ten").pressSequentially("Nguyễn Thu Hà");
       await page.reload();
       expect(await at(page)).toMatchObject({ chu: "Bước 2/4", luu: "Đã mở lại bản nháp của bạn" });

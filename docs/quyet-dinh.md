@@ -230,7 +230,7 @@ Chủ yêu cầu rà soát, sửa lỗi, test lại, và nghiên cứu thêm ch�
   bỏ cây con của hiệu ứng hình học, và không tin dấu vân khi phần bị bỏ lớn hơn phần còn lại. 4 trang đó thành test.
   Giới hạn còn lại: khổ giữa (khác hẹp nhất, khác khổ focus, khác rộng nhất) không có so riêng.
 - **P5, `--sweep`**, tắt mặc định: đo tràn ngang ở 8 khổ trung gian trên trang đang mở, khoảng 0,1 giây mỗi khổ.
-- **Không làm trong đợt này, để chủ chọn** (báo cáo `.folio/toi-uu-dot-3.html`): nâng axe-core 4.14.1 và engine
+- **Không làm trong đợt này, để chủ chọn** (báo cáo Folio của đợt 3, để ngoài git): nâng axe-core 4.14.1 và engine
   Impeccable 0.1.27 (tải tệp chạy mới), các phép đo mềm mới từ nghiên cứu (nút dừng cho hiệu ứng trên 5 giây theo WCAG
   2.2.2, chữ hiện dần khi cuộn mà không bao giờ hiện, thẻ `best-practice` của axe ở mức mềm), lỗi hook còn lại (mẫu
   `SKIP` so đường dẫn tuyệt đối, chữ nhắc lệnh trong `grep` tính như đã chạy cổng), bản `data:` URL chưa đợi nội dung

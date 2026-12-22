@@ -53,6 +53,8 @@ and a gate that no longer says "ok" about something it did not measure.
 - Hook: no repeated block for a page already answered for, sees pages a subagent checked, does not count a check that never ran.
 - React blocks: the focus ring was 1.38–2.19:1 on light backgrounds. Blocks: keyboard focus after closing menus, toasts and busy buttons, the booking flow
   that forgot its step, search without accents, the theme restored from the back/forward cache, and about twenty more.
+- A part of a page that wears another direction (`data-dk` inside `data-dk`) keeps its own radii, body line height, UI font and springs.
+- Blocks no longer jump when their HTML arrives slowly (`bai-hoc`, `bai-viet`, `bieu-do`: CLS 0.15–0.26 → 0).
 
 ## [0.5.0] - 2026-12-14
 

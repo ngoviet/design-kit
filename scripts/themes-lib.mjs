@@ -233,7 +233,8 @@ export function moreContrast(t, mode) {
   const under = [...on4, h("accent-soft"), ...STATUS.map((s) => h(`${s}-soft`))];
   const tx = solve(h("text"), under, dark, ...text);
   put("text", under.every((b) => wcag(tx, b) >= text[0]) ? tx : pole(dark));
-  put("text-2", solve(h("text-2"), on4, dark, ...chu));
+  // Chữ phụ còn nằm trên thẻ đang chọn (nền nhấn nhạt): dòng giải thích của gói đang chọn trong trinh-tu.
+  put("text-2", solve(h("text-2"), [...on4, h("accent-soft")], dark, ...chu));
   // 7:1 trên bốn nền; trên nền nhấn nhạt thì cao nhất (tới 7) mà chữ đã đọc còn tách khỏi chữ chưa đọc.
   const base = solve(h("accent-text"), on4, dark, ...chu);
   let at = base;

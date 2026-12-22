@@ -38,7 +38,7 @@ describe("directions", () => {
     for (const m of ["light", "dark"]) {
       const t = { ...mau.modes(full, h)[m]!, ...more[m]! };
       for (const [fg, need, on] of [...["text", "text-2", "accent-text", "ok", "warn", "bad", "info"].map((k) => [k, 7, ["bg", "surface", "surface-2"]] as const), ...["border-strong", "focus"].map((k) => [k, 4.5, ["bg", "surface"]] as const)])
-        for (const b of on) if (mau.wcag(t[fg]!, t[b]!) < need - 0.02) low.push(`${m} ${fg}/${b} ${mau.wcag(t[fg]!, t[b]!).toFixed(2)}`);
+        for (const b of fg === "text" || fg === "text-2" ? [...on, "accent-soft"] : on) if (mau.wcag(t[fg]!, t[b]!) < need - 0.02) low.push(`${m} ${fg}/${b} ${mau.wcag(t[fg]!, t[b]!).toFixed(2)}`);
     }
     expect(low).toEqual([]);
   });

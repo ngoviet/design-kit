@@ -36,6 +36,15 @@ describe("glass", () => {
     await page.goto(`${server.origin}/test/fixtures/kinh-dung.html`);
     expect(await glassPass(page)).toEqual([]);
   });
+  it("an open popover written inside a glass bar is not nested glass: the top layer takes it out of the bar", async () => {
+    const trang = (popover: string) => `<!doctype html><html lang="vi"><style>body{margin:0;background:#12324a}.k{backdrop-filter:contrast(.35) brightness(1.5) blur(8px);background:rgb(255 255 255/.8);color:#000}#menu{position:fixed;inset:auto;top:80px;left:0;margin:0;border:0;padding:12px}</style><body><header class="k">Phòng khách<div class="k" id="menu" ${popover}>Đăng xuất</div></header></body></html>`;
+    const nested = async () => (await glassPass(page)).filter((f) => f.detail.includes("glass inside glass")).map((f) => f.where);
+    await page.setContent(trang("popover"));
+    await page.evaluate(() => document.getElementById("menu")!.showPopover());
+    expect(await nested()).toEqual([]);
+    await page.setContent(trang(""));
+    expect((await nested()).join()).toContain("div#menu");
+  });
   // Chữ chính, chữ phụ, chữ màu nhấn trên .bar và .pop: màu của chính hướng rồi từng bộ màu, sáng và tối.
   it("the Kính direction holds 4.5:1 on its bar and pop with its own colors and with every theme", async () => {
     const themes = ["", ...(JSON.parse(readFileSync(join(root, "data", "themes.json"), "utf8")) as Array<{ id: string }>).map((t) => t.id)];

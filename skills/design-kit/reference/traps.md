@@ -143,6 +143,11 @@ Contents:
   fires no `change`: the bar and the clock stop. Clear the flag on `pointerup`, `pointercancel` and `blur` too (after one tick).
 - **A slow load lands on the wrong screen.** The item opened first arrives after the one opened second, or the previous person's item
   shows on the next person's screen. Number every load and drop the ones that come back late.
+- **A type-ahead list takes the item of the old list.** Typing "in ph" and Enter at once runs whatever was highlighted before the results came
+  back. On Enter, compare the words the list was built for with what the field holds now; if they differ, search again and take the new match.
+- **Parts filled by a script at the end of the page jump on a slow line.** The first half of the HTML is painted, then the script grows an empty list
+  or chart and pushes the rest down (CLS 0.15–0.26 in three blocks; zero on a fast machine). Write the first state in the HTML or reserve the
+  height with `:empty` / `:not(:has(…))`, and give grid items an explicit cell when their order in the HTML differs from the screen.
 - **Lighting words by `audio.currentTime`** must check that the audio is already that item's, or the new text lights up on the old clock.
 - **Full-page screenshots change the emulation**: a page taller than the screen loses `any-pointer: coarse` and forced colors in a `fullPage`
   shot. Resize the viewport to the page, then take a normal shot.
@@ -172,5 +177,7 @@ The kit's floor is Chromium 111 (TVs of 2024). A page there must work and look r
 - **Judge it at the worst backdrop**: put pure white, then pure black behind it. White at 8% with a 20 px blur drops to 1:1. End the filter with a
   clamp (`contrast(.35) brightness(1.5)` light, `brightness(.5)` dark), keep the tint near .7, use weight 500 or more.
 - **The machine's "reduce transparency" reaches only Chrome and Edge**: give the app its own switch (`data-trong-suot="tat"`).
+- **A menu inside a glass bar must be a `popover` or a modal dialog.** Those sit in the top layer and still blur the page; an ordinary child of the
+  bar reads only the bar, so its own blur does nothing.
 - **`backdrop-filter` makes a containing block**: a `position: fixed` child is placed inside the bar, not on the screen. Fading a wrapper
   (`opacity` below 1) empties the blur: animate the glass element itself.

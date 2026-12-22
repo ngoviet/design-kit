@@ -85,6 +85,8 @@
   .cau:hover { background: var(--surface-2); }
   .cau.dang { background: var(--accent-soft); }
   .cau.dang .ai, .cau.dang .vi, .cau.dang > svg { color: var(--text); }
+  /* Lời thoại do script vẽ: chừa chỗ năm câu lúc trang còn đang tải, để cột dưới (điện thoại) không bị đẩy đi. */
+  .loi:empty { min-height: 28rem; }
   .dong-en { font-size: var(--fs-md); line-height: 1.6; }
   .tu { display: inline-flex; flex-direction: column; align-items: center; vertical-align: bottom; }
   .pa { display: none; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; }
@@ -159,7 +161,8 @@
     <header class="bh-dau">
       <div><p id="buoc">Bước 1/4 · Nghe</p><h1>Ở chợ đêm</h1></div>
       <svg class="tranh" viewBox="0 0 96 78" aria-hidden="true"><path class="khoi" d="M36 24c-6-6 6-9 0-16M50 22c-6-6 6-9 0-16"/><path class="net" d="M62 36 88 8M68 38 94 14"/><ellipse class="nuoc" cx="44" cy="40" rx="36" ry="8"/><path class="net" d="M22 39c5-4 9 4 14 0s9 4 14 0 9 4 14 0"/><path class="to" d="M6 42h76c0 16-11 25-20 28v4H26v-4C17 67 6 58 6 42Z"/></svg>
-      <ol class="tien-do" id="tien-do" aria-label="Các bước của bài"></ol>
+      <!-- Bốn bước ghi sẵn trong HTML (script vẽ lại khi học tiếp): để trống thì trang nạp chậm bị đẩy xuống một dòng. -->
+      <ol class="tien-do" id="tien-do" aria-label="Các bước của bài"><li aria-current="step">Nghe</li><li>Gọi món</li><li>Ăn cay</li><li>Trả tiền</li></ol>
     </header>
 
     <div class="hai-cot">

@@ -199,12 +199,37 @@ describe("tim-chon: the command palette", () => {
       expect((await nhom(page))[0]).toBe("Đơn này");
       await page.keyboard.type("in phieu");
       await page.keyboard.press("Enter");
-      expect(await page.locator("#lenh").isVisible()).toBe(false);
+      await expect.poll(() => page.locator("#lenh").isVisible()).toBe(false);
       await page.reload();
       await page.keyboard.press("Control+k");
       expect((await nhom(page))[0]).toBe("Vừa dùng");
       expect(await tro(page, "#tim-lenh")).toBe("In phiếu giao");
       expect(await page.locator("#ds-lenh [role=option]", { hasText: "In phiếu giao" }).count()).toBe(1);
+    });
+  });
+  it("Enter pressed before the list caught up with the typing takes the new match, not the item of the old list", async () => {
+    await open(async (page) => {
+      const goRoiEnter = (o: string, chu: string) => page.evaluate(([s, c]) => {
+        const e = document.querySelector<HTMLInputElement>(s!)!;
+        e.value = c!;
+        e.dispatchEvent(new Event("input", { bubbles: true }));
+        e.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+      }, [o, chu]);
+      await page.click("#mo-lenh");
+      expect(await tro(page, "#tim-lenh")).toBe("Tìm hàng để thêm");
+      await goRoiEnter("#tim-lenh", "in phieu");
+      await expect.poll(() => page.locator("#lenh").isVisible()).toBe(false);
+      expect(await page.textContent("#tin-don")).toContain("In phiếu giao");
+      // Ô chọn hàng: đang trỏ mục của chữ cũ, gõ chữ khác rồi Enter thì không được thêm mục cũ vào đơn.
+      const don = () => page.evaluate(() => document.querySelector("#tin-don")!.closest("main")!.textContent!.match(/\d+ món, [\d.]+/)![0]);
+      const cu = await don();
+      await page.fill(O, "am tra");
+      await expect.poll(() => page.locator("#ds-hang [role=option]").count()).toBeGreaterThan(0);
+      await page.focus(O);
+      await page.keyboard.press("ArrowDown");
+      await goRoiEnter(O, "khong co mon nay");
+      await expect.poll(() => page.locator("#ds-hang [role=option]").count()).toBe(0);
+      expect(await don()).toBe(cu);
     });
   });
   it("every shortcut shown beside a command works", async () => {

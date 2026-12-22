@@ -46,7 +46,7 @@ export function TrangThai({ kind, title, children, actions, code, className }: P
       <Icon aria-hidden strokeWidth={1.75} className={cn("size-7 text-muted-foreground", kind === "loi" && "text-destructive")} />
       <h2 id={headingId} className="text-[length:var(--fs-md)] leading-[var(--lh-snug)] tracking-normal">{title}</h2>
       <div className="grid gap-3 text-muted-foreground [&_p]:m-0">{children}</div>
-      {code && <code className="rounded-sm bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">{code}</code>}
+      {code && <code className="max-w-full rounded-sm bg-muted [overflow-wrap:anywhere] px-2 py-0.5 font-mono text-xs text-muted-foreground">{code}</code>}
       {actions && <div className="mt-2 flex flex-wrap gap-2">{actions}</div>}
     </section>
   );

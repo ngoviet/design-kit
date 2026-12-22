@@ -89,7 +89,10 @@ function collectGlass(): GlassBox[] {
     if (r.width < 24 || r.height < 24) continue;
     if (el.closest("[data-glass-ok]")) continue;
     let nested = false;
-    for (let a = up(el); a; a = up(a)) if (filterOf(a) !== "none") nested = true;
+    // popover đang mở, hộp thoại modal nằm ở top layer, ngoài thanh kính bọc nó trong DOM: vẫn đọc được trang (đo bằng điểm ảnh 22/12/2026: sọc
+    // sau lớp trong lệch 8,9 như khi không lồng; phần tử thường lồng trong kính lệch 115,0, tức là không mờ).
+    const top = (e: Element): boolean => e.matches(":popover-open, dialog:modal");
+    for (let e: Element = el, a = up(el); a && !top(e); e = a, a = up(a)) if (filterOf(a) !== "none") nested = true;
     const texts: GlassText[] = [];
     const tw = (root: Node): void => {
       for (const n of Array.from(root.childNodes)) {

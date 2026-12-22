@@ -72,7 +72,7 @@ export function BangDuLieu({ rows }: { rows: ThietBi[] }) {
         </div>
         <div className="grid gap-2">
           <Label htmlFor={`${id}-st`}>Trạng thái</Label>
-          <select id={`${id}-st`} value={st} onChange={(e) => setSt(e.target.value as "" | TrangThaiTB)} className="h-11 min-w-44 rounded-(--r-input) border-(length:--bw-ctl) border-input bg-card px-3 text-base">
+          <select id={`${id}-st`} value={st} onChange={(e) => setSt(e.target.value as "" | TrangThaiTB)} className="h-11 min-w-[min(11rem,100%)] rounded-(--r-input) border-(length:--bw-ctl) border-input bg-card px-3 text-base">
             <option value="">Tất cả</option>
             <option>Đang chạy</option>
             <option>Chập chờn</option>
@@ -105,10 +105,10 @@ export function BangDuLieu({ rows }: { rows: ThietBi[] }) {
       </div>
       <ul className="m-0 grid list-none divide-y rounded-lg border-(length:--bw) border-(--card-border) bg-(--card-bg) p-0 [box-shadow:var(--card-shadow)] @[40rem]:hidden" aria-label="Thiết bị đang theo dõi">
         {view.map((r) => (
-          <li key={r.ip} className="grid gap-1 px-4 py-3 text-sm">
+          <li key={r.ip} className="grid grid-cols-[minmax(0,1fr)] gap-1 px-4 py-3 text-sm">
             <span className="font-semibold">{r.ten}</span>
             <span className="text-xs text-muted-foreground">{r.vitri}</span>
-            <dl className="m-0 mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <dl className="m-0 mt-1 grid grid-cols-[minmax(min-content,max-content)_minmax(min-content,1fr)] gap-x-4 gap-y-1 [&_dd]:[overflow-wrap:anywhere]">
               <dt className="text-muted-foreground">Địa chỉ IP</dt><dd className="m-0 text-right font-mono tabular-nums">{r.ip}</dd>
               <dt className="text-muted-foreground">Trạng thái</dt><dd className="m-0 text-right"><Badge className={cn("border-0 font-semibold", BADGE[r.trangThai])}>{r.trangThai}</Badge></dd>
               <dt className="text-muted-foreground">Tải xuống</dt><dd className="m-0 text-right"><span className="font-mono tabular-nums">{fmt.format(r.xuong)}</span> Mb/s</dd>

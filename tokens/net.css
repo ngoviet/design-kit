@@ -89,7 +89,7 @@
 /* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
 @media (prefers-contrast: more) {
   [data-dk="net"] {
-    --text-2: #4e4d4a;
+    --text-2: #4b4a48;
     --accent-text: #1545a6;
     --ok: #035826;
     --warn: #714204;
@@ -101,7 +101,7 @@
   @media (prefers-color-scheme: dark) {
     [data-dk="net"]:not([data-theme="light"]) {
       --text: #fbfaf8;
-      --text-2: #b8b7b4;
+      --text-2: #c3c2bf;
       --accent-text: #a3c3fe;
       --bad: #fea099;
       --info: #8cc0f6;
@@ -111,7 +111,7 @@
   }
   [data-dk="net"][data-theme="dark"] {
     --text: #fbfaf8;
-    --text-2: #b8b7b4;
+    --text-2: #c3c2bf;
     --accent-text: #a3c3fe;
     --bad: #fea099;
     --info: #8cc0f6;

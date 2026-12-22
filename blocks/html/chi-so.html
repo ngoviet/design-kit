@@ -34,8 +34,8 @@
     .kpi .so { text-box: trim-both cap alphabetic; margin-block: var(--sp-2) var(--sp-3); }
   }
   .kpi .unit { font: 400 var(--fs-sm)/1 var(--font-ui, var(--font-body)); letter-spacing: 0; color: var(--text-2); margin-left: var(--sp-1); }
-  .delta { display: flex; align-items: center; gap: 0.1875rem; font: 500 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
-  .delta svg { width: 0.875rem; height: 0.875rem; }
+  .delta { display: flex; align-items: flex-start; gap: 0.1875rem; font: 500 var(--fs-xs)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .delta svg { flex: none; width: 0.875rem; height: 1lh; }
   .delta.up-good { color: var(--ok); }
   .delta.up-bad { color: var(--bad); }
   /* Máy có chạm: nới vùng bấm bằng ::after (18 + 2×13 = 44), không nâng hộp, để dòng này vẫn thẳng hàng với ô bên cạnh. */

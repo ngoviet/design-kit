@@ -166,6 +166,11 @@ Chuẩn và cổng cho giao diện do agent làm.
   - Khối tương phản cao dùng lại đúng bộ chọn của khối thường: script đọc token phải bỏ `@media (prefers-contrast: more)` trước (`boTuongPhan`), không thì màu của nó đè lên khi đọc.
   - `body` thấp hơn màn thì `background-image` của trang lặp lại thành vệt cắt: `_base.css` đặt `min-height: 100dvh`.
   - `corner-shape: squircle` với bán kính 999px ra hình méo: nút viên thuốc dùng `--corner-btn: round`.
+  - Token mà hướng ghi đè (`--r-*`, `--lh-body`, `--font-ui`, lò xo) phải khai mặc định ở `:root, [data-dk]`, không chỉ `:root`: vùng con mang hướng khác thừa hưởng giá trị đã giải của trang bọc ngoài. `test/huong.test.ts` so 36 cặp hướng lồng nhau.
+  - `inset` của phần tử giả tính từ mép trong của viền: nới vùng bấm thì cộng `--bw-ctl` (Vui viền 2px, thiếu nó còn 42px).
+  - Phép đo có hai thời điểm (nhớ ở chế độ thường, so ở chế độ ép buộc) phải hỏi lại trạng thái ở lần so: mục lục đổi `aria-current` theo vị trí cuộn làm `forced-colors` báo oan.
+  - Test chỉ đỏ trên CI, ba kiểu đã gặp: `<dialog>` phát `close` theo khung hình nên đồng hồ giả chạy xong trước; `pressSequentially` không đợi ô hiện ra như `fill`; transition 0,01 ms của máy giảm chuyển động làm giá trị mới có ở khung sau. Kiểu thứ tư là lỗi thật mà máy nhanh che đi (Enter lấy mục của danh sách cũ trong `tim-chon`): tìm nguyên nhân rồi mới thêm chờ.
+  - CLS lúc báo lúc không trên CI là HTML về từng đợt. Dựng lại bằng máy chủ gửi 60% rồi chờ 300 ms (`test/khoi-tai-cham.test.ts`).
 
 ## Quy tắc
 

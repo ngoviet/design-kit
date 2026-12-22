@@ -12,14 +12,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // Nút có nền luôn có viền trong suốt: màu ép buộc (Windows) bỏ nền, chỉ còn viền để nhận ra nút.
         // Viền trong chỉ hiện ở bộ màu nhấn sáng (--accent-border, tokens/themes.css).
         default: "border-(length:--bw-ctl) border-[var(--accent-border,transparent)] bg-primary text-primary-foreground [box-shadow:var(--btn-shadow)] hover:bg-[color-mix(in_oklab,var(--accent),var(--text)_14%)] hover:[box-shadow:var(--btn-shadow-hover)]",
         destructive:
-          "bg-destructive text-card [box-shadow:var(--btn-shadow)] hover:bg-[color-mix(in_oklab,var(--bad),var(--text)_14%)]",
+          "border-(length:--bw-ctl) border-transparent bg-destructive text-card [box-shadow:var(--btn-shadow)] hover:bg-[color-mix(in_oklab,var(--bad),var(--text)_14%)]",
         outline:
           "border-(length:--bw-ctl) border-input bg-card [box-shadow:var(--btn-shadow)] hover:bg-accent hover:text-accent-foreground hover:[box-shadow:var(--btn-shadow-hover)]",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "border-(length:--bw-ctl) border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
