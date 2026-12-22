@@ -1,3 +1,6 @@
 [
-  { "name": "da-lam-1", "do": [{ "click": "[data-lam=phong]" }] }
+  { "name": "da-lam-1", "do": [{ "click": "[data-lam=phong]" }] },
+  { "name": "meo", "do": [{ "click": "[data-lam=canh-bao]" }] },
+  { "name": "xong-het", "do": [{ "click": "[data-lam=phong]" }, { "click": "[data-lam=moi]" }, { "check": "#sw-mat" }] },
+  { "name": "tat-han", "do": [{ "click": "#tat-bat-dau" }] }
 ]
