@@ -225,6 +225,12 @@ describe("scoreImage", () => {
     expect(s.findings.map((f) => f.check)).toEqual(expect.arrayContaining(["vector", "resolution"]));
     expect(s.findings.find((f) => f.check === "resolution")?.gate).toBe("hard");
   });
+  it("the grayscale finding claims only what was measured: lightness, not color blindness (22/12/2026)", () => {
+    const s = scoreImage(base({ kind: "logo", colors: 2, mono: { credit: 0, pairs: [{ a: "#e0f0fa", b: "#ffc84e", ratio: 1.32, weight: 1 }] } }));
+    const mono = s.findings.find((f) => f.check === "mono")!.detail;
+    expect(mono).toContain("in grayscale they merge");
+    expect(mono).not.toContain("color-blind");
+  });
   it("grades", () => {
     expect([grade(90), grade(75), grade(55), grade(20)]).toEqual(["good", "fair", "weak", "poor"]);
   });
