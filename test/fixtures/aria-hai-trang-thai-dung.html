@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Cây thư mục: bấm dãy là mở, không chọn</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 48rem; }
+h1, h2, h3 { line-height: 1.3; }
+.btn { font: inherit; min-height: 2.75rem; padding: .5rem .875rem; border: 1px solid #555; border-radius: .5rem; background: #fff; color: #1a1a1a; cursor: pointer; }
+:focus-visible { outline: 3px solid #0b4f8a; outline-offset: 2px; }
+.cay, .cay ul { list-style: none; margin: 0; padding-left: 1.25rem; }
+.cay span { display: inline-block; padding: .625rem .5rem; min-height: 2.75rem; cursor: pointer; }
+[aria-expanded=false] > ul { display: none; }
+[aria-expanded=false] > span::before { content: "▸ "; }
+[aria-expanded=true] > span::before { content: "▾ "; }
+.mo > ul { display: block !important; }
+</style>
+</head>
+<body>
+<main><h1 id="h">Vị trí kệ</h1>
+<ul class="cay" role="tree" aria-labelledby="h">
+<li role="treeitem" aria-expanded="false" aria-selected="false" tabindex="0" id="day-a"><span>Dãy A</span><ul role="group"><li role="treeitem" aria-selected="false" tabindex="-1" id="ke-a1"><span>Kệ A1</span></li><li role="treeitem" aria-selected="false" tabindex="-1"><span>Kệ A2</span></li></ul></li>
+</ul></main>
+<script>
+const cay = document.querySelector(".cay"), muc = () => [...cay.querySelectorAll("[role=treeitem]")];
+const toi = (x) => { muc().forEach((y) => (y.tabIndex = y === x ? 0 : -1)); x.focus(); };
+const bam = (x) => { toi(x); if (x.hasAttribute("aria-expanded")) { x.setAttribute("aria-expanded", x.getAttribute("aria-expanded") !== "true"); } else muc().forEach((y) => y.setAttribute("aria-selected", y === x)); };
+cay.addEventListener("click", (e) => { const x = e.target.closest("[role=treeitem]"); if (x) bam(x); });
+cay.addEventListener("keydown", (e) => { const l = muc(), i = l.indexOf(document.activeElement); if (e.key === "ArrowDown" && l[i + 1]) toi(l[i + 1]); if (e.key === "ArrowUp" && l[i - 1]) toi(l[i - 1]); if (e.key === "Enter") bam(l[i]); });
+</script>
+</body>
+</html>

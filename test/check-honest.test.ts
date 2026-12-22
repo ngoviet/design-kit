@@ -180,7 +180,7 @@ describe("what was not measured is said wherever the gate gives up", () => {
     expect((await run([...args, "--recheck", id!], d)).out).toMatch(new RegExp(`^ {2}${id},still there,`, "m"));
     const again = (await run(args, d)).out;
     expect(again).toContain("--sweep skipped for this page");
-    expect(cell(again, "overflow")).toBe("some sizes not measured on 1 of 1 page, ok where measured");
+    for (const id of ["overflow", "text-covered", "sticky", "measure"]) expect(cell(again, id), id).toBe("some sizes not measured on 1 of 1 page, ok where measured");
     expect(again).not.toMatch(/^fixed_since_last/m);
   }, 180_000);
 

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Nhãn của công tắc tự làm, Tab tới được</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 48rem; }
+h1, h2, h3 { line-height: 1.3; }
+.btn { font: inherit; min-height: 2.75rem; padding: .5rem .875rem; border: 1px solid #555; border-radius: .5rem; background: #fff; color: #1a1a1a; cursor: pointer; }
+:focus-visible { outline: 3px solid #0b4f8a; outline-offset: 2px; }
+.ct { display: inline-block; width: 3rem; height: 1.75rem; border: 2px solid #555; border-radius: 1rem; }
+.ct[aria-checked=true] { border-width: 6px; }
+.dong { display: flex; gap: .75rem; align-items: center; min-height: 2.75rem; }
+label { cursor: pointer; }
+</style>
+</head>
+<body>
+<main><h1>Cài đặt thông báo</h1><div class="dong"><div class="ct" role="switch" id="bao" tabindex="0" aria-checked="false" aria-labelledby="nb"></div><label for="bao" id="nb">Báo khi có đơn mới</label></div><p><button type="button" class="btn">Lưu</button></p></main>
+<script>
+const s = document.getElementById("bao"), doi = () => s.setAttribute("aria-checked", s.getAttribute("aria-checked") !== "true");
+s.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); doi(); } });
+document.getElementById("nb").addEventListener("click", () => { s.focus(); doi(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+[
+  {"name": "mo", "do": [{"click": "#day-a > span"}]}
+]

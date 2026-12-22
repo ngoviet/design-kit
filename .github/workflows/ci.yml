@@ -82,3 +82,9 @@ jobs:
             echo "::error::Impeccable did not measure every page: ${row:-no impeccable row}"
             exit 1
           fi
+          # Phép đo cứng nào chưa cho kết quả thì dòng status nói "(not measured: …)": "pass" kèm đuôi đó không phải là đạt.
+          status=$(grep -m 1 -E '^status:' /tmp/gate.txt || true)
+          if [ -z "$status" ] || grep -Fq '(not measured:' <<< "$status"; then
+            echo "::error::A hard check did not run everywhere: ${status:-no status line}"
+            exit 1
+          fi

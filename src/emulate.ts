@@ -668,6 +668,8 @@ function ariaAfter(): Array<{ where: string; detail: string }> {
   const out: Array<{ where: string; detail: string }> = [];
   const own = a.own.text !== b.own.text || a.own.icons !== b.own.icons || (a.own.tokens !== b.own.tokens && a.own.look !== b.own.look);
   const around = a.regions.length ? a.regionShown !== b.regionShown : a.texts.join("\n") !== b.texts.join("\n");
+  // Mục cây có cả aria-expanded và aria-selected: cú bấm đổi một trong hai là trang có báo trạng thái, không đòi cả hai (22/12/2026).
+  const moved = Object.entries(a.attrs).some(([attr, was]) => el.getAttribute(attr) !== was);
   for (const [attr, was] of Object.entries(a.attrs)) {
     const now = el.getAttribute(attr);
     const ids = b.regions.map((e) => `#${e.id}`).join(" ");
@@ -679,7 +681,7 @@ function ariaAfter(): Array<{ where: string; detail: string }> {
       out.push({ where, detail: `aria-expanded is "false" after the click showed the region it controls (${ids}): it is the wrong way round` });
       continue;
     }
-    if (now !== was) continue;
+    if (now !== was || moved) continue;
     // Bấm lại tab hay ô radio đang chọn: giữ nguyên là đúng.
     if (was === "true" && (attr === "aria-selected" || (attr === "aria-checked" && /^(radio|menuitemradio|option)$/.test(el.getAttribute("role") ?? "")))) continue;
     if (own || around) out.push({ where, detail: `the click changes what is shown but ${attr} stays "${was ?? ""}": update it in the same handler, a screen reader still announces the old state` });
@@ -701,7 +703,8 @@ export function ariaStateWatch(): { watch: ActionWatch; findings: EmulateFinding
       async before(page, action) {
         armed = false;
         if (action.click === undefined) return;
-        const h = await page.waitForSelector(action.click, { state: "visible", timeout: 1500 });
+        // Bằng hạn của chính cú bấm (steps.ts): nút hiện muộn 2 giây thì bấm được mà phép đo này từng lặng lẽ bỏ qua (22/12/2026).
+        const h = await page.waitForSelector(action.click, { state: "visible", timeout: 5000 });
         await page.evaluate(installKeyLib);
         await page.evaluate(installAria);
         armed = await h.evaluate(ariaBefore);

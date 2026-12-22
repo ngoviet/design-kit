@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Số đơn theo giờ</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 48rem; }
+h1, h2, h3 { line-height: 1.3; }
+.btn { font: inherit; min-height: 2.75rem; padding: .5rem .875rem; border: 1px solid #555; border-radius: .5rem; background: #fff; color: #1a1a1a; cursor: pointer; }
+:focus-visible { outline: 3px solid #0b4f8a; outline-offset: 2px; }
+.o { display: grid; grid-template-columns: repeat(7, 2.75rem); }
+.o > * { width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid transparent; border-radius: .5rem; background: #fff; color: #1a1a1a; font: inherit; text-align: center; }
+</style>
+</head>
+<body>
+<main><h1>Số đơn theo giờ</h1><p>Hôm nay, từ 7 giờ tới 20 giờ</p>
+<div class="o" id="o"></div></main>
+<script>
+document.getElementById("o").innerHTML = [12, 35, 48, 27, 19, 64, 71, 58, 33, 26, 45, 90, 82, 14].map((n) => `<button type="button" aria-label="${n} đơn">${n}</button>`).join("");
+</script>
+</body>
+</html>

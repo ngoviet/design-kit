@@ -32,6 +32,8 @@ export const ONLY: Partial<Record<CheckId, "first" | "state">> = {
 export interface Gap {
   check: string;
   render?: string;
+  /** Chỉ một luật của phép đo hỏng (tên như cột `where`: luật axe tự ném lỗi), các luật khác vẫn cho kết quả. */
+  where?: string;
 }
 
 /**
@@ -39,8 +41,9 @@ export interface Gap {
  * đo; hỏng ở vài lần thì giữ từng lần.
  */
 export function settleGaps(gaps: Gap[], done: ReadonlySet<string>): Gap[] {
-  const whole = new Set(gaps.filter((g) => g.render === undefined || !done.has(g.check)).map((g) => g.check));
-  const part = new Map(gaps.filter((g) => !whole.has(g.check)).map((g) => [`${g.check}|${g.render}`, g]));
+  const rule = (g: Gap): boolean => g.where !== undefined;
+  const whole = new Set(gaps.filter((g) => !rule(g) && (g.render === undefined || !done.has(g.check))).map((g) => g.check));
+  const part = new Map(gaps.filter((g) => !whole.has(g.check)).map((g) => [`${g.check}|${g.render}|${g.where ?? ""}`, g]));
   return [...[...whole].map((check) => ({ check })), ...part.values()];
 }
 
@@ -49,6 +52,8 @@ export interface GapCount {
   due: number;
   whole: number;
   part: number;
+  /** Số trang có luật hỏng trong khi các luật khác vẫn đo được. */
+  rules?: number;
   /** Mọi trang nó phải đo đều không có gì để đo (trắng, không mở được). */
   blank?: boolean;
 }
@@ -58,7 +63,7 @@ export function resultCell(hard: number, soft: number, g: GapCount): string {
   const counts = [hard && `${hard} hard`, soft && `${soft} soft`].filter(Boolean).join(", ");
   if (g.blank || (g.whole > 0 && g.whole >= g.due)) return [counts, "not measured"].filter(Boolean).join(", ");
   const of = `of ${g.due} page${g.due > 1 ? "s" : ""}`;
-  const gaps = [g.whole && `not measured on ${g.whole} ${of}`, g.part && `some sizes not measured on ${g.part} ${of}`].filter(Boolean).join(", ");
+  const gaps = [g.whole && `not measured on ${g.whole} ${of}`, g.part && `some sizes not measured on ${g.part} ${of}`, g.rules && `some rules not measured on ${g.rules} ${of}`].filter(Boolean).join(", ");
   if (!gaps) return counts || "ok";
   return counts ? `${counts}, ${gaps}` : `${gaps}, ok where measured`;
 }
@@ -68,7 +73,10 @@ export function resultCell(hard: number, soft: number, g: GapCount): string {
  * giấu phép đo chưa chạy. Rỗng khi mọi phép đo cứng đã đo mọi trang (thiếu vài khổ thì bảng nói).
  */
 export function statusGaps(rows: Array<{ check: string; gate: Gate; gaps: GapCount }>): string {
-  const list = rows.filter((x) => x.gate === "hard" && x.gaps.whole > 0).map((x) => (x.gaps.whole >= x.gaps.due ? x.check : `${x.check} on ${x.gaps.whole}`));
+  const list = rows.filter((x) => x.gate === "hard").flatMap(({ check, gaps: g }) => [
+    ...(g.whole > 0 ? [g.whole >= g.due ? check : `${check} on ${g.whole}`] : []),
+    ...(g.rules ? [`some ${check} rules on ${g.rules}`] : []),
+  ]);
   return list.length ? ` (not measured: ${list.join(", ")})` : "";
 }
 

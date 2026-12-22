@@ -1,7 +1,7 @@
-import type { Browser, BrowserContext, BrowserContextOptions, Page } from "playwright-core";
+import type { Browser, BrowserContext, BrowserContextOptions, Page, Request, Response } from "playwright-core";
 import { sha } from "./cache.js";
 import { installVitals, probeVisible } from "./probe.js";
-import { LATE_MS, type NetWatch, settlePage, watchNetwork } from "./settle.js";
+import { fontsReady, LATE_MS, leftPage, MOVES_MAX, type NetWatch, settlePage, watchNetwork } from "./settle.js";
 
 /**
  * Nạp trang. Mọi lần mở trang có đo đều đi qua đây hay `openPage` của check.ts, để không lần nào quên ba điều từng làm cổng nói sai:
@@ -52,7 +52,7 @@ export async function waitForContent(page: Page, idleAt: number): Promise<number
     if (await seen()) {
       const at = Date.now() - idleAt;
       // Nội dung vừa tới thường kéo theo font và ảnh: chờ font xong và một nhịp ngắn cho bố cục ổn định.
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await fontsReady(page);
       await page.waitForTimeout(500);
       return at;
     }
@@ -60,10 +60,124 @@ export async function waitForContent(page: Page, idleAt: number): Promise<number
   return -1;
 }
 
+/** Trang tự rời tài liệu cổng đang đo: tới đâu, và bao lâu sau khi cổng bắt đầu đo (0: chưa kịp đứng yên lần nào). */
+export interface Moved {
+  to: string;
+  after: number;
+}
+
+/** Trang không chịu đứng yên ở một tài liệu (tự nạp lại mãi, chuyển vòng quanh). */
+export class PageMovedError extends Error {
+  constructor(readonly moved: Moved) {
+    super(`the page keeps going to ${moved.to} by itself`);
+  }
+}
+
+export interface DocWatch {
+  /** Số tài liệu khung chính đã mở; `history.pushState` và neo không tính. */
+  count(): number;
+  /** Địa chỉ của tài liệu mới nhất, sau mọi chuyển hướng của máy chủ. */
+  at(): string;
+  /** Từ đây trang phải đứng yên: nó sang tài liệu khác thì đóng luôn, để không phép đo nào đo nhầm trang đích dưới tên trang này. */
+  guard(): void;
+  /** Cho phép chuyển trang: thao tác của một trạng thái, lượt ngoại tuyến tự nạp lại. */
+  hold(): void;
+  moved(): Moved | undefined;
+}
+
+/** Theo dõi tài liệu của khung chính. Gắn trước goto. */
+export function watchDocs(page: Page, onMoved?: (m: Moved) => void): DocWatch {
+  let count = 0;
+  let at = "";
+  let since = 0;
+  let asked = false;
+  let moved: Moved | undefined;
+  const mine = (q: Request): boolean => {
+    try {
+      return q.isNavigationRequest() && q.frame() === page.mainFrame();
+    } catch {
+      return false; // yêu cầu của service worker không có khung
+    }
+  };
+  page.on("request", (q) => void (asked ||= mine(q)));
+  // Tải tệp xuống, HTTP 204: trang ở nguyên.
+  page.on("requestfailed", (q) => void (asked &&= !mine(q)));
+  page.on("framenavigated", (f) => {
+    if (f !== page.mainFrame() || !asked) return;
+    asked = false;
+    count++;
+    at = f.url();
+    if (!since || moved) return;
+    moved = { to: at, after: Date.now() - since };
+    onMoved?.(moved);
+    void page.close().catch(() => undefined);
+  });
+  return { count: () => count, at: () => at, guard: () => void (since = Date.now()), hold: () => void (since = 0), moved: () => moved };
+}
+
+/** Trang nào từng tự chuyển sau khi cổng đã bắt đầu đo, và phải đợi thêm bao lâu để nó chuyển xong: mọi lần nạp sau của địa chỉ đó đợi trước. */
+const PATIENCE = new Map<string, number>();
+/** Trang chuyển trong ngần này thì đo lại từ đầu, đợi nó chuyển xong; chuyển muộn hơn là việc của trang (đếm ngược, làm mới định kỳ). */
+export const EARLY_MOVE_MS = 2_000;
+export const waitForMove = (url: string, m: Moved): void => void PATIENCE.set(url, m.after + 500);
+
+/**
+ * Đợi trang vừa mở đứng yên: `load`, font, mạng, nội dung đến muộn. Trang tự chuyển hay tự nạp lại trong lúc đó (chưa đăng nhập thì về
+ * trang đăng nhập, có bản mới thì nạp lại một lần) thì đợi tài liệu mới; tới 22/12/2026 nó làm đổ cả lượt, mất luôn kết quả trang lành.
+ * Xong thì canh: từ đó trang phải ở yên. `late` như waitForContent.
+ */
+export async function landed(page: Page, net: NetWatch, docs: DocWatch, url: string): Promise<{ capped: boolean; late: number }> {
+  let more = PATIENCE.get(url) ?? 0;
+  for (let i = 0; i <= MOVES_MAX; i++) {
+    const n = docs.count();
+    try {
+      await page.waitForLoadState("load", { timeout: 45_000 });
+      const { capped } = await settlePage(page, net);
+      const late = await waitForContent(page, Date.now());
+      if (more) await page.waitForTimeout(more);
+      more = 0;
+      if (docs.count() === n) {
+        docs.guard();
+        return { capped, late };
+      }
+    } catch (e) {
+      if (!leftPage(e)) throw e;
+    }
+  }
+  throw new PageMovedError({ to: docs.at(), after: 0 });
+}
+
+/** Mở địa chỉ. Trang chuyển đi trước cả `load` thì goto báo bị cắt ngang: không phải lỗi, `landed` đợi tiếp. */
+export async function openUrl(page: Page, url: string): Promise<Response | null> {
+  try {
+    return await page.goto(url, { waitUntil: "load", timeout: 45_000 });
+  } catch (e) {
+    if (leftPage(e)) return null;
+    throw e;
+  }
+}
+
+/** Cùng một trang: bỏ `?`, `#`, và những khác biệt máy chủ hay tự sửa (`www.`, https, `/` cuối, `index.html`, `.html`). */
+export function sameAddress(a: string, b: string): boolean {
+  const plain = (u: string): string => {
+    try {
+      const x = new URL(u);
+      return x.host.replace(/^www\./, "") + decodeURIComponent(x.pathname).replace(/(?:\/index)?(?:\.html?)?\/?$/i, "");
+    } catch {
+      return u.replace(/[?#].*$/, "");
+    }
+  };
+  return plain(a) === plain(b);
+}
+
+/** Địa chỉ viết gọn: bỏ tên máy chủ tĩnh của cổng. */
+export const shortUrl = (u: string): string => u.replace(/^https?:\/\/127\.0\.0\.1:\d+/, "");
+
 export interface ExtraLoad {
   ctx: BrowserContext;
   page: Page;
   net: NetWatch;
+  docs: DocWatch;
   /** Lỗi script chưa bắt của lần nạp này, tích luỹ tới khi đóng. */
   errs: string[];
 }
@@ -78,9 +192,11 @@ export class BlankPageError extends Error {}
 export async function withPage<T>(browser: Browser, url: string, options: BrowserContextOptions, deps: DepBook, measure: (x: ExtraLoad) => Promise<T>): Promise<T> {
   const ctx = await browser.newContext(options);
   let hashed = async (): Promise<void> => undefined;
+  let docs: DocWatch | undefined;
   try {
     const page = await ctx.newPage();
     const net = watchNetwork(page);
+    docs = watchDocs(page);
     const bodies = watchDeps(page, deps);
     // Còn yêu cầu mở (luồng sự kiện) thì thân của nó không bao giờ xong: khỏi đợi, trang đó vốn không đệm được.
     hashed = async () => (net.inflight() ? undefined : Promise.race([bodies(), new Promise<void>((ok) => setTimeout(ok, 2_000))]));
@@ -88,11 +204,13 @@ export async function withPage<T>(browser: Browser, url: string, options: Browse
     page.on("pageerror", (e) => errs.push(uncaught(e)));
     // Ghi các host của shadow root đóng: thiếu nó thì trang vẽ trong đó bị coi là trắng.
     await page.addInitScript(installVitals);
-    const res = await page.goto(url, { waitUntil: "load", timeout: 45_000 });
+    const res = await openUrl(page, url);
     if (res && res.status() >= 400) throw new Error(`HTTP ${res.status()} in this load`);
-    await settlePage(page, net);
-    if ((await waitForContent(page, Date.now())) < 0) throw new BlankPageError("the page shows nothing in this load");
-    return await measure({ ctx, page, net, errs });
+    if ((await landed(page, net, docs, url)).late < 0) throw new BlankPageError("the page shows nothing in this load");
+    return await measure({ ctx, page, net, docs, errs });
+  } catch (e) {
+    const m = docs?.moved();
+    throw m ? new Error(`the page went to ${shortUrl(m.to)} by itself in this load`) : e;
   } finally {
     await hashed();
     await ctx.close().catch(() => undefined);
