@@ -125,6 +125,9 @@
   .khoang-chon label:has(:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
   @media (forced-colors: active) { .khoang-chon label:has(:checked) { background: Highlight; color: HighlightText; forced-color-adjust: none; } }
 
+  /* Máy xin tương phản cao: chữ màu trên nền nhạt về màu chữ chính (7:1). */
+  @media (prefers-contrast: more) { .khoang-chon label:has(:checked), .bd .badge { color: var(--text); } }
+
   .luoi-bd { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 56rem) { .luoi-bd { grid-template-columns: repeat(6, minmax(0, 1fr)); } .luoi-bd > * { grid-column: span 3; } .luoi-bd > .bd-rong { grid-column: 1 / -1; } .luoi-bd > .bd-ba { grid-column: span 2; } }
 </style>
