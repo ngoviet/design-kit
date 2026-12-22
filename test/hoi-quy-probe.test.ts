@@ -126,6 +126,77 @@ describe("body-lh and measure: padding is not a line of text", () => {
   });
 });
 
+describe("measure is the longest real line, not what the box could hold (issue 4)", () => {
+  const CSS = "main{max-width:680px;margin:0 auto}p,ul{margin:0 0 16px}.msg{padding:12px 16px;border:1px solid #2f6f3e}.bao{display:flex;gap:12px}.bao p{margin:0;flex:1}.icon{flex:none;width:48px;height:48px}";
+  const DAI = "Phòng khám mở cửa từ thứ hai tới thứ bảy, buổi sáng nhận bệnh từ bảy giờ, buổi chiều nhận bệnh tới bốn giờ rưỡi, chủ nhật chỉ trực cấp cứu. ".repeat(3).trim();
+  const look = (body: string, css = ""): Promise<{ measure: string[]; lh: string[] }> => on(CSS + css, body, async (p) => {
+    const r = await p.evaluate(probePage);
+    const row = (h: { where: string; value: string }): string => `${/#([\w-]+)/.exec(h.where)?.[1] ?? h.where} ${h.value}`;
+    return { measure: r.measure.map(row), lh: r.bodyTight.map(row) };
+  });
+  /** Số ký tự của dòng dài nhất, đếm từng ký tự bằng Range: mốc độc lập với cách chia bề rộng của phép đo. */
+  const counted = (body: string, css: string): Promise<number> => on(CSS + css, body, (p) => p.evaluate(() => {
+    const rows = new Map<number, number>();
+    const range = document.createRange();
+    const walker = document.createTreeWalker(document.querySelector("#x")!, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (t.parentElement!.tagName === "SUP") continue;
+      for (let i = 0; i < t.textContent!.length; i++) {
+        range.setStart(t, i);
+        range.setEnd(t, i + 1);
+        const q = range.getBoundingClientRect();
+        if (q.width > 0) rows.set(Math.round(q.bottom), (rows.get(Math.round(q.bottom)) ?? 0) + 1);
+      }
+    }
+    return Math.max(...rows.values());
+  }));
+
+  it("a short message in a padded or stretched box, and two short lines broken by <br>, are not long lines", async () => {
+    expect(await look('<p id="a" class="msg">Đã ghi.</p><p id="b">Đã ghi.</p><p id="c" class="msg" style="line-height:1.4">Đã ghi.</p><div class="bao"><span class="icon"></span><p id="d">Đã ghi.</p></div>')).toEqual({ measure: [], lh: [] });
+    expect(await look('<p id="e">Dòng ngắn thứ nhất<br>Dòng ngắn thứ hai</p>')).toEqual({ measure: [], lh: [] });
+  });
+  it("a paragraph that really wraps past 80 characters still is, and the number is its longest line", async () => {
+    for (const [css, body] of [
+      ["", `<p id="x">${DAI}</p>`],
+      [".msg{box-sizing:border-box}", `<p id="x" class="msg">${DAI}</p>`],
+      ["", `<p id="x">${DAI.replace("thứ bảy", "<strong>thứ bảy</strong>").replace("bốn giờ rưỡi", '<a href="#">bốn giờ rưỡi</a><sup>1</sup>')}</p>`],
+      ["p{transform:scale(.8);transform-origin:0 0}", `<p id="x">${DAI}</p>`],
+    ] as const) {
+      const { measure } = await look(body, css);
+      const said = Number(/^x ~(\d+) chars\/line$/.exec(measure[0] ?? "")?.[1]);
+      const real = await counted(body, css);
+      expect(real, css + body.slice(0, 60)).toBeGreaterThan(80);
+      expect(Math.abs(said - real), `said ${said}, counted ${real}`).toBeLessThanOrEqual(4);
+    }
+    expect((await look(`<p id="x" style="line-height:1.2">${DAI}</p>`)).lh).toEqual(["x 1.20"]);
+  });
+  it("side by side blocks are not added up, a nested paragraph speaks for itself, a long block inside an item is still found", async () => {
+    const half = "Hai cột ngắn cạnh nhau trong một mục";
+    expect((await look(`<ul><li id="x">Giờ mở cửa<div style="display:grid;grid-template-columns:1fr 1fr"><div>${half}<br>${half}</div><div>${half}<br>${half}</div><div>${half}</div><div>${half}</div></div></li></ul>`, "main{max-width:900px}")).measure).toEqual([]);
+    expect((await look(`<ul><li id="x">Giờ mở cửa<p id="y">${DAI}</p></li></ul>`)).measure).toEqual([expect.stringMatching(/^y ~\d+/)]);
+    expect((await look(`<ul><li id="x">Giờ mở cửa<div>${DAI}</div></li></ul>`)).measure).toEqual([expect.stringMatching(/^x ~\d+/)]);
+  });
+});
+
+describe("long-form counts the fields a person sees (issue 4)", () => {
+  const o = (n: number): string => Array.from({ length: n }, (_, i) => `<label>Ô ${i + 1} <input name="o${i + 1}"></label>`).join("");
+  const fields = (body: string, open = false): Promise<{ seen: number; typing: number }> => on("label{display:block}", body, async (p) => {
+    if (open) await p.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
+    const r = await p.evaluate(probePage);
+    return { seen: r.visibleFields, typing: r.typingFields.length };
+  });
+  const DETAILS = `<details><summary>Người liên hệ</summary>${o(8)}<label>Tỉnh <select><option>A</option></select></label></details>` +
+    `<details><summary>Thanh toán <input name="tim" aria-label="Lọc"></summary>${o(3)}<label>Ghi chú <textarea></textarea></label><label><input type="radio" name="kieu"> Tiền mặt</label><label><input type="radio" name="kieu"> Chuyển khoản</label><label><input type="checkbox"> Hoá đơn</label></details>`;
+  it("fields inside a closed <details> wait there: only the one in the summary counts, but the text size of all is still read", async () => {
+    expect(await fields(DETAILS)).toEqual({ seen: 1, typing: 14 });
+    expect(await fields(DETAILS, true)).toEqual({ seen: 16, typing: 14 });
+  });
+  it("fields below the fold in content-visibility: auto, and custom checkboxes with a hidden input, still count", async () => {
+    expect((await fields(`<div style="min-height:2400px"></div><form style="content-visibility:auto;contain-intrinsic-size:auto 900px">${o(13)}</form>`)).seen).toBe(13);
+    expect((await fields('<label><input type="checkbox" style="opacity:0;position:absolute"><span>Bật báo</span></label>')).seen).toBe(1);
+  });
+});
+
 describe("guide: an empty message at the top of the page", () => {
   const dead = async (body: string, root = "body"): Promise<string[]> => {
     const p = await browser.newPage();

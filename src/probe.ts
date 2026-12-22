@@ -174,10 +174,13 @@ export function probePage(): ProbeResult {
     // Hàng một dòng cao nhờ min-height, nút hay hình: hỏi lại chính các dòng chữ, chỉ khi sắp báo. Dòng mới là khi đáy hộp chữ xuống quá
     // nửa giãn dòng (chữ to cùng dòng lệch ít hơn; chỉ số trên, dưới thì bỏ qua). Chữ đi vào qua slot, nằm trong cây bóng, bị xoay hay viết dọc thì giữ
     // cách đếm theo chiều cao (25/11/2026).
+    const opaque = (): boolean => {
+      const [, b, c] = lin(el);
+      return b !== 0 || c !== 0 || cs.writingMode !== "horizontal-tb" || Array.from(el.querySelectorAll("*")).some((x) => x.tagName === "SLOT" || x.shadowRoot);
+    };
     const manyLines = (): boolean => {
       if (tall < 2) return false;
-      const [, b, c] = lin(el);
-      if (b || c || cs.writingMode !== "horizontal-tb" || Array.from(el.querySelectorAll("*")).some((x) => x.tagName === "SLOT" || x.shadowRoot)) return true;
+      if (opaque()) return true;
       const range = document.createRange();
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       let min = Infinity;
@@ -194,6 +197,31 @@ export function probePage(): ProbeResult {
       }
       return false;
     };
+    // Bề rộng dòng chữ rộng nhất đang có thật, không phải sức chứa của hộp: hai dòng 18 ký tự ngắt bằng <br> từng bị báo "~86 chars/line"
+    // (issue 4, 22/12/2026). Mảnh chữ gom theo khối chứa gần nhất rồi theo đáy hộp chữ, nên hai cột cạnh nhau không cộng thành một dòng. Đoạn, mục
+    // danh sách lồng bên trong được đo riêng. Không đọc được dòng thì giữ bề rộng hộp (`box`).
+    const widestLine = (box: number, kx: number): number => {
+      if (opaque()) return box;
+      const range = document.createRange();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const open = new Map<Element, { bottom: number; width: number }>();
+      let widest = 0;
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        let block = t.parentElement!;
+        while (block !== el && /^(inline|contents|ruby)/.test(getComputedStyle(block).display)) block = block.parentElement!;
+        const own = block.closest("p, li, dd, blockquote");
+        if (own !== el && own && el.contains(own)) continue;
+        range.selectNodeContents(t);
+        for (const q of Array.from(range.getClientRects())) {
+          if (q.width <= 0) continue;
+          let row = open.get(block);
+          if (!row || Math.abs(q.bottom - row.bottom) > (lhRaw * k) / 2) open.set(block, (row = { bottom: q.bottom, width: 0 }));
+          row.width += q.width;
+          widest = Math.max(widest, row.width);
+        }
+      }
+      return widest / kx;
+    };
     // Chữ phụ (gợi ý dưới ô, chú thích) có màu khác chữ thân: 14px là đúng thang, không tính là thân chữ nhỏ.
     const secondary = cs.color !== bodyColor;
     if (isBody && !secondary && text.length > 40 && fs * k < 16) out.bodySmall.push({ where: label(el), value: px(fs, k) });
@@ -206,8 +234,11 @@ export function probePage(): ProbeResult {
       const sample = (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 400);
       const avg = sample ? canvas.measureText(sample).width / sample.length : 0;
       const [a, b] = lin(el);
-      const width = el.getBoundingClientRect().width / (Math.hypot(a, b) || 1) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      if (avg > 0 && width / avg > 80 && manyLines()) out.measure.push({ where: label(el), value: `~${Math.round(width / avg)} chars/line` });
+      const kx = Math.hypot(a, b) || 1;
+      const box = el.getBoundingClientRect().width / kx - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // Hộp không chứa nổi 80 ký tự thì khỏi đọc từng dòng.
+      const chars = avg > 0 && box / avg > 80 && manyLines() ? widestLine(box, kx) / avg : 0;
+      if (chars > 80) out.measure.push({ where: label(el), value: `~${Math.round(chars)} chars/line` });
     }
     const first = (cs.fontFamily.split(",")[0] || "").replace(/["']/g, "").trim();
     const key = first.toLowerCase();
@@ -240,6 +271,9 @@ export function probePage(): ProbeResult {
         disabled: inp.disabled === true,
       });
     }
+    // Ô chữ cất trong <details> đóng hay khối chưa mở: người dùng chưa thấy, không tính vào form dài (issue 4). Cỡ chữ của nó vẫn được ghi ở trên,
+    // vì mở ra là chạm vào được.
+    if (!proxied && !rendered(el)) continue;
     out.visibleFields++;
   }
   // Vùng cuộn ngang đang giấu nội dung (bảng bị cắt cột): không tràn trang nhưng người dùng phải cuộn trong khung.
