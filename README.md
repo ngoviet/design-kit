@@ -123,7 +123,7 @@ Requirements:
 From the latest release (no clone needed):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.5.0/design-kit-0.5.0.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.6.0/design-kit-0.6.0.tgz
 design-kit setup
 ```
 
@@ -284,7 +284,7 @@ recognisability, meaning and fit with the brand are judged there, not scored.
 | `design-kit inline <page.html> [--ra <out.html>] [--dry-run]` | Put the page's relatively linked stylesheets into `<style>` tags in place, keep font links, so it opens without a server |
 | `design-kit setup [--download] [--no-browser]` | Find a browser and the Impeccable engine; download the pinned engine when no engine is found (`--download`: always) |
 | `design-kit update` | Print the installed version and the command that installs a release from GitHub; installs nothing |
-| `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css>` | Re-hue a direction's accent (and neutrals) for a brand; every color pair still passes WCAG |
+| `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css> [--force]` | Re-hue a direction's accent (and neutrals) for a brand; every color pair still passes WCAG. A file it did not make is replaced only with `--force` |
 | `design-kit kiem-mau [<file.css> --huong <h>]` | Check every color-role pair for WCAG contrast and sRGB gamut, light and dark |
 
 Flags of `check`:
