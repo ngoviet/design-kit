@@ -432,6 +432,7 @@ describe("plugin hook: what counts as a check, and blocking once (22/12/2026)", 
       for (const [out, code] of [
         [await cli(["check", "a.html", "--stric"]), "VALIDATION_ERROR"],
         [await cli(["check", "a.html", "--no-cache"], { DK_BROWSER: join(d, "khong-co.exe") }), "BROWSER_MISSING"],
+        [await cli(["check", "http://127.0.0.1:1/a.html", "--no-cache", "--no-shots", "--no-impeccable", "--viewports", "390"]), "LOAD_FAILED"],
       ] as const) {
         expect(out).toContain(`code: ${code}`);
         expect([code, after(`Exit code 2\n${out}`, true)]).toEqual([code, expect.stringContaining("a.html")]);
@@ -448,11 +449,12 @@ describe("plugin hook: what counts as a check, and blocking once (22/12/2026)", 
       ["moved to the background", "Command running in background with ID: b1. Output is being written to: x", false, "design-kit check a.html"],
     ])("counts: %s", (_n, out, isError, cmd) => expect(after(out, isError, cmd)).toBe(""));
     it("reads the result of a command called from a script (its message is empty, the text is in hostContent)", () => {
-      const host = (content: string, is_error: boolean) =>
-        JSON.stringify({ type: "user", timestamp: iso(T + 4000), message: { content: [{ type: "tool_result", tool_use_id: "c1", content: "", is_error: false }] }, hostContent: [{ type: "tool_result", tool_use_id: "c1", content, is_error }] });
-      const go = (line: string) => stop(d, [user("sửa", T), use("e1", "Edit", { file_path: page }, T + 1000), use("c1", "Bash", { command: "design-kit check a.html" }, T + 2000), line]);
-      expect(go(host("Exit code 127\n/usr/bin/bash: line 1: design-kit: command not found", true))).toContain("a.html");
-      expect(go(host("status: pass", false))).toBe("");
+      // Dạng thật (transcript 22/12/2026): xong thì message rỗng và chữ ở hostContent; mã thoát khác 0 thì không có hostContent, chữ ở message như lệnh thường.
+      const host = (content: string) =>
+        JSON.stringify({ type: "user", timestamp: iso(T + 4000), message: { content: [{ type: "tool_result", tool_use_id: "c1", content: "", is_error: false }] }, hostContent: [{ type: "tool_result", tool_use_id: "c1", content, is_error: false }] });
+      const go = (line: string) => stop(d, [user("sửa", T), use("e1", "Edit", { file_path: page }, T + 1000), use("c1", "Bash", { command: "design-kit check a.html | tail -5" }, T + 2000), line]);
+      expect(go(host("/usr/bin/bash: line 1: design-kit: command not found"))).toContain("a.html");
+      expect(go(host("status: pass"))).toBe("");
     });
     it("an edit that failed changed nothing: the check before it still stands", () => {
       const L = [user("sửa", T), use("e1", "Edit", { file_path: page }, T + 1000), use("c1", "Bash", { command: "design-kit check a.html" }, T + 2000), result("c1", T + 3000, "status: pass"), use("e2", "Edit", { file_path: page }, T + 4000)];
