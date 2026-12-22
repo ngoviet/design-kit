@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<title>Hộp cuộn cao 100dvh: thanh công cụ dính lên tai thỏ sau khi cuộn</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { height: 100dvh; overflow-y: auto; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+h1 { margin: 0; padding: calc(1.5rem + env(safe-area-inset-top)) 1rem 1.5rem; font-size: 1.75rem; }
+.cong-cu { position: sticky; top: 0; display: flex; gap: 0.5rem; padding: 0.5rem 1rem; background: #f4f4f4; border-block: 1px solid #ccc; }
+button { font: inherit; min-height: 2.75rem; padding: 0 1rem; }
+ul { margin: 0; padding: 1rem 1rem 1rem 2rem; }
+li { min-height: 3rem; }
+</style>
+</head>
+<body>
+<main tabindex="0" aria-label="Nhật ký">
+  <h1>Nhật ký thiết bị</h1>
+  <div class="cong-cu"><button type="button">Hôm nay</button><button type="button">Tuần này</button></div>
+  <ul id="ds"></ul>
+</main>
+<script>
+document.getElementById("ds").innerHTML = Array.from({ length: 40 }, (_, i) => `<li>Camera cổng thấy người lúc ${String(6 + (i % 16)).padStart(2, "0")}:${String((i * 7) % 60).padStart(2, "0")}</li>`).join("");
+</script>
+</body>
+</html>

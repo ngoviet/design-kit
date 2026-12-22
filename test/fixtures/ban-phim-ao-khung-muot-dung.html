@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="text-scale" content="scale">
+<title>Bàn phím ảo: khung trong cuộn mượt</title>
+<style>
+html, body { height: 100%; }
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; display: flex; flex-direction: column; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+header { flex: 0 0 3.5rem; display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; background: #f4f4f4; border-bottom: 1px solid #ccc; }
+header a { display: inline-flex; align-items: center; min-height: 2.75rem; color: #0b4a8f; }
+main { flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth; padding: 1rem; }
+h1, h2 { line-height: 1.3; }
+label { display: block; margin-top: 1rem; font-weight: 600; }
+input { width: 100%; min-height: 2.75rem; font: inherit; padding: 0.5rem 0.75rem; border: 1px solid #666; border-radius: 0.5rem; }
+button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0 1.25rem; margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<header><strong>Lắp mạng tại nhà</strong><a href="#dat-lich">Đặt lịch</a></header>
+<main>
+  <h1>Khảo sát và lắp bộ phát Wi-Fi</h1>
+  <p>Kỹ thuật viên đo sóng từng phòng, đề xuất chỗ đặt bộ phát rồi mới báo giá.</p>
+  <p>Dây đi trong nẹp hoặc âm trần, mỗi phòng một điểm chờ để sau này thêm camera hay máy in.</p>
+  <p>Thiết bị bảo hành 24 tháng; trong 7 ngày đầu, chỗ nào còn yếu sóng thì quay lại chỉnh, không tính thêm tiền.</p>
+  <p>Làm từ thứ hai tới thứ bảy, 8 giờ tới 18 giờ. Nhà chung cư cần báo ban quản lý trước một ngày.</p>
+  <h2 id="dat-lich">Đặt lịch</h2>
+  <form>
+    <label for="ten">Họ và tên</label>
+    <input id="ten" name="ten" autocomplete="name">
+    <label for="sdt">Số điện thoại</label>
+    <input id="sdt" name="sdt" type="tel" autocomplete="tel">
+    <label for="dia-chi">Địa chỉ</label>
+    <input id="dia-chi" name="dia-chi" autocomplete="street-address">
+    <label for="phong">Số phòng cần phủ sóng</label>
+    <input id="phong" name="phong" type="number" min="1">
+    <label for="ghi-chu">Ghi chú cho kỹ thuật viên</label>
+    <input id="ghi-chu" name="ghi-chu" >
+    <button type="submit">Gửi yêu cầu</button>
+  </form>
+</main>
+</body>
+</html>

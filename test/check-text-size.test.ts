@@ -1,13 +1,16 @@
 // Cỡ chữ theo người đọc, giãn chữ, đơn vị cỡ chữ, bàn phím ảo, NFC và ngôn ngữ từng phần.
 import { describe, expect, it } from "vitest";
-import { check, rows } from "./gate.js";
+import { check, checkMany, rows } from "./gate.js";
 
 describe("text-zoom, text-spacing, font-unit", () => {
   it("reports px text once per selector, text that spacing cuts, and a viewport-unit font-size", async () => {
     const out = await check("phong-chu-sai");
-    expect(rows(out, "text-zoom")).toHaveLength(2);
-    expect(rows(out, "text-zoom").join("\n")).toMatch(/p\.nhap,/);
-    expect(rows(out, "text-zoom")[0]).toMatch(/p\.px,"text does not follow the reader's font size \(16px → 16px at 200%, 2 elements\)/);
+    const wide = rows(out, "text-zoom").filter((l) => !/light\/390$/.test(l));
+    expect(wide).toHaveLength(2);
+    expect(wide.join("\n")).toMatch(/p\.nhap,/);
+    // Khổ điện thoại chỉ thêm phần mất chữ và tràn, không lặp lại hai dòng trên (22/12/2026).
+    expect(rows(out, "text-zoom").filter((l) => /light\/390$/.test(l)).join("\n")).toMatch(/^\s+soft,text-zoom,page,page is 560px wide in a 390px screen[^\n]*$/);
+    expect(wide[0]).toMatch(/p\.px,"text does not follow the reader's font size \(16px → 16px at 200%, 2 elements\)/);
     expect(rows(out, "text-spacing").join("\n")).toMatch(/div#hop-hai-dong .*at 390px/);
     expect(rows(out, "text-spacing").join("\n")).toMatch(/div#hop-hai-dong .*at 1280px/);
     expect(rows(out, "font-unit").join("\n")).toMatch(/h1,.*4vw/);
@@ -22,9 +25,32 @@ describe("text-zoom, text-spacing, font-unit", () => {
     const fresh = await check("phong-chu-dung", "--viewports", "390,1280", "--fresh");
     for (const id of ["text-zoom", "text-spacing", "font-unit"]) expect(fresh).toContain(`${id},soft,ok`);
   }, 120_000);
+  it("tries larger text at phone width too, where the tab bar and the compact header live", async () => {
+    const { of } = await checkMany(["phong-chu-hep-sai", "phong-chu-hep-dung"], "--viewports", "390,1280", "--no-hover", "--no-density");
+    const l = of("phong-chu-hep-sai", "text-zoom");
+    expect(l.join("\n")).toMatch(/page is \d+px wide in a 390px screen with the reader's font size at 200%/);
+    expect(l.join("\n")).toMatch(/text cut off with the reader's font size at 200%/);
+    for (const x of l) expect(x).toMatch(/light\/390$/);
+    expect(of("phong-chu-hep-dung", "text-zoom")).toEqual([]);
+  }, 120_000);
+  it("says px mixed with viewport units ignores the reader's size, and only pure viewport units defeat zooming", async () => {
+    const { of } = await checkMany(["don-vi-px-dung", "don-vi-vw-sai"], "--viewports", "1280", "--no-hover", "--no-density");
+    const px = of("don-vi-px-dung", "font-unit");
+    expect(px).toHaveLength(3);
+    for (const x of px) expect(x).toMatch(/viewport units and px ignores the reader's font size/);
+    expect(of("don-vi-vw-sai", "font-unit").join("\n")).toMatch(/only in viewport units, so zooming cannot enlarge it/);
+  }, 120_000);
 });
 
 describe("virtual-keyboard", () => {
+  it("skips a field in a closed sheet, inert or slid off the screen", async () => {
+    const { of, out } = await checkMany(["ban-phim-ao-tam-dong-dung", "ban-phim-ao-tam-dong-tab"], "--viewports", "390", "--no-hover", "--no-density");
+    expect(of("ban-phim-ao-tam-dong-dung", "virtual-keyboard")).toEqual([]);
+    expect(of("ban-phim-ao-tam-dong-tab", "virtual-keyboard")).toEqual([]);
+    expect(out).toContain("virtual-keyboard,soft,ok");
+  }, 120_000);
+
+
   it("reports a field a fixed bottom bar covers and a field a fixed box cannot scroll to; leaves a bar that lets go on short screens", async () => {
     const bad = await check("ban-phim-ao-sai", "--viewports", "390,1280x720");
     expect(rows(bad, "virtual-keyboard").join("\n")).toMatch(/input#sdt,"with the on-screen keyboard open \(420px left\) the focused field is covered by div\.thanh-duoi \(fixed\)/);
@@ -40,7 +66,7 @@ describe("virtual-keyboard", () => {
     expect(await check("ban-phim-ao-sai", "--viewports", "1280x720")).toContain("virtual-keyboard,soft,skipped");
   }, 240_000);
 
-  it("measures only pages that ask the keyboard to resize them (Chrome 108+, Firefox 132+ and Safari only cover the page)", async () => {
+  it("measures only pages that ask the keyboard to resize them (by default Chrome, Firefox and Safari only cover the page)", async () => {
     const plain = await check("ban-phim-ao-mac-dinh", "--viewports", "390");
     expect(rows(plain, "virtual-keyboard")).toEqual([]);
     expect(plain).toMatch(/virtual-keyboard: the on-screen keyboard covers this page without resizing it/);

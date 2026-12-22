@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Máy gập đặt trên bàn: thanh dính chưa dính, cuộn là rời nếp</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.bia { height: 21.5rem; padding: 1rem; box-sizing: border-box; background: #d8e4ee; }
+.thanh { position: sticky; top: 0; display: flex; gap: 0.5rem; padding: 0.5rem 1rem; background: #f4f4f4; }
+.thanh button { font: inherit; min-height: 2.75rem; padding: 0 1rem; }
+main p { max-width: 20rem; padding: 0 1rem; }
+</style>
+</head>
+<body>
+<header class="bia"><h1>Album gia đình</h1></header>
+<div class="thanh" role="group" aria-label="Sắp xếp"><button type="button">Mới nhất</button><button type="button">Cũ nhất</button></div>
+<main id="ds"></main>
+<script>
+document.getElementById("ds").innerHTML = Array.from({ length: 30 }, (_, i) => `<p>Ảnh số ${i + 1}, chụp ở Đà Lạt tháng mười hai.</p>`).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Card kiểu Home Assistant: nút trên từng hàng chỉ hiện khi rê</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mạng nhà</h1>
+  <bang-thiet-bi></bang-thiet-bi>
+</main>
+<script>
+customElements.define("ha-card", class extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" }).innerHTML = `<style>:host { display: block; border: 1px solid #999; border-radius: 0.75rem; }</style><slot></slot>`;
+  }
+});
+customElements.define("bang-thiet-bi", class extends HTMLElement {
+  connectedCallback() {
+    const may = ["Camera cổng", "NAS lưu trữ", "Tivi phòng khách"];
+    this.attachShadow({ mode: "open" }).innerHTML = `
+      <style>
+        .hang { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 1rem; min-height: 3rem; }
+        .hang button { visibility: hidden; font: inherit; min-height: 2.75rem; padding: 0 1rem; }
+        .hang:hover button { visibility: visible; }
+      </style>
+      <ha-card>${may.map((m) => `<div class="hang"><span>${m}</span><button type="button">Khởi động lại</button></div>`).join("")}</ha-card>`;
+  }
+});
+</script>
+</body>
+</html>

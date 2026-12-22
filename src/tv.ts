@@ -1,5 +1,6 @@
 import type { Browser, Page } from "playwright-core";
 import { type DepBook, withPage } from "./load.js";
+import { instantScroll, scrollScreens } from "./scroll.js";
 import { settleAfterChange, twoFrames } from "./settle.js";
 
 /**
@@ -46,6 +47,24 @@ function probeTvText(min: number): { total: number; small: number; common: numbe
     for (let a = e; a; a = a.parentElement ?? ((a.getRootNode() as ShadowRoot).host || null)) if (a.hasAttribute("data-tv-ok")) return true;
     return false;
   };
+  // Sân khấu vẽ sẵn ở một cỡ rồi `transform: scale()` hay `zoom` cho vừa màn: cỡ chữ người xem thấy là cỡ đã phóng.
+  const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
+  const drawn = (e: Element): number => {
+    let k = (e as Element & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+    for (let a: Element | null = e; a; a = up(a)) {
+      const cs = getComputedStyle(a);
+      if (cs.display === "inline") continue;
+      if (cs.transform !== "none") {
+        const m = new DOMMatrixReadOnly(cs.transform);
+        k *= Math.hypot(m.c, m.d);
+      }
+      if (cs.scale && cs.scale !== "none") {
+        const [x, y] = cs.scale.split(/\s+/).map(Number);
+        k *= y ?? x ?? 1;
+      }
+    }
+    return k;
+  };
   let total = 0;
   let small = 0;
   const bySize = new Map<number, number>();
@@ -64,7 +83,7 @@ function probeTvText(min: number): { total: number; small: number; common: numbe
       if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1 || ok(el)) continue;
-      const px = Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10;
+      const px = Math.round(parseFloat(getComputedStyle(el).fontSize) * drawn(el) * 10) / 10;
       total += t.length;
       bySize.set(px, (bySize.get(px) ?? 0) + t.length);
       if (px < min - 0.05) {
@@ -90,8 +109,10 @@ export interface Edges {
 }
 
 /**
- * Chữ và điều khiển chạm vào dải mép (TV cắt mép, tai thỏ và thanh home của điện thoại). Trái, phải: mọi thứ; trên: thanh
- * cố định/dính, và mọi thứ khi trang ở đầu; dưới: thanh cố định/dính. Chạy trong trang, hàm tự chứa.
+ * Chữ và điều khiển chạm vào dải mép (TV cắt mép, tai thỏ và thanh home của điện thoại). Trái, phải: mọi thứ, trừ phần bị chính dải cuộn
+ * ngang của nó cắt (phim kế ló ra ở mép); trên: thanh cố định/dính, và mọi thứ chưa cuộn đi; dưới: thanh cố định/dính, và thứ mà cả trang lẫn
+ * hộp cuộn nào cũng không đưa đi chỗ khác được (vỏ ứng dụng cao 100dvh, 22/12/2026). Mép có khoảng chừa 0 thì không có gì che: bỏ qua. Chạy
+ * trong trang, hàm tự chứa.
  */
 export function probeEdges(e: Edges): Array<{ where: string; side: string; px: number }> {
   const W = document.documentElement.clientWidth;
@@ -102,8 +123,8 @@ export function probeEdges(e: Edges): Array<{ where: string; side: string; px: n
   const B = H - (e.frac ? H * e.bottom : e.bottom);
   const label = (e: Element): string => {
     const id = e.id ? `#${e.id}` : typeof e.className === "string" && e.className.trim() ? `.${e.className.trim().split(/\s+/)[0]}` : "";
-    const text = (e.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 24);
-    return `${e.tagName.toLowerCase()}${id}${!id && text ? ` "${text}"` : ""}`;
+    const text = (e.getAttribute("aria-label") || (e as HTMLInputElement).labels?.[0]?.textContent || e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 24);
+    return `${e.tagName.toLowerCase()}${id}${!e.id && text ? ` "${text}"` : ""}`;
   };
   const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
   const ok = (el: Element | null): boolean => {
@@ -116,6 +137,19 @@ export function probeEdges(e: Edges): Array<{ where: string; side: string; px: n
       if (p === "fixed" || p === "sticky") return true;
     }
     return false;
+  };
+  // Cuộn dọc đưa nó đi chỗ khác được không (trang, hay hộp cuộn chứa nó), và đã cuộn chưa.
+  const page = document.scrollingElement ?? document.documentElement;
+  const locked = [document.documentElement, document.body].some((x) => /hidden|clip/.test(getComputedStyle(x).overflowY));
+  const scrolls = (e: Element): { can: boolean; moved: boolean } => {
+    let can = !locked && page.scrollHeight > H + 1;
+    let moved = scrollY > 0;
+    for (let a = up(e); a; a = up(a)) {
+      if (a === document.body || a === document.documentElement || a.scrollHeight <= a.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(a).overflowY)) continue;
+      can = true;
+      if (a.scrollTop > 0) moved = true;
+    }
+    return { can, moved };
   };
   // Khối gần nhất làm tên: dòng chữ thuộc về đoạn hay nút chứa nó.
   const owner = (e: Element): Element => {
@@ -134,17 +168,24 @@ export function probeEdges(e: Edges): Array<{ where: string; side: string; px: n
     return a;
   };
   // Phần còn thấy sau các hộp cắt (dải cuộn ngang, overflow: hidden): phim ngoài phần đang thấy của dải không sát mép màn.
-  const visible = (e: Element, r: DOMRect): { left: number; right: number; top: number; bottom: number } | null => {
+  // `railL`, `railR`: nằm trong dải cuộn ngang còn kéo được, nên kéo dải là nó rời mép đó (phim kế ló ra ở mép phải là có ý).
+  const visible = (e: Element, r: DOMRect): { left: number; right: number; top: number; bottom: number; railL: boolean; railR: boolean } | null => {
     let { left, right, top, bottom } = r;
+    let [railL, railR] = [false, false];
     for (let a = cb(e); a && a !== document.documentElement && a !== document.body; a = cb(a)) {
       const cs = getComputedStyle(a);
       if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
       const c = a.getBoundingClientRect();
-      if (cs.overflowX !== "visible") [left, right] = [Math.max(left, c.left), Math.min(right, c.right)];
+      if (cs.overflowX !== "visible") {
+        const max = /auto|scroll/.test(cs.overflowX) ? a.scrollWidth - a.clientWidth : 0;
+        const at = cs.direction === "rtl" ? a.scrollLeft + max : a.scrollLeft;
+        if (max > 1) [railL, railR] = [railL || at > 1, railR || at < max - 1];
+        [left, right] = [Math.max(left, c.left), Math.min(right, c.right)];
+      }
       if (cs.overflowY !== "visible") [top, bottom] = [Math.max(top, c.top), Math.min(bottom, c.bottom)];
       if (right - left <= 1 || bottom - top <= 1) return null;
     }
-    return { left, right, top, bottom };
+    return { left, right, top, bottom, railL, railR };
   };
   const out = new Map<Element, { side: string; px: number }>();
   const note = (e: Element, rects: DOMRect[]): void => {
@@ -159,10 +200,10 @@ export function probeEdges(e: Edges): Array<{ where: string; side: string; px: n
       if (r.right <= 0 || r.left >= W || r.bottom + scrollY <= 0) continue;
       let side = "";
       let px = 0;
-      if (r.left < L - 0.5) [side, px] = ["left", r.left];
-      else if (r.right > R + 0.5) [side, px] = ["right", W - r.right];
-      else if (r.top < T - 0.5 && r.bottom > 0 && (fixed || scrollY === 0)) [side, px] = ["top", r.top];
-      else if (fixed && r.bottom > B + 0.5 && r.top < H) [side, px] = ["bottom", H - r.bottom];
+      if (L > 0 && !r.railL && r.left < L - 0.5) [side, px] = ["left", r.left];
+      else if (R < W && !r.railR && r.right > R + 0.5) [side, px] = ["right", W - r.right];
+      else if (r.top < T - 0.5 && r.bottom > 0 && (fixed || !scrolls(o).moved)) [side, px] = ["top", r.top];
+      else if (r.bottom > B + 0.5 && r.top < H && (fixed || !scrolls(o).can)) [side, px] = ["bottom", H - r.bottom];
       if (side) {
         out.set(o, { side, px: Math.max(0, Math.round(px)) });
         return;
@@ -184,6 +225,8 @@ export function probeEdges(e: Edges): Array<{ where: string; side: string; px: n
       const el = n.parentElement;
       if (!el || !(n.textContent ?? "").trim() || ["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(el.tagName)) continue;
       if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      // Chữ trang trí hay chữ lặp (dòng chữ chạy tràn mép) mà tác giả đã giấu khỏi trình đọc màn hình.
+      if (el.closest('[aria-hidden="true"]')) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       note(el, Array.from(range.getClientRects()));
@@ -194,12 +237,12 @@ export function probeEdges(e: Edges): Array<{ where: string; side: string; px: n
 }
 
 /** Điều khiển đi tới được bằng phím: đánh dấu, trả tên và loại. Chạy trong trang, hàm tự chứa. */
-function markNav(max: number): Array<{ where: string; kind: "text" | "select" | "range" | "other" }> {
+function markNav(max: number): Array<{ where: string; kind: "text" | "number" | "list" | "range" | "other" }> {
   const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
   const label = (e: Element): string => {
     const id = e.id ? `#${e.id}` : typeof e.className === "string" && e.className.trim() ? `.${e.className.trim().split(/\s+/)[0]}` : "";
-    const text = (e.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 24);
-    return `${e.tagName.toLowerCase()}${id}${!id && text ? ` "${text}"` : ""}`;
+    const text = (e.getAttribute("aria-label") || (e as HTMLInputElement).labels?.[0]?.textContent || e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 24);
+    return `${e.tagName.toLowerCase()}${id}${!e.id && text ? ` "${text}"` : ""}`;
   };
   const W = document.documentElement.scrollWidth;
   const list: Element[] = [];
@@ -225,8 +268,9 @@ function markNav(max: number): Array<{ where: string; kind: "text" | "select" | 
   (window as unknown as { __dkNav: Element[] }).__dkNav = kept;
   return kept.map((e) => {
     const t = e.tagName === "INPUT" ? ((e as HTMLInputElement).type || "text").toLowerCase() : "";
-    const kind = e.tagName === "SELECT" ? "select" : t === "range" ? "range"
-      : e.tagName === "TEXTAREA" || (e as HTMLElement).isContentEditable || /^(|text|email|password|search|tel|url|number)$/.test(t) && e.tagName === "INPUT" ? "text" : "other";
+    const kind = t === "range" ? "range" : /^(number|date|time|month|week|datetime-local)$/.test(t) ? "number"
+      : e.tagName === "SELECT" && ((e as HTMLSelectElement).multiple || (e as HTMLSelectElement).size > 1) ? "list"
+      : e.tagName === "TEXTAREA" || (e as HTMLElement).isContentEditable || /^(|text|email|password|search|tel|url)$/.test(t) && e.tagName === "INPUT" ? "text" : "other";
     return { where: label(e), kind };
   });
 }
@@ -240,7 +284,7 @@ function focusNav(i: number): void {
   if (!e) return;
   (document.activeElement as HTMLElement | null)?.blur();
   e.focus();
-  e.scrollIntoView({ block: "nearest", inline: "nearest" });
+  e.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
 }
 
 /** Vị trí cuộn của trang và mọi hộp cuộn chứa phần tử đang focus: đổi tức là phím vừa bấm đã cuộn. */
@@ -260,15 +304,21 @@ function activeNav(): number {
 }
 
 /**
- * Phím mũi tên dùng được ở từng loại điều khiển: trong ô gõ chữ, trái/phải di con trỏ chữ; danh sách chọn và thanh trượt
- * đổi giá trị theo một trục.
+ * Phím mũi tên đưa focus rời được từng loại điều khiển, đo trong trình duyệt `TV_ARGS` (22/12/2026): danh sách chọn đang đóng đi được cả bốn hướng
+ * (không đổi lựa chọn); ô chữ cũng vậy, sau khi con trỏ chữ tới mép; hộp danh sách mở sẵn thì sau dòng đầu hay cuối; ô số, ngày, giờ chỉ rời bằng
+ * trái/phải (lên/xuống đổi giá trị mãi); thanh trượt không rời được bằng phím nào.
  */
-const KEYS: Record<string, string[]> = {
-  text: ["ArrowDown", "ArrowUp"],
-  select: ["ArrowRight", "ArrowLeft"],
-  range: ["ArrowDown", "ArrowUp"],
-  other: ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"],
-};
+const ALL = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"];
+const KEYS: Record<string, string[]> = { text: ALL, number: ["ArrowRight", "ArrowLeft"], list: ALL, range: [], other: ALL };
+
+/** Con trỏ chữ (hay dòng đang chọn) tới mép theo hướng phím, như người giữ phím: lần bấm kế mới đưa focus đi. Chạy trong trang. */
+function caretToEdge(key: string): void {
+  let a: Element | null = document.activeElement;
+  while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+  const end = /Down|Right/.test(key);
+  if (a instanceof HTMLSelectElement) a.selectedIndex = end ? a.options.length - 1 : 0;
+  else getSelection()?.modify("move", end ? "forward" : "backward", "documentboundary");
+}
 
 async function navPass(page: Page): Promise<TvFinding[]> {
   const items = await page.evaluate(markNav, MAX_NAV);
@@ -279,16 +329,21 @@ async function navPass(page: Page): Promise<TvFinding[]> {
     const i = queue.shift()!;
     for (const key of KEYS[items[i]!.kind]!) {
       await page.evaluate(focusNav, i);
+      const kind = items[i]!.kind;
+      if (kind === "text" || kind === "list") await page.evaluate(caretToEdge, key);
       // Không có ứng viên trong phần đang thấy thì phím chỉ cuộn trang (hay hộp cuộn); bấm tiếp như người dùng.
       // Phím chỉ cuộn (không có ứng viên trong phần đang thấy), hay focus dừng ở phần tử ngoài danh sách (thẻ label có hành
       // vi bấm, hộp cuộn): bấm tiếp như người dùng, tới khi gặp điều khiển khác hay không còn gì đổi.
       let j = i;
+      let still = 0;
       for (let n = 0; n < 25; n++) {
         const before = await page.evaluate(scrollMark);
         await page.keyboard.press(key);
         j = await page.evaluate(activeNav);
         if (j >= 0 && j !== i) break;
-        if ((await page.evaluate(scrollMark)) === before) break;
+        // Ô nhập: phím có thể chỉ di con trỏ chữ (textarea) hay sang phần kế (ngày, giờ), dấu vị trí không đổi.
+        if ((await page.evaluate(scrollMark)) !== before) still = 0;
+        else if (++still > (kind === "other" ? 0 : 3)) break;
       }
       if (j >= 0 && !seen.has(j)) {
         seen.add(j);
@@ -308,6 +363,7 @@ async function navPass(page: Page): Promise<TvFinding[]> {
 export function tvPass(browser: Browser, url: string, size: { w: number; h: number }, deps: DepBook): Promise<TvFinding[]> {
   return withPage(browser, url, { viewport: { width: size.w, height: size.h }, colorScheme: "light", reducedMotion: "reduce" }, deps, async ({ page, net }) => {
     const out: TvFinding[] = [];
+    await instantScroll(page);
     const min = Math.round((TV_TEXT_AT_1920 * size.w) / 1920 * 10) / 10;
     const t = await page.evaluate(probeTvText, min);
     if (t.total && t.small / t.total > 0.1) {
@@ -317,16 +373,23 @@ export function tvPass(browser: Browser, url: string, size: { w: number; h: numb
         detail: `${Math.round((t.small / t.total) * 100)}% of the text is under ${min}px at ${size.w}x${size.h} (most is ${t.common}px; smallest ${t.worst.map((w) => `${w.where} ${w.px}px`).join(", ")}): a TV is read from about 3 m, LG webOS asks for 20px at 1920x1080 (1.04vw); put data-dk-xa on <html> (design-kit tokens) or raise the root font size for TV`,
       });
     }
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await twoFrames(page);
     const edges: Edges = { top: TV_OVERSCAN, right: TV_OVERSCAN, bottom: TV_OVERSCAN, left: TV_OVERSCAN, frac: true, ok: "data-tv-ok" };
-    for (const s of await page.evaluate(probeEdges, edges)) {
-      out.push({
-        check: "tv-safe",
-        where: s.where,
-        detail: `reaches into the ${s.side} ${TV_OVERSCAN * 100}% of the screen (${s.px}px from the edge at ${size.w}x${size.h}) that a TV may crop: keep text and controls in the middle 90% (padding: 5vh 5vw, or data-dk-xa)`,
-      });
+    const seen = new Set<string>();
+    // Đầu trang, rồi cuộn một màn: thanh dính chỉ dính sau khi cuộn.
+    for (const y of [0, size.h]) {
+      await page.evaluate(scrollScreens, y);
+      await twoFrames(page);
+      for (const s of await page.evaluate(probeEdges, edges)) {
+        if (seen.has(`${s.where}|${s.side}`)) continue;
+        seen.add(`${s.where}|${s.side}`);
+        out.push({
+          check: "tv-safe",
+          where: s.where,
+          detail: `reaches into the ${s.side} ${TV_OVERSCAN * 100}% of the screen (${s.px}px from the edge at ${size.w}x${size.h}) that a TV may crop: keep text and controls in the middle 90% (padding: 5vh 5vw, or data-dk-xa)`,
+        });
+      }
     }
+    await page.evaluate(scrollScreens, 0);
     out.push(...(await navPass(page)));
     await settleAfterChange(page, net).catch(() => undefined);
     return out;

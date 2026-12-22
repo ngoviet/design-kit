@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>TV: ô nhập và nút trên một hàng</title>
+<style>
+body { margin: 0; padding: 6vh 6vw; font: 400 1.5rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+form { display: flex; gap: 1rem; align-items: end; }
+label { display: grid; gap: 0.25rem; }
+input, button { font: inherit; min-height: 3rem; padding: 0 1rem; border: 2px solid #555; border-radius: 0.5rem; }
+input { width: 20rem; }
+:focus-visible { outline: 4px solid #1d4ed8; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tìm phim</h1>
+  <form role="search">
+    <label>Tên phim hay diễn viên <input type="search" name="q"></label>
+    <button type="submit">Tìm</button>
+  </form>
+</main>
+</body>
+</html>

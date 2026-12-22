@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Hộp thoại nhiều bước trượt ngang</title>
+<style>
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #f5f6f8; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 60rem; margin: 0 auto; }
+h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 0.5rem; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 0.5rem; }
+p { margin: 0 0 1rem; }
+button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0 1rem; border-radius: 0.5rem; border: 1px solid #767b85; background: #fff; color: #1a1a1a; }
+button.chinh { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+button:focus-visible, input:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.nen { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5); }
+.hop { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; border-radius: 0.75rem; padding: 1.5rem; width: 100%; max-width: min(28rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.nut { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1rem; }
+.khung { overflow: hidden; }
+.day { display: flex; }
+.day > section { flex: 0 0 100%; min-width: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tiệm bánh Mây</h1>
+  <p>Bánh nướng trong ngày, giao trong nội thành trước 18 giờ.</p>
+</main>
+<div class="nen" aria-hidden="true"></div>
+<div class="hop" role="dialog" aria-modal="true" aria-labelledby="tieu-de" tabindex="-1">
+  <h2 id="tieu-de">Đặt bánh sinh nhật</h2>
+  <div class="khung"><div class="day" id="day">
+    <section aria-label="Bước 1: chọn cỡ"><p>Bánh cho mấy người?</p><div class="nut"><button type="button">6 người</button><button type="button" class="chinh">Chọn vị bánh</button></div></section>
+    <section aria-label="Bước 2: chọn vị" inert><p>Vị nào?</p><div class="nut"><button type="button">Dâu</button><button type="button" class="chinh">Chọn ngày nhận</button></div></section>
+  </div></div>
+</div>
+</body>
+</html>

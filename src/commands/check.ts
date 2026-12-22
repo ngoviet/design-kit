@@ -17,7 +17,7 @@ import { heightFor, impViewports, lockedOrientation, LOW_HEIGHT, manifestHref, M
 import { installOnload, onloadFinding, readOnload } from "../onload.js";
 import { probeLangParts } from "../langparts.js";
 import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
-import { probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
+import { fontUnitWhy, probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
 import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeyboard.js";
 import { DENSITY_SIZES, densityPass, probeImageDensity } from "../density.js";
 import { TV_ARGS, tvPass } from "../tv.js";
@@ -701,7 +701,7 @@ async function measureRender(
     hits(r, "soft", "nfc", lp.nfc, "letters typed as letter + combining mark (normalize to NFC):", render, 4);
     hits(r, "soft", "lang-part", lp.han, "", render, 4);
     hits(r, "soft", "lang-part", lp.english, "", render, 4);
-    hits(r, "soft", "font-unit", await page.evaluate(probeFontUnit), "font-size only in viewport units, so zooming cannot enlarge it (add a rem part):", render, 4);
+    hits(r, "soft", "font-unit", (await page.evaluate(probeFontUnit)).map((h) => ({ ...h, value: `${fontUnitWhy(h.value)} ${h.value}` })), "", render, 4);
   }
   // Ảnh mờ ở trạng thái sau thao tác (hộp thoại xem ảnh, thẻ mở rộng): không nạp lại ở mật độ khác mà tính từ srcset tệp
   // trình duyệt sẽ chọn ở mật độ đó (13/12/2026).
@@ -843,12 +843,15 @@ async function wideTail(browser: Browser, L: Loaded, url: string, vw: number, sc
   }
 }
 
-/** Như trên ở khổ hẹp có đo focus: chỉ giãn chữ và nội dung kéo dài. */
+/** Như trên ở khổ hẹp có đo focus: giãn chữ, nội dung kéo dài, và ở khổ điện thoại thêm phóng chữ, bàn phím ảo. */
 async function narrowTail(L: Loaded, at: string, r: PageReport): Promise<void> {
   await optional(r, "text-spacing", at, async () => addResize(r, await spacingPass(L.page, L.net), at));
   await optional(r, "stress", at, async () => addSoft(r, await stressPass(L.page, L.net), at));
+  const phone = (L.page.viewportSize()?.width ?? Infinity) <= PHONE_MAX;
+  // Thanh tab, đầu trang gọn chỉ có ở khổ này: khổ rộng nhất không thấy chúng gãy khi chữ to.
+  if (phone) await optional(r, "text-zoom", at, async () => addResize(r, await zoomPass(L.page, L.net, true), at));
   // Sau cùng: đổi chiều cao khung và cuộn trang (rồi trả lại).
-  if ((L.page.viewportSize()?.width ?? Infinity) <= PHONE_MAX) await optional(r, "virtual-keyboard", at, async () => keyboardResult(r, await onscreenKeyboardPass(L.page, L.net), at));
+  if (phone) await optional(r, "virtual-keyboard", at, async () => keyboardResult(r, await onscreenKeyboardPass(L.page, L.net), at));
 }
 
 function keyboardResult(r: PageReport, k: Awaited<ReturnType<typeof onscreenKeyboardPass>>, at: string): void {
@@ -1148,22 +1151,21 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   if (engine !== "chromium" && engine !== "webkit") fail("--engine: chromium or webkit", "VALIDATION_ERROR");
   const wantSweep = plan ? plan.items.some((i) => i.sweep) : p.bool("sweep") || profile?.sweep === true;
   if (wantSweep && p.bool("fresh")) fail(`${profile?.sweep ? "--profile devices includes --sweep, which" : "--sweep"} needs resize in place: drop --fresh`, "VALIDATION_ERROR");
-  const optsOf = (swept: boolean): string => `sweep ${swept ? "on" : "off"}, focus ${focusStops}, touch ${touchMin}, ${engine}${p.bool("fresh") ? ", fresh" : ""}`;
+  const optsOf = (swept: boolean): string => `sweep ${swept ? "on" : "off"}, focus ${focusStops}, touch ${touchMin}, ${engine}${p.bool("fresh") ? ", fresh" : ""}${p.bool("no-density") ? ", no density" : ""}`;
   if (plan) {
     // Đo ít hơn lượt trước (15 điểm dừng thay vì 30) thì "vắng" không phải là "đã sửa". Khổ quét thì tự bật theo mã.
     const rest = (o: string): string => o.replace(/^sweep \w+, /, "");
-    if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine and --fresh as that run"]);
+    if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine, --fresh and --no-density as that run"]);
   }
   const { browser, via } = await launchBrowser(rt.env, engine);
   // Engine Impeccable tự mở trình duyệt riêng: chưa ai chọn cho nó thì dùng trình duyệt của cổng (CI chỉ có Chromium của Playwright).
   const impEnv = impBin ? engineBrowserEnv(rt.env, await chromiumForTools(rt.env, via)) : undefined;
   const impBrowser = impEnv?.["IMPECCABLE_BROWSER"] ?? ENGINE_BROWSER_VARS.map((k) => rt.env[k]).find(Boolean) ?? "auto";
-  // Trình duyệt thứ hai không con trỏ, không hover, đi bằng phím mũi tên (cờ dòng lệnh áp cho cả trình duyệt): cho
-  // hover-only ở mọi lượt, và cho hồ sơ TV.
+  // Trình duyệt thứ hai không con trỏ, không hover, đi bằng phím mũi tên (cờ dòng lệnh áp cho cả trình duyệt): chỉ cho hồ sơ TV.
   const wantTv = !!profile?.tv;
-  const wantHover = !p.bool("no-hover");
+  const wantHover = !p.bool("no-hover") && engine === "chromium";
   const wantFold = !!profile?.fold && engine === "chromium";
-  const tvBrowser = (wantTv || wantHover) && engine === "chromium" ? (await launchBrowser(rt.env, "chromium", TV_ARGS)).browser : undefined;
+  const tvBrowser = wantTv && engine === "chromium" ? (await launchBrowser(rt.env, "chromium", TV_ARGS)).browser : undefined;
   const servers = new Map<string, { origin: string; close: () => void }>();
   // Trang mà engine Impeccable lỗi ở mọi khổ (kèm lỗi đầu tiên), gộp thành một ghi chú cho cả lượt.
   const impFailed: Array<{ page: string; error: string }> = [];
@@ -1196,7 +1198,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const readCache = !p.bool("no-cache");
   const runPrint = {
     v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? [fileSha(impBin) ?? impBin, impBrowser] : null, browser: browser.version(),
-    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover && !!tvBrowser, fold: wantFold,
+    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover, fold: wantFold,
   };
   let cachedN = 0;
   try {
@@ -1312,9 +1314,11 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           if (!f.emulated) throw new Error("this browser did not take the fold emulation (viewport segments)");
         }));
       }
-      if (!state && tvBrowser && wantHover) {
+      if (!state && wantHover) {
         extras.push(extra(["hover-only"], "nohover/1280", async () => {
-          for (const h of await hoverOnlyPass(tvBrowser, url, r.deps)) add(r, "soft", "hover-only", h.where, h.detail, "nohover/1280");
+          const h = await hoverOnlyPass(browser, url, r.deps);
+          for (const f of h.findings) add(r, "soft", "hover-only", f.where, f.detail, "nohover/1280");
+          if (h.note) r.notes.push(h.note);
         }));
       }
       // TV: mỗi khổ một lần nạp trong trình duyệt TV; trạng thái sau thao tác thì không (như mật độ).
@@ -1403,7 +1407,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM)) ||
     (id === "image-density" && p.bool("no-density")) ||
     (id.startsWith("tv-") && (!wantTv || !tvBrowser || !jobs.some((j) => !j.state))) ||
-    (id === "hover-only" && (!wantHover || !tvBrowser || !jobs.some((j) => !j.state))) ||
+    (id === "hover-only" && (!wantHover || !jobs.some((j) => !j.state))) ||
     (id === "safe-inset" && (!phone || engine !== "chromium")) ||
     (id === "fold" && (!wantFold || !jobs.some((j) => !j.state)));
   const idOf = (r: PageReport, f: Finding): string => findingId({ page: r.target, check: f.check, where: f.where, detail: f.detail });

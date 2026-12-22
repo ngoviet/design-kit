@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<title>Tai thỏ: dòng chữ chạy tràn hai bên, trang giấu phần thừa</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; overflow-x: hidden; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+header { padding: calc(1rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left)); }
+main { padding: 1rem max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+.chay { width: max-content; display: flex; gap: 2rem; background: #f4f4f4; padding: 0.5rem 0; animation: chay 20s linear infinite; }
+@keyframes chay { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .chay { animation: none; transform: translateX(-20%); } }
+</style>
+</head>
+<body>
+<header><h1 style="margin: 0">Mạng nhà</h1></header>
+<div class="chay" aria-hidden="true"><span>Giao trong ngày ở Đà Nẵng</span><span>Bảo hành 24 tháng tại nhà</span><span>Đo sóng miễn phí từng phòng</span><span>Đổi trả trong 7 ngày</span></div>
+<!-- Dải này đọc được nên cầm ngang vẫn bị nhắc tai thỏ; cầm dọc hai bên không có gì che. -->
+<div class="chay"><span>Lắp đặt trong tuần, có thợ tới nhà khảo sát trước</span><span>Hỗ trợ từ xa mỗi tối tới 21 giờ</span></div>
+<main><p>Camera cổng, NAS lưu trữ và bộ phát Wi-Fi tầng hai đang trực tuyến.</p></main>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="text-scale" content="scale">
+<title>Bàn phím ảo: ngăn lọc đang đóng (inert)</title>
+<style>
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1rem; }
+h1, h2 { line-height: 1.3; margin: 0 0 0.5rem; }
+label { display: block; font-weight: 600; }
+input { width: 100%; min-height: 2.75rem; font: inherit; padding: 0.5rem 0.75rem; border: 1px solid #666; border-radius: 0.5rem; }
+button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0 1.25rem; margin-top: 1rem; }
+.tam { position: fixed; left: 0; right: 0; bottom: 0; max-height: 80dvh; overflow-y: auto; padding: 1rem; background: #fff; border-top: 1px solid #999; border-radius: 1rem 1rem 0 0; transform: translateY(100%); transition: transform 0.2s; }
+.tam.mo { transform: none; }
+@media (prefers-reduced-motion: reduce) { .tam { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Quán cà phê gần đây</h1>
+  <label for="tim">Tìm quán</label><input id="tim" type="search">
+  <button type="button" id="mo" aria-expanded="false" aria-controls="tam">Lọc theo khu vực</button>
+</main>
+<section class="tam" id="tam" aria-label="Bộ lọc" inert>
+  <h2>Bộ lọc</h2>
+  <label for="khu">Khu vực</label><input id="khu" autocomplete="address-level2">
+  <button type="button" id="xong">Xem quán</button>
+</section>
+<script>
+const tam = document.getElementById("tam"), mo = document.getElementById("mo");
+const doi = (x) => { tam.classList.toggle("mo", x); tam.inert = !x; mo.setAttribute("aria-expanded", String(x)); (x ? document.getElementById("khu") : mo).focus({ preventScroll: true }); };
+mo.addEventListener("click", () => doi(true));
+document.getElementById("xong").addEventListener("click", () => doi(false));
+</script>
+</body>
+</html>

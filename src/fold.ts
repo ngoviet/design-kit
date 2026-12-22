@@ -1,5 +1,6 @@
 import type { Browser } from "playwright-core";
 import { type DepBook, withPage } from "./load.js";
+import { instantScroll, scrollScreens } from "./scroll.js";
 import { settleAfterChange, twoFrames } from "./settle.js";
 
 /**
@@ -10,7 +11,8 @@ import { settleAfterChange, twoFrames } from "./settle.js";
  *
  * Giả lập: CDP `Emulation.setDeviceMetricsOverride` kèm `displayFeature` và `devicePosture` (đã ghi lỗi thời nhưng còn
  * chạy). `setDevicePostureOverride` mất sau khi tải lại, `setDisplayFeaturesOverride` không ăn khi Playwright đã đặt khung
- * nhìn (thử 13/12/2026). Trang đọc được `@media (horizontal-viewport-segments: 2)`, `env(viewport-segment-*)` và
+ * nhìn (thử 13/12/2026; thử lại 22/12/2026 với Playwright 1.65.1, Edge 159: `setDisplayFeaturesOverride` chỉ ăn trên ngữ cảnh `viewport: null` và
+ * mất khi tải lại). Trang đọc được `@media (horizontal-viewport-segments: 2)`, `env(viewport-segment-*)` và
  * `@media (device-posture: folded)`. `data-fold-ok="<lý do>"`: cố ý.
  */
 export interface FoldSize {
@@ -40,8 +42,8 @@ function probeFold(f: { orientation: "vertical" | "horizontal"; at: number }): {
   const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
   const label = (e: Element): string => {
     const id = e.id ? `#${e.id}` : typeof e.className === "string" && e.className.trim() ? `.${e.className.trim().split(/\s+/)[0]}` : "";
-    const text = (e.textContent ?? e.getAttribute("aria-label") ?? "").trim().replace(/\s+/g, " ").slice(0, 24);
-    return `${e.tagName.toLowerCase()}${id}${!id && text ? ` "${text}"` : ""}`;
+    const text = (e.getAttribute("aria-label") || (e as HTMLInputElement).labels?.[0]?.textContent || e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 24);
+    return `${e.tagName.toLowerCase()}${id}${!e.id && text ? ` "${text}"` : ""}`;
   };
   const ok = (e: Element | null): boolean => {
     for (let a = e; a; a = up(a)) if (a.hasAttribute("data-fold-ok")) return true;
@@ -54,12 +56,17 @@ function probeFold(f: { orientation: "vertical" | "horizontal"; at: number }): {
     }
     return false;
   };
+  // Dải cuộn ngang chứa nó: kéo sang bên là nó rời nếp dọc.
+  const slides = (e: Element): boolean => {
+    for (let a = up(e); a && a !== document.body; a = up(a)) if (a.scrollWidth > a.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(a).overflowX)) return true;
+    return false;
+  };
   const vertical = f.orientation === "vertical";
-  // Nếp ngang chỉ cắt màn đang thấy: xét đầu trang, và thanh cố định.
-  // Nếp ngang: trang cuộn nên phần cuộn được chỉ nằm trên nếp một lúc; chỉ thanh cố định, dính nằm trên nếp mãi.
+  // Chỉ thứ nằm trên nếp mãi mới tính. Nếp ngang: trang cuộn nên chỉ thanh cố định, dính; nếp dọc: mọi thứ trừ thứ nằm trong dải cuộn ngang.
+  const stays = (e: Element): boolean => (vertical ? !slides(e) : pinned(e));
   const crosses = (r: DOMRect, fixed: boolean): [number, number] | null => {
-    if (vertical) return r.left < f.at - 1 && r.right > f.at + 1 ? [f.at - r.left, r.right - f.at] : null;
     if (!fixed) return null;
+    if (vertical) return r.left < f.at - 1 && r.right > f.at + 1 ? [f.at - r.left, r.right - f.at] : null;
     return r.top < f.at - 1 && r.bottom > f.at + 1 ? [f.at - r.top, r.bottom - f.at] : null;
   };
   // Chữ của chính điều khiển bị nếp cắt đôi.
@@ -81,7 +88,7 @@ function probeFold(f: { orientation: "vertical" | "horizontal"; at: number }): {
         const r = el.getBoundingClientRect();
         // Rộng từ nửa màn: chạm được ở cả hai nửa.
         if (r.width < 2 || r.height < 2 || (vertical ? r.width >= W / 2 : r.height >= H / 2)) continue;
-        const fixed = pinned(el);
+        const fixed = stays(el);
         const c = crosses(r, fixed);
         // Báo khi nếp cắt đôi chữ của nó, hay không nửa nào đủ 44 px để chạm; ô rộng chia đều hai nửa thì chạm được.
         if (c && (labelBroken(el, fixed) || Math.max(c[0], c[1]) < 44)) controls.push({ where: label(el), a: Math.round(c[0]), b: Math.round(c[1]) });
@@ -95,7 +102,7 @@ function probeFold(f: { orientation: "vertical" | "horizontal"; at: number }): {
       if (box.width <= 1 || box.height <= 1) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
-      const fixed = pinned(el);
+      const fixed = stays(el);
       for (const r of Array.from(range.getClientRects())) if (r.width > 1 && crosses(r, fixed)) lines++;
     }
   };
@@ -133,7 +140,9 @@ export async function foldPass(browser: Browser, url: string, deps: DepBook): Pr
         out.emulated = false;
         return;
       }
-      await page.evaluate(() => window.scrollTo(0, 0));
+      // Nếp ngang: cuộn một màn trước, để thanh dính ở đúng chỗ nó dính; còn ở đầu trang thì thanh chưa dính, cuộn là nó đi.
+      await instantScroll(page);
+      await page.evaluate(scrollScreens, f.orientation === "horizontal" ? f.h : 0);
       await twoFrames(page);
       const p = await page.evaluate(probeFold, { orientation: f.orientation, at: f.at });
       out.lines += p.lines;

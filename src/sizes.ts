@@ -166,29 +166,69 @@ export function screenScaleFinding(px: number, w: number, h: number): string | u
 /**
  * Hộp thoại đang mở: nút, liên kết, ô nhập không tới được (nằm ngoài màn mà không cuộn tới được), hoặc hộp ít lựa chọn
  * (≤ 3) mà một lựa chọn không nằm trọn trong tầm thấy lúc mở. Chạy trong trang, hàm tự chứa.
+ *
+ * Phần tử "fixed" không nhất thiết là chính hộp (22/12/2026): shadcn đặt ngay trên hộp, hộp tự viết nằm trong một lớp phủ cố định, Headless UI thì
+ * hộp chứa các lớp cố định. Vì vậy đi từ điều khiển lên tới lớp cố định gần nhất, không đi từ hộp.
  */
 export function probeDialogFit(): Array<{ where: string; detail: string }> {
   const out: Array<{ where: string; detail: string }> = [];
-  const label = (el: Element): string => `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 28)}"`;
-  const dialogs = Array.from(document.querySelectorAll("dialog[open], [role='dialog'], [role='alertdialog']")).filter(
-    (d) => getComputedStyle(d).position === "fixed" && d.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
-  );
+  const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
+  const label = (el: Element): string => {
+    const text = el.getAttribute("aria-label") || (el as HTMLInputElement).labels?.[0]?.textContent || el.textContent || el.getAttribute("name") || "";
+    return `${el.tagName.toLowerCase()} "${text.trim().replace(/\s+/g, " ").slice(0, 28)}"`;
+  };
+  const all: Element[] = [];
+  const walk = (root: Document | ShadowRoot): void => {
+    for (const el of Array.from(root.querySelectorAll("*"))) {
+      all.push(el);
+      if (el.shadowRoot) walk(el.shadowRoot);
+    }
+  };
+  walk(document);
+  const dialogs = all.filter((d) => d.matches("dialog[open], [role='dialog'], [role='alertdialog']") && d.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
+  if (!dialogs.length) return out;
+  const inside = (anc: Element, n: Element): boolean => {
+    for (let a: Element | null = n; a; a = up(a)) if (a === anc) return true;
+    return false;
+  };
+  const inert = (el: Element): boolean => {
+    for (let a: Element | null = el; a; a = up(a)) if (a.hasAttribute("inert")) return true;
+    return false;
+  };
+  const layerOf = (el: Element): Element | null => {
+    for (let a: Element | null = el; a; a = up(a)) if (getComputedStyle(a).position === "fixed") return a;
+    return null;
+  };
+  const covers = (r: DOMRect): boolean => r.left <= 8 && r.top <= 8 && r.right >= innerWidth - 8 && r.bottom >= innerHeight - 8;
+  const off = (r: DOMRect): boolean => r.right <= 1 || r.bottom <= 1 || r.left >= innerWidth - 1 || r.top >= innerHeight - 1;
   for (const dlg of dialogs) {
-    const controls = Array.from(dlg.querySelectorAll("button, a[href], input, select, textarea")).filter((c) => c.checkVisibility({ checkVisibilityCSS: true }) && c.getBoundingClientRect().width > 1);
+    const controls = all.filter((c) => c.matches("button, a[href], input, select, textarea") && inside(dlg, c) && !inert(c) && c.checkVisibility({ checkVisibilityCSS: true }) && c.getBoundingClientRect().width > 1);
     for (const c of controls) {
+      const layer = layerOf(c);
+      // Không lớp cố định nào: cuộn theo trang. Lớp cố định nhỏ bọc ngoài hộp (bong bóng của Radix) đi theo nút mở nó: bỏ qua.
+      if (!layer || !(layer === dlg || inside(dlg, layer) || covers(layer.getBoundingClientRect()))) continue;
+      // Ngăn kéo đang đóng, trượt hẳn ra ngoài màn.
+      if (off(layer.getBoundingClientRect())) continue;
       const r = c.getBoundingClientRect();
-      // Phần thấy được: khung nhìn giao với mọi tổ tiên cắt hay cuộn, tới chính hộp thoại. Có tổ tiên cuộn được thì tới được.
+      // Phần thấy được: khung nhìn giao với mọi tổ tiên cắt hay cuộn, tới chính lớp cố định. Cuộn được theo đúng trục bị cắt thì tới được.
       let [top, bottom, left, right] = [0, innerHeight, 0, innerWidth];
-      let scrollable = false;
-      for (let a: Element | null = c.parentElement; a; a = a === dlg ? null : a.parentElement) {
+      let [sx, sy, tucked] = [false, false, false];
+      for (let a = c === layer ? null : up(c); a; a = a === layer ? null : up(a)) {
         const cs = getComputedStyle(a);
         if (cs.overflowY === "visible" && cs.overflowX === "visible") continue;
         const q = a.getBoundingClientRect();
+        if (/auto|scroll/.test(cs.overflowY) && a.scrollHeight > a.clientHeight + 1) sy = true;
+        if (/auto|scroll/.test(cs.overflowX) && a.scrollWidth > a.clientWidth + 1) sx = true;
+        // Mục gập còn cao 0, hay bước kế nằm hẳn cạnh khung cắt của hộp nhiều bước: giấu có chủ ý.
+        const beside = a !== layer && a !== dlg && /hidden|clip/.test(cs.overflowX) && (r.left >= q.right - 1 || r.right <= q.left + 1);
+        if (q.height <= 1 || q.width <= 1 || beside) tucked = true;
         [top, bottom, left, right] = [Math.max(top, q.top), Math.min(bottom, q.bottom), Math.max(left, q.left), Math.min(right, q.right)];
-        if (/auto|scroll/.test(cs.overflowY) && a.scrollHeight > a.clientHeight + 1) scrollable = true;
       }
-      if (r.top >= top - 1 && r.bottom <= bottom + 1 && r.left >= left - 1 && r.right <= right + 1) continue;
-      if (!scrollable) out.push({ where: label(c), detail: "is off screen in the open dialog and nothing scrolls to it: give the dialog max-height and overflow-y: auto" });
+      if (tucked) continue;
+      const cutY = r.top < top - 1 || r.bottom > bottom + 1;
+      const cutX = r.left < left - 1 || r.right > right + 1;
+      if (!cutX && !cutY) continue;
+      if ((cutY && !sy) || (cutX && !sx)) out.push({ where: label(c), detail: "is off screen in the open dialog and nothing scrolls to it: give the dialog max-height and overflow-y: auto" });
       else if (controls.length <= 3) out.push({ where: label(c), detail: "is not fully visible when the dialog opens: keep the actions in view (sticky footer on short screens)" });
     }
   }

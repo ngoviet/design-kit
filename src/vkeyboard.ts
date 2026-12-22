@@ -1,4 +1,5 @@
 import type { Page } from "playwright-core";
+import { instantScroll } from "./scroll.js";
 import { type NetWatch, settleAfterChange, twoFrames } from "./settle.js";
 
 /**
@@ -6,8 +7,8 @@ import { type NetWatch, settleAfterChange, twoFrames } from "./settle.js";
  *
  * Bàn phím chiếm gần nửa dưới màn: iPhone 393×852 còn khoảng 424 px nhìn thấy, cầm ngang còn khoảng 150 px.
  *
- * Chỉ trang xin `interactive-widget=resizes-content` mới bị thu khung (13/12/2026, sửa bản đầu đo mọi trang): Chrome Android
- * từ 108, Firefox Android từ 132 và Safari mặc định chỉ thu phần nhìn thấy (`resizes-visual`), bàn phím phủ lên trang, thanh
+ * Chỉ trang xin `interactive-widget=resizes-content` mới bị thu khung (13/12/2026, sửa bản đầu đo mọi trang); Chrome Android từ 108, Firefox
+ * Android từ 133 và Safari từ 27.3 (14/12/2026) nghe theo thẻ này, nên trên iPhone trang cũng bị thu. Mặc định cả ba chỉ thu phần nhìn thấy (`resizes-visual`), bàn phím phủ lên trang, thanh
  * dưới cố định nằm sau bàn phím chứ không đè lên ô, và phần nhìn thấy trượt được tới mọi ô. Trang mặc định thì không có gì để
  * đo; `overlays-content` để trang tự đặt chỗ (env(keyboard-inset-height)), cũng không đo.
  * Trang thu khung thì lộ ra ô bị thanh dưới cố định che (thanh hành động, khung chat bị đẩy lên trên bàn phím), ô trong hộp
@@ -60,8 +61,15 @@ function markTypingFields(max: number): number {
       if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) continue;
+      // Ô trong ngăn đang đóng (`inert`, hay cả lớp cố định trượt ra ngoài màn) chưa phải chỗ để gõ.
       let ok = false;
-      for (let a: Element | null = el; a && !ok; a = up(a)) ok = a.hasAttribute("data-vkeyboard-ok");
+      for (let a: Element | null = el; a && !ok; a = up(a)) {
+        ok = a.hasAttribute("data-vkeyboard-ok") || a.hasAttribute("inert");
+        if (!ok && getComputedStyle(a).position === "fixed") {
+          const q = a.getBoundingClientRect();
+          ok = q.right <= 1 || q.bottom <= 1 || q.left >= innerWidth - 1 || q.top >= innerHeight - 1;
+        }
+      }
       if (!ok) list.push(el);
     }
   };
@@ -143,7 +151,7 @@ export async function onscreenKeyboardPass(page: Page, net: NetWatch): Promise<{
     return { findings: [], note: "virtual-keyboard: interactive-widget=overlays-content leaves placing fields above the keyboard to the page (env(keyboard-inset-height)); not measured" };
   }
   if (mode !== "resizes-content") {
-    return { findings: [], note: "virtual-keyboard: the on-screen keyboard covers this page without resizing it (resizes-visual, the default in Chrome 108+, Firefox 132+ and Safari), so a bar fixed to the bottom hides behind it and every field can be scrolled to; only pages with interactive-widget=resizes-content are measured" };
+    return { findings: [], note: "virtual-keyboard: the on-screen keyboard covers this page without resizing it (resizes-visual, the default in Chrome, Firefox and Safari), so a bar fixed to the bottom hides behind it and every field can be scrolled to; only pages with interactive-widget=resizes-content are measured" };
   }
   const out: OnscreenKeyboardFinding[] = [];
   const held = [
@@ -151,6 +159,8 @@ export async function onscreenKeyboardPass(page: Page, net: NetWatch): Promise<{
     { width: size.height, height: KB_VISIBLE_SIDEWAYS, how: `on a phone held sideways (${size.height}x${KB_VISIBLE_SIDEWAYS} left)` },
   ];
   try {
+    // Trình duyệt cuộn tới ô khi focus: trang cuộn mượt thì hai khung hình sau ô còn đang trên đường (22/12/2026).
+    await instantScroll(page);
     for (const h of held) {
       await page.setViewportSize({ width: h.width, height: h.height });
       await settleAfterChange(page, net);
@@ -158,10 +168,6 @@ export async function onscreenKeyboardPass(page: Page, net: NetWatch): Promise<{
       const m = h.width === size.width ? n : await page.evaluate(markTypingFields, MAX_FIELDS);
       for (let i = 0; i < m; i++) {
         await page.evaluate(focusField, i);
-        await page.waitForFunction(() => new Promise<boolean>((ok) => {
-          const y = scrollY;
-          requestAnimationFrame(() => requestAnimationFrame(() => ok(scrollY === y)));
-        }), undefined, { timeout: 2_000 }).catch(() => undefined);
         await twoFrames(page);
         const f = await page.evaluate(probeField, i);
         if (f.problem) out.push({ check: "virtual-keyboard", where: f.where, detail: `with the on-screen keyboard open ${h.how} the focused field is ${f.problem}` });
@@ -170,6 +176,7 @@ export async function onscreenKeyboardPass(page: Page, net: NetWatch): Promise<{
     }
   } finally {
     await page.evaluate(blurAll).catch(() => undefined);
+    await instantScroll(page, false).catch(() => undefined);
     await page.setViewportSize(size);
     await settleAfterChange(page, net);
   }

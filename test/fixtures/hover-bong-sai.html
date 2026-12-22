@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Thẻ là web component: nút chỉ hiện khi rê chuột lên thẻ</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.luoi { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thiết bị</h1>
+  <div class="luoi">
+    <the-thiet-bi ten="Camera cổng" trang-thai="Đang ghi hình"></the-thiet-bi>
+    <the-thiet-bi ten="Bộ phát tầng hai" trang-thai="Có 14 máy đang nối"></the-thiet-bi>
+  </div>
+</main>
+<script>
+// Cùng cách Lit dựng thẻ: kiểu nằm trong shadow root, thẻ tự lo hover của nó.
+customElements.define("the-thiet-bi", class extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" }).innerHTML = `
+      <style>
+        :host { display: block; }
+        .the { padding: 1rem; border: 1px solid #999; border-radius: 0.5rem; }
+        h2 { margin: 0; font-size: 1.25rem; }
+        .nut { opacity: 0; display: flex; gap: 0.5rem; }
+        .the:hover .nut { opacity: 1; }
+        button { font: inherit; min-height: 2.75rem; padding: 0 1rem; }
+      </style>
+      <article class="the">
+        <h2>${this.getAttribute("ten")}</h2>
+        <p>${this.getAttribute("trang-thai")}</p>
+        <div class="nut"><button type="button">Đổi tên</button><button type="button">Gỡ</button></div>
+      </article>`;
+  }
+});
+</script>
+</body>
+</html>

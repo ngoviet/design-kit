@@ -28,6 +28,12 @@ export const check = async (page: string, ...extra: string[]): Promise<string> =
 /** Dòng phát hiện của một phép đo. Một trang: cột check đứng thứ hai; nhiều trang hay trạng thái: có thêm cột page ở giữa. */
 export const rows = (out: string, id: string): string[] => out.split("\n").filter((l) => new RegExp(`^\\s+(hard|soft),(?:[^,]*\\.html[^,]*,)?${id},`).test(l));
 
+/** Nhiều trang trong một lượt (nhanh hơn mỗi trang một lượt). Trả hàm lấy các dòng của một phép đo trên một trang, dấu nháy đã gỡ thoát. */
+export const checkMany = async (pages: string[], ...extra: string[]): Promise<{ out: string; of: (page: string, id: string) => string[] }> => {
+  const { out } = await run(["check", ...pages.map((p) => `test/fixtures/${p}.html`), ...BASE, "--jobs", "4", ...extra]);
+  return { out, of: (page, id) => rows(out, id).filter((l) => l.includes(`/${page}.html`)).map((l) => l.replace(/\\"/g, '"')) };
+};
+
 /** Ô kết quả của một phép đo trong bảng `checks`. */
 export const cell = (out: string, id: string): string | undefined => new RegExp(`^ {2}${id},(?:hard|soft),(.*)$`, "m").exec(out)?.[1]?.replace(/^"|"$/g, "");
 

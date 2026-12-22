@@ -79,6 +79,8 @@ export function installOnload(): void {
   const startOf = (self: unknown): void => {
     const n = self as AudioScheduledSourceNode & { buffer?: AudioBuffer | null };
     if (typeof OfflineAudioContext !== "undefined" && n.context instanceof OfflineAudioContext) return;
+    // Nguồn hằng số lái một tham số (âm lượng, tần số): tự nó không kêu. Tone.js bật một cái ngay khi tạo synth.
+    if (typeof ConstantSourceNode !== "undefined" && n instanceof ConstantSourceNode) return;
     if ("buffer" in n && (!n.buffer || n.buffer.duration < 0.05)) return;
     note("sound", `Web Audio ${n.constructor.name}.start()`);
   };
