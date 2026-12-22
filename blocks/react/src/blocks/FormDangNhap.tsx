@@ -37,8 +37,16 @@ export function FormDangNhap({ onSubmit }: { onSubmit?: (email: string, password
   const [busy, setBusy] = useState(false);
   const [showPw, setShowPw] = useState(false);
 
+  // Ô đang báo lỗi thì kiểm lại khi rời ô: sửa đúng là lỗi mất ngay, không đợi lần gửi sau. Ô chưa báo lỗi thì chưa làm phiền.
+  function recheck(k: keyof Errors) {
+    if (!errors[k]) return;
+    const e = validate(emailRef.current?.value ?? "", pwRef.current?.value ?? "");
+    setErrors((p) => ({ ...p, [k]: e[k] }));
+  }
+
   async function handleSubmit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
+    if (busy) return;
     const email = emailRef.current?.value ?? "";
     const password = pwRef.current?.value ?? "";
     const e = validate(email, password);
@@ -83,6 +91,7 @@ export function FormDangNhap({ onSubmit }: { onSubmit?: (email: string, password
               inputMode="email"
               spellCheck={false}
               required
+              onBlur={() => recheck("email")}
               aria-invalid={!!errors.email}
               aria-describedby={errors.email ? `${id}-email-err` : undefined}
             />
@@ -104,6 +113,7 @@ export function FormDangNhap({ onSubmit }: { onSubmit?: (email: string, password
                 required
                 minLength={8}
                 className="pr-12"
+                onBlur={() => recheck("password")}
                 aria-invalid={!!errors.password}
                 aria-describedby={errors.password ? `${id}-pw-err` : undefined}
               />
@@ -118,7 +128,8 @@ export function FormDangNhap({ onSubmit }: { onSubmit?: (email: string, password
                 onClick={() => setShowPw((s) => !s)}
               >
                 {showPw ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-                <span className="sr-only">{showPw ? "Ẩn mật khẩu" : "Hiện mật khẩu"}</span>
+                {/* Tên giữ nguyên, aria-pressed nói bật hay tắt: đổi cả hai thì trình đọc màn hình đọc "Ẩn mật khẩu, đã nhấn". */}
+                <span className="sr-only">Hiện mật khẩu</span>
               </Button>
             </div>
             <FieldError id={`${id}-pw-err`}>{errors.password}</FieldError>
@@ -127,7 +138,8 @@ export function FormDangNhap({ onSubmit }: { onSubmit?: (email: string, password
             <Checkbox id={`${id}-nho`} name="nho" className="size-5" />
             <Label htmlFor={`${id}-nho`} className="font-normal any-pointer-coarse:min-h-11">Ghi nhớ trên máy này</Label>
           </div>
-          <Button type="submit" disabled={busy} className="w-full">
+          {/* aria-disabled chứ không disabled: nút disabled làm focus rơi về đầu trang ngay lúc người dùng bàn phím vừa bấm gửi. */}
+          <Button type="submit" aria-disabled={busy} className="w-full">
             {busy ? (
               <>
                 <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" /> Đang đăng nhập…

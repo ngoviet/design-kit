@@ -19,6 +19,8 @@ export interface ThietBi {
 
 type Key = "ten" | "xuong" | "len";
 const fmt = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+// Gõ không dấu vẫn tìm thấy; gạch nối các loại bỏ qua ("wifi", "wi-fi" khớp "Wi‑Fi" viết bằng gạch nối không ngắt).
+const khongDau = (s: string) => s.normalize("NFD").replace(/[\p{M}\p{Pd}]/gu, "").replace(/[đĐ]/g, "d").toLowerCase().trim();
 const BADGE: Record<TrangThaiTB, string> = {
   "Đang chạy": "bg-[var(--ok-soft)] text-[var(--ok)]",
   "Chập chờn": "bg-[var(--warn-soft)] text-[var(--warn)]",
@@ -43,7 +45,7 @@ export function BangDuLieu({ rows }: { rows: ThietBi[] }) {
   const view = useMemo(() => {
     const s = sort.dir === "ascending" ? 1 : -1;
     return rows
-      .filter((r) => (!q || `${r.ten} ${r.ip} ${r.vitri}`.toLowerCase().includes(q.toLowerCase())) && (!st || r.trangThai === st))
+      .filter((r) => (!q || khongDau(`${r.ten} ${r.ip} ${r.vitri}`).includes(khongDau(q))) && (!st || r.trangThai === st))
       .sort((a, b) => (sort.k === "ten" ? a.ten.localeCompare(b.ten, "vi") : a[sort.k] - b[sort.k]) * s);
   }, [rows, q, st, sort]);
   const toggle = (k: Key) => setSort((p) => ({ k, dir: p.k === k && p.dir === "ascending" ? "descending" : "ascending" }));
@@ -70,7 +72,7 @@ export function BangDuLieu({ rows }: { rows: ThietBi[] }) {
         </div>
         <div className="grid gap-2">
           <Label htmlFor={`${id}-st`}>Trạng thái</Label>
-          <select id={`${id}-st`} value={st} onChange={(e) => setSt(e.target.value as "" | TrangThaiTB)} className="h-11 min-w-44 rounded-sm border border-input bg-card px-3 text-base">
+          <select id={`${id}-st`} value={st} onChange={(e) => setSt(e.target.value as "" | TrangThaiTB)} className="h-11 min-w-44 rounded-(--r-input) border-(length:--bw-ctl) border-input bg-card px-3 text-base">
             <option value="">Tất cả</option>
             <option>Đang chạy</option>
             <option>Chập chờn</option>
@@ -91,7 +93,7 @@ export function BangDuLieu({ rows }: { rows: ThietBi[] }) {
             const [k, dir] = e.target.value.split(":") as [Key, "ascending" | "descending"];
             setSort({ k, dir });
           }}
-          className="h-11 min-w-0 rounded-sm border border-input bg-card px-3 text-base"
+          className="h-11 min-w-0 rounded-(--r-input) border-(length:--bw-ctl) border-input bg-card px-3 text-base"
         >
           <option value="ten:ascending">Tên thiết bị (A → Z)</option>
           <option value="xuong:descending">Tải xuống (cao → thấp)</option>
@@ -101,7 +103,7 @@ export function BangDuLieu({ rows }: { rows: ThietBi[] }) {
           )}
         </select>
       </div>
-      <ul className="m-0 grid list-none divide-y rounded-lg border bg-card p-0 @[40rem]:hidden" aria-label="Thiết bị đang theo dõi">
+      <ul className="m-0 grid list-none divide-y rounded-lg border-(length:--bw) border-(--card-border) bg-(--card-bg) p-0 [box-shadow:var(--card-shadow)] @[40rem]:hidden" aria-label="Thiết bị đang theo dõi">
         {view.map((r) => (
           <li key={r.ip} className="grid gap-1 px-4 py-3 text-sm">
             <span className="font-semibold">{r.ten}</span>
@@ -116,7 +118,7 @@ export function BangDuLieu({ rows }: { rows: ThietBi[] }) {
         ))}
         {view.length === 0 && <li>{empty}</li>}
       </ul>
-      <div className="hidden overflow-hidden rounded-lg border bg-card @[40rem]:block">
+      <div className="hidden overflow-hidden rounded-lg border-(length:--bw) border-(--card-border) bg-(--card-bg) [box-shadow:var(--card-shadow)] @[40rem]:block">
         <Table className="text-sm">
           <TableCaption id={`${id}-cap`} className="caption-top px-4 pt-4 text-left text-base font-semibold text-foreground">Thiết bị đang theo dõi</TableCaption>
           <TableHeader>

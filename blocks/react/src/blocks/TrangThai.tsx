@@ -20,7 +20,7 @@ const ICON = { rong: Inbox, loi: AlertCircle, "khong-quyen": Lock } as const;
 
 /** Một trong bốn trạng thái của vùng dữ liệu. Mỗi trạng thái nói chuyện gì đang xảy ra và làm gì tiếp. */
 export function TrangThai({ kind, title, children, actions, code, className }: Props) {
-  const box = cn("grid min-h-64 content-center justify-items-start gap-3 rounded-lg border bg-card px-5 py-6", className);
+  const box = cn("grid min-h-64 content-center justify-items-start gap-3 rounded-lg border-(length:--bw) border-(--card-border) bg-(--card-bg) px-5 py-6 [corner-shape:var(--corner)] [box-shadow:var(--card-shadow)] [backdrop-filter:var(--card-blur)]", className);
   if (kind === "dang-tai") {
     return (
       <section aria-busy="true" className={cn(box, "content-start justify-items-stretch gap-4")}>

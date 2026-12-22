@@ -36,6 +36,33 @@
   --hit-min: 1.5rem; --hit: 2.5rem; --hit-lg: 2.75rem;
 
   --focus-w: 0.125rem;
+
+  /* Lò xo: mặc định là easing ra bình thường (không nảy); hướng Vui đổi thành linear() có nảy nhẹ. */
+  --ease-spring: var(--ease-out); --dur-spring: var(--dur-2);
+}
+
+/* Chất liệu (0.6.0): thứ làm phong cách này khác phong cách kia NGOÀI màu và font. Khối chỉ gọi tên theo vai trò (mặt thẻ, lớp nổi,
+   nút, nhãn); tệp hướng quyết định vai trò ấy là mặt phẳng, kính, nét viền hay khối tròn. Mặc định dưới đây là mặt phẳng viền mảnh
+   của Đêm, Giấy, Đậm, nên trang cũ không đổi hình.
+   Khai báo ở cả [data-dk]: biến CSS được giải tại phần tử khai báo, chỉ đặt ở :root thì một vùng con mang data-dk khác vẫn thừa
+   hưởng --r-btn, --card-bg đã giải theo hướng của trang mẹ. */
+:root, [data-dk] {
+  --bw: 1px;                     /* viền thẻ, vạch chia */
+  --bw-ctl: 1px;                 /* viền điều khiển: nút phụ, ô nhập, thẻ chọn */
+  --r-btn: var(--r-md); --r-input: var(--r-sm); --r-chip: var(--r-full);
+  --corner: round;               /* corner-shape; trình duyệt chưa có thì bo tròn thường */
+
+  --card-bg: var(--surface); --card-border: var(--border); --card-shadow: none; --card-blur: none;
+  /* Lớp nổi: menu, hộp thoại, thông báo, thanh dính. */
+  --pop-bg: var(--surface); --pop-border: var(--border); --pop-shadow: var(--shadow-2); --pop-blur: none;
+  --bar-bg: var(--surface); --bar-blur: none;
+  --scrim: oklch(0.15 0.01 250 / 0.55);
+  --page-image: none;            /* nền trang dưới --bg: lớp sáng của Kính, lưới của Nét */
+
+  --btn-weight: 600; --btn-shadow: none; --btn-shadow-hover: var(--btn-shadow);
+  --btn-press: none;             /* transform khi nhấn */
+  /* Nhãn nhỏ: tên cột, tên chỉ số, tên nhóm. */
+  --label-font: var(--font-ui, var(--font-body)); --label-case: none; --label-tracking: 0;
 }
 
 /* Mọi độ dài trong token và khối tính bằng rem, nên chỉ cần đổi cỡ chữ gốc là cả giao diện (chữ, khoảng cách, vùng bấm,
