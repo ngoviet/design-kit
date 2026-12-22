@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="vi" data-dk="dem">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
+<title>Khối: khung trò chuyện với trợ lý</title>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<link rel="stylesheet" href="../../tokens/fonts-local.css">
+<link rel="stylesheet" href="../../tokens/core.css">
+<link rel="stylesheet" href="../../tokens/dem.css">
+<link rel="stylesheet" href="../../tokens/giay.css">
+<link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+  /* ---- Khối: khung trò chuyện (cuộn cả trang, khung gõ dính đáy; interactive-widget trong thẻ viewport giữ nó nằm trên bàn phím) ---- */
+  .chat { min-height: calc(100vh - var(--dk-xa-top, 0px) - var(--dk-xa-bottom, 0px)); min-height: calc(100dvh - var(--dk-xa-top, 0px) - var(--dk-xa-bottom, 0px)); display: flex; flex-direction: column; }
+  .khung { width: 100%; max-width: 40rem; margin: 0 auto; padding: var(--sp-6) var(--sp-4); }
+  /* Chưa hỏi gì: lời giới thiệu và việc mẫu ở giữa màn. */
+  .khung.trong { margin-block: auto; }
+  .khung h1 { font-size: var(--fs-xl); }
+  .khung > header p { margin: var(--sp-2) 0 0; color: var(--text-2); }
+
+  .viec-mau { list-style: none; margin: var(--sp-5) 0 0; padding: 0; }
+  .viec-mau li + li { border-top: var(--bw) solid var(--card-border); }
+  .viec-mau button {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit-lg);
+    padding: var(--row-pad) var(--sp-4); border: 0; background: transparent; text-align: start; cursor: pointer;
+    font: 400 var(--fs-base)/1.4 var(--font-ui, var(--font-body)); transition: background-color var(--dur-1) var(--ease-out);
+  }
+  .viec-mau li:first-child button { border-start-start-radius: calc(var(--r-lg) - var(--bw)); border-start-end-radius: calc(var(--r-lg) - var(--bw)); }
+  .viec-mau li:last-child button { border-end-start-radius: calc(var(--r-lg) - var(--bw)); border-end-end-radius: calc(var(--r-lg) - var(--bw)); }
+  .viec-mau button:hover { background: var(--surface-2); }
+  .viec-mau button:focus-visible { outline-offset: -0.1875rem; }
+  .viec-mau b { display: block; font-weight: 600; }
+  .viec-mau small { display: block; margin-top: 0.125rem; color: var(--text-2); font-size: var(--fs-sm); }
+  .viec-mau svg { width: 1.125rem; height: 1.125rem; color: var(--text-2); }
+
+  .cuoc { display: grid; gap: var(--sp-5); }
+  .cuoc:not(:empty) { margin-top: var(--sp-6); }
+  .tin { min-width: 0; overflow-wrap: anywhere; }
+  .tin:focus { outline: none; }
+  .tin:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 0.25rem; }
+  .tin p { margin: 0 0 var(--sp-3); }
+  .tin ul { margin: 0 0 var(--sp-3); padding-inline-start: 1.25rem; }
+  .tin-minh { justify-self: end; max-width: 85%; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg); corner-shape: var(--corner); background: var(--accent-soft); }
+  /* Màu ép buộc bỏ nền: lời của mình vẫn phải khác lời trợ lý. */
+  @media (forced-colors: active) { .tin-minh { border: var(--bw) solid CanvasText; } }
+  .tin-minh p { margin: 0; white-space: pre-wrap; }
+  .tin-no { display: grid; gap: var(--sp-3); }
+  .tin-no > .loi > :last-child { margin-bottom: 0; }
+  /* Vạch ở cuối chữ đang viết: đứng yên, vì chữ chạy ra đã là chuyển động. */
+  .dang::after { content: ""; display: inline-block; width: 0.1875rem; height: 1em; margin-inline-start: 0.125rem; vertical-align: -0.125em; background: var(--accent-text); }
+  /* Viền trong suốt: màu ép buộc bỏ nền nhưng tô viền này, số nguồn vẫn ra hình một nút. */
+  .trich {
+    margin-inline-start: 0.25rem; padding: 0.125rem 0.4375rem; border: var(--bw) solid transparent; border-radius: var(--r-chip); background: var(--surface-2);
+    font: 600 var(--fs-xs)/1 var(--font-ui, var(--font-body)); text-decoration: none; white-space: nowrap;
+  }
+  .trich:hover { text-decoration: underline; }
+
+  .nghi { display: flex; align-items: center; gap: var(--sp-3); margin: 0; color: var(--text-2); font-family: var(--font-ui, var(--font-body)); }
+  .nghi i { display: inline-flex; gap: 0.25rem; flex: none; }
+  .nghi i::before, .nghi i::after, .nghi i b { content: ""; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: var(--accent-border, var(--accent)); }
+  @media (prefers-reduced-motion: no-preference) {
+    .nghi i::before, .nghi i::after, .nghi i b { animation: nghi 1.2s var(--ease-in-out) infinite alternate; }
+    .nghi i b { animation-delay: 0.2s; } .nghi i::after { animation-delay: 0.4s; }
+    @keyframes nghi { from { opacity: 0.25; } }
+  }
+
+  .nguon { font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .nguon h3 { font: 600 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text); }
+  .nguon ol { margin: var(--sp-1) 0 0; padding-inline-start: 1.25rem; }
+  .nguon li { padding: 0.125rem 0.25rem; border-radius: var(--r-sm); }
+  .nguon li:target { background: var(--accent-soft); color: var(--text); }
+  .nguon a { display: inline-block; min-height: 1.5rem; }
+  @media (any-pointer: coarse) { .nguon a { min-height: var(--hit); line-height: var(--hit); } }
+
+  .xin-phep { padding: var(--sp-4); font-family: var(--font-ui, var(--font-body)); }
+  .xin-phep h3 { margin-top: var(--sp-2); }
+  .xin-phep ul { margin: var(--sp-2) 0 0; }
+  .xin-phep p { margin: var(--sp-3) 0 0; }
+  .xin-phep p:focus { outline: none; }
+  .hang-nut { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
+  .hang-nut .btn-primary { min-width: 8rem; }
+  .cuoi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); color: var(--text-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .cuoi p { flex: 1 1 14rem; margin: 0; }
+
+  /* Khung gõ: một hàng, cao dần theo chữ. Màn thấp (bàn phím đang mở) thì chỉ còn đúng hàng đó. */
+  .go { position: sticky; bottom: var(--dk-xa-bottom, 0); z-index: 2; margin-top: auto; padding: var(--sp-3) var(--sp-4); border-top-width: var(--bw); }
+  .khung.trong + .go { margin-top: 0; }
+  .go > * { max-width: 38rem; margin-inline: auto; }
+  .go form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: end; }
+  .go textarea.input { display: block; min-height: var(--hit-lg); max-height: min(40vh, 11rem); max-height: min(40dvh, 11rem); padding-block: 0.625rem; resize: none; }
+  .go textarea::placeholder { color: var(--text-2); opacity: 1; }
+  .go .btn-primary { min-width: 6.25rem; }
+  .bt { display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .go .hint { margin-top: var(--sp-2); }
+  .mat-mang, .len-cuoi { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); padding-bottom: var(--sp-2); font: 500 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); }
+  .mat-mang span { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--warn); }
+  .mat-mang svg { width: 1.125rem; height: 1.125rem; flex: none; }
+  .len-cuoi { justify-content: center; }
+  @media (any-pointer: coarse), (max-height: 30rem) { .go .hint { display: none; } }
+  @media (max-height: 30rem) { .go { padding-block: var(--sp-2); } .khung { padding-block: var(--sp-4); } }
+  /* Focus đi tới nút hay liên kết trong cuộc trò chuyện thì trang cuộn nó lên trên khung gõ (--go-cao đo bằng script). */
+  html { scroll-padding-bottom: calc(var(--go-cao, 6rem) + var(--sp-3)); }
+  /* Máy gập mở như sách: cả khung nằm ở nửa đầu, nút Gửi không vắt qua nếp. */
+  @media (horizontal-viewport-segments: 2) { .chat { max-width: env(viewport-segment-width 0 0); } }
+</style>
+</head>
+<body>
+  <!-- KHỐI BẮT ĐẦU: tro-chuyen (cần thẻ viewport có interactive-widget=resizes-content như ở đầu tệp) -->
+  <main class="chat" id="tro-chuyen">
+    <div class="khung trong" id="khung">
+      <header>
+        <h1>Trợ lý Mạng nhà</h1>
+        <p>Đọc được nhật ký 7 ngày của bộ định tuyến. Muốn đổi cài đặt nào cũng hỏi bạn trước.</p>
+      </header>
+      <ul class="viec-mau surface" id="viec-mau" aria-label="Việc hỏi được ngay">
+        <li><button type="button" data-hoi="Vì sao tối nay mạng chậm?"><span><b>Vì sao tối nay mạng chậm?</b><small>Xem máy nào đang chiếm đường truyền</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+        <li><button type="button" data-hoi="Có máy lạ nào vừa vào mạng không?"><span><b>Có máy lạ nào vừa vào mạng không?</b><small>So với 23 máy đã đặt tên</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+        <li><button type="button" data-hoi="Đêm qua mạng rớt mấy lần?"><span><b>Đêm qua mạng rớt mấy lần?</b><small>Giờ rớt, rớt bao lâu, do nhà mạng hay do nhà mình</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+        <li><button type="button" data-hoi="Tắt Wi‑Fi phòng Bi lúc 22:00"><span><b>Tắt Wi‑Fi phòng Bi lúc 22:00</b><small>Soạn sẵn lịch, bạn đồng ý mới bật</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></li>
+      </ul>
+      <!-- role="log" tự là vùng đọc thông báo: chỉ THÊM từng câu đã viết xong vào đây, không sửa, không vẽ lại. -->
+      <div class="cuoc" id="cuoc" role="log" aria-label="Cuộc trò chuyện"></div>
+    </div>
+
+    <div class="go bar" id="go">
+      <div class="mat-mang" id="mat-mang" hidden>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18M8.5 15.5a5 5 0 0 1 6 0M5 12a10 10 0 0 1 4.5-2.6M19 12a10 10 0 0 0-3-2.1M12 19v.01"/></svg><span>Mất mạng, có lại sẽ tự gửi.</span></span>
+        <button class="btn btn-secondary btn-sm" type="button" id="thu-mang">Thử ngay</button>
+      </div>
+      <div class="len-cuoi" id="len-cuoi" hidden>
+        <button class="btn btn-secondary btn-sm" type="button" id="xuong-cuoi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Xuống cuối</button>
+      </div>
+      <form id="khung-go">
+        <label class="sr-only" for="cau">Câu hỏi cho trợ lý</label>
+        <textarea class="input" id="cau" rows="1" placeholder="Hỏi về mạng nhà" enterkeyhint="send" autocomplete="off"></textarea>
+        <button class="btn btn-primary" type="submit" id="gui" aria-disabled="true">
+          <span class="bt" id="bt-gui"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Gửi</span>
+          <span class="bt" id="bt-dung" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Dừng</span>
+        </button>
+      </form>
+      <p class="hint">Enter để gửi, Shift + Enter để xuống dòng.</p>
+    </div>
+    <!-- Lời báo ngắn cho trình đọc màn hình: đang tìm, đã dừng, mất mạng. Nằm ngoài log để không lẫn vào cuộc trò chuyện. -->
+    <p class="sr-only" role="status" id="bao"></p>
+  </main>
+  <!-- KHỐI KẾT THÚC: tro-chuyen -->
+
+  <script>
+    // ==== GIẢ LẬP máy chủ (không thuộc khối): thay hoiMayChu() và lamViec() bằng lời gọi thật ====
+    // hoiMayChu trả từng sự kiện: buoc (đang làm gì), doan (đoạn mới: p hay li), chu (chữ nối thêm), trich (số nguồn), nguon, xin (việc cần xin phép).
+    // "tu" là số sự kiện đã nhận, để viết tiếp sau khi dừng hay rớt mạng. ?nhanh=1 bỏ thời gian chờ cho test.
+    const NHANH = new URLSearchParams(location.search).has("nhanh");
+    const giaLap = { matMang: false, modemLoi: true };
+    const KICH_BAN = [
+      { khop: /cham|khung|lag/, buoc: "Đang đọc nhật ký lưu lượng",
+        noi: [["p", "Máy tính phòng khách đang tải một trò chơi trên Steam, chiếm 71 trong 100 Mb/s từ 19:52.[1] Tivi và hai điện thoại chia nhau phần còn lại nên phim bị khựng.[2]"], ["p", "Bản tải còn 18 GB. Để nguyên thì khoảng 34 phút nữa xong."]],
+        nguon: [["Nhật ký lưu lượng", "hôm nay, 19:52 tới 20:14"], ["Danh sách máy đang nối", "5 máy, lúc 20:14"]],
+        xin: { hoi: "Giữ máy tính phòng khách ở 20 Mb/s?", se: ["Phim trên tivi chạy mượt lại sau vài giây.", "Trò chơi tải chậm hơn, khoảng 2 giờ nữa mới xong.", "Tự bỏ giới hạn lúc 06:00 sáng mai."],
+          xong: "Đã giữ máy tính phòng khách ở 20 Mb/s tới 06:00 sáng mai.", lui: "Đã bỏ giới hạn. Máy tính phòng khách tải hết tốc độ như cũ.", thoi: "Không đổi gì. Máy tính phòng khách vẫn tải hết tốc độ." } },
+      { khop: /may la\b|la nao/, buoc: "Đang so với 23 máy đã đặt tên",
+        noi: [["p", "Có một máy chưa đặt tên, vào Wi‑Fi Khách lúc 18:37.[1] Địa chỉ của nó thuộc hãng Espressif, loại chip hay nằm trong ổ cắm và bóng đèn thông minh.[2]"], ["p", "Hôm nay nhà vừa lắp đồ mới thì nhiều khả năng là nó. Chưa đủ để biết chắc nên chưa chặn."]],
+        nguon: [["Danh sách máy đang nối", "24 máy, lúc 20:14"], ["Bảng tra địa chỉ MAC của IEEE", "3C:71:BF, Espressif Inc."]] },
+      { khop: /rot|dem qua/, buoc: "Đang đọc nhật ký đêm qua",
+        noi: [["p", "Ba lần, đều trong khoảng 02:00 tới 03:30.[1]"], ["li", "02:04, mất 40 giây"], ["li", "02:51, mất 3 phút"], ["li", "03:26, mất 40 giây"], ["p", "Cả ba lần modem mất tín hiệu từ nhà mạng, bộ định tuyến vẫn chạy bình thường.[2] Nếu đêm nay còn rớt thì gọi tổng đài, đọc cho họ ba mốc giờ trên."]],
+        nguon: [["Nhật ký bộ định tuyến", "đêm qua, 02:00 tới 03:30"], ["Nhật ký modem", "3 lần mất tín hiệu quang"]] },
+      { khop: /phong bi|tat wi/, buoc: "Đang xem điểm phát phòng Bi",
+        noi: [["p", "Phòng Bi có điểm phát riêng nên tắt được mà các phòng khác vẫn có mạng. Riêng camera hành lang đang bắt sóng từ điểm phát này.[1]"]],
+        nguon: [["Sơ đồ điểm phát", "phòng Bi, 4 máy đang nối"]],
+        xin: { hoi: "Tắt Wi‑Fi phòng Bi từ 22:00 tới 06:00?", se: ["Áp dụng từ tối nay, lặp lại từ Chủ nhật tới thứ Năm.", "Camera hành lang mất hình trong giờ đó.", "Hoàn tác được ngay ở đây, hoặc sửa trong Cài đặt."],
+          xong: "Đã đặt lịch. Wi‑Fi phòng Bi tắt lúc 22:00 tối nay.", lui: "Đã bỏ lịch tắt. Wi‑Fi phòng Bi bật cả đêm như cũ.", thoi: "Không đặt lịch. Wi‑Fi phòng Bi vẫn bật cả đêm." } },
+      { khop: /modem/, buoc: "Đang hỏi modem", loi: "Modem không phản hồi sau 10 giây.",
+        noi: [["p", "Modem đã chạy liền 41 ngày, tín hiệu quang bình thường.[1]"]],
+        nguon: [["Trang trạng thái modem", "vừa đọc xong"]],
+        xin: { hoi: "Khởi động lại modem ngay bây giờ?", se: ["Cả nhà mất mạng khoảng 2 phút, kể cả camera.", "Đã bấm thì không dừng giữa chừng được."], xong: "Modem đang khởi động lại. Mạng có lại sau khoảng 2 phút.", thoi: "Không khởi động lại. Modem vẫn chạy như cũ." } },
+      // Ba câu dưới đứng yên ở giữa chừng, để cổng kiểm đo được trạng thái đang nghĩ, đang viết và mất mạng.
+      { khop: /do toc do/, buoc: "Đang đo tốc độ ở 4 phòng, khoảng 2 phút", giu: 0, noi: [["p", "Phòng khách 94 Mb/s, bếp 61 Mb/s."]] },
+      { khop: /ca tuan/, buoc: "Đang đọc nhật ký 7 ngày", giu: 40, noi: [["p", "Tuần này mạng rớt 5 lần, tổng cộng 11 phút.[1] Bốn lần rơi vào khoảng 02:00 tới 03:30, lúc nhà mạng hay bảo trì. Lần còn lại là chiều thứ Tư, do ổ cắm của modem bị rút ra khoảng 6 phút."]], nguon: [["Nhật ký bộ định tuyến", "7 ngày"]] },
+      { khop: /day mang/, buoc: "Đang xem các cổng mạng", matMang: 24, noi: [["p", "Cổng 3 của bộ định tuyến báo mất tín hiệu từ 20:09.[1] Dây ở cổng này nối lên bàn làm việc tầng 2. Rút ra cắm lại ở cả hai đầu, đèn cổng 3 sáng xanh là được."]], nguon: [["Trạng thái cổng mạng", "cổng 3, lúc 20:14"]] },
+    ];
+    const KHAC = { buoc: "Đang tìm trong nhật ký", noi: [["p", "Nhật ký 7 ngày qua không có gì về việc này. Hỏi được về tốc độ, máy lạ, giờ tắt Wi‑Fi và những lần rớt mạng."]] };
+    const cho = (ms, signal) => new Promise((xong, hong) => {
+      const bo = () => { clearTimeout(t); hong(signal.reason); };
+      const t = ms === Infinity ? 0 : setTimeout(() => { signal.removeEventListener("abort", bo); xong(); }, NHANH ? 1 : ms);
+      if (signal.aborted) bo(); else signal.addEventListener("abort", bo, { once: true });
+    });
+    async function* hoiMayChu(cauHoi, { tu, signal }) {
+      const kd = cauHoi.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase();
+      const kb = KICH_BAN.find((k) => k.khop.test(kd)) || KHAC;
+      yield { loai: "buoc", chu: kb.buoc };
+      await cho(700, signal);
+      if (kb.giu === 0) await cho(Infinity, signal);
+      if (kb.loi && giaLap.modemLoi) { giaLap.modemLoi = false; throw new Error(kb.loi); }
+      const sk = [];
+      for (const [kieu, chu] of kb.noi) {
+        sk.push({ loai: "doan", kieu });
+        for (const m of chu.matchAll(/\[(\d)\]|\s*[^\s[]+/g)) sk.push(m[1] ? { loai: "trich", so: Number(m[1]) } : { loai: "chu", chu: m[0] });
+      }
+      if (kb.nguon) sk.push({ loai: "nguon", ds: kb.nguon });
+      if (kb.xin) sk.push({ loai: "xin", viec: kb.xin });
+      // Tính theo giờ đã trôi chứ không đếm nhịp: máy bận thì mỗi nhịp ra nhiều chữ hơn, tổng thời gian không đổi (khoảng 40 chữ mỗi giây).
+      const luc = performance.now();
+      for (let i = tu; i < sk.length; i++) {
+        while (!NHANH && (performance.now() - luc) * 0.04 < i - tu) await cho(50, signal);
+        if (NHANH && i % 8 === 0) await cho(1, signal);
+        if (kb.giu === i) await cho(Infinity, signal);
+        if (kb.matMang === i) { kb.matMang = -1; giaLap.matMang = true; dispatchEvent(new Event("offline")); await cho(Infinity, signal); }
+        yield sk[i];
+      }
+    }
+    const lamViec = () => new Promise((xong) => setTimeout(xong, NHANH ? 1 : 450));
+  </script>
+
+  <script>
+    // ==== KHỐI: khung trò chuyện ====
+    const $ = (id) => document.getElementById(id);
+    const khung = $("khung"), cuoc = $("cuoc"), go = $("go"), cau = $("cau"), gui = $("gui");
+    const giam = matchMedia("(prefers-reduced-motion: reduce)");
+    const coMang = () => navigator.onLine && !giaLap.matMang;
+    let luot = null;      // câu đang trả lời, đang chờ mạng; null là rảnh
+    let bo = null;        // AbortController của lần gọi máy chủ
+    let dinh = true;      // đang bám đáy
+    let stt = 0;
+
+    const tao = (the, lop, chu) => { const e = document.createElement(the); if (lop) e.className = lop; if (chu !== undefined) e.textContent = chu; return e; };
+    const nut = (lop, chu, lam) => { const b = tao("button", "btn " + lop, chu); b.type = "button"; b.addEventListener("click", lam); return b; };
+    const bao = (chu) => { $("bao").textContent = chu; };
+
+    // ---- Cuộn: bám đáy cho tới khi người đọc tự cuộn lên; từ lúc đó không kéo màn nữa, chỉ hiện nút Xuống cuối. ----
+    const cachDay = () => document.documentElement.scrollHeight - innerHeight - scrollY;
+    const xuongCuoi = (muot) => scrollTo({ top: document.documentElement.scrollHeight, behavior: muot && !giam.matches ? "smooth" : "auto" });
+    const theoCuoi = () => { if (dinh) xuongCuoi(false); $("len-cuoi").hidden = dinh || cachDay() < 48; };
+    let yCu = scrollY;
+    addEventListener("scroll", () => {
+      // Chỉ cuộn NGƯỢC mới là "đang đọc phần trên": chữ mới làm trang dài ra cũng khiến ta không còn ở đáy.
+      if (cachDay() < 48) dinh = true; else if (scrollY < yCu - 1) dinh = false;
+      yCu = scrollY;
+      $("len-cuoi").hidden = dinh;
+    }, { passive: true });
+    $("xuong-cuoi").addEventListener("click", () => {
+      dinh = true; xuongCuoi(true);
+      $("len-cuoi").hidden = true;
+      cuoc.lastElementChild?.focus({ preventScroll: true });   // nút vừa biến mất: focus tới tin cuối, không bật bàn phím điện thoại
+    });
+    // Khung gõ cao lên, bàn phím mở ra: đang ở đáy thì vẫn ở đáy.
+    new ResizeObserver(() => { document.documentElement.style.setProperty("--go-cao", go.offsetHeight + "px"); if (luot || cuoc.childElementCount) theoCuoi(); }).observe(go);
+    addEventListener("resize", () => { if (cuoc.childElementCount) theoCuoi(); });
+
+    // ---- Nút Gửi và Dừng là một nút, đổi việc theo trạng thái: focus không bị mất, tay không phải dời. ----
+    function veNut() {
+      $("bt-gui").hidden = !!luot; $("bt-dung").hidden = !luot;
+      gui.setAttribute("aria-disabled", String(!luot && !cau.value.trim()));
+      $("mat-mang").hidden = coMang();
+    }
+    function themTin(ai, tieuDe) {
+      const t = tao("article", "tin " + ai), h = tao("h2", "sr-only", tieuDe);
+      h.id = "tin-" + ++stt; t.setAttribute("aria-labelledby", h.id); t.tabIndex = -1; t.append(h);
+      return t;
+    }
+    function hoi(chu) {
+      chu = chu.trim();
+      if (!chu || luot) return;
+      $("viec-mau").hidden = true; khung.classList.remove("trong");
+      const minh = themTin("tin-minh", "Bạn hỏi"); minh.append(tao("p", "", chu));
+      const no = themTin("tin-no", "Trợ lý trả lời");
+      const loi = tao("div", "loi"); no.append(loi);
+      cuoc.append(minh, no);
+      dinh = true;
+      chay({ chu, no, loi, nhan: 0, so: stt });
+      return minh;
+    }
+
+    // ---- Chữ đang viết nằm ở đuôi aria-hidden; xong câu nào thì thêm câu đó thành một <span> mới. Trình đọc màn hình đọc theo câu, mỗi câu một lần. ----
+    function moDuoi(l) { if (l.duoi) return; l.duoi = tao("span", "dang"); l.duoi.setAttribute("aria-hidden", "true"); l.duoi.append(document.createTextNode("")); l.doan.append(l.duoi); }
+    function chot(l, dai) {
+      const t = l.duoi?.firstChild;
+      if (!t || !t.length) return;
+      const n = dai ?? t.length;
+      l.duoi.before(tao("span", "", t.data.slice(0, n)));
+      t.deleteData(0, n);
+    }
+    function dongDuoi(l) { chot(l); l.duoi?.remove(); l.duoi = null; }
+    function doanMoi(l, kieu) {
+      dongDuoi(l);
+      if (kieu === "li") { let ul = l.loi.lastElementChild; if (ul?.tagName !== "UL") { ul = tao("ul"); l.loi.append(ul); } l.doan = tao("li"); ul.append(l.doan); }
+      else { l.doan = tao("p"); l.loi.append(l.doan); }
+    }
+    const HET_CAU = /[.!?…]["”)]*(?=\s)/;
+    const nhanSuKien = {
+      buoc(l, e) {
+        l.nghi?.remove(); l.nghi = tao("p", "nghi"); l.nghi.setAttribute("aria-hidden", "true");
+        const i = tao("i"); i.append(tao("b")); l.nghi.append(i, tao("span", "", e.chu)); l.no.append(l.nghi);
+        bao(e.chu + ".");
+      },
+      doan(l, e) { l.nghi?.remove(); doanMoi(l, e.kieu); },
+      chu(l, e) {
+        l.nghi?.remove(); moDuoi(l);
+        l.duoi.firstChild.appendData(e.chu);
+        for (let m; (m = HET_CAU.exec(l.duoi.firstChild.data)); ) chot(l, m.index + m[0].length);
+      },
+      trich(l, e) {
+        moDuoi(l); chot(l);
+        const a = tao("a", "trich", String(e.so)); a.href = "#nguon-" + l.so + "-" + e.so; a.setAttribute("aria-label", "Nguồn " + e.so);
+        l.duoi.before(a);
+      },
+      nguon(l, e) {
+        dongDuoi(l);
+        const hop = tao("section", "nguon"), h = tao("h3", "", "Nguồn"), ol = tao("ol");
+        e.ds.forEach(([ten, khi], i) => { const li = tao("li"), a = tao("a", "", ten); li.id = "nguon-" + l.so + "-" + (i + 1); a.href = "#" + li.id; li.append(a, ", " + khi); ol.append(li); });
+        hop.append(h, ol); l.no.append(hop);
+      },
+      xin(l, e) { l.no.append(theXinPhep(e.viec)); l.xin = e.viec.hoi; },
+    };
+
+    async function chay(l) {
+      l.cuoi?.remove(); l.cuoi = null;
+      luot = l; veNut(); theoCuoi();
+      if (!coMang()) return choMang(l);
+      bo = new AbortController();
+      const { signal } = bo;
+      try {
+        for await (const e of hoiMayChu(l.chu, { tu: l.nhan, signal })) {
+          if (signal.aborted) throw signal.reason;
+          nhanSuKien[e.loai](l, e);
+          if (e.loai !== "buoc") l.nhan++;
+          theoCuoi();
+        }
+        ketThuc(l);
+        bao(l.xin ? "Trợ lý xin phép: " + l.xin + " Có nút Đồng ý và Không ở cuối câu trả lời." : "Đã trả lời xong.");
+      } catch (loi) {
+        dongDuoi(l); l.nghi?.remove();
+        if (loi === "mat-mang") choMang(l);
+        else if (loi === "dung") { ketThuc(l); chanTin(l, l.nhan ? "Đã dừng ở đây." : "Đã dừng trước khi trả lời.", l.nhan ? "Viết tiếp" : "Hỏi lại"); }
+        else { ketThuc(l); chanTin(l, loi.message + " Câu hỏi vẫn còn, chưa có gì bị đổi.", "Thử lại", true); }
+      }
+      theoCuoi();
+    }
+    function ketThuc(l) { dongDuoi(l); l.nghi?.remove(); luot = null; bo = null; veNut(); }
+    /** Dòng cuối câu trả lời dở dang: vì sao dừng và nút làm tiếp. */
+    function chanTin(l, chu, nhan, hong) {
+      l.cuoi = tao("div", "cuoi");
+      const p = tao("p", hong ? "error-text" : "", "");
+      if (hong) p.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>';
+      p.append(tao("span", "", chu));
+      l.cuoi.append(p);
+      if (nhan) l.cuoi.append(nut("btn-secondary btn-sm", nhan, () => { if (luot) return; l.no.focus({ preventScroll: true }); dinh = true; chay(l); }));
+      l.no.append(l.cuoi);
+    }
+    function choMang(l) {
+      bo = null;
+      chanTin(l, l.nhan ? "Mất mạng giữa chừng. Có mạng lại sẽ viết tiếp." : "Chờ có mạng để gửi.");
+      veNut(); bao("Mất mạng. Có mạng lại sẽ tự gửi.");
+    }
+    addEventListener("offline", () => { veNut(); if (bo) bo.abort("mat-mang"); else bao("Mất mạng."); });
+    // Đang chờ mạng là có lượt mà không có lần gọi máy chủ nào (bo = null).
+    const coLai = () => { veNut(); if (!coMang()) { bao("Vẫn chưa có mạng."); return; } bao("Đã có mạng lại."); if (luot && !bo) chay(luot); };
+    addEventListener("online", coLai);
+    $("thu-mang").addEventListener("click", () => { giaLap.matMang = false; coLai(); if ($("mat-mang").hidden) cau.focus({ preventScroll: true }); });
+
+    // ---- Việc trợ lý muốn làm thay: nói rõ sẽ xảy ra gì, chờ bấm Đồng ý. Không có giờ tự đồng ý, gõ Enter ở khung gõ cũng không tính. ----
+    function theXinPhep(v) {
+      // aria-live="off": lời báo đi qua #bao và focus, để không bị đọc hai lần.
+      const the = tao("section", "xin-phep surface"), nhan = tao("span", "badge badge-warn", "Chờ bạn đồng ý"), h = tao("h3", "", v.hoi), ul = tao("ul");
+      h.id = "xin-" + ++stt; the.setAttribute("aria-labelledby", h.id); the.setAttribute("aria-live", "off");
+      for (const s of v.se) ul.append(tao("li", "", s));
+      const hang = tao("div", "hang-nut");
+      const ket = (loai, chuNhan, chu, lui) => {
+        nhan.className = "badge " + loai; nhan.textContent = chuNhan;
+        hang.remove(); the.querySelector(".ket")?.remove();
+        const p = tao("p", "ket", chu); p.tabIndex = -1; the.append(p);
+        if (lui) { hang.replaceChildren(nut("btn-secondary btn-sm", "Hoàn tác", async () => { await lamViec(v, "lui"); ket("badge-muted", "Đã hoàn tác", v.lui); })); the.append(hang); }
+        p.focus({ preventScroll: true }); theoCuoi();
+      };
+      const dongY = nut("btn-primary", "Đồng ý", async () => {
+        if (dongY.getAttribute("aria-disabled") === "true") return;
+        for (const b of hang.children) b.setAttribute("aria-disabled", "true");
+        dongY.textContent = "Đang đổi";
+        await lamViec(v, "lam");
+        ket("badge-ok", "Đã làm", v.xong, !!v.lui);
+      });
+      const khong = nut("btn-secondary", "Không", () => { if (khong.getAttribute("aria-disabled") !== "true") ket("badge-muted", "Không làm", v.thoi); });
+      hang.append(dongY, khong);
+      the.append(nhan, h, ul, hang);
+      return the;
+    }
+
+    // ---- Khung gõ ----
+    const gapLai = () => { cau.style.height = ""; };
+    if (!CSS.supports("field-sizing", "content")) cau.addEventListener("input", () => { cau.style.height = "auto"; cau.style.height = cau.scrollHeight + cau.offsetHeight - cau.clientHeight + "px"; });
+    cau.addEventListener("input", veNut);
+    function guiCau() { const chu = cau.value; if (!chu.trim()) { cau.focus(); return; } cau.value = ""; gapLai(); hoi(chu); }
+    cau.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && luot) { dungLai(); return; }
+      if (e.key !== "Enter" || e.shiftKey) return;
+      // Đang gõ dấu tiếng Việt: Enter là chốt chữ của bộ gõ, không phải gửi. Safari báo isComposing = false ở phím này nhưng keyCode vẫn là 229.
+      if (e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      if (luot) bao("Trợ lý đang trả lời. Bấm Dừng hoặc đợi xong rồi gửi."); else guiCau();
+    });
+    function dungLai() { if (bo && !bo.signal.aborted) bo.abort("dung"); else if (luot) { const l = luot; l.cuoi?.remove(); ketThuc(l); chanTin(l, l.nhan ? "Đã dừng ở đây." : "Chưa gửi.", l.nhan ? "Viết tiếp" : "Gửi lại"); } bao("Đã dừng."); }
+    $("khung-go").addEventListener("submit", (e) => { e.preventDefault(); if (luot) dungLai(); else guiCau(); });
+    // Bấm đúp vào Gửi: lần bấm thứ hai rơi vào nút Dừng, không tính.
+    gui.addEventListener("click", (e) => { if (e.detail > 1) e.preventDefault(); });
+    $("viec-mau").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-hoi]");
+      if (!b) return;
+      const minh = hoi(b.dataset.hoi);
+      // Nút vừa bấm biến mất: có bàn phím thật thì về khung gõ, điện thoại thì về câu hỏi (vào khung gõ là bàn phím bật lên che câu trả lời).
+      (matchMedia("(pointer: fine)").matches ? cau : minh).focus({ preventScroll: true });
+    });
+    veNut();
+  </script>
+</body>
+</html>
