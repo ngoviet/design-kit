@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="../../tokens/net.css">
 <link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
+<script src="dinh-dang.js"></script>
 <style>
   /* ---- Khối: giỏ hàng (đổi số lượng, bỏ có Hoàn tác, tổng gồm phí giao thấy ngay từ đầu, đặt không cần tài khoản) ---- */
   .gio { max-width: 74rem; margin: 0 auto; padding: var(--sp-5) var(--sp-4) var(--sp-7); }
@@ -23,7 +24,7 @@
   .gio h1 { font-size: var(--fs-3xl); margin-top: var(--sp-3); }
   .gio h2 { font-size: var(--fs-lg); }
   .gio :is(h1, h2, h3):focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 0.25rem; }
-  .tom { margin: var(--sp-2) 0 0; font-size: var(--fs-md); line-height: 1.5; max-width: none; }
+  .tom { min-height: 1.5em; margin: var(--sp-2) 0 0; font-size: var(--fs-md); line-height: 1.5; max-width: none; }
   .tom b { font-weight: 700; }
   /* Khổ hẹp: một cột, thanh tổng dính đáy. .ben là display: contents nên .chot dính được suốt chiều dài cả cột. */
   .luoi { display: flex; flex-direction: column; gap: var(--sp-6); margin-top: var(--sp-5); }
@@ -165,7 +166,8 @@
       <h1>Giỏ hàng</h1>
       <p class="tom" id="tom" data-assumed="giá, phí giao mẫu"></p>
 
-      <div class="luoi" id="luoi">
+      <!-- Món do script đổ vào: ẩn tới khi có đủ, không thì biểu mẫu hiện trước rồi bị đẩy xuống (CLS 0,22). -->
+      <div class="luoi" id="luoi" hidden>
         <div class="trai" id="trai">
           <section aria-labelledby="h-mon">
             <h2 class="sr-only" id="h-mon">Món trong giỏ</h2>
@@ -255,7 +257,7 @@
   </main>
   <!-- KHỐI KẾT THÚC: gio-hang -->
 
-  <aside aria-label="Phần thử, không thuộc khối"><fieldset class="thu">
+  <aside aria-label="Phần thử, không thuộc khối"><fieldset class="thu" id="thu" hidden>
     <legend>Thử các tình huống (mã giảm giá để thử: GOM50):</legend>
     <label><input type="radio" name="thu" id="thu-thuong" value="thuong" checked>Bình thường</label>
     <label><input type="radio" name="thu" id="thu-het" value="het">Một món hết hàng</label>
@@ -265,7 +267,6 @@
     <label><input type="radio" name="thu" id="thu-treo" value="treo">Gửi rất chậm</label>
   </fieldset></aside>
 
-  <script src="dinh-dang.js"></script>
   <script>
     const el = (id) => document.getElementById(id);
     const HINH = {
@@ -528,6 +529,7 @@
       dat(false);
       el("man-gio").hidden = false; el("xong").hidden = true; el("loi-tra").hidden = true;
       veLai();
+      el("thu").hidden = false;
     }
     document.querySelectorAll("input[name=thu]").forEach((r) => r.addEventListener("change", () => tinhHuong(r.value)));
     const moSan = el(`thu-${new URLSearchParams(location.search).get("trang-thai")}`);
