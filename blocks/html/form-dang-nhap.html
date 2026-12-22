@@ -32,7 +32,7 @@
   .row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); }
   .pw { position: relative; }
   .pw .input { padding-right: calc(var(--hit) + var(--sp-2)); }
-  .pw .toggle { position: absolute; right: 0.125rem; top: 0.125rem; min-height: calc(var(--hit-lg) - 0.25rem); min-width: var(--hit); border-radius: calc(var(--r-input) - 0.125rem); corner-shape: var(--corner); }
+  .pw .toggle { position: absolute; right: 0.125rem; top: 0.125rem; min-height: calc(var(--hit-lg) - 0.25rem); width: var(--hit); padding: 0; border-radius: calc(var(--r-input) - 0.125rem); corner-shape: var(--corner); }
   /* Gạch chéo qua con mắt khi mật khẩu đang hiện. */
   .toggle .gach { display: none; }
   .toggle[aria-pressed="true"] .gach { display: inline; }
@@ -52,7 +52,8 @@
   @media (any-pointer: coarse) {
     .row { align-items: center; margin-block: calc(-1 * var(--sp-2)); }
     .row .ui-link { display: inline-flex; align-items: center; min-height: var(--hit); }
-    .pw .toggle::after { content: ""; position: absolute; inset: -0.1875rem 0; }
+    /* Tính từ trong viền, nên phải cộng độ dày viền: hướng Vui viền 2px, số cố định chỉ được 42. */
+    .pw .toggle::after { content: ""; position: absolute; inset: calc(-0.125rem - var(--bw-ctl)) calc(-1 * var(--bw-ctl)); }
   }
 </style>
 </head>
