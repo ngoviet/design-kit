@@ -168,7 +168,7 @@
   [data-dk-xa] .sang { display: none; }
 
   /* Máy xin tương phản cao: chữ màu trên thẻ về màu chữ chính (7:1), nghĩa vẫn còn ở lời và ở gạch chân. */
-  @media (prefers-contrast: more) { .can-xem a, .nha .badge, .tb[data-tt="loi"] .tb-tt, .nha-dau p, .phat p { color: var(--text); } }
+  @media (prefers-contrast: more) { .can-xem a, .nha .badge, .tb[data-tt="loi"] .tb-tt, .nha .nha-dau p, .nha .phat p { color: var(--text); } }
 
   /* Trình phát: kính số 3, trong tầm ngón cái */
   .phat { position: sticky; bottom: var(--dk-xa-bottom, calc(var(--sp-3) + env(safe-area-inset-bottom, 0rem))); z-index: 2; margin-top: auto; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-width: var(--bw); border-radius: var(--r-lg); corner-shape: var(--corner); }
