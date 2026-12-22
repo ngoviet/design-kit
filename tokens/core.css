@@ -67,6 +67,10 @@
   --row-pad: var(--sp-3);        /* đệm trên dưới của hàng bảng, hàng danh sách: hướng dày thông tin rút lại */
 }
 
+/* Người dùng đã chọn Sáng thì là sáng: Safari 27.3 có thể tự làm tối trang sáng khi máy đang tối, trừ trang khai "light only".
+   Lặp bộ chọn để thắng color-scheme trong tệp hướng và themes.css nạp sau. */
+[data-theme="light"][data-theme][data-theme] { color-scheme: light only; }
+
 /* Mọi độ dài trong token và khối tính bằng rem, nên chỉ cần đổi cỡ chữ gốc là cả giao diện (chữ, khoảng cách, vùng bấm,
    bề rộng khung, lớp Tailwind) lớn theo.
 

@@ -13,9 +13,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         // Viền trong chỉ hiện ở bộ màu nhấn sáng (--accent-border, tokens/themes.css).
-        default: "border-(length:--bw-ctl) border-[var(--accent-border,transparent)] bg-primary text-primary-foreground [box-shadow:var(--btn-shadow)] hover:bg-[color-mix(in_oklch,var(--accent),var(--text)_14%)] hover:[box-shadow:var(--btn-shadow-hover)]",
+        default: "border-(length:--bw-ctl) border-[var(--accent-border,transparent)] bg-primary text-primary-foreground [box-shadow:var(--btn-shadow)] hover:bg-[color-mix(in_oklab,var(--accent),var(--text)_14%)] hover:[box-shadow:var(--btn-shadow-hover)]",
         destructive:
-          "bg-destructive text-card [box-shadow:var(--btn-shadow)] hover:bg-[color-mix(in_oklch,var(--bad),var(--text)_14%)]",
+          "bg-destructive text-card [box-shadow:var(--btn-shadow)] hover:bg-[color-mix(in_oklab,var(--bad),var(--text)_14%)]",
         outline:
           "border-(length:--bw-ctl) border-input bg-card [box-shadow:var(--btn-shadow)] hover:bg-accent hover:text-accent-foreground hover:[box-shadow:var(--btn-shadow-hover)]",
         secondary:
