@@ -33,30 +33,35 @@
   .ds-mon { list-style: none; margin: 0; padding: 0; }
   .mon { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--sp-3) var(--sp-4); padding: var(--sp-5) 0; border-top: var(--bw) solid var(--border); }
   .ds-mon .mon:first-child { border-top: 0; padding-top: 0; }
-  /* Hình tự vẽ, màu lấy từ token nên theo hướng và nền sáng, tối. */
+  /* Hình tự vẽ, màu lấy từ token nên theo hướng và nền sáng, tối. Lọ men hoả biến lấy --bad vì men ấy đỏ thật, ở hướng nhấn xanh cũng vậy. */
   .anh { --net: color-mix(in oklab, var(--text) 82%, var(--mau)); display: grid; place-items: center; align-self: start; aspect-ratio: 1; border-radius: var(--r-md); corner-shape: var(--corner); background: color-mix(in oklab, var(--mau) 20%, var(--surface-2)); }
   .anh svg { width: 88%; height: 88%; }
-  .anh .men { fill: var(--surface); stroke: var(--net); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  /* Nền tối: sứ vẫn trắng, nét vẽ vẫn đậm. Không thì ấm men lam thành ấm đen. */
+  .anh { --men: var(--surface); --ve: var(--mau); --canh: color-mix(in oklab, var(--text) 82%, var(--mau)); }
+  [data-theme="dark"] .anh { --men: color-mix(in oklab, var(--text) 90%, var(--mau)); --net: var(--bg); --ve: color-mix(in oklab, var(--mau) 45%, var(--bg)); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .anh { --men: color-mix(in oklab, var(--text) 90%, var(--mau)); --net: var(--bg); --ve: color-mix(in oklab, var(--mau) 45%, var(--bg)); } }
+  .anh .men { fill: var(--men); stroke: var(--net); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
   .anh .mau { fill: var(--mau); stroke: var(--net); stroke-width: 2.5; stroke-linejoin: round; }
-  .anh .nhat { fill: color-mix(in oklab, var(--mau) 35%, var(--surface)); }
-  .anh .ve { fill: none; stroke: var(--mau); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+  .anh .nhat { fill: color-mix(in oklab, var(--mau) 35%, var(--men)); }
+  .anh .ve { fill: none; stroke: var(--ve); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
   .anh .bong { fill: var(--net); opacity: 0.16; }
   .chu { min-width: 0; }
-  .chu h3 { font: 600 1.0625rem/var(--lh-snug) var(--font-ui, var(--font-body)); }
+  .chu h3 { font: 600 1.0625rem/var(--lh-snug) var(--font-ui, var(--font-body)); overflow-wrap: anywhere; }
   .chu p { margin: var(--sp-1) 0 0; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
-  .tien { margin: 0; font: 700 var(--fs-base)/1.5 var(--font-ui, var(--font-body)); font-variant-numeric: tabular-nums; }
+  /* Không dùng tabular-nums cho giá: ở Mona Sans (hướng Nét) nó đổi số 0 thành số 0 gạch chéo, đọc như mã máy. */
+  .tien { margin: 0; font: 700 var(--fs-base)/1.5 var(--font-ui, var(--font-body)); }
   .mon .duoi { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
   .mon .duoi .tien { margin-left: auto; }
   .so-luong { display: inline-flex; align-items: stretch; border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-btn); corner-shape: var(--corner-btn); background: var(--surface); }
   .so-luong .btn { min-width: var(--hit); min-height: var(--hit); padding: 0; border: 0; border-radius: max(0rem, calc(var(--r-btn) - var(--bw-ctl))); box-shadow: none; }
   .so-luong svg { width: 1rem; height: 1rem; }
-  .so-luong input { width: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--text); text-align: center; font: 600 var(--fs-base)/1.4 var(--font-ui, var(--font-body)); font-variant-numeric: tabular-nums; }
+  .so-luong input { width: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--text); text-align: center; font: 600 var(--fs-base)/1.4 var(--font-ui, var(--font-body)); }
   .so-luong input:focus-visible { outline-offset: -0.125rem; border-radius: var(--r-sm); }
-  .ghi { grid-column: 1 / -1; display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); corner-shape: var(--corner); background: var(--surface-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .ghi { grid-column: 1 / -1; display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); corner-shape: var(--corner); background: var(--surface-2); font: 400 var(--fs-base)/1.5 var(--font-ui, var(--font-body)); }
   .ghi p { margin: 0; max-width: none; }
   .ghi .nut { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
   .mon.het .anh { filter: grayscale(1); opacity: 0.6; }
-  .vua-bo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: var(--bw) solid var(--border); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .vua-bo { overflow-wrap: anywhere; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: var(--bw) solid var(--border); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .ds-mon .vua-bo:first-child { border-top: 0; }
   @media (min-width: 40rem) {
     .mon { grid-template-columns: 7rem minmax(0, 1fr); }
@@ -92,13 +97,13 @@
   .ma .btn { min-height: var(--hit-lg); }
   .bang-tien { display: grid; gap: var(--sp-2); margin: var(--sp-2) 0 0; }
   .bang-tien div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 var(--sp-4); }
-  .bang-tien dt { color: var(--text-2); }
-  .bang-tien dd { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; }
+  .bang-tien dt { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); color: var(--text-2); }
+  .bang-tien dd { margin: 0 0 0 auto; }
   .bang-tien .btn { min-height: var(--hit-min); padding: 0 var(--sp-2); }
   @media (any-pointer: coarse) { .bang-tien .btn { min-height: var(--hit); } }
   .chot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); align-items: center; }
-  .chot p { margin: 0; font: 400 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); color: var(--pop-text-2); }
-  .chot b { display: block; font: 700 var(--fs-md)/1.3 var(--font-ui, var(--font-body)); font-variant-numeric: tabular-nums; color: var(--text); }
+  .chot p { margin: 0; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--pop-text-2); }
+  .chot b { display: block; font: 700 var(--fs-md)/1.3 var(--font-ui, var(--font-body)); color: var(--text); }
   .chot .btn { white-space: normal; padding-block: var(--sp-1); }
   @media (max-width: 59.99rem) {
     html { scroll-padding-bottom: 6rem; }     /* nút, ô đang focus không nằm khuất sau thanh tổng (WCAG 2.4.11) */
@@ -210,7 +215,7 @@
             </details>
             <dl class="bang-tien" data-assumed="giá, phí giao, mức giảm mẫu">
               <div><dt id="ten-hang">Tiền hàng</dt><dd id="t-hang"></dd></div>
-              <div id="dong-giam" hidden><dt><span id="ten-giam"></span> <button class="btn btn-ghost btn-sm" type="button" id="go-ma">Gỡ mã</button></dt><dd id="t-giam"></dd></div>
+              <div id="dong-giam" hidden><dt><span id="ten-giam"></span><button class="btn btn-ghost btn-sm" type="button" id="go-ma">Gỡ mã</button></dt><dd id="t-giam"></dd></div>
               <div><dt>Phí giao toàn quốc</dt><dd id="t-giao"></dd></div>
             </dl>
           </section>
@@ -249,7 +254,7 @@
   </main>
   <!-- KHỐI KẾT THÚC: gio-hang -->
 
-  <fieldset class="thu">
+  <aside aria-label="Phần thử, không thuộc khối"><fieldset class="thu">
     <legend>Thử các tình huống (mã giảm giá để thử: GOM50):</legend>
     <label><input type="radio" name="thu" id="thu-thuong" value="thuong" checked>Bình thường</label>
     <label><input type="radio" name="thu" id="thu-het" value="het">Một món hết hàng</label>
@@ -257,19 +262,19 @@
     <label><input type="radio" name="thu" id="thu-trong" value="trong">Giỏ trống</label>
     <label><input type="radio" name="thu" id="thu-loi" value="loi">Trả tiền bị lỗi</label>
     <label><input type="radio" name="thu" id="thu-treo" value="treo">Gửi rất chậm</label>
-  </fieldset>
+  </fieldset></aside>
 
   <script src="dinh-dang.js"></script>
   <script>
     const el = (id) => document.getElementById(id);
     const HINH = {
       am: '<svg viewBox="0 0 96 96" aria-hidden="true"><ellipse class="bong" cx="47" cy="81" rx="31" ry="4"/><path class="men" d="M66 43c12-6 22 0 21 10-1 9-11 15-23 14l1-6c8 1 15-3 15-9 0-5-6-7-13-3Z"/><path class="men" d="M27 50C18 47 17 36 9 32l-4 5c6 5 8 21 23 27Z"/><path class="men" d="M22 56c0-13 10-20 24-20s24 7 24 20-9 24-24 24-24-11-24-24Z"/><path class="mau" d="M32 37c1-7 7-10 14-10s13 3 14 10c-8-2-20-2-28 0Z"/><circle class="men" cx="46" cy="23" r="4"/><path class="ve" d="M30 70c10 4 22 4 32 0M46 65V52M46 57c-5 0-8-3-8-8 5 0 8 3 8 8ZM46 60c5 0 8-3 8-8-5 0-8 3-8 8Z"/></svg>',
-      lo: '<svg viewBox="0 0 96 96" aria-hidden="true"><ellipse class="bong" cx="48" cy="87" rx="20" ry="3.5"/><path class="ve" style="stroke: var(--net)" d="M47 24C45 15 49 9 53 5M49 24c5-7 11-9 17-9M46 24c-5-6-10-7-15-6"/><circle class="mau" cx="54" cy="6" r="4"/><circle class="mau" cx="68" cy="15" r="4"/><circle class="mau" cx="29" cy="17" r="4"/><path class="mau" d="M38 26h20c0 10-3 13-1 18 3 7 11 11 11 22 0 13-9 20-20 20s-20-7-20-20c0-11 8-15 11-22 2-5-1-8-1-18Z"/><path class="nhat" d="M39.5 27.5h17c0 7-1.5 9-1.5 13-3 4-4-2-6.5 2s-3 9-5.5 4c-1-2-1 0-2-1 1.5-5-1-9-1.5-18Z"/><path class="ve" style="stroke: var(--surface); opacity: .75" d="M35 62c-1 8 2 14 7 17"/></svg>',
+      lo: '<svg viewBox="0 0 96 96" aria-hidden="true"><ellipse class="bong" cx="48" cy="87" rx="20" ry="3.5"/><path class="ve" style="stroke: var(--canh)" d="M47 24C45 15 49 9 53 5M49 24c5-7 11-9 17-9M46 24c-5-6-10-7-15-6"/><circle class="mau" cx="54" cy="6" r="4"/><circle class="mau" cx="68" cy="15" r="4"/><circle class="mau" cx="29" cy="17" r="4"/><path class="mau" d="M38 26h20c0 10-3 13-1 18 3 7 11 11 11 22 0 13-9 20-20 20s-20-7-20-20c0-11 8-15 11-22 2-5-1-8-1-18Z"/><path class="nhat" d="M39.5 27.5h17c0 7-1.5 9-1.5 13-3 4-4-2-6.5 2s-3 9-5.5 4c-1-2-1 0-2-1 1.5-5-1-9-1.5-18Z"/><path class="ve" style="stroke: var(--men); opacity: .75" d="M35 62c-1 8 2 14 7 17"/></svg>',
       bat: '<svg viewBox="0 0 96 96" aria-hidden="true"><ellipse class="bong" cx="48" cy="82" rx="26" ry="4"/><path class="men" d="M36 73h24l2 8H34Z"/><path class="men" d="M10 38h76c0 20-14 37-38 37S10 58 10 38Z"/><ellipse class="mau" cx="48" cy="38" rx="38" ry="9"/><ellipse class="nhat" cx="48" cy="39.5" rx="31" ry="5.5"/><path class="ve" style="stroke-width: 1.5" d="M22 52l8 4 2 9M30 56l9-5M44 72l3-9 9-3M47 63l-6-6M66 68l1-9 9-4M67 59l-7-6"/></svg>',
     };
     const MON = {
       am: { ten: "Bộ ấm trà men lam", mo: "Ấm 0,8 lít và 6 chén", gia: 860000, ton: 7, mau: "info" },
-      lo: { ten: "Lọ hoa men hoả biến", mo: "Cao 28 cm, miệng rộng 9 cm", gia: 400000, ton: 3, mau: "accent" },
+      lo: { ten: "Lọ hoa men hoả biến", mo: "Cao 28 cm, miệng rộng 9 cm", gia: 400000, ton: 3, mau: "bad" },
       bat: { ten: "Bát cơm men rạn", mo: "Bộ 4 cái, men ngà", gia: 180000, ton: 0, mau: "warn", thay: { chu: "men trắng", mo: "Bộ 4 cái, men trắng", ton: 9 } },
     };
     const PHI = 30000, MA_GIAM = { GOM50: 50000 };

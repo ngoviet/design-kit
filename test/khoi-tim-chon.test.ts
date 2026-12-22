@@ -167,6 +167,11 @@ describe("tim-chon: picking one item", () => {
       await tim(page, "đĩa");
       await page.focus("#mo-lenh");
       expect(await page.locator("#chon-hang .goi-y").isVisible()).toBe(false);
+      await page.fill(O, "ấm siêu tốc");
+      await page.locator("#chon-hang .loi-di button").first().focus();
+      await page.keyboard.press("Escape");
+      expect(await page.locator("#chon-hang .goi-y").isVisible()).toBe(false);
+      expect(await page.evaluate(() => document.activeElement?.id)).toBe("tim-hang");
     });
   });
 });

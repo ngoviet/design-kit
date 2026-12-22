@@ -69,7 +69,7 @@
   @media (pointer: fine) and (min-height: 30.01rem) { .huong-dan { display: block; } }
   .da-chon { display: grid; gap: var(--sp-3); margin-top: var(--sp-2); padding: var(--sp-4); border-radius: var(--r-md); corner-shape: var(--corner); background: var(--surface-2); }
   .da-chon strong { display: block; font: 600 var(--fs-md)/var(--lh-snug) var(--font-ui, var(--font-body)); }
-  .da-chon p { margin: var(--sp-1) 0 0; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); font-variant-numeric: tabular-nums; }
+  .da-chon p { margin: var(--sp-1) 0 0; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
   .hanh-dong { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 
   /* ---- Khối: lệnh nhanh (cùng ô tìm ở trên, đặt trong <dialog>) ---- */
@@ -330,6 +330,8 @@
           dong();
         }
       });
+      // Esc khi đang đứng ở nút trong bảng gợi ý: đóng bảng và về ô gõ, không để focus rơi về đầu trang.
+      if (!luonMo) khung.addEventListener("keydown", (e) => { if (e.key === "Escape") { o.focus(); dong(); } });
       o.addEventListener("click", () => { if (tt === "dong" && !o.value) hoi(); });
       // Giữ focus ở ô gõ khi bấm vào danh sách, không thì ô mất focus trước và danh sách đóng mất.
       ds.addEventListener("mousedown", (e) => e.preventDefault());
