@@ -1,0 +1,59 @@
+// Mức sàn của kit là Chromium 111 (TV đời 2024). Cổng chạy trên trình duyệt mới nên không thấy lỗi chỉ có ở bản cũ; ở đây đọc cây CSS của từng khối
+// và bắt những cách viết đã biết là hỏng ở đó (22/12/2026): hàm mới đặt trong biến CSS ngoài @supports (biến vẫn được nhận, rồi hỏng ở nơi dùng: nền
+// thành trong suốt, mất cả transition), CSS lồng nhau (111 nuốt luôn khai báo đứng sau), popover đang đóng mà vẫn hiện.
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import type { Browser } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { launchBrowser, startServer } from "../src/browser.js";
+
+const root = join(__dirname, "..");
+let browser: Browser;
+let server: Awaited<ReturnType<typeof startServer>>;
+beforeAll(async () => {
+  ({ browser } = await launchBrowser(process.env));
+  server = await startServer(root);
+});
+afterAll(async () => {
+  await browser.close();
+  server.server.close();
+});
+
+const scan = (): string[] => {
+  const NEW = /(light-dark|contrast-color|linear|sibling-index|sibling-count|calc-size|random|if)\(|\b(oklch|oklab|rgb|hsl|color|lch|lab)\(from /;
+  const out = new Set<string>();
+  const walk = (rules: CSSRuleList, guarded: boolean): void => {
+    for (const r of Array.from(rules)) {
+      if (r instanceof CSSStyleRule) {
+        if (!guarded) for (const p of Array.from(r.style)) if (p.startsWith("--") && NEW.test(r.style.getPropertyValue(p))) out.add(`${r.selectorText} { ${p}: ${r.style.getPropertyValue(p).trim().slice(0, 40)} } ngoài @supports`);
+        if (r.cssRules.length) out.add(`CSS lồng nhau trong ${r.selectorText}`);
+      } else if ("cssRules" in r) walk((r as CSSGroupingRule).cssRules, guarded || r instanceof CSSSupportsRule);
+    }
+  };
+  for (const s of Array.from(document.styleSheets)) walk(s.cssRules, false);
+  for (const e of Array.from(document.querySelectorAll("[popover]"))) if (!e.matches(":popover-open") && e.getClientRects().length) out.add(`popover đang đóng mà vẫn hiện: ${e.id || e.className}`);
+  return [...out];
+};
+
+describe("CSS that Chromium 111 can live with", () => {
+  it("in every HTML block, tokens included", async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const bad: string[] = [];
+    for (const f of readdirSync(join(root, "blocks", "html")).filter((x) => x.endsWith(".html"))) {
+      await page.goto(`${server.origin}/blocks/html/${f}`);
+      for (const b of await page.evaluate(scan)) bad.push(`${f}: ${b}`);
+    }
+    await page.close();
+    expect(bad).toEqual([]);
+  });
+  it("catches each of the three on a page that has them", async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<style>:root { --nen: light-dark(#fff, #000); } @supports (color: light-dark(red, red)) { :root { --chu: light-dark(#000, #fff); } } .a { color: red; & b { color: blue; } } .m { display: grid; }</style><div class="a"><b>x</b></div><div class="m" popover id="menu">Hồ sơ</div>`);
+    const got = (await page.evaluate(scan)).join("\n");
+    await page.close();
+    expect(got).toContain("--nen");
+    expect(got).not.toContain("--chu");
+    expect(got).toContain("CSS lồng nhau trong .a");
+    expect(got).toContain("popover đang đóng mà vẫn hiện: menu");
+  });
+});
