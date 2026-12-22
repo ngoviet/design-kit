@@ -106,8 +106,11 @@ describe("trinh-tu: the step links", () => {
     });
   const spoil = async (page: Page) => {
     await page.click('.steps a[data-to="2"]');
-    await page.fill("#ten", "");
-    await page.fill("#sdt", "abc");
+    // CI 22/12/2026, một lượt trong hai lượt cùng mã: ô tên vẫn còn chữ sau fill(""), tức là phím Delete của Playwright không tới ô. Chưa rõ vì sao: 190 lượt
+    // trên Edge, 480 lượt trên headless shell, CPU ghìm tới 12 lần đều đúng, và nhật ký cho thấy khối đặt focus trước khi ô nhận phím. Vì vậy gõ khi bước
+    // đã đứng yên, và soát ô đã đúng chữ rồi mới thử điều cần thử.
+    await page.evaluate(() => (document as Document & { activeViewTransition?: { finished: Promise<void> } | null }).activeViewTransition?.finished);
+    for (const [o, chu] of [["#ten", ""], ["#sdt", "abc"]] as const) await expect.poll(async () => { await page.fill(o, chu); return page.inputValue(o); }).toBe(chu);
   };
 
   it("a link forward stops at the step that is not valid, shows its errors and focuses the first one", async () => {
