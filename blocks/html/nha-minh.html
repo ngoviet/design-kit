@@ -181,7 +181,7 @@
   .phat svg { fill: currentColor; stroke: none; }
   @media (max-width: 25.99rem) { .phat .truoc, .phat .nha-loa { display: none; } }
   @media (max-width: 22rem) { .phat p { display: none; } }
-  @media (max-width: 19.99rem) { .phat .bia { display: none; } .nha .the { padding-inline: var(--sp-3); } .nha .cua { padding-inline: 0; } .tb-them { padding-inline-start: 0; } }
+  @media (max-width: 19.99rem) { .nha-dau { flex-wrap: wrap; padding-inline: var(--sp-3); } .nha-dau > div { flex: 1 1 8rem; } .phat .bia { display: none; } .nha .the { padding-inline: var(--sp-3); } .nha .cua { padding-inline: 0; } .tb-them { padding-inline-start: 0; } }
   /* Màn thấp (điện thoại cầm ngang): thanh đầu cuộn theo trang, trình phát còn một dòng. */
   @media (max-height: 30rem) { .nha-tren { position: static; } .phat { padding-block: var(--sp-1); } .phat p, .phat .bia { display: none; } html { scroll-padding: 1rem 0 5rem; } }
   @media (horizontal-viewport-segments: 2) { .nha { max-width: env(viewport-segment-width 0 0); margin: 0; } .nha-luoi, .nha-cot:last-child { grid-template-columns: minmax(0, 1fr); } }
