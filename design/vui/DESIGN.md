@@ -27,13 +27,13 @@ typography:
     fontSize: 2.45rem
     fontWeight: 700
     lineHeight: 1.1
-    letterSpacing: 0
+    letterSpacing: 0em
   headline-lg:
     fontFamily: Baloo 2
     fontSize: 2.45rem
     fontWeight: 700
     lineHeight: 1.2
-    letterSpacing: 0
+    letterSpacing: 0em
   headline-md:
     fontFamily: Baloo 2
     fontSize: 1.95rem

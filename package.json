@@ -53,20 +53,20 @@
     "axi-sdk-js": "^0.1.14",
     "colorjs.io": "^0.5.2",
     "ink": "^6.8.0",
-    "playwright-core": "^1.65.1",
+    "playwright-core": "^1.66.1",
     "react": "^19.3.1",
     "string-width": "^8.3.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@google/design.md": "^0.4.0",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "eslint": "^10.14.0",
+    "@google/design.md": "^0.5.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "eslint": "^10.17.0",
     "tsup": "^8.5.1",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.1",
-    "vitest": "^5.1.0"
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "esbuild@0.27.7": true

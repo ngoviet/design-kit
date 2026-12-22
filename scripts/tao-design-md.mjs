@@ -323,11 +323,11 @@ Thẻ nằm yên dùng nhóm token \`--card-*\` (lớp \`.surface\`), lớp nổ
 | Thẻ | \`${V["card-bg"]}\` | \`${V["card-border"]}\` | \`${V["card-blur"]}\` |
 | Lớp nổi | \`${V["pop-bg"]}\` | \`${V["pop-border"]}\` | \`${V["pop-blur"]}\` |
 
-${flat ? "Ở chế độ tối, độ sâu đến từ nền sáng dần (\`background\` → \`surface\` → \`surface-variant\`), bóng chỉ phụ." : "Máy xin bớt trong suốt, xin tương phản cao, hay trình duyệt không có \`backdrop-filter\` thì mọi mặt tự thành đặc (đã viết sẵn trong tệp token)."}
+${flat ? "Ở chế độ tối, độ sâu đến từ nền sáng dần (`background` → `surface` → `surface-variant`), bóng chỉ phụ." : "Máy xin bớt trong suốt, xin tương phản cao, hay trình duyệt không có `backdrop-filter` thì mọi mặt tự thành đặc (đã viết sẵn trong tệp token)."}
 
 ## Shapes
 
-Bo góc: nút ${inPx(size(V["r-btn"])).replace("999px", "tròn hẳn")}, ô nhập ${inPx(size(V["r-input"]))}, thẻ nhỏ ${inPx(V["r-md"])}, thẻ lớn và hộp thoại ${inPx(V["r-lg"])}, huy hiệu ${inPx(size(V["r-chip"])).replace("999px", "tròn hẳn")}${V["corner"] === "squircle" ? ", góc kiểu squircle (\`corner-shape\`; trình duyệt chưa có thì bo tròn thường)" : ""}. Không trộn quá hai mức bo trong một thành phần. Viền thẻ ${V["bw"]}, viền điều khiển ${V["bw-ctl"]}.
+Bo góc: nút ${inPx(size(V["r-btn"])).replace("999px", "tròn hẳn")}, ô nhập ${inPx(size(V["r-input"]))}, thẻ nhỏ ${inPx(V["r-md"])}, thẻ lớn và hộp thoại ${inPx(V["r-lg"])}, huy hiệu ${inPx(size(V["r-chip"])).replace("999px", "tròn hẳn")}${V["corner"] === "squircle" ? ", góc kiểu squircle (`corner-shape`; trình duyệt chưa có thì bo tròn thường)" : ""}. Không trộn quá hai mức bo trong một thành phần. Viền thẻ ${V["bw"]}, viền điều khiển ${V["bw-ctl"]}.
 
 ## Components
 
@@ -342,7 +342,7 @@ kiểu ảnh, một cử chỉ, một cặp font, một sắc nhấn lấy từ 
 
 Nên:
 ${h.dos.map((d) => `- ${d}`).join("\n")}
-- Tôn trọng \`prefers-reduced-motion\`; chuyển động 120–320ms, easing ra${t === "vui" ? "; phần thưởng và nút được nảy nhẹ bằng \`--ease-spring\` (420ms)" : ", không nảy"}.
+- Tôn trọng \`prefers-reduced-motion\`; chuyển động 120–320ms, easing ra${t === "vui" ? "; phần thưởng và nút được nảy nhẹ bằng `--ease-spring` (420ms)" : ", không nảy"}.
 
 Không nên:
 ${h.donts.map((d) => `- ${d}`).join("\n")}

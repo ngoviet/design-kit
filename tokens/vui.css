@@ -8,7 +8,7 @@
   --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
   --fs-body: 1.0625rem;
   --weight-display: 700;
-  --tracking-display: 0;
+  --tracking-display: 0em;
 
   /* Hình khối. Gờ nút là bóng BÊN TRONG màu đen trong: khai báo ở đây không biết nút màu gì, bóng ngoài có màu sẽ sai với nút đỏ, nút phụ. */
   --bw: 2px; --bw-ctl: 2px;
