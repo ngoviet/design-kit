@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Ô ảnh web component: nút nằm thẳng dưới shadow root</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.luoi { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ảnh trong tuần</h1>
+  <div class="luoi">
+    <o-anh ten="Cổng trước, thứ hai"></o-anh>
+    <o-anh ten="Sân sau, thứ ba"></o-anh>
+  </div>
+</main>
+<script>
+customElements.define("o-anh", class extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" }).innerHTML = `
+      <style>
+        :host { display: block; position: relative; padding: 1rem; border: 1px solid #999; border-radius: 0.5rem; min-height: 8rem; }
+        h2 { margin: 0; font-size: 1.25rem; }
+        button { position: absolute; right: 1rem; bottom: 1rem; opacity: 0; transition: opacity 0.6s ease; font: inherit; min-height: 2.75rem; padding: 0 1rem; }
+        :host(:hover) button { opacity: 1; }
+      </style>
+      <h2>${this.getAttribute("ten")}</h2>
+      <button type="button">Tải về</button>`;
+  }
+});
+</script>
+</body>
+</html>

@@ -1158,12 +1158,11 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   // Engine Impeccable tự mở trình duyệt riêng: chưa ai chọn cho nó thì dùng trình duyệt của cổng (CI chỉ có Chromium của Playwright).
   const impEnv = impBin ? engineBrowserEnv(rt.env, await chromiumForTools(rt.env, via)) : undefined;
   const impBrowser = impEnv?.["IMPECCABLE_BROWSER"] ?? ENGINE_BROWSER_VARS.map((k) => rt.env[k]).find(Boolean) ?? "auto";
-  // Trình duyệt thứ hai không con trỏ, không hover, đi bằng phím mũi tên (cờ dòng lệnh áp cho cả trình duyệt): cho
-  // hover-only ở mọi lượt, và cho hồ sơ TV.
+  // Trình duyệt thứ hai không con trỏ, không hover, đi bằng phím mũi tên (cờ dòng lệnh áp cho cả trình duyệt): chỉ cho hồ sơ TV.
   const wantTv = !!profile?.tv;
-  const wantHover = !p.bool("no-hover");
+  const wantHover = !p.bool("no-hover") && engine === "chromium";
   const wantFold = !!profile?.fold && engine === "chromium";
-  const tvBrowser = (wantTv || wantHover) && engine === "chromium" ? (await launchBrowser(rt.env, "chromium", TV_ARGS)).browser : undefined;
+  const tvBrowser = wantTv && engine === "chromium" ? (await launchBrowser(rt.env, "chromium", TV_ARGS)).browser : undefined;
   const servers = new Map<string, { origin: string; close: () => void }>();
   // Trang mà engine Impeccable lỗi ở mọi khổ (kèm lỗi đầu tiên), gộp thành một ghi chú cho cả lượt.
   const impFailed: Array<{ page: string; error: string }> = [];
@@ -1196,7 +1195,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const readCache = !p.bool("no-cache");
   const runPrint = {
     v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? [fileSha(impBin) ?? impBin, impBrowser] : null, browser: browser.version(),
-    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover && !!tvBrowser, fold: wantFold,
+    engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover, fold: wantFold,
   };
   let cachedN = 0;
   try {
@@ -1312,9 +1311,11 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           if (!f.emulated) throw new Error("this browser did not take the fold emulation (viewport segments)");
         }));
       }
-      if (!state && tvBrowser && wantHover) {
+      if (!state && wantHover) {
         extras.push(extra(["hover-only"], "nohover/1280", async () => {
-          for (const h of await hoverOnlyPass(tvBrowser, url, r.deps)) add(r, "soft", "hover-only", h.where, h.detail, "nohover/1280");
+          const h = await hoverOnlyPass(browser, url, r.deps);
+          for (const f of h.findings) add(r, "soft", "hover-only", f.where, f.detail, "nohover/1280");
+          if (h.note) r.notes.push(h.note);
         }));
       }
       // TV: mỗi khổ một lần nạp trong trình duyệt TV; trạng thái sau thao tác thì không (như mật độ).
@@ -1403,7 +1404,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM)) ||
     (id === "image-density" && p.bool("no-density")) ||
     (id.startsWith("tv-") && (!wantTv || !tvBrowser || !jobs.some((j) => !j.state))) ||
-    (id === "hover-only" && (!wantHover || !tvBrowser || !jobs.some((j) => !j.state))) ||
+    (id === "hover-only" && (!wantHover || !jobs.some((j) => !j.state))) ||
     (id === "safe-inset" && (!phone || engine !== "chromium")) ||
     (id === "fold" && (!wantFold || !jobs.some((j) => !j.state)));
   const idOf = (r: PageReport, f: Finding): string => findingId({ page: r.target, check: f.check, where: f.where, detail: f.detail });

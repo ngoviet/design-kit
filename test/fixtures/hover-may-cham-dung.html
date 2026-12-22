@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Máy chạm luôn thấy nút: @media (pointer: coarse)</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.the { max-width: 24rem; padding: 1rem; border: 1px solid #999; border-radius: 0.5rem; }
+.the h2 { margin: 0; font-size: 1.25rem; }
+.nut { display: flex; gap: 0.5rem; opacity: 0; }
+.the:hover .nut, .the:focus-within .nut { opacity: 1; }
+@media (pointer: coarse) { .nut { opacity: 1; } }
+button { font: inherit; min-height: 2.75rem; padding: 0 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Album gia đình</h1>
+  <article class="the">
+    <h2>Đà Lạt tháng mười hai</h2>
+    <p>Có 48 ảnh</p>
+    <div class="nut"><button type="button">Đổi tên</button><button type="button">Xoá</button></div>
+  </article>
+</main>
+</body>
+</html>

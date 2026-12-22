@@ -1,5 +1,6 @@
 import type { Browser } from "playwright-core";
 import { type DepBook, withPage } from "./load.js";
+import { scrollThrough } from "./scroll.js";
 import { settleAfterChange } from "./settle.js";
 
 /**
@@ -14,7 +15,8 @@ import { settleAfterChange } from "./settle.js";
  * hệ số × mật độ điểm ảnh tệp trên mỗi px CSS đã vẽ, hệ số 0,75, ảnh vẽ không quá 64×64 thì 1. Kích thước tệp đọc bằng một
  * `Image` mới từ `currentSrc`, vì `naturalWidth` của ảnh có srcset đã chia cho mật độ khai báo (tệp 780 px "2x" báo 390).
  * Theo `object-fit` (cover, contain, none, scale-down). Bỏ SVG, `image-rendering: pixelated`/`crisp-edges`, ảnh chưa tải.
- * Ảnh nền: chỉ `background-size: cover`/`contain` với đúng một `url()` (ảnh lặp và `image-set()` là ý của tác giả).
+ * Ảnh nền (của phần tử, `::before`, `::after`): chỉ lớp có `background-size: cover`/`contain`, khi cả nền có đúng một `url()` (gradient phủ lên
+ * không tính; ảnh lặp và `image-set()` là ý của tác giả).
  *
  * `data-density-ok="<lý do>"` trên ảnh hay tổ tiên: ảnh cố ý mờ (ảnh xem trước nhỏ, hiệu ứng).
  */
@@ -91,7 +93,31 @@ export async function probeImageDensity(assume?: number | void): Promise<Array<{
     const sets = [img.getAttribute("srcset") ?? "", ...Array.from(img.parentElement?.tagName === "PICTURE" ? img.parentElement.querySelectorAll(":scope > source") : []).map((s) => s.getAttribute("srcset") ?? "")];
     return sets.some((s) => /\d\s*w\s*(?:,|$)/.test(s)) && img.naturalWidth ? img.naturalWidth : undefined;
   };
-  type Item = { el: Element; src: string; cw: number; ch: number; fit: string; bg: boolean; sizes?: number };
+  // Tách danh sách lớp nền theo dấu phẩy ngoài ngoặc và nháy: gradient và URL `data:` có dấu phẩy bên trong.
+  const split = (s: string): string[] => {
+    const out: string[] = [];
+    let [depth, quote, cur] = [0, "", ""];
+    for (const c of s) {
+      if (quote) quote = c === quote ? "" : quote;
+      else if (c === '"' || c === "'") quote = c;
+      else if (c === "(") depth++;
+      else if (c === ")") depth--;
+      if (c === "," && !depth && !quote) {
+        out.push(cur.trim());
+        cur = "";
+      } else cur += c;
+    }
+    return [...out, cur.trim()];
+  };
+  /** Lớp ảnh duy nhất của nền, khi nó phủ hay vừa khung. */
+  const photo = (cs: CSSStyleDeclaration): { src: string; fit: string } | null => {
+    if (cs.backgroundImage === "none") return null;
+    const sizes = split(cs.backgroundSize);
+    const files = split(cs.backgroundImage).map((v, i) => ({ v, fit: sizes[i % sizes.length]! })).filter((x) => x.v.startsWith("url("));
+    const m = files.length === 1 && /^(cover|contain)$/.test(files[0]!.fit) ? /^url\("?(.+?)"?\)$/.exec(files[0]!.v) : null;
+    return m ? { src: m[1]!, fit: files[0]!.fit } : null;
+  };
+  type Item = { el: Element; src: string; cw: number; ch: number; fit: string; bg: "" | "background" | "::before" | "::after"; sizes?: number };
   const items: Item[] = [];
   const walk = (root: Document | ShadowRoot): void => {
     for (const el of Array.from(root.querySelectorAll("*"))) {
@@ -109,16 +135,22 @@ export async function probeImageDensity(assume?: number | void): Promise<Array<{
         const cw = r.width - px(cs.paddingLeft) - px(cs.paddingRight) - px(cs.borderLeftWidth) - px(cs.borderRightWidth);
         const ch = r.height - px(cs.paddingTop) - px(cs.paddingBottom) - px(cs.borderTopWidth) - px(cs.borderBottomWidth);
         const sizes = sizesOf(img);
-        if (cw >= 2 && ch >= 2) items.push({ el, src: (typeof assume === "number" && pick(img, assume)) || src, cw, ch, fit: cs.objectFit, bg: false, ...(sizes ? { sizes } : {}) });
+        if (cw >= 2 && ch >= 2) items.push({ el, src: (typeof assume === "number" && pick(img, assume)) || src, cw, ch, fit: cs.objectFit, bg: "", ...(sizes ? { sizes } : {}) });
         continue;
       }
-      if (cs.backgroundImage === "none" || !/^(cover|contain)$/.test(cs.backgroundSize)) continue;
-      const m = /^url\("?(.+?)"?\)$/.exec(cs.backgroundImage);
-      if (!m || svg(m[1]!) || okd(el)) continue;
-      if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
-      const cw = (el as HTMLElement).clientWidth;
-      const ch = (el as HTMLElement).clientHeight;
-      if (cw >= 2 && ch >= 2) items.push({ el, src: m[1]!, cw, ch, fit: cs.backgroundSize, bg: true });
+      for (const pseudo of [null, "::before", "::after"] as const) {
+        const ps = pseudo ? getComputedStyle(el, pseudo) : cs;
+        const bg = photo(ps);
+        if (!bg || svg(bg.src) || okd(el)) continue;
+        if (pseudo && (ps.content === "none" || ps.content === "normal" || ps.display === "none" || ps.visibility === "hidden" || Number(ps.opacity) === 0)) continue;
+        if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        // Phần tử giả không có clientWidth: lấy cỡ đã tính, quy về hộp đệm (nền vẽ từ đó).
+        const n = (...v: string[]): number => v.reduce((sum, x) => sum + (parseFloat(x) || 0), 0);
+        const border = ps.boxSizing === "border-box";
+        const cw = !pseudo ? el.clientWidth : n(ps.width) + (border ? -n(ps.borderLeftWidth, ps.borderRightWidth) : n(ps.paddingLeft, ps.paddingRight));
+        const ch = !pseudo ? el.clientHeight : n(ps.height) + (border ? -n(ps.borderTopWidth, ps.borderBottomWidth) : n(ps.paddingTop, ps.paddingBottom));
+        if (cw >= 2 && ch >= 2) items.push({ el, src: bg.src, cw, ch, fit: bg.fit, bg: pseudo ?? "background" });
+      }
     }
   };
   walk(document);
@@ -143,23 +175,11 @@ export async function probeImageDensity(assume?: number | void): Promise<Array<{
       ? `sizes says ${Math.round(it.sizes)}px but it is drawn at ${Math.round(it.cw)}px, so the browser picks a small file: fix sizes`
       : it.bg ? "image-set() with a larger file" : "srcset/sizes with a larger file";
     out.push({
-      where: `${label(it.el)}${it.bg ? " (background)" : ""}`,
+      where: `${label(it.el)}${it.bg.startsWith("::") ? it.bg : ""}${it.bg ? " (background)" : ""}`,
       detail: `blurry at ${+dpr.toFixed(2)}x: the ${f.w}×${f.h} file is drawn at ${Math.round(dw)}×${Math.round(dh)} CSS px and needs ${want} (${fix}, or draw it smaller; data-density-ok when deliberate)`,
     });
   }
   return out;
-}
-
-/** Cuộn hết trang để ảnh `loading=lazy` tải, rồi về đầu. */
-function scrollThrough(): Promise<void> {
-  return (async () => {
-    const H = Math.min(document.documentElement.scrollHeight, 40_000);
-    for (let y = 0; y < H; y += innerHeight) {
-      scrollTo(0, y);
-      await new Promise((ok) => setTimeout(ok, 40));
-    }
-    scrollTo(0, 0);
-  })();
 }
 
 /** Một lần nạp ở mật độ cho trước. */

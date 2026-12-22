@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>TV: form một cột, thanh trượt giữ chặt phím mũi tên</title>
+<style>
+body { margin: 0; padding: 6vh 6vw; font: 400 1.5rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+form { display: grid; gap: 1rem; max-width: 24rem; }
+label { display: grid; gap: 0.25rem; }
+input, select, button { font: inherit; min-height: 3rem; padding: 0 1rem; border: 2px solid #555; border-radius: 0.5rem; }
+button { justify-self: start; }
+:focus-visible { outline: 4px solid #1d4ed8; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Đặt lịch ghi hình</h1>
+  <form>
+    <label>Tên lịch <input type="text" name="ten"></label>
+    <label>Độ sáng <input type="range" name="sang" min="0" max="10" value="5"></label>
+    <button type="submit">Lưu lịch</button>
+  </form>
+</main>
+</body>
+</html>

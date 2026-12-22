@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Ảnh bìa nhỏ dưới lớp phủ tối</title>
+<style>
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.bia { min-height: 70vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1rem; padding: 2rem 1.5rem; color: #fff; }
+.bia h1 { font-size: 2.25rem; line-height: 1.25; margin: 0; }
+.bia p { margin: 0; max-width: 32rem; }
+.nut { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; border-radius: 0.5rem; background: #fff; color: #1a1a1a; font-weight: 600; text-decoration: none; }
+main { padding: 1.5rem; max-width: 40rem; }
+.bia { background: linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.6)), url("data:image/png;base64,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") center / cover no-repeat; }
+</style>
+</head>
+<body>
+<header class="bia">
+  <h1>Homestay Đồi Thông</h1>
+  <p>Sáu phòng gỗ nhìn ra thung lũng, cách trung tâm Đà Lạt 4 km.</p>
+  <a class="nut" href="#phong">Xem phòng trống</a>
+</header>
+<main id="phong"><h2>Phòng</h2><p>Phòng đôi từ 650.000 đồng một đêm, gồm bữa sáng.</p></main>
+</body>
+</html>

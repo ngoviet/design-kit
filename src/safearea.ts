@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from "playwright-core";
+import { instantScroll, scrollScreens } from "./scroll.js";
 import { twoFrames } from "./settle.js";
 import { type Edges, probeEdges } from "./tv.js";
 
@@ -32,6 +33,7 @@ export async function safeInsetPass(ctx: BrowserContext, page: Page, width: numb
   const out: SafeFinding[] = [];
   const seen = new Set<string>();
   try {
+    await instantScroll(page);
     for (const [ins, w, h, how] of [
       [PORTRAIT, width, height, ""],
       [SIDEWAYS, height, width, " held sideways"],
@@ -41,7 +43,7 @@ export async function safeInsetPass(ctx: BrowserContext, page: Page, width: numb
       const edges: Edges = { ...ins, frac: false, ok: "data-safe-ok" };
       // Đầu trang, rồi cuộn một màn: thanh dính chỉ dính sau khi cuộn.
       for (const y of [0, h]) {
-        await page.evaluate((top) => window.scrollTo(0, top), y);
+        await page.evaluate(scrollScreens, y);
         await twoFrames(page);
         for (const s of await page.evaluate(probeEdges, edges)) {
           const inset = ins[s.side as keyof typeof ins];

@@ -1,4 +1,5 @@
 import type { Page } from "playwright-core";
+import { instantScroll } from "./scroll.js";
 import { type NetWatch, settleAfterChange, twoFrames } from "./settle.js";
 
 /**
@@ -60,8 +61,15 @@ function markTypingFields(max: number): number {
       if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) continue;
+      // Ô trong ngăn đang đóng (`inert`, hay cả lớp cố định trượt ra ngoài màn) chưa phải chỗ để gõ.
       let ok = false;
-      for (let a: Element | null = el; a && !ok; a = up(a)) ok = a.hasAttribute("data-vkeyboard-ok");
+      for (let a: Element | null = el; a && !ok; a = up(a)) {
+        ok = a.hasAttribute("data-vkeyboard-ok") || a.hasAttribute("inert");
+        if (!ok && getComputedStyle(a).position === "fixed") {
+          const q = a.getBoundingClientRect();
+          ok = q.right <= 1 || q.bottom <= 1 || q.left >= innerWidth - 1 || q.top >= innerHeight - 1;
+        }
+      }
       if (!ok) list.push(el);
     }
   };
@@ -151,6 +159,8 @@ export async function onscreenKeyboardPass(page: Page, net: NetWatch): Promise<{
     { width: size.height, height: KB_VISIBLE_SIDEWAYS, how: `on a phone held sideways (${size.height}x${KB_VISIBLE_SIDEWAYS} left)` },
   ];
   try {
+    // Trình duyệt cuộn tới ô khi focus: trang cuộn mượt thì hai khung hình sau ô còn đang trên đường (22/12/2026).
+    await instantScroll(page);
     for (const h of held) {
       await page.setViewportSize({ width: h.width, height: h.height });
       await settleAfterChange(page, net);
@@ -158,10 +168,6 @@ export async function onscreenKeyboardPass(page: Page, net: NetWatch): Promise<{
       const m = h.width === size.width ? n : await page.evaluate(markTypingFields, MAX_FIELDS);
       for (let i = 0; i < m; i++) {
         await page.evaluate(focusField, i);
-        await page.waitForFunction(() => new Promise<boolean>((ok) => {
-          const y = scrollY;
-          requestAnimationFrame(() => requestAnimationFrame(() => ok(scrollY === y)));
-        }), undefined, { timeout: 2_000 }).catch(() => undefined);
         await twoFrames(page);
         const f = await page.evaluate(probeField, i);
         if (f.problem) out.push({ check: "virtual-keyboard", where: f.where, detail: `with the on-screen keyboard open ${h.how} the focused field is ${f.problem}` });
@@ -170,6 +176,7 @@ export async function onscreenKeyboardPass(page: Page, net: NetWatch): Promise<{
     }
   } finally {
     await page.evaluate(blurAll).catch(() => undefined);
+    await instantScroll(page, false).catch(() => undefined);
     await page.setViewportSize(size);
     await settleAfterChange(page, net);
   }

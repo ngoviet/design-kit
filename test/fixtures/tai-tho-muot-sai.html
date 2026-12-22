@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<title>Tai thỏ: trang cuộn mượt, thanh dính nằm dưới Dynamic Island sau khi cuộn</title>
+<style>
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+header, main { padding: calc(1rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left)); }
+main { padding-top: 1rem; }
+nav { position: sticky; top: 0; padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.5rem max(1rem, env(safe-area-inset-left)); background: #f4f4f4; }
+nav a { display: inline-block; padding: 0.5rem 1rem; color: #1a1a1a; }
+</style>
+</head>
+<body>
+<header><h1 style="margin: 0">Mạng nhà</h1><p style="min-height: 40rem">Ba mươi thiết bị đang trực tuyến.</p></header>
+<nav aria-label="Mục"><a href="#ds">Thiết bị</a></nav>
+<main id="ds"></main>
+<script>
+document.getElementById("ds").innerHTML = Array.from({ length: 120 }, (_, i) => `<p>Thiết bị số ${i + 1} đang trực tuyến.</p>`).join("");
+</script>
+</body>
+</html>
