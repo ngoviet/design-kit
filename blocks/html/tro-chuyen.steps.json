@@ -1,0 +1,10 @@
+[
+  {"name":"tra-loi","do":[{"click":"[data-hoi^='Vì sao']"},{"wait":3600}]},
+  {"name":"dang-nghi","do":[{"fill":["#cau","Đo tốc độ từng phòng giúp tôi"]},{"press":["#cau","Enter"]},{"wait":300}]},
+  {"name":"dang-viet","do":[{"fill":["#cau","Đọc lại nhật ký cả tuần"]},{"press":["#cau","Enter"]},{"wait":2400}]},
+  {"name":"da-dung","do":[{"fill":["#cau","Đọc lại nhật ký cả tuần"]},{"press":["#cau","Enter"]},{"wait":2400},{"click":"#gui"},{"wait":100}]},
+  {"name":"loi","do":[{"fill":["#cau","Khởi động lại modem"]},{"press":["#cau","Enter"]},{"wait":1300}]},
+  {"name":"mat-mang","do":[{"fill":["#cau","Kiểm tra dây mạng bàn làm việc"]},{"press":["#cau","Enter"]},{"wait":2200}]},
+  {"name":"dong-y","do":[{"click":"[data-hoi^='Tắt']"},{"wait":3000},{"click":".xin-phep .btn-primary"},{"wait":900}]},
+  {"name":"cuon-len","viewports":[320,390],"do":[{"click":"[data-hoi^='Đêm']"},{"wait":3200},{"press":[".trich","Control+Home"]},{"wait":200}]}
+]

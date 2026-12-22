@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="vi" data-dk="dem">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
+<title>Khối: bài học nghe và đọc</title>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<link rel="stylesheet" href="../../tokens/fonts-local.css">
+<link rel="stylesheet" href="../../tokens/core.css">
+<link rel="stylesheet" href="../../tokens/dem.css">
+<link rel="stylesheet" href="../../tokens/giay.css">
+<link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+  .page { max-width: 72rem; margin: 0 auto; padding: var(--sp-5) var(--sp-4) var(--sp-8); display: grid; gap: var(--sp-5); }
+
+  /* ---- Khối: bài học nghe và đọc, phụ đề karaoke, câu hỏi cho thử lại một lần ---- */
+  .bh-dau { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3) var(--sp-4); }
+  .bh-dau p { margin: 0; color: var(--text-2); font: 600 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .bh-dau .tranh { width: 5.5rem; height: auto; }
+  .tranh .to { fill: var(--accent-border, var(--accent)); } .tranh .nuoc { fill: var(--accent-soft); } .tranh .net { fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+  .tranh .khoi { fill: none; stroke: var(--border-strong); stroke-width: 3; stroke-linecap: round; }
+  .tien-do { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
+  .tien-do li { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-1); color: var(--text-2); font: 500 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
+  .tien-do li::before { content: ""; flex: 0 0 100%; height: 0.5rem; margin-bottom: var(--sp-1); border-radius: var(--r-full); background: var(--border); transition: background-color var(--dur-2) var(--ease-out); }
+  .tien-do li[aria-current] { color: var(--text); font-weight: 700; }
+  .tien-do li[aria-current]::before { background: var(--accent-border, var(--accent)); }
+  .tien-do li.xong::before { background: var(--ok); }
+  .tien-do svg { width: 0.875rem; height: 0.875rem; color: var(--ok); }
+
+  .hai-cot { display: grid; gap: var(--sp-5); align-items: start; }
+  .hai-cot > * { min-width: 0; }
+  .cot { display: grid; gap: var(--sp-5); }
+  @media (min-width: 60rem) { .hai-cot { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+
+  /* Trình phát dính trên cùng: dừng, nghe lại, chậm luôn trong tầm tay khi đang đọc theo lời. */
+  .phat {
+    position: sticky; top: var(--dk-xa-top, 0px); z-index: 2; display: flex; flex-wrap: wrap; gap: var(--sp-2);
+    padding: var(--sp-2); border-width: var(--bw); border-radius: calc(var(--r-btn) + var(--sp-2)); corner-shape: var(--corner-btn);
+  }
+  .phat #phat { flex: 1 1 6.5rem; }
+  .phat .btn { padding-inline: var(--sp-3); }
+  .phat #tiep-nghe { flex: 1 1 100%; }
+  @media (min-width: 60rem) { .phat #tiep-nghe { display: none; } }
+  /* Màn hẹp: nút phụ chỉ còn biểu tượng và số để trình phát gọn trong một hàng; chữ vẫn có cho trình đọc màn hình. */
+  @media (max-width: 26rem) {
+    .phat .gon { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .phat .btn { min-width: var(--hit-lg); }
+    .tien-do li { font-size: var(--fs-xs); column-gap: 0.125rem; } .tien-do svg { width: 0.75rem; }
+  }
+  #cham[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: currentColor; }
+
+  /* Tab tới nút nằm dưới trình phát thì trang cuộn nó ra khỏi thanh dính (--phat-cao đo bằng script). */
+  html { scroll-padding-top: calc(var(--dk-xa-top, 0px) + var(--phat-cao, 4.5rem) + var(--sp-3)); }
+
+  .nghe { padding: var(--sp-4); }
+  .lop { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  .chip {
+    display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); padding: 0 var(--sp-3); border: var(--bw-ctl) solid var(--border-strong);
+    border-radius: var(--r-chip); background: transparent; color: var(--text-2); cursor: pointer; font: 600 var(--fs-sm)/1.2 var(--font-ui, var(--font-body));
+  }
+  .chip:hover { background: var(--surface-2); }
+  /* Ô tích luôn chiếm chỗ: bật hay tắt thì hàng nút không nhảy. */
+  .chip i { display: grid; place-items: center; width: 1rem; height: 1rem; border: 0.125rem solid currentColor; border-radius: 0.25rem; }
+  .chip svg { width: 0.75rem; height: 0.75rem; visibility: hidden; }
+  .chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: currentColor; }
+  .chip[aria-pressed="true"] svg { visibility: visible; }
+  .nghe > .hint { margin-bottom: var(--sp-3); }
+
+  .loi { list-style: none; margin: 0 calc(-1 * var(--sp-2)); padding: 0; display: grid; gap: var(--sp-1); }
+  .cau {
+    display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0 var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); border: var(--bw) solid transparent; border-radius: var(--r-md); corner-shape: var(--corner);
+    background: transparent; text-align: start; cursor: pointer; font: 400 var(--fs-base)/1.5 var(--font-ui, var(--font-body)); scroll-margin-bottom: 6rem;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+  .cau > * { grid-column: 2; }
+  .cau > svg { grid-column: 1; grid-row: 1; width: 1.125rem; height: 1.125rem; margin-top: 0.1875rem; color: var(--text-2); }
+  .cau .ai { color: var(--text-2); font-size: var(--fs-sm); }
+  .cau .vi { color: var(--text-2); }
+  .cau:hover { background: var(--surface-2); }
+  .cau.dang { background: var(--accent-soft); }
+  .cau.dang .ai, .cau.dang .vi, .cau.dang > svg { color: var(--text); }
+  .dong-en { font-size: var(--fs-md); line-height: 1.6; }
+  .tu { display: inline-flex; flex-direction: column; align-items: center; vertical-align: bottom; }
+  .pa { display: none; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; }
+  .co-pa .pa { display: block; }
+  .cau.dang .pa { color: var(--text); }
+  .en { border-radius: 0.25rem; transition: transform var(--dur-spring) var(--ease-spring); }
+  .tu.qua .en { color: var(--accent-text); }
+  /* Chữ đang đọc: nền, gạch chân dày và nhấc lên. Không đổi độ đậm hay đệm, vì chữ rộng ra là cả dòng nhảy; phần nền rộng thêm là bóng đổ, không chiếm chỗ. */
+  .tu.dang .en { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 0.125em var(--accent); text-decoration: underline; text-decoration-thickness: 0.125rem; text-underline-offset: 0.1875rem; }
+  @media (prefers-reduced-motion: no-preference) { .tu.dang .en { transform: translateY(-0.0625rem); } }
+  .khong-en .dong-en { display: none; }
+  .khong-vi .vi { display: none; }
+  /* Tắt tiếng Anh: phụ đề không có mốc từng từ nên sáng cả dòng. */
+  .khong-en .cau.dang .vi { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent-border, var(--accent)); text-decoration-thickness: 0.1875rem; text-underline-offset: 0.25rem; }
+  .khong-en.khong-vi { display: none; }
+
+  .hoi { padding: var(--sp-5); }
+  .hoi > * + :not(:empty, [hidden]) { margin-top: var(--sp-4); }   /* vùng phản hồi luôn có mặt cho trình đọc màn hình; còn rỗng thì không chừa chỗ */
+  .hoi h2 { font-size: var(--fs-lg); }
+  .hoi h2:focus, .het h2:focus { outline: none; }
+  .dap-an { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+  .dap {
+    width: 100%; min-height: 3.5rem; padding: var(--sp-2) var(--sp-4); justify-content: space-between; white-space: normal; text-align: start;
+    font-size: var(--fs-base); line-height: 1.35;
+  }
+  .dap .kq { display: none; flex: none; white-space: nowrap; align-items: center; gap: var(--sp-1); font-size: var(--fs-sm); }
+  .dap[aria-disabled="true"] { opacity: 1; background: var(--surface); color: var(--text-2); border-color: var(--border); box-shadow: none; cursor: default; }
+  .dap.sai .kq, .dap.dung .kq { display: inline-flex; }
+  .dap.sai { border-style: dashed; border-color: var(--border-strong); }
+  .dap.dung, .dap.dung[aria-disabled="true"] { background: var(--ok-soft); color: var(--ok); border-color: currentColor; }
+  .phan-hoi p { margin: 0; font-family: var(--font-ui, var(--font-body)); }
+  .phan-hoi strong { display: block; }
+  .phan-hoi [lang="en"] { font-weight: 600; }
+  .phan-hoi:not(:empty) { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); corner-shape: var(--corner); background: var(--surface-2); }
+  .phan-hoi.tot { background: var(--ok-soft); } .phan-hoi.tot strong { color: var(--ok); }
+  .phan-hoi.goi-y { background: var(--warn-soft); } .phan-hoi.goi-y strong { color: var(--warn); }
+  .hang-nut { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .hang-nut .btn { flex: 1 1 auto; white-space: normal; }
+
+  .tu-moi { padding: var(--sp-4) var(--sp-5); background: var(--info-soft); border-color: transparent; }
+  .tu-moi h2 { font-size: var(--fs-md); letter-spacing: 0; }
+  .tu-moi ul { list-style: none; margin: var(--sp-2) 0 0; padding: 0; }
+  .tu-moi li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); padding-block: var(--sp-1); font-family: var(--font-ui, var(--font-body)); }
+  .tu-moi li > :last-child { margin-inline-start: auto; }
+  @media (max-width: 26rem) {
+    .tu-moi li { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    .tu-moi .nghe-tu { justify-self: start; }
+    .tu-moi .ipa { grid-row: 2; padding-inline-start: 1.75rem; }
+    .tu-moi li > :last-child { grid-area: 1 / 2 / span 2; }
+  }
+  .nghe-tu { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); padding: 0 var(--sp-2); margin-inline-start: calc(-1 * var(--sp-2)); border: 0; border-radius: var(--r-sm); background: transparent; cursor: pointer; font: 700 var(--fs-base)/1.3 var(--font-ui, var(--font-body)); }
+  .nghe-tu svg { width: 1.25rem; height: 1.25rem; color: var(--info); }
+  .nghe-tu:hover { background: color-mix(in oklab, var(--info) 14%, transparent); }
+  .nghe-tu.dang span[lang] { text-decoration: underline; text-decoration-thickness: 0.1875rem; text-underline-offset: 0.25rem; }
+  .ipa { font-family: var(--font-ui, var(--font-body)); }
+
+  .het { padding: var(--sp-5); display: grid; gap: var(--sp-3); justify-items: start; }
+  .het p { margin: 0; }
+  .het .hang-nut { width: 100%; margin-top: var(--sp-2); }
+  .thuong { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: var(--r-lg); corner-shape: var(--corner); background: var(--ok-soft); color: var(--ok); }
+  .thuong svg { width: 2.5rem; height: 2.5rem; }
+  /* Phần thưởng nảy đúng một lần rồi đứng yên. */
+  @media (prefers-reduced-motion: no-preference) {
+    .thuong, .dap.dung .kq svg { animation: nay var(--dur-spring) var(--ease-spring); }
+    @keyframes nay { from { transform: scale(0.6); } }
+  }
+</style>
+</head>
+<body>
+  <!-- KHỐI BẮT ĐẦU: bai-hoc. data-nguoi: mã người đang học, để nhớ riêng lựa chọn phụ đề của từng người trên máy dùng chung. -->
+  <main class="page" id="bai-hoc" data-nguoi="bi">
+    <header class="bh-dau">
+      <div><p id="buoc">Bước 1/4 · Nghe</p><h1>Ở chợ đêm</h1></div>
+      <svg class="tranh" viewBox="0 0 96 78" aria-hidden="true"><path class="khoi" d="M36 24c-6-6 6-9 0-16M50 22c-6-6 6-9 0-16"/><path class="net" d="M62 36 88 8M68 38 94 14"/><ellipse class="nuoc" cx="44" cy="40" rx="36" ry="8"/><path class="net" d="M22 39c5-4 9 4 14 0s9 4 14 0 9 4 14 0"/><path class="to" d="M6 42h76c0 16-11 25-20 28v4H26v-4C17 67 6 58 6 42Z"/></svg>
+      <ol class="tien-do" id="tien-do" aria-label="Các bước của bài"></ol>
+    </header>
+
+    <div class="hai-cot">
+      <section class="cot" aria-label="Bài nghe">
+        <div class="phat bar" id="thanh-phat">
+          <button class="btn btn-primary" type="button" id="phat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="phat-hinh" d=""/></svg><span id="phat-chu">Nghe bài</span></button>
+          <button class="btn btn-secondary" type="button" id="tu-dau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg><span class="gon">Từ đầu</span></button>
+          <button class="btn btn-secondary" type="button" id="cham" aria-pressed="false"><span><span class="gon">Chậm </span>0,85×</span></button>
+          <button class="btn btn-primary" type="button" id="tiep-nghe" hidden></button>
+        </div>
+        <div class="nghe surface">
+          <div class="lop" role="group" aria-label="Chữ hiện khi nghe">
+            <button class="chip" type="button" data-lop="en"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Tiếng Anh</button>
+            <button class="chip" type="button" data-lop="vi"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Phụ đề tiếng Việt</button>
+            <button class="chip" type="button" data-lop="pa"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Phiên âm</button>
+          </div>
+          <p class="hint" id="het-chu" hidden>Đang tắt cả tiếng Anh lẫn phụ đề: chỉ nghe thôi. Bật lại bằng nút ở trên.</p>
+          <p class="hint" id="khong-tieng" hidden>Máy này chưa có giọng đọc tiếng Anh Mỹ. Chữ vẫn sáng theo nhịp để đọc theo.</p>
+          <!-- Không gắn aria-live ở đây: chữ sáng theo tiếng, trình đọc màn hình mà đọc theo thì át mất bài nghe. -->
+          <ol class="loi" id="loi"></ol>
+        </div>
+      </section>
+
+      <div class="cot">
+        <section class="hoi surface" id="hoi" aria-labelledby="hoi-h">
+          <h2 id="hoi-h" tabindex="-1"></h2>
+          <ul class="dap-an" id="dap-an"></ul>
+          <div class="phan-hoi" id="phan-hoi" role="status"></div>
+          <div class="hang-nut" id="hang-nut" hidden></div>
+        </section>
+        <section class="het surface" id="het" aria-labelledby="het-h" hidden>
+          <span class="thuong"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.7 5.7 6.2.8-4.6 4.3 1.2 6.2L12 16.7l-5.5 3.1 1.2-6.2L3.1 9.3l6.2-.8L12 2.8Z"/></svg></span>
+          <h2 id="het-h" tabindex="-1">Xong bài Ở chợ đêm</h2>
+          <p id="het-ket"></p>
+          <p class="muted">Ngày mai: ôn bốn từ mới ở dưới, rồi nghe bài Hỏi đường ra bến xe.</p>
+          <div class="hang-nut"><a class="btn btn-primary" href="#danh-sach">Về danh sách bài</a><button class="btn btn-secondary" type="button" id="lam-lai"></button></div>
+        </section>
+        <section class="tu-moi surface" aria-labelledby="tu-h">
+          <h2 id="tu-h">Từ mới trong bài</h2>
+          <ul id="tu-moi"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+  <!-- KHỐI KẾT THÚC: bai-hoc -->
+
+  <script>
+    // ==== DỮ LIỆU bài học. Mỗi chữ đi cùng phiên âm Mỹ, vì giọng đọc cũng là en-US: tiếng và phiên âm phải cùng một giọng. ====
+    // Có tệp thu âm thì thêm mốc [bắt đầu, kết thúc] cho từng chữ và lấy giờ từ <audio>.currentTime thay cho hàm uocLuong().
+    const LOI = [
+      { ai: "Cô bán hàng", vi: "Chào em! Em ăn gì?", tu: [["Hi!", "haɪ"], ["What", "wʌt"], ["would", "wʊd"], ["you", "ju"], ["like?", "laɪk"]] },
+      { ai: "Lan", vi: "Cho em một bát mì nước ạ.", tu: [["A", "ə"], ["bowl", "boʊl"], ["of", "əv"], ["noodle", "ˈnudəl"], ["soup,", "sup"], ["please.", "pliz"]] },
+      { ai: "Cô bán hàng", vi: "Em có ăn cay không?", tu: [["Would", "wʊd"], ["you", "ju"], ["like", "laɪk"], ["it", "ɪt"], ["spicy?", "ˈspaɪsi"]] },
+      { ai: "Lan", vi: "Đừng cay quá ạ. Mai em còn đi học.", tu: [["Not", "nɑt"], ["too", "tu"], ["spicy.", "ˈspaɪsi"], ["I", "aɪ"], ["have", "hæv"], ["school", "skul"], ["tomorrow.", "təˈmɑroʊ"]] },
+      { ai: "Cô bán hàng", vi: "Của em bốn mươi nghìn.", tu: [["That’s", "ðæts"], ["forty", "ˈfɔrti"], ["thousand", "ˈθaʊzənd"], ["dong,", "dɔŋ"], ["please.", "pliz"]] },
+    ];
+    const TU_MOI = [["noodle soup", "ˈnudəl sup", "mì nước"], ["spicy", "ˈspaɪsi", "cay"], ["tomorrow", "təˈmɑroʊ", "ngày mai"], ["forty", "ˈfɔrti", "bốn mươi"]];
+    // {en|...} là chữ tiếng Anh, {pa|...} là phiên âm: gắn lang đúng thì trình đọc màn hình đọc đúng giọng. dong: câu nên nghe lại khi trả lời sai.
+    const HOI = [
+      { ten: "Gọi món", hoi: "Lan gọi món gì?", dap: ["Một đĩa cơm rang", "Một bát mì nước", "Một ly trà đá"], dung: 1, dong: 1, goiY: "Nghe hai từ ngay sau {en|A bowl of}.", vi: "Lan nói {en|A bowl of noodle soup}. {en|Noodle} là sợi mì, {en|soup} là món nước." },
+      { ten: "Ăn cay", hoi: "Vì sao Lan không muốn cay quá?", dap: ["Mai em còn đi học", "Em đang đau họng", "Món cay đắt hơn"], dung: 0, dong: 3, goiY: "Nghe phần sau {en|I have}.", vi: "Lan nói {en|I have school tomorrow}: mai em còn đi học, sợ đau bụng." },
+      { ten: "Trả tiền", hoi: "Lan phải trả bao nhiêu?", dap: ["14.000 ₫", "400.000 ₫", "40.000 ₫"], dung: 2, dong: 4, goiY: "Số này nhấn ở âm đầu hay âm cuối?", vi: "{en|Forty} {pa|/ˈfɔrti/} là 40, nhấn âm đầu. {en|Fourteen} {pa|/ˌfɔrˈtin/} là 14, nhấn âm cuối." },
+    ];
+    const Q = new URLSearchParams(location.search);
+    // Trình duyệt tự động (cổng kiểm, test) thì im: giọng của máy đi thẳng ra loa, không theo cờ tắt tiếng của trình duyệt. ?nhanh=1 chạy nhịp nhanh cho test.
+    const IM = Q.has("nhanh") || navigator.webdriver, NHIP = Q.has("nhanh") ? 0.1 : 1;
+  </script>
+
+  <script>
+    // ==== KHỐI: bài học ====
+    const $ = (id) => document.getElementById(id);
+    const giam = matchMedia("(prefers-reduced-motion: reduce)");
+    const tao = (the, lop, chu) => { const e = document.createElement(the); if (lop) e.className = lop; if (chu !== undefined) e.textContent = chu; return e; };
+    const en = (chu, lop) => { const e = tao("span", lop, chu); e.lang = "en"; return e; };
+    const ipa = (chu, lop) => { const e = tao("span", lop, chu); e.lang = "en-fonipa"; return e; };
+    const veChu = (o, chu) => { for (const m of chu.matchAll(/\{(en|pa)\|([^}]+)\}|[^{]+/g)) o.append(m[1] === "en" ? en(m[2]) : m[1] === "pa" ? ipa(m[2], "ipa") : m[0]); return o; };
+    const LOA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>';
+    const TICH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+    // ---- Lời bài nghe: mỗi câu là một nút, bấm để nghe lại câu đó ----
+    const dong = LOI.map((c, i) => {
+      const li = tao("li"), b = tao("button", "cau"), hang = en("", "dong-en");
+      b.type = "button"; b.innerHTML = LOA;
+      const tu = c.tu.map(([chu, am]) => {
+        const t = tao("span", "tu"), a = ipa(am, "pa");
+        a.setAttribute("aria-hidden", "true");       // nghe câu rồi nhìn phiên âm; để trình đọc đọc cả hai thì thành hai lần
+        t.append(a, tao("span", "en", chu)); hang.append(t, " ");
+        return t;
+      });
+      b.append(tao("span", "ai", c.ai), " ", hang, " ", tao("span", "vi", c.vi));
+      b.addEventListener("click", () => phatTu(i, { motCau: true }));
+      li.append(b); $("loi").append(li);
+      return { b, tu, chu: c.tu.map((t) => t[0]).join(" ") };
+    });
+
+    // ---- Lớp chữ: tiếng Anh, phụ đề, phiên âm bật tắt riêng, nhớ theo từng người ----
+    const KHOA = "dk-bai-hoc:nghe:" + ($("bai-hoc").dataset.nguoi || "chung");
+    const chon = { en: true, vi: true, pa: false, cham: false };
+    try { Object.assign(chon, JSON.parse(localStorage.getItem(KHOA)) || {}); } catch { /* chế độ riêng tư có thể chặn */ }
+    function veLop() {
+      for (const b of document.querySelectorAll("[data-lop]")) b.setAttribute("aria-pressed", String(chon[b.dataset.lop]));
+      $("cham").setAttribute("aria-pressed", String(chon.cham));
+      const c = $("loi").classList;
+      c.toggle("khong-en", !chon.en); c.toggle("khong-vi", !chon.vi); c.toggle("co-pa", chon.pa);
+      $("het-chu").hidden = chon.en || chon.vi;
+    }
+    const doiLop = (k) => { chon[k] = !chon[k]; veLop(); try { localStorage.setItem(KHOA, JSON.stringify(chon)); } catch { /* bỏ qua */ } };
+    for (const b of document.querySelectorAll("[data-lop]")) b.addEventListener("click", () => doiLop(b.dataset.lop));
+
+    // ---- Tiếng: giọng của máy nếu có, không thì im. Đồng hồ luôn là bộ hẹn giờ; giọng đọc chỉ chỉnh lại nó khi báo đã bắt đầu hay tới chữ nào,
+    //      vì nhiều giọng (và nhiều máy) không báo mốc từng chữ. ----
+    const tongHop = IM ? null : window.speechSynthesis;
+    const giongMy = () => tongHop?.getVoices().find((v) => /^en[-_]US/i.test(v.lang));
+    giongMy();                                      // Chrome nạp danh sách giọng ở lần hỏi đầu
+    let cauDoc = null;                              // câu đang nhờ máy đọc
+    function doc(chu, nghe = {}) {
+      tongHop?.cancel(); cauDoc = null;
+      const g = giongMy();
+      $("khong-tieng").hidden = !!g;
+      if (!g) return false;
+      const u = new SpeechSynthesisUtterance(chu);
+      u.voice = g; u.lang = "en-US"; u.rate = chon.cham ? 0.85 : 1;
+      const con = (f) => (e) => { if (cauDoc === u) f?.(e); };
+      u.onstart = con(nghe.batDau); u.onboundary = con(nghe.toiChu);
+      u.onend = u.onerror = con(() => { cauDoc = null; nghe.xong?.(); });
+      cauDoc = u; tongHop.speak(u);
+      return true;
+    }
+    /** Mốc từng chữ (ms) khi không có tệp thu âm: chữ dài đọc lâu hơn, hết câu nghỉ một nhịp. */
+    function uocLuong(tu) {
+      let t = 0;
+      const he = NHIP / (chon.cham ? 0.85 : 1);
+      const moc = tu.map(([chu]) => { const s = t; t += (150 + 48 * chu.length + (/[.!?]$/.test(chu) ? 220 : /,$/.test(chu) ? 120 : 0)) * he; return s; });
+      return { moc, dai: t, nghi: 380 * he };
+    }
+
+    const p = { i: 0, chay: false, motCau: false, het: false, hen: 0, luc: 0, t: null, coTieng: false, keo: true };
+    const daNghe = new Set();
+    function sang(i, k) {
+      dong.forEach((d, j) => {
+        d.b.classList.toggle("dang", j === i);
+        d.tu.forEach((t, m) => { t.classList.toggle("dang", j === i && m === k); t.classList.toggle("qua", j === i && m < k); });
+      });
+    }
+    /** Đưa câu đang đọc vào màn, trừ khi người học vừa tự cuộn (đang đọc chỗ khác) hay đang nghe lại từ thẻ câu hỏi. */
+    let tuCuon = -1e9;
+    for (const s of ["wheel", "touchmove"]) addEventListener(s, () => { tuCuon = performance.now(); }, { passive: true });
+    function keoToi(b) {
+      const r = b.getBoundingClientRect();
+      if (!p.keo || performance.now() - tuCuon < 4000 || (r.top >= $("thanh-phat").getBoundingClientRect().bottom && r.bottom <= innerHeight)) return;
+      // nearest và scroll-margin: chỉ nhích vừa đủ để thấy câu này và câu kế, không giật cả màn mỗi câu.
+      b.scrollIntoView({ block: "nearest", behavior: giam.matches ? "auto" : "smooth" });
+    }
+    function phatTu(i, { motCau = false, keo = true } = {}) {
+      dungTieng();
+      Object.assign(p, { i, chay: true, motCau, keo, het: false });
+      batCau();
+    }
+    function batCau() {
+      p.t = uocLuong(LOI[p.i].tu); p.luc = performance.now(); p.k = 0;
+      p.coTieng = doc(dong[p.i].chu, {
+        batDau: () => { p.luc = performance.now(); },
+        toiChu: (e) => { if (e.name && e.name !== "word") return; const k = dong[p.i].chu.slice(0, e.charIndex + 1).split(" ").length - 1; p.luc = performance.now() - p.t.moc[k]; nhip(); },
+        xong: () => { p.coTieng = false; p.luc = Math.min(p.luc, performance.now() - p.t.dai); },
+      });
+      sang(p.i, 0); keoToi(dong[p.i].b); vePhat();
+      clearInterval(p.hen); p.hen = setInterval(nhip, 40);
+    }
+    function nhip() {
+      const t = performance.now() - p.luc;
+      let k = p.t.moc.length - 1;
+      while (k > 0 && p.t.moc[k] > t) k--;
+      if (k !== p.k) { p.k = k; sang(p.i, k); }
+      // Giọng còn đang đọc thì đợi nó; đợi quá lâu (máy nuốt mất tín hiệu đọc xong) thì đi tiếp.
+      if (t < p.t.dai + p.t.nghi || (p.coTieng && t < p.t.dai * 3 + 1500)) return;
+      daNghe.add(p.i);
+      if (p.i === LOI.length - 1 || p.motCau) {
+        const cuoi = p.i === LOI.length - 1;
+        dungTieng(); sang(-1, -1);
+        p.het = cuoi; p.i = cuoi ? 0 : p.i + 1;
+        if (daNghe.size === LOI.length) xongNghe();
+        vePhat();
+      } else { p.i++; batCau(); }
+    }
+    function dungTieng() { p.chay = false; clearInterval(p.hen); cauDoc = null; tongHop?.cancel(); clearTimeout(henTu); document.querySelector(".nghe-tu.dang")?.classList.remove("dang"); }
+    const HINH = { phat: "M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7Z", dung: "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" };
+    function vePhat() {
+      const giua = p.i > 0 || document.querySelector(".cau.dang");
+      $("phat-chu").textContent = p.chay ? "Dừng" : p.het ? "Nghe lại" : giua ? "Nghe tiếp" : "Nghe bài";
+      $("phat-hinh").setAttribute("d", p.chay ? HINH.dung : HINH.phat);
+      // Nghe xong hay đã bắt đầu trả lời thì việc chính là câu hỏi: nút nghe nhường màu nhấn.
+      const chinh = !daTraLoi();
+      $("phat").classList.toggle("btn-primary", chinh); $("phat").classList.toggle("btn-secondary", !chinh);
+    }
+    $("phat").addEventListener("click", () => { if (p.chay) { dungTieng(); vePhat(); } else phatTu(p.i); });
+    $("tu-dau").addEventListener("click", () => phatTu(0));
+    new ResizeObserver(() => document.documentElement.style.setProperty("--phat-cao", $("thanh-phat").offsetHeight + "px")).observe($("thanh-phat"));
+    $("cham").addEventListener("click", () => { doiLop("cham"); if (p.chay) phatTu(p.i, p); });
+
+    // ---- Từ mới: phiên âm luôn hiện, bấm vào từ là nghe; không tự phát ----
+    let henTu = 0;
+    for (const [chu, am, nghia] of TU_MOI) {
+      const li = tao("li"), b = tao("button", "nghe-tu");
+      b.type = "button"; b.innerHTML = LOA; b.append(tao("span", "sr-only", "Nghe từ "), en(chu));
+      b.addEventListener("click", () => {
+        dungTieng(); vePhat(); b.classList.add("dang");
+        const tat = () => b.classList.remove("dang");
+        if (!doc(chu, { xong: tat })) henTu = setTimeout(tat, uocLuong([[chu]]).dai);
+      });
+      li.append(b, ipa("/" + am + "/", "ipa"), tao("span", "", nghia));
+      $("tu-moi").append(li);
+    }
+
+    // ---- Các bước và câu hỏi: sai lần đầu có gợi ý và một lần thử nữa, sai lần hai thì hiện đáp án kèm lý do ----
+    let nghexong = false, ds = [0, 1, 2], vt = 0, lan = 0, onLai = false;
+    const kq = [];                                  // theo câu: true là đúng ngay lần đầu
+    const daTraLoi = () => nghexong || kq.length > 0 || lan > 0;
+    function veBuoc() {
+      const ten = ["Nghe", ...HOI.map((h) => h.ten)];
+      const nay = $("het").hidden ? (daTraLoi() ? ds[vt] + 1 : 0) : -1;
+      $("buoc").textContent = nay < 0 ? "Đã học xong" : onLai ? "Làm lại · " + ten[nay] : "Bước " + (nay + 1) + "/4 · " + ten[nay];
+      $("tien-do").replaceChildren(...ten.map((t, i) => {
+        const li = tao("li", "", t), xong = i ? kq[i - 1] !== undefined : nghexong;
+        if (xong) { li.className = "xong"; li.insertAdjacentHTML("beforeend", TICH); li.append(tao("span", "sr-only", ", xong")); }
+        if (i === nay) li.setAttribute("aria-current", "step");
+        return li;
+      }));
+      $("tiep-nghe").hidden = !nghexong || kq.length > 0 || lan > 0;
+      $("tiep-nghe").textContent = "Trả lời câu 1: " + HOI[0].ten;
+      vePhat();
+    }
+    function xongNghe() { nghexong = true; veBuoc(); }
+    $("tiep-nghe").addEventListener("click", () => $("hoi-h").focus());
+    const nut = (lop, chu, lam) => { const b = tao("button", "btn " + lop, chu); b.type = "button"; b.addEventListener("click", lam); return b; };
+    function veHoi(focus) {
+      const h = HOI[ds[vt]];
+      lan = 0; $("hoi-h").textContent = h.hoi; $("phan-hoi").className = "phan-hoi"; $("phan-hoi").replaceChildren(); $("hang-nut").hidden = true;
+      $("dap-an").replaceChildren(...h.dap.map((chu, i) => {
+        const li = tao("li"), b = nut("btn-secondary dap", "", () => traLoi(i, b));
+        b.dataset.dap = i; b.append(tao("span", "", chu), tao("span", "kq")); li.append(b);
+        return li;
+      }));
+      $("hoi").hidden = false; $("het").hidden = true; veBuoc();
+      if (focus) $("hoi-h").focus();
+    }
+    function traLoi(i, b) {
+      if (b.getAttribute("aria-disabled") === "true") return;
+      const h = HOI[ds[vt]], nut3 = [...$("dap-an").querySelectorAll(".dap")], ph = $("phan-hoi"), dung = i === h.dung;
+      lan++;
+      const noi = (lop, dau, chu) => { ph.className = "phan-hoi " + lop; ph.replaceChildren(veChu(tao("p"), "")); ph.firstChild.append(tao("strong", "", dau)); veChu(ph.firstChild, chu); };
+      if (!dung) { b.classList.add("sai"); b.setAttribute("aria-disabled", "true"); b.querySelector(".kq").textContent = "Chưa phải"; }
+      const cauNghe = "Nghe lại câu " + (h.dong + 1);
+      const ngheLai = nut("btn-secondary", cauNghe, () => phatTu(h.dong, { motCau: true, keo: false }));
+      if (!dung && lan === 1) {
+        noi("goi-y", "Chưa phải, thử lần nữa nhé.", h.goiY);
+        $("hang-nut").replaceChildren(ngheLai); $("hang-nut").hidden = false; veBuoc();
+        return;
+      }
+      for (const x of nut3) x.setAttribute("aria-disabled", "true");
+      const d = nut3[h.dung]; d.classList.add("dung");
+      d.querySelector(".kq").innerHTML = TICH; d.querySelector(".kq").append(dung ? "Đúng" : "Đáp án");
+      if (dung) noi("tot", lan === 1 ? "Đúng rồi." : "Đúng rồi, lần này nghe ra.", h.vi); else noi("", "Đáp án: " + h.dap[h.dung] + ".", h.vi);
+      kq[ds[vt]] = dung && lan === 1;
+      const sau = HOI[ds[vt + 1]];
+      $("hang-nut").replaceChildren(nut("btn-primary", sau ? "Câu " + (ds[vt + 1] + 1) + ": " + sau.ten : "Xem kết quả", () => { vt++; if (sau) veHoi(true); else hetBai(); }), ...(dung ? [] : [ngheLai]));
+      $("hang-nut").hidden = false; veBuoc();
+    }
+    // Hết bài: nói học được gì, mai làm gì, rồi đứng yên. Không tự phát, không tự sang bài sau.
+    function hetBai() {
+      dungTieng();
+      const sai = HOI.map((_, i) => i).filter((i) => !kq[i]);
+      $("hoi").hidden = true; $("het").hidden = false;
+      $("het-ket").textContent = "Đúng ngay lần đầu " + (HOI.length - sai.length) + "/" + HOI.length + " câu" + (sai.length ? ". Nên nghe lại đoạn: " + sai.map((i) => HOI[i].ten.toLowerCase()).join(", ") + "." : ", nghe rất chắc.") + (nghexong ? "" : " Bài nghe mới nghe một phần, nghe lại cả bài một lượt nữa nhé.");
+      $("lam-lai").textContent = sai.length ? "Làm lại " + sai.length + " câu chưa chắc" : "Nghe lại cả bài";
+      $("lam-lai").onclick = () => { if (!sai.length) { phatTu(0); return; } ds = sai; vt = 0; onLai = true; veHoi(true); };
+      veBuoc(); $("het-h").focus();
+    }
+    veLop(); veHoi(false);
+  </script>
+</body>
+</html>

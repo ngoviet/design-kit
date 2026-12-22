@@ -1,0 +1,10 @@
+[
+  {"name":"dang-nghe","do":[{"click":"#phat"},{"wait":2600},{"click":"#phat"}]},
+  {"name":"phien-am","do":[{"click":"[data-lop=pa]"},{"click":"#phat"},{"wait":2600},{"click":"#phat"}]},
+  {"name":"chi-phu-de","do":[{"click":"[data-lop=en]"},{"click":"#phat"},{"wait":2600},{"click":"#phat"}]},
+  {"name":"tat-chu","do":[{"click":"[data-lop=en]"},{"click":"[data-lop=vi]"}]},
+  {"name":"dung","do":[{"click":"[data-dap='1']"}]},
+  {"name":"sai-mot-lan","do":[{"click":"[data-dap='0']"}]},
+  {"name":"dap-an","do":[{"click":"[data-dap='0']"},{"click":"[data-dap='2']"}]},
+  {"name":"het-bai","do":[{"click":"[data-dap='1']"},{"click":"#hang-nut .btn"},{"click":"[data-dap='0']"},{"click":"#hang-nut .btn"},{"click":"[data-dap='0']"},{"click":"[data-dap='1']"},{"click":"#hang-nut .btn"}]}
+]
