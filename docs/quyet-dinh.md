@@ -456,3 +456,21 @@ tối ưu hoàn toàn." Ba nhánh nghiên cứu (phong cách, công nghệ, bả
 
 Thử 11 bảng nổi tiếng, chỉ Catppuccin và Dracula vừa qua luật tương phản vừa còn là chính nó; phần lớn bộ mới vì vậy tự phối, lấy mẫu từ tranh, áo dài, ruộng bậc
 thang… Bộ mới gần nhất với một bộ cũ cách 0,123 OKLab (cặp gần nhất trong chín bộ cũ: 0,081). Modus là GPL-3.0 nên không chép.
+
+## 22/12/2026: hook, `update`, `inline` (đợt 4)
+
+- **Hook nhớ theo từng tệp và từng lần sửa,** không theo cả tập tệp còn nợ: tập đổi (kiểm một trong hai trang) từng làm trang đã được giải thích bị chặn lại. Tệp chỉ
+  git thấy đổi (script, phiên khác, chủ) thì nêu một lần cho tới khi có lần kiểm phủ nó, dù nó bị ghi lại mỗi lượt, và lời nhắn nói "đã đổi trong lúc phiên này chạy".
+  Đánh đổi: đã nêu rồi mà script ghi lại lần nữa thì hook im; chính phiên sửa bằng Write/Edit thì vẫn nêu lại.
+- **"Đã kiểm" là lệnh đã đo,** không phải lệnh đã gọi. Không tính khi: Claude Code không cho chạy (kết quả lỗi không mở đầu bằng "Exit code N": đọc 420 transcript thật,
+  mọi kết quả như vậy là bị từ chối, hook chặn hay ngắt giữa chừng), shell không thấy công cụ, hết giờ, hoặc chính cổng dừng ở `error:` + `code:` mà không có dòng `status:`.
+  Lỗi cứng vẫn là đã kiểm. Không chắc (đầu ra ghi vào tệp, chạy nền, bị lọc) thì tính là đã kiểm: chặn oan làm người ta tắt hook.
+- **Transcript của subagent chỉ đọc khi còn tệp nợ,** và chỉ tệp được ghi sau lần sửa: một phiên thật có 3,4 GB transcript subagent. Trang subagent sửa ngoài repo git mà
+  không kiểm thì hook vẫn không thấy, như trước.
+- **Lưới `uncaughtException` giữ hook im khi gặp đầu vào lạ,** nhưng cũng giấu lỗi của chính nó: bản đầu của đợt này truyền số lẻ vào `timeout` của git, nên máy chậm thì hook
+  không chặn gì. Thấy được nhờ đo với transcript 340 MB; nay có test "máy chậm". Sửa hook thì chạy thử với lưới tắt.
+- **Trang đã commit trước khi dừng vẫn không bị đòi kiểm** (có ghi trong README): xét cả commit thì `git pull` hay merge mang trang của người khác về cũng thành chặn oan.
+- **`design-kit update` không cài gì, không gọi mạng.** Lệnh có sẵn của axi-sdk-js cài `design-kit@latest` từ npm, tên chưa ai đăng ký. Bản đè in phiên bản đang cài và lệnh cài
+  tệp `.tgz` của bản phát hành. Muốn in thẳng lệnh cho bản mới nhất thì `release.yml` đính thêm một tệp tên không có số phiên bản.
+- **`inline` gộp @import có điều kiện thành khối tại chỗ;** chỉ còn để nguyên khi tệp được nhập lại cần một @import tuyệt đối (@import không đứng được trong khối). CSS nạp
+  không chặn hiển thị được gộp theo trạng thái mà `onload` đặt. Trang không phải UTF-8 thì từ chối: lệnh ghi đè chính trang đó.

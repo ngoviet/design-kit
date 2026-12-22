@@ -8,11 +8,12 @@ import type { Runtime } from "../runtime.js";
 import { pageWeight, weightDetail } from "../standalone.js";
 
 export const INLINE_HELP = `usage: design-kit inline <page.html> [--ra <out.html>] [--dry-run]
-description: Make a page that opens on its own. The Claude app's browser pane opens file:///page.html as a data: URL, so a <link rel="stylesheet"> with a relative path never loads and the page shows bare Times text. This puts each such stylesheet into the page as a <style> in the same place (cascade order unchanged), inlines its relative @imports and rebases its url()s. A stylesheet that only declares fonts stays linked as an extra: with a server it loads, opened as a file the font stack's fallback shows. Fonts are never embedded (the pane does not open a file over 512 KiB)
+description: Make a page that opens on its own. The Claude app's browser pane opens file:///page.html as a data: URL, so a <link rel="stylesheet"> with a relative path never loads and the page shows bare Times text. This puts each such stylesheet into the page as a <style> in the same place (cascade order unchanged), inlines its relative @imports (one with a condition becomes an @media, @supports or @layer block) and rebases its url()s. A sheet loaded without blocking (media="print" or rel="preload" with an onload) is inlined as the sheet it becomes. A stylesheet that only declares fonts stays linked as an extra: with a server it loads, opened as a file the font stack's fallback shows. Fonts are never embedded (the pane does not open a file over 512 KiB)
 flags[2]:
   --ra <out.html>: write here instead of overwriting the page
   --dry-run: report what would change, write nothing
-notes[2]:
+notes[3]:
+  The page must be UTF-8: any other encoding is refused, the file is not touched
   Running it again on the result changes nothing (no relative stylesheet left)
   Only stylesheets are inlined: a script loaded by path still does not run in the pane
 examples[3]:
@@ -31,6 +32,9 @@ const NOT_PATH = /^([a-z][a-z0-9+.-]*:|\/\/|#)/i;
 /** `@import url(...)` hoặc `@import "..."`, kèm điều kiện (media, layer, supports) tới dấu `;`. URL Google Fonts có `;` bên trong. */
 const IMPORT = /@import\s+(?:url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)|"([^"]*)"|'([^']*)')([^;]*);/gi;
 const URL_FN = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s"']*))\s*\)/gi;
+/** `image-set(…)` cả lời gọi, có ngoặc lồng một tầng (url(), type()); và chuỗi đứng đầu một lựa chọn trong đó. */
+const IMAGE_SET = /image-set\((?:[^()"']|"[^"]*"|'[^']*'|\([^()]*\))*\)/gi;
+const IMAGE_SET_STRING = /([(,]\s*)(?:"([^"]*)"|'([^']*)')/g;
 const COMMENT = /\/\*[\s\S]*?\*\//g;
 /** Chú thích, hoặc thứ có thể chứa "/*" mà không phải chú thích (chuỗi, url() không nháy). */
 const COMMENT_OR_STRING = /(\/\*[\s\S]*?\*\/)|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|url\(\s*[^"'\s)][^)]*\)/gi;
@@ -38,10 +42,10 @@ const COMMENT_OR_STRING = /(\/\*[\s\S]*?\*\/)|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s
 const ATTRS = "(?:\"[^\"]*\"|'[^']*'|[^>\"'])*";
 const LINK_TAG = new RegExp("<link\\b" + ATTRS + ">", "gi");
 /**
- * Một lượt theo thứ tự trong trang: chú thích và script để nguyên, rồi <style>, rồi <link>. Một lượt nên khối <style> vừa
+ * Một lượt theo thứ tự trong trang: chú thích, script và <noscript> để nguyên, rồi <style>, rồi <link>. Một lượt nên khối <style> vừa
  * sinh từ <link> không bị viết lại url() lần hai, còn khối của lần gộp trước thì được viết lại khi đổi thư mục.
  */
-const PARTS = new RegExp("<!--[\\s\\S]*?-->|<script\\b" + ATTRS + ">[\\s\\S]*?</script>|(<style\\b" + ATTRS + ">)([\\s\\S]*?)(</style>)|<link\\b" + ATTRS + ">", "gi");
+const PARTS = new RegExp("<!--[\\s\\S]*?-->|<noscript\\b" + ATTRS + ">[\\s\\S]*?</noscript>|<script\\b" + ATTRS + ">[\\s\\S]*?</script>|(<style\\b" + ATTRS + ">)([\\s\\S]*?)(</style>)|<link\\b" + ATTRS + ">", "gi");
 
 const kb = (n: number): number => Math.round(n / 1024);
 const slash = (p: string): string => p.split(sep).join("/");
@@ -108,8 +112,26 @@ function hideComments(css: string, notes: string[]): string {
 }
 
 /**
+ * Điều kiện của `@import url(x) layer(a) supports(…) screen` viết thành khối lồng quanh nội dung của x. undefined: không đọc được
+ * điều kiện, thì để nguyên @import còn hơn đoán.
+ */
+function wrapCondition(css: string, cond: string): string | undefined {
+  const layer = /^layer(?![\w-])(?:\(([^()]*)\))?\s*/i.exec(cond);
+  let rest = layer ? cond.slice(layer[0].length) : cond;
+  const sup = /^supports\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)\s*/i.exec(rest);
+  if (sup) rest = rest.slice(sup[0].length);
+  if (/^supports\(|[{}]/i.test(rest)) return undefined;
+  let out = css;
+  if (rest.trim()) out = `@media ${rest.trim()} {\n${out}\n}`;
+  // `supports(display: grid)` là một khai báo trần; @supports đòi ngoặc quanh nó.
+  if (sup) out = `@supports ${/^\s*(?:\(|not\b)/i.test(sup[1]!) ? sup[1]! : `(${sup[1]!})`} {\n${out}\n}`;
+  if (layer) out = `@layer ${layer[1] ? `${layer[1].trim()} ` : ""}{\n${out}\n}`;
+  return out;
+}
+
+/**
  * Nội dung CSS của `file` (đường dẫn `fromDir`), sẵn để đặt vào trang ở `ctx.outDir`: @import tương đối được gộp
- * vào chỗ (đệ quy), url() được viết lại theo vị trí trang, @import còn lại (tuyệt đối) dồn lên đầu vì @import
+ * vào chỗ (đệ quy; có điều kiện thì bọc trong khối của điều kiện), url() được viết lại theo vị trí trang, @import còn lại (tuyệt đối) dồn lên đầu vì @import
  * đứng sau luật khác bị bỏ qua. `outer`: chỗ dồn của tệp ngoài cùng; dồn trong từng tệp thì dòng @import font của tệp nhập
  * thứ hai nằm sau luật của tệp thứ nhất và trình duyệt bỏ nó (25/11/2026).
  */
@@ -122,25 +144,54 @@ function inlineCss(css: string, fromDir: string, ctx: CssCtx, chain: string[], o
   // này thì nó bị viết lại lần hai theo thư mục tệp ngoài ("css/css/sub/img.png", 19/11/2026). Giữ chỗ trước, chèn sau.
   const imported: string[] = [];
   let body = hideComments(css, notes).replace(/@charset[^;]*;/gi, "");
-  body = body.replace(IMPORT, (stmt, d: string | undefined, s: string | undefined, u: string | undefined, d2: string | undefined, s2: string | undefined, rawCond: string) => {
+  const NOTE = /dk-note-\d+/g;
+  // @import chỉ có hiệu lực ở đầu tệp, sau @import khác hay câu `@layer a, b;`. Đứng sau luật khác thì trình duyệt bỏ qua: gộp vào hay dồn
+  // lên đầu là làm sống lại luật mà trang chưa từng có (22/12/2026).
+  let end = 0;
+  let late = false;
+  body = body.replace(IMPORT, (stmt: string, d: string | undefined, s: string | undefined, u: string | undefined, d2: string | undefined, s2: string | undefined, rawCond: string, at: number, whole: string) => {
     const ref = (d ?? s ?? u ?? d2 ?? s2 ?? "").trim();
-    const cond = rawCond.replace(/dk-note-\d+/g, "").trim();
+    const cond = rawCond.replace(NOTE, "").trim();
+    late ||= whole.slice(end, at).replace(NOTE, "").replace(/@layer[^{};]*;/gi, "").trim() !== "";
+    end = at + stmt.length;
+    if (late) {
+      ctx.warnings.push(`@import ${ref} left as is: it comes after other rules, so browsers ignore it`);
+      return stmt;
+    }
     if (NOT_PATH.test(ref)) {
       hoisted.push(showComments(stmt));
       return "";
     }
     const file = refFile(ref, fromDir, ctx.root);
-    if (cond || !existsSync(file) || chain.includes(file)) {
-      const why = cond ? `has a condition (${cond})` : !existsSync(file) ? "file not found" : "imports itself";
-      ctx.warnings.push(`@import ${ref} left as is: ${why}`);
-      hoisted.push(showComments(stmt).replace(ref, rebase(ref, fromDir, ctx.outDir, ctx.root)));
+    const why = !existsSync(file) ? "file not found" : chain.includes(file) ? "imports itself" : "";
+    if (cond && !why) {
+      // Tệp có điều kiện mà bên trong còn @import phải dồn lên đầu thì không bọc được: @import không đứng trong khối. Trả lại như cũ.
+      const before = { merged: ctx.merged, warnings: ctx.warnings.length };
+      const own: string[] = [];
+      const inner = wrapCondition(inlineCss(readFileSync(file, "utf8"), dirname(file), ctx, [...chain, file], own), cond);
+      if (inner !== undefined && !own.length) {
+        ctx.merged++;
+        imported.push(`/* ---- @import ${ref} ${cond} ---- */\n${inner}\n`);
+        return `dk-import-${imported.length - 1}`;
+      }
+      ctx.merged = before.merged;
+      ctx.warnings.length = before.warnings;
+    }
+    if (cond || why) {
+      ctx.warnings.push(`@import ${ref} left as is: ${why || `has a condition (${cond})`}`);
+      hoisted.push(showComments(stmt).replace(ref, () => rebase(ref, fromDir, ctx.outDir, ctx.root)));
       return "";
     }
     ctx.merged++;
     imported.push(`/* ---- @import ${ref} ---- */\n${inlineCss(readFileSync(file, "utf8"), dirname(file), ctx, [...chain, file], hoisted)}\n`);
     return `dk-import-${imported.length - 1}`;
   });
-  body = showComments(body).replace(URL_FN, (whole, d: string | undefined, s: string | undefined, u: string | undefined) => {
+  // Chuỗi trần trong image-set() cũng là đường dẫn: đổi thành url() để lượt dưới viết lại theo chỗ mới (22/12/2026).
+  const isPath = (ref: string): boolean => ref.trim() !== "" && !NOT_PATH.test(ref.trim()) && fromDir !== ctx.outDir;
+  body = showComments(body).replace(IMAGE_SET, (set) =>
+    set.replace(IMAGE_SET_STRING, (all, lead: string, d: string | undefined, s: string | undefined, at: number) => (isPath(d ?? s ?? "") && (lead[0] === "," || at === set.indexOf("(")) ? `${lead}url("${d ?? s ?? ""}")` : all)),
+  );
+  body = body.replace(URL_FN, (whole, d: string | undefined, s: string | undefined, u: string | undefined) => {
     const ref = (d ?? s ?? u ?? "").trim();
     if (!ref || NOT_PATH.test(ref)) return whole;
     return `url("${rebase(ref, fromDir, ctx.outDir, ctx.root)}")`;
@@ -165,7 +216,13 @@ export async function inlineCommand(args: string[], rt: Runtime): Promise<Record
   const root = serveRoot(page);
   const show = (f: string): string => slash(relative(rt.cwd, f)) || f;
 
-  const html = readFileSync(page, "utf8");
+  let html: string;
+  try {
+    // Đọc nhầm bảng mã thì mọi chữ có dấu thành U+FFFD, và lệnh này ghi đè chính trang đó.
+    html = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(readFileSync(page));
+  } catch {
+    fail(`${arg} is not UTF-8: inlining would destroy its accented letters`, "VALIDATION_ERROR", ["Save the page as UTF-8, then run inline again"]);
+  }
   const ctx: CssCtx = { outDir, root, warnings: [], merged: 0 };
   const inlined: Array<{ href: string; kb: number }> = [];
   const kept: Array<{ href: string; why: string }> = [];
@@ -173,13 +230,17 @@ export async function inlineCommand(args: string[], rt: Runtime): Promise<Record
 
   const moveLink = (tag: string, href: string): string => {
     const moved = rebase(href, pageDir, outDir, root);
-    return moved === href ? tag : tag.replace(href, escAttr(moved));
+    return moved === href ? tag : tag.replace(href, () => escAttr(moved));
   };
   const inlineLink = (tag: string): string => {
     const a = tagAttrs(tag);
     const href = a.get("href");
     const rel = (a.get("rel") ?? "").toLowerCase().split(/\s+/);
-    if (!rel.includes("stylesheet") || !href || NOT_PATH.test(href) || a.has("disabled")) return tag;
+    // Nạp không chặn hiển thị: `media="print" onload="this.media='all'"`, hay `rel="preload" as="style" onload="this.rel='stylesheet'"`.
+    // Gộp vào thì không còn onload, nên phải lấy ngay trạng thái mà onload đặt (22/12/2026: từng gộp thành <style media="print">, trang mất hết CSS).
+    const onload = a.get("onload") ?? "";
+    const preloaded = rel.includes("preload") && a.get("as")?.toLowerCase() === "style" && /\brel\s*=\s*['"]?stylesheet/i.test(onload);
+    if ((!rel.includes("stylesheet") && !preloaded) || !href || NOT_PATH.test(href) || a.has("disabled")) return tag;
     // Bộ kiểu thay thế chỉ bật khi người đọc chọn: gộp vào thì nó luôn bật (25/11/2026).
     if (rel.includes("alternate")) return moveLink(tag, href);
     const file = refFile(href, pageDir, root);
@@ -194,7 +255,7 @@ export async function inlineCommand(args: string[], rt: Runtime): Promise<Record
     }
     const body = inlineCss(css, dirname(file), ctx, [file]).replace(/<\/style/gi, "<\\/style");
     inlined.push({ href, kb: Math.max(1, kb(Buffer.byteLength(body))) });
-    const media = a.get("media");
+    const media = /removeAttribute\(\s*['"]media/i.test(onload) ? undefined : (/\bmedia\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(onload)?.slice(1).find((m) => m !== undefined) ?? a.get("media"));
     return `<style data-dk-inline="${escAttr(href)}"${media && media !== "all" ? ` media="${escAttr(media)}"` : ""}>\n${body}\n</style>`;
   };
   // <style> của chính trang: gộp @import tương đối; đổi thư mục (--ra) thì viết lại url() theo chỗ mới, kể cả khối của lần
@@ -211,6 +272,14 @@ export async function inlineCommand(args: string[], rt: Runtime): Promise<Record
   };
   const next = html.replace(PARTS, (whole: string, open: string | undefined, css: string | undefined, close: string | undefined) => {
     if (open !== undefined) return inlineStyle(whole, open, css ?? "", close ?? "");
+    // <noscript> chỉ dùng khi không có script: gộp vào đó là chép CSS hai lần. Chỉ viết lại đường dẫn theo chỗ mới.
+    if (/^<noscript/i.test(whole)) {
+      return whole.replace(LINK_TAG, (tag) => {
+        const a = tagAttrs(tag);
+        const href = a.get("href");
+        return href && /\bstylesheet\b/i.test(a.get("rel") ?? "") ? moveLink(tag, href) : tag;
+      });
+    }
     return /^<link/i.test(whole) ? inlineLink(whole) : whole;
   });
   if (outDir !== pageDir && /\s(src|href)\s*=\s*["']?(?![a-z][a-z0-9+.-]*:|\/\/|#)[^"'\s>]/i.test(next.replace(LINK_TAG, ""))) {

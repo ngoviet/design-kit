@@ -13,9 +13,9 @@ Bộ chuẩn và cổng đo giúp agent lập trình (trước hết là Claude 
 dễ dùng** ngay từ lần đầu, thay vì dừng ở mức "chạy được". design-kit đưa cho agent ba hướng thẩm mỹ dưới dạng token
 và tệp [DESIGN.md](https://github.com/google-labs-code/design.md), các khối mẫu đã qua cổng, và một CLI theo chuẩn
 [AXI](https://axi.md): `design-kit check` render mọi trang ở khổ 320/390/1280 px, cả sáng lẫn tối, rồi đánh trượt
-những gì người dùng thật sự vấp phải: WCAG 2.2 AA, tràn ngang, chữ quá nhỏ, vòng focus vô hình, chuyển động bỏ qua
-chế độ giảm chuyển động, nút "Tiếp" không nói đi đâu. Làm cho giao diện tiếng Việt (font, chiều cao dòng,
-`lang="vi"`), và dùng được với mọi trang.
+những gì người dùng thật sự vấp phải: WCAG 2.2 AA, tràn ngang, chữ quá nhỏ, chuyển động bỏ qua chế độ giảm chuyển động.
+Cổng cũng báo những chỗ cần sửa hoặc ghi lý do, như vòng focus vô hình hay nút "Tiếp" không nói đi đâu. Làm cho giao
+diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được với mọi trang.
 
 > 🇻🇳 Một người ở Việt Nam làm và duy trì — nếu công cụ giúp bạn tiết kiệm thời gian, mong bạn
 > [ủng hộ dự án](#ủng-hộ-dự-án).
@@ -36,9 +36,9 @@ chế độ giảm chuyển động, nút "Tiếp" không nói đi đâu. Làm c
 - **Cổng đo, không phải cảm tính.** Không có hướng dẫn thì mô hình chọn lựa chọn phổ biến nhất (font Inter, gradient
   tím, các thẻ giống hệt nhau), và mô hình tự chấm giao diện thì lệch nhiều so với người. Vì vậy design-kit chia việc:
   gì đo được thì thành phép đo trong CLI, còn thẩm mỹ để người xem trên ảnh chụp mà công cụ lưu lại.
-- **50 phép đo, 6 lần render mỗi trang cộng một lần mở như điện thoại thật.** Lỗi *cứng* chặn "báo xong": trang
+- **61 phép đo, 6 lần render mỗi trang cộng một lần mở như điện thoại thật.** Lỗi *cứng* chặn "báo xong": trang
   trắng (cổng đợi tối đa 5 giây cho nội dung đến muộn), lỗi script chưa bắt hoặc script/stylesheet không tải được,
-  trang mà điện thoại dàn rộng hơn màn hình (thiếu thẻ meta viewport), tràn ngang ở 320 px, axe-core mức
+  trang mà điện thoại dàn rộng hơn màn hình (thiếu thẻ meta viewport), tràn ngang ở bất kỳ khổ nào, axe-core mức
   serious/critical, chữ dưới 12 px, chữ tiếng Việt mà thiếu
   `lang="vi"`, hiệu ứng bỏ qua `prefers-reduced-motion`, bước thao tác không làm được, các luật slop và chất lượng của
   Impeccable. Lỗi *mềm* phải sửa hoặc ghi lý do: cỡ và chiều cao dòng chữ thân bài, tiêu đề tiếng Việt có chiều cao dòng dưới 1,2, độ dài dòng, font web đã nạp,
@@ -46,7 +46,8 @@ chế độ giảm chuyển động, nút "Tiếp" không nói đi đâu. Làm c
   line-clamp giấu chữ, overflow cắt ngang chữ hoặc cắt mất dấu tiếng Việt), chữ bị hộp bên cạnh vẽ đè, ô gõ chữ dưới
   16 px trên điện thoại, hơn 12 ô nhập trên một màn, dẫn đường, chữ trên trang, LCP, CLS, và trang mất CSS (hoặc vỡ
   dấu tiếng Việt) khi mở trong trình duyệt của app Claude, chữ vẫn nhỏ trên màn 4K hay 8K, và hộp thoại đang mở mà
-  nút không nằm vừa màn. Khổ nào cũng được đo đủ, kể cả 320 px.
+  nút không nằm vừa màn. Bố cục, chữ và axe được đo ở mọi khổ, kể cả 320 px; focus bàn phím ở khổ rộng nhất và 390 px;
+  thứ không phụ thuộc khổ (chữ trên trang, ngôn ngữ, phóng chữ) đo một lần, ở khổ rộng nhất.
 - **Nhìn được vào shadow DOM.** Card Lit và Home Assistant được đo bên trong shadow root mở, nơi engine Impeccable
   hiện không báo gì.
 - **Kiểm cả mod Claude Code.** Mod vẽ bằng `ui.render` (thanh trên ô nhập, khung bên, dòng dưới một lệnh gọi
@@ -80,7 +81,7 @@ chế độ giảm chuyển động, nút "Tiếp" không nói đi đâu. Làm c
 - **Chín bộ màu cho người dùng tự chọn.** `tokens/themes.css` có chín bộ, mỗi bộ bản sáng và bản tối, đã giải để mọi cặp
   chữ/nền đạt cả WCAG 2 lẫn APCA; khối `chon-mau` là màn chọn (Theo máy/Sáng/Tối, xem trước, Hoàn tác, áp trước lần
   vẽ đầu). `scripts/sinh-themes.mjs` giải bảng màu của bạn theo cùng cách.
-- **Từ điện thoại 320px tới màn 8K.** Token tính bằng rem và phóng chữ từ 3840×2160 tới 7680×4320; màn cao 320 px
+- **Từ điện thoại 320px tới màn 8K.** Token tính bằng rem và phóng chữ trên màn lớn hơn 2560×1440, tới 7680×4320; màn cao 320 px
   được thu gọn khoảng cách, hộp thoại giữ nút trong tầm thấy. `--profile devices` đo 320×568 và 480×320 tới
   1920×1080 kèm chiều cao rồi quét tới 7680×4320, có cả điện thoại xoay ngang, màn phóng 200% và các bề rộng sát
   điểm gãy của chính trang. Trang cho TV bật `data-dk-xa` rồi kiểm bằng `--profile tv`.
@@ -88,8 +89,8 @@ chế độ giảm chuyển động, nút "Tiếp" không nói đi đâu. Làm c
   vào; ảnh chụp đánh số chỉ đúng chỗ của từng phát hiện.
 - **Khối mẫu đã qua cổng.** 14 khối HTML/CSS và 4 khối React + shadcn/ui, mỗi khối đã qua cổng ở 3 hướng × sáng/tối,
   và đã được xem ảnh chụp.
-- **Plugin cho Claude Code.** Một skill, cùng hook nhắc agent khi sửa tệp giao diện và chặn một lần nếu agent định
-  báo xong mà chưa chạy cổng.
+- **Plugin cho Claude Code.** Một skill, cùng hook nhắc agent khi sửa tệp giao diện và chặn một lần cho mỗi trang vừa
+  sửa nếu agent định báo xong mà chưa chạy cổng.
 - **Output hợp với agent.** [TOON](https://toonformat.dev/), tổng trước, mỗi trang và trạng thái một dòng phán quyết,
   `help[]` gợi ý lệnh kế, mã thoát ổn định.
 
@@ -97,12 +98,13 @@ chế độ giảm chuyển động, nút "Tiếp" không nói đi đâu. Làm c
 
 Yêu cầu:
 
-- **Node.js ≥ 20**
+- **Node.js ≥ 20** (sửa chính design-kit thì cần 22.12 trở lên, xem [Phát triển](#phát-triển))
 - **Microsoft Edge hoặc Google Chrome.** Không có cả hai thì cổng dùng Chromium của Playwright:
   `npx playwright install chromium`. Cổng mở nó với `--font-render-hinting=none` để chữ xuống dòng như trong Chrome và
   Edge.
-- **Engine Impeccable** (bật mặc định, bỏ qua bằng `--no-impeccable`). `design-kit setup` tải bản ghim (0.1.27) và
-  kiểm sha256; cổng dùng engine đã ghim trước, không có thì dùng engine đi kèm skill Impeccable. Engine tự mở
+- **Engine Impeccable** (bật mặc định, bỏ qua bằng `--no-impeccable`). `design-kit setup` tìm
+  engine, không thấy thì tải bản ghim (0.1.27) và kiểm sha256. Cổng dùng engine đã ghim trước, không có thì dùng engine đi
+  kèm skill Impeccable, bất kể phiên bản: máy có skill đó thì `design-kit setup --download` để lấy bản ghim. Engine tự mở
   Chromium riêng: Chrome, Edge hay Brave đã cài; máy không có thì cổng đưa nó `DK_BROWSER` hay bản Chromium đầy đủ
   của Playwright (`IMPECCABLE_BROWSER` để tự chọn).
 
@@ -124,7 +126,11 @@ design-kit setup
 ```
 
 `npm install -g github:ngoviet/design-kit` không chạy được: npm chạy lệnh cài bên trong ở chế độ global, nên công
-cụ build không bao giờ được cài. design-kit không phát hành lên npm registry.
+cụ build không bao giờ được cài. design-kit không phát hành lên npm registry, nên gói trùng tên ở đó không phải công cụ
+này.
+
+Muốn nâng cấp thì chạy `design-kit update`: lệnh in phiên bản đang cài và lệnh cài một bản phát hành từ GitHub. Bản thân nó
+không cài gì, không hỏi máy chủ nào.
 
 Plugin Claude Code (skill và hook) cài từ chính repo này, vì repo cũng là marketplace của nó. Plugin gọi CLI, nên cài
 CLI trước:
@@ -148,8 +154,12 @@ design-kit check-image brand/logo.svg icons/ # chấm một logo và một bộ 
 ```
 
 Bắt đầu một dự án: chép DESIGN.md của hướng gần nhất vào dự án (dòng `kit:` của lệnh `design-kit` cho biết kit nằm
-ở đâu), nạp `tokens/fonts-local.css`, `tokens/core.css` và tệp token của hướng đó, rồi dựng từ khối gần nhất. Mỗi
-khối đổi hướng bằng `?dk=dem|giay|dam` và đổi giao diện sáng tối bằng `&theme=light|dark`.
+ở đâu), nạp `tokens/fonts-local.css`, `tokens/core.css`, tệp token của hướng đó và `blocks/html/_base.css` (kiểu nền cho
+các thẻ mà khối mẫu dựa vào), rồi đặt hướng lên thẻ gốc: `<html lang="vi" data-dk="dem">`. Thiếu `data-dk` thì không token
+màu hay font nào có hiệu lực. Sau đó dựng từ khối gần nhất. Mỗi khối đổi hướng bằng `?dk=dem|giay|dam` và đổi giao diện
+sáng tối bằng `&theme=light|dark`.
+
+Các ví dụ dưới đây dùng tệp trong `test/fixtures/` và `blocks/` của bản clone; gói phát hành không kèm `test/`.
 
 Một trang có lỗi (rút gọn: bỏ các dòng phép đo đạt):
 
@@ -158,20 +168,20 @@ $ design-kit check test/fixtures/loi.html --limit 4
 status: "fail: 1 of 1 pages have hard failures"
 renders: "light+dark × 320/390/1280 px via msedge, impeccable on"
 pages[1]{page,verdict,hard,soft}:
-  test/fixtures/loi.html,fail,10,19
-checks[50]{check,gate,result}:
-  overflow,hard,2 hard
+  test/fixtures/loi.html,fail,11,19
+checks[61]{check,gate,result}:
+  overflow,hard,3 hard
   axe,hard,2 hard
   text-min,hard,1 hard
   …
   guide,soft,3 soft
-count: 4 of 29 total
+count: 4 of 30 total
 findings[4]{gate,check,where,detail,id,renders}:
   hard,text-min,"topo-card::shadow span.lbl \"Cổng 1 ↓ 12 Mb/s\"",font-size 9.9px,c6t0r4,light/1280 light/390 …
   hard,lang,<html>,"Vietnamese text but lang=\"en\"",en462c,light/1280 light/390 …
   hard,axe,color-contrast,".faint: Element has insufficient color contrast of 2.32 …",5y2qw8,light/1280 light/390 …
   hard,axe,color-contrast,"[topo-card,span]: Element has insufficient color contrast of 1.55 …",q5qnkp,light/1280 light/390 …
-help[6]: "After a fix: design-kit check <same pages> --recheck <id,id> measures only those findings again","25 more findings: add --full",…
+help[6]: "After a fix: design-kit check <same pages> --recheck <id,id> measures only those findings again","26 more findings: add --full",…
 ```
 
 Một khối có tệp steps (hai phán quyết: trang lúc vừa nạp, và trạng thái sau khi tắt hết bộ lọc; phát hiện mềm duy
@@ -193,7 +203,7 @@ toàn chữ Times. Phép đo `standalone` mở từng tệp cục bộ đúng nh
 `design-kit inline <trang.html>`: lệnh đưa `core.css`, tệp của hướng và `_base.css` vào các thẻ `<style>` ngay tại chỗ
 và giữ `<link>` font làm phần bổ sung. Đừng nhúng font base64 cho trang mở trong pane: pane chỉ mở tệp tối đa 512 KiB
 (524 288 byte), lớn hơn là báo "couldn't open". Font dự phòng phải có chữ Việt (hướng Giấy dùng
-`"Literata", "Times New Roman", "Noto Serif", serif`): Georgia thiếu chữ Việt nên tách chữ ("Ngắ n").
+`"Literata", "Literata Fallback", "Times New Roman", "Noto Serif", serif`): Georgia thiếu chữ Việt nên tách chữ ("Ngắ n").
 
 Một mod Claude Code cố ý mắc lỗi (fixture `test/fixtures/mods/xau`, rút gọn):
 
@@ -259,7 +269,8 @@ nghĩa và độ hợp thương hiệu được chấm bằng mắt ở đó, kh
 | `design-kit check-mod <thư mục mod>` | Kiểm các hình mod vẽ bằng `ui.render`: test của mod được quét trên terminal và desktop, mọi bề rộng và ngôn ngữ. Cần Claude Code (`claude`, hoặc `CLAUDE_BIN`) |
 | `design-kit check-image <tệp\|thư mục>...` | Chấm logo, icon và minh hoạ 0–100 từ số đo, so icon cùng thư mục như một bộ, lưu tờ soát. `--strict` thoát 1 nếu có lỗi cứng, `--min-score <n>` nếu điểm thấp |
 | `design-kit inline <trang.html> [--ra <tệp-ra.html>] [--dry-run]` | Đưa stylesheet liên kết tương đối vào các thẻ `<style>` ngay tại chỗ, giữ link font, để trang mở được khi không có máy chủ |
-| `design-kit setup [--download] [--no-browser]` | Tìm trình duyệt và engine Impeccable; tải engine ghim khi máy chưa có |
+| `design-kit setup [--download] [--no-browser]` | Tìm trình duyệt và engine Impeccable; tải engine ghim khi không thấy engine nào (`--download`: luôn tải) |
+| `design-kit update` | In phiên bản đang cài và lệnh cài một bản phát hành từ GitHub; không cài gì |
 | `design-kit doi-mau --huong <dem\|giay\|dam> --nhan <0-360> [--trung-tinh <0-360>] --ra <tệp.css>` | Đổi sắc màu nhấn (và trung tính) theo thương hiệu; mọi cặp màu vẫn đạt WCAG |
 | `design-kit kiem-mau [<tệp.css> --huong <h>]` | Kiểm mọi cặp màu theo vai trò: tương phản WCAG và gamut sRGB, cả sáng lẫn tối |
 
@@ -269,16 +280,18 @@ Cờ của `check`:
 | --- | --- |
 | `--query <q,q>` | Chạy mỗi trang một lần cho mỗi chuỗi truy vấn, ví dụ `dk=dem,dk=giay,dk=dam` |
 | `--steps <tệp.json\|json>` / `--no-steps` | Các trạng thái cần bấm hay gõ để tới (thay cho `<trang>.steps.json`) / bỏ qua tệp steps |
-| `--viewports <w,w\|RxC>` | Bề rộng tính bằng px, hoặc rộng x cao, tới 8192 (mặc định `320,390,1280`; mọi khổ được đo đủ) |
+| `--viewports <w,w\|RxC>` | Bề rộng tính bằng px, hoặc rộng x cao, tới 8192 (mặc định `320,390,1280`). Bố cục, chữ và axe ở mọi khổ; focus, giãn chữ và nội dung kéo dài ở khổ rộng nhất và khổ hẹp nhất trên 320; phần còn lại một lần, ở khổ rộng nhất |
 | `--profile devices` | Khổ của thiết bị thật thay cho `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) kèm `--sweep` và máy gập mở nửa chừng (`fold`) |
 | `--profile tv` | Khổ TV (960x540, 1280x720, 1920x1080) trong trình duyệt không con trỏ, đi bằng phím mũi tên: `tv-text`, `tv-safe`, `tv-nav`. Trang cho TV đặt `data-dk-xa` trên `<html>` |
 | `--touch <px>` | Đích chạm nhỏ nhất trên màn chạm (mặc định 44, 0 là bỏ qua) |
-| `--engine <chromium\|webkit>` | Engine trình duyệt (mặc định chromium). `webkit` là WebKit của Playwright, gần Safari hơn nhưng không phải Safari iOS; cài một lần bằng `npx playwright install webkit`. Ở đó chỉ `render` và `errors` còn cứng |
+| `--engine <chromium\|webkit>` | Engine trình duyệt (mặc định chromium). `webkit` là WebKit của Playwright, gần Safari hơn nhưng không phải Safari iOS; cài một lần bằng `npx playwright install webkit`. Ở đó chỉ `render`, `errors` và `steps` còn cứng |
 | `--schemes <light,dark>` | Chế độ màu cần render (mặc định cả hai) |
 | `--shots <thư mục>` / `--no-shots` | Thư mục ảnh chụp (mặc định `.design-kit/shots`) / không chụp |
 | `--no-impeccable` | Bỏ qua Impeccable (nhanh hơn) |
+| `--no-copy` | Bỏ phép đo `copy` và danh sách `data-assumed` |
 | `--no-standalone` | Không mở tệp cục bộ dưới dạng URL `data:` (cho trang chỉ phục vụ qua http) |
 | `--no-density` | Bỏ hai lần nạp thêm ở mật độ điểm 2 (390x844) và 1,25 (1536x864) dùng để tìm ảnh mờ |
+| `--no-hover` | Bỏ lần nạp trong trình duyệt không con trỏ (`hover-only`: điều khiển chỉ hiện khi rê chuột lên hộp chứa nó) |
 | `--focus <n>` | Số điểm dừng Tab cần xem (mặc định 15) |
 | `--strict` | Thoát 1 khi có trang bị lỗi cứng |
 | `--jobs <n>` | Số trang kiểm cùng lúc (mặc định 3, tối đa 8) |
@@ -302,7 +315,7 @@ khổ đó:
 ```
 
 Mã thoát: 0 đã kiểm xong các trang, 1 có lỗi cứng khi dùng `--strict` hoặc công cụ gặp lỗi (không có trình duyệt,
-không thấy trang), 2 gọi sai cú pháp.
+không trang nào mở được), 2 gọi sai cú pháp, kể cả tệp hay thư mục không tồn tại.
 
 Cờ của `check-mod`:
 
@@ -317,6 +330,7 @@ Cờ của `check-mod`:
 | `--shots <thư mục>` / `--no-shots` | Thư mục ảnh (mặc định `.design-kit/shots/mod-<tên>`) / không chụp |
 | `--strict` | Thoát 1 khi có lỗi cứng |
 | `--keep` | Giữ các bản sao tạm của mod (đường dẫn ở `notes`) |
+| `--limit <n>` / `--full` | Số phát hiện hiển thị (mặc định 25) / hiện hết |
 
 Các phép kiểm: *cứng* gồm `mount` (surface từ chối cây, nên engine vẽ bản của nó), `render`, `svg-source` (quá
 131.072 ký tự hoặc thiếu `alt`), `raster-size`, `ask-rows` (cây cho AskUserQuestion quá 12 hàng terminal ở 40
@@ -337,6 +351,7 @@ Cờ của `check-image`:
 | `--min-score <n>` | Thoát 1 khi có hình dưới n điểm |
 | `--shots <thư mục>` / `--no-shots` | Thư mục tờ soát (mặc định `.design-kit/shots/images`) / không lưu |
 | `--strict` | Thoát 1 nếu có lỗi cứng |
+| `--limit <n>` / `--full` | Số phát hiện hiển thị (mặc định 30) / hiện hết |
 
 Trọng số theo loại: **logo** thu nhỏ 30, tương phản 20, thang xám 20, bảng màu 5, tệp 25 (độ phức tạp chỉ ghi, không
 chấm: nghiên cứu không tìm ra mức tối ưu cho logo); **icon** thu nhỏ 20, lưới điểm 15, khung 15, tương phản 10, màu
@@ -351,9 +366,9 @@ chấm: nghiên cứu không tìm ra mức tối ưu cho logo); **icon** thu nh�
    ở khổ 320, 390 và 1280 px, cả sáng lẫn tối.
 3. Trong trang, axe-core chạy bộ luật WCAG 2.2 AA, và một probe đi qua DOM cùng mọi shadow root mở để đo: cỡ chữ đã
    hiển thị (chữ SVG co theo viewBox, chữ bị co bằng `transform`, `scale` hay `zoom`), chiều cao dòng, độ dài dòng tính bằng `em` (`ch` đo sai với tiếng Việt: 68ch
-   chứa khoảng 93 ký tự Be Vietnam Pro), font đã nạp, focus bàn phím ở khổ rộng nhất và hẹp nhất, các mẫu dẫn đường.
+   chứa khoảng 93 ký tự Be Vietnam Pro), font đã nạp, focus bàn phím ở khổ rộng nhất và khổ hẹp nhất trên 320 px, các mẫu dẫn đường.
    Trang được nạp lại ở chế độ giảm chuyển động để bắt hiệu ứng bỏ qua nó, còn LCP/CLS lấy từ lần nạp đầu.
-4. Engine Impeccable chạy một lần mỗi trang, ở trạng thái ban đầu. Mỗi tệp cục bộ còn được mở một lần dưới dạng URL
+4. Engine Impeccable chạy ở trạng thái ban đầu của mỗi trang, ở khổ rộng nhất, 390 và 320 px. Mỗi tệp cục bộ còn được mở một lần dưới dạng URL
    `data:`, đúng cách pane của app Claude mở, rồi so với bản render qua http: stylesheet và token bị mất, kích thước
    tệp, và (qua giao thức DevTools của Chromium) chữ có dấu có bị vẽ bằng font thứ hai không.
 5. Mỗi phát hiện thuộc một loại: *cứng* (chặn "báo xong"), *mềm* (sửa hoặc ghi lý do) hoặc *người* (thứ bậc, thẩm mỹ
@@ -402,10 +417,12 @@ chụp nằm trong [`eval/`](eval/).
 
 - **Claude Code**: plugin ở trên. Skill (`skills/design-kit/SKILL.md`) tự bật khi làm giao diện và khi thiết kế quy
   trình, đăng ký, trình hướng dẫn cài đặt hay hướng dẫn người dùng mới. Skill dẫn agent qua các bước chọn hướng, viết
-  bản đồ tác vụ, dựng từ khối mẫu và chạy cổng. Hai hook hỗ trợ: sau khi sửa tệp giao diện (tối đa 15 phút một lần)
-  agent được nhắc chạy `design-kit check`, và khi agent định dừng sau một lần sửa giao diện mà chưa kiểm lại đúng trang
-  đó, hook chặn đúng một lần kèm lời nhắc đó. Sửa qua shell hay công cụ khác cũng tính: tệp giao diện git thấy đã đổi
-  sau khi phiên bắt đầu cần một lần kiểm chạy xong sau lần đổi. Fixture test, thư mục nháp của phiên và tệp đã xoá
+  bản đồ tác vụ, dựng từ khối mẫu và chạy cổng. Hai hook hỗ trợ: sau khi sửa tệp giao diện (tối đa 15 phút một lần,
+  tính riêng từng subagent) agent được nhắc chạy `design-kit check`, và khi agent định dừng sau một lần sửa giao diện mà
+  chưa kiểm lại đúng trang đó, hook chặn kèm lời nhắc đó, một lần cho mỗi lần sửa của một trang. Lần kiểm của subagent
+  cũng tính, chạy qua `npm run` hay một script cũng tính; lệnh chưa chạy được thì không (thiếu lệnh, bị từ chối, hết giờ,
+  sai cờ). Sửa qua shell hay công cụ khác cũng tính: tệp giao diện git thấy đã đổi sau khi phiên bắt đầu cần một lần kiểm
+  chạy xong sau lần đổi, và được nêu một lần cho tới lúc đó. Fixture test, thư mục nháp của phiên và tệp đã xoá
   được bỏ qua. Tệp `.tsx` trong thư mục `hooks/` của một mod Claude Code (vẽ bằng `ui.render`, không có trang HTML)
   được kiểm bằng `claude plugin test` trên mod, hoặc `tools/check.sh` của repo, thay cho cổng. Logo, icon hay hình
   minh hoạ vừa sửa (SVG hoặc ảnh điểm có tên tệp hay thư mục là logo, icon, favicon, brand, ký hiệu…) được đòi
@@ -418,26 +435,29 @@ chụp nằm trong [`eval/`](eval/).
 
 ```text
 tokens/            fonts-local.css + fonts/ (tự host, Latin + tiếng Việt) hoặc fonts.css (Google Fonts), cả hai kết thúc bằng
-                   font dự phòng chỉnh cỡ (bố cục không dịch khi font web về), core.css, dem/giay/dam.css
+                   font dự phòng chỉnh cỡ (bố cục không dịch khi font web về), core.css, dem/giay/dam.css,
+                   themes.css (chín bộ màu) + NOTICE-themes.txt
 design/<huong>/    DESIGN.md của từng hướng, sinh từ token
 blocks/html/       14 khối HTML/CSS, mỗi khối có thể kèm <khoi>.steps.json
 blocks/react/      khối Vite + React + shadcn/ui dùng chung token
 src/               CLI (check, probe, copy, steps, trình duyệt, impeccable, lệnh màu)
 src/mod/           check-mod: lớp chặn và test chung, chạy test, terminal bằng Ink, trang desktop, luật engine
 src/image/         check-image: vẽ trên canvas, đo hình dạng, màu, độ sắc, chấm điểm, tờ soát
-data/              copy-tells.json (phép đo copy), claude-themes.json (màu theme Claude Code cho check-mod),
-                   font-du-phong.json (số đo font dự phòng)
+data/              copy-tells.json (phép đo copy), NOTICE-third-party.md, themes.json (màu gốc của các bộ), claude-themes.json (màu theme
+                   Claude Code cho check-mod), font-du-phong.json (số đo font dự phòng)
 skills/, hooks/    plugin Claude Code; .claude-plugin/ chứa manifest và marketplace
-scripts/           kiểm cặp màu, sinh DESIGN.md, tải font, xuất nguồn, màu theme Claude Code
+scripts/           kiểm cặp màu, giải bộ màu, sinh DESIGN.md, tải font, xuất nguồn, màu theme Claude Code
 docs/              tiêu chí, nguồn, quyết định
 eval/              các trang đánh giá A/B
 ```
 
-Tên khối: `dau-trang`, `form-dang-nhap`, `bang-du-lieu`, `trang-thai` (trống, lỗi, đang tải), `chi-so`,
+Tên khối: `dau-trang`, `form-dang-nhap`, `chon-mau` (chọn bộ màu), `bang-du-lieu`, `trang-thai` (trống, lỗi, đang tải), `chi-so`,
 `hop-thoai`, `hero`, `bai-viet`, `thanh-ben`, `thong-bao` (kèm Hoàn tác), `bo-loc`, `trinh-tu` (từng bước),
 `bat-dau` (danh sách bắt đầu và mẹo đúng lúc).
 
 ## Phát triển
+
+Cần Node.js 22.12 trở lên (vitest); CLI đã build chạy được trên Node.js 20.
 
 ```bash
 npm ci
@@ -448,7 +468,7 @@ node scripts/tao-design-md.mjs   # sinh lại design/*/DESIGN.md sau khi đổi 
 npm run lint:design              # lint các tệp DESIGN.md
 node scripts/claude-themes.mjs   # sinh lại data/claude-themes.json từ Claude Code đã cài
 cd blocks/react && npm ci && npm run build && cd ../..
-design-kit check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam --strict --jobs 6   # cổng đầy đủ, ~2 phút
+design-kit check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam --strict --jobs 6   # cổng đầy đủ, ~3 phút
 ```
 
 Test `check-mod` trên `test/fixtures/mods/xau` chỉ chạy ở máy có Claude Code; nơi khác tự bỏ qua, trừ khi đặt
