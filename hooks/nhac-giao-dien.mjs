@@ -5,16 +5,16 @@
 //   + chạy cổng. Mỗi phiên nhắc lần đầu, sau đó tối đa 15 phút một lần (không thành tiếng ồn).
 // Stop: phiên đã sửa giao diện mà sau lần sửa chưa chạy `design-kit check` trên trang đó ⇒ chặn một lần, nêu tệp.
 //   Hai cách thấy lần sửa: lệnh Write/Edit trong transcript, và tệp giao diện git thấy đã đổi, sửa sau khi phiên bắt
-//   đầu (sửa qua Bash, PowerShell, công cụ MCP: trước 15/11/2026 hook bỏ sót hết). Mỗi trạng thái chỉ bị chặn một
+//   đầu (sửa qua Bash, PowerShell, công cụ MCP: trước 15/11/2026 hook bỏ sót hết). Mỗi lần sửa của một tệp chỉ bị chặn một
 //   lần: AI có thể trả lời lý do không kiểm (không chạm giao diện, tệp do phiên khác sửa) rồi dừng. Tệp không còn
-//   tồn tại (đã xoá, đã đổi tên) thì bỏ qua.
+//   tồn tại (đã xoá, đã đổi tên) thì bỏ qua. Lần kiểm của subagent cũng tính; lệnh kiểm chưa chạy được thì không.
 // Hình (`.svg`, `.png`, `.jpg`, `.webp`, `.avif`, `.ico` có tên tệp hay thư mục chứa nó là logo, icon, favicon, brand,
 //   ký hiệu, minh hoạ…): hai sự kiện trên nhắc và đòi `design-kit check-image` trên tệp hay thư mục chứa nó.
 // Mod Claude Code (`.tsx`/`.jsx` trong `hooks/` của một plugin có `hooks/hooks.json`) vẽ bằng `ui.render` trong
 //   terminal hay app desktop, không có trang HTML để `design-kit check`: hai sự kiện trên nhắc và đòi
 //   `claude plugin test` (hoặc `tools/check.sh` của repo chứa mod) thay cho cổng.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 
@@ -24,22 +24,27 @@ const UI = /\.(html?|tsx|jsx|vue|svelte|astro|css|scss)$/i;
 const SKIP = /(^|[\\/])(node_modules|dist|build|\.design-kit|coverage|fixtures|__fixtures__|scratchpad)[\\/]|\.(test|spec|stories)\.[jt]sx?$/i;
 const MOD_UI = /\.[jt]sx$/i;
 const EVERY_MS = 15 * 60 * 1000;
+// hooks.json cho hook 10 s; quá thì Claude Code dừng nó và hiện lỗi. Tự dừng trước mốc đó, im lặng.
+const LIMIT_MS = 8000;
 // Hình (logo, icon, ký hiệu, minh hoạ): kiểm bằng `design-kit check-image`. Chỉ xét tên tệp và thư mục chứa nó, không
 // xét cả đường dẫn: repo tên "brand-site" thì mọi ảnh trong đó sẽ thành logo.
 const IMG = /\.(svg|png|jpe?g|webp|avif|ico)$/i;
 const IMG_HINT = /logo|icon|favicon|brand|glyph|symbol|bieu-tuong|ky-hieu|apple-touch|maskable|illus|minh-hoa/i;
 
+// Lưới cuối: đường dẫn transcript là thư mục, tệp quá lớn, đĩa đầy… thì im lặng, không hiện lỗi ở mỗi lần dừng (22/12/2026).
+process.on("uncaughtException", () => process.exit(0));
+
 let input = {};
 try {
-  input = JSON.parse(readFileSync(0, "utf8") || "{}");
+  input = JSON.parse(readFileSync(0, "utf8") || "{}") ?? {};
 } catch {
   process.exit(0); // không đọc được thì im lặng: hook không được làm hỏng phiên
 }
 const session = String(input.session_id ?? "khong-ro").replace(/[^\w-]/g, "");
 const stateDir = join(tmpdir(), "design-kit-hook");
 const stateFile = join(stateDir, `${session}.json`);
-const load = () => { try { return JSON.parse(readFileSync(stateFile, "utf8")); } catch { return {}; } };
-const save = (s) => { try { mkdirSync(stateDir, { recursive: true }); writeFileSync(stateFile, JSON.stringify(s)); } catch { /* bỏ qua */ } };
+const load = () => { try { return JSON.parse(readFileSync(stateFile, "utf8")) ?? {}; } catch { return {}; } };
+const save = (s) => { try { mkdirSync(stateDir, { recursive: true }); writeFileSync(stateFile, JSON.stringify(s)); return true; } catch { return false; } };
 /**
  * Tệp nằm trong phần bỏ qua (node_modules, dist, fixtures…). Tệp trong thư mục của phiên: xét đường dẫn tương đối,
  * để dự án nằm trong thư mục tên `build` hay `dist` (D:\build\shop\index.html) không bị bỏ qua cả dự án như trước
@@ -103,13 +108,16 @@ function modOf(file, cwd) {
 
 if (input.hook_event_name === "PostToolUse") {
   const file = input.tool_input?.file_path;
+  // Nhịp 15 phút tính riêng từng subagent: chúng không thấy lời nhắc của nhau hay của phiên chính (22/12/2026).
+  const who = typeof input.agent_id === "string" && input.agent_id ? `:${input.agent_id}` : "";
   const cwd = typeof input.cwd === "string" ? input.cwd : "";
   if (isImg(file)) {
     // Hình nhắc theo nhịp riêng: sửa logo không nuốt lời nhắc cho trang web sửa ngay sau đó.
     const s = load();
     const now = Date.now();
-    if (s.lastRemindImg && now - s.lastRemindImg < EVERY_MS) process.exit(0);
-    save({ ...s, lastRemindImg: now });
+    const key = `lastRemindImg${who}`;
+    if (s[key] && now - s[key] < EVERY_MS) process.exit(0);
+    save({ ...s, [key]: now });
     const msg = [
       `design-kit: vừa sửa hình ${basename(file)} (logo, icon, ký hiệu hay minh hoạ). Trước khi báo xong:`,
       `1. Chạy \`design-kit check-image ${arg(file, cwd)} --strict\` (bộ icon: chạy trên cả thư mục để so với nhau).`,
@@ -122,7 +130,7 @@ if (input.hook_event_name === "PostToolUse") {
   if (!isUi(file)) process.exit(0);
   const mod = modOf(file, cwd);
   // Mod và trang web nhắc riêng nhịp: sửa mod không nuốt lời nhắc cho trang web sửa ngay sau đó.
-  const key = mod ? "lastRemindMod" : "lastRemind";
+  const key = `${mod ? "lastRemindMod" : "lastRemind"}${who}`;
   const s = load();
   const now = Date.now();
   if (s[key] && now - s[key] < EVERY_MS) process.exit(0);
@@ -163,7 +171,9 @@ const norm = (p) => p.replace(/\\/g, "/").toLowerCase();
 // Đầu đoạn lệnh có thể kèm: !, gán biến PowerShell ($ra =), env và biến môi trường (FORCE_COLOR=0), timeout/nice, cmd /c;
 // trước design-kit còn có npx/npm exec/pnpm exec/yarn/bunx (kèm cờ, `--`, `@phiên-bản`), node (kèm cờ), đường dẫn tới
 // design-kit(.js/.cmd), kể cả trong nháy có dấu cách.
-const START = String.raw`(?:^|[;&|({\n]|\b(?:do|then|else|time|if|elif|while|until)\b)\s*(?:!\s+)?(?:\$\w+\s*=\s*)?(?:env\s+(?:[^\s;&|]+\s+){0,8}?)?(?:\w+=\S*\s+)*(?:(?:timeout|nice)\s+\S+\s+)?(?:cmd(?:\.exe)?\s+\/c\s+)?`;
+// `xargs`, `find -exec` và `xvfb-run` (CI không màn hình) cũng chạy lệnh đứng sau chúng (22/12/2026).
+const FEED = String.raw`(?:xargs|xvfb-run)\s+(?:-\S+\s+(?:(?:\d+|\{\}|Q+)\s+)?)*`;
+const START = String.raw`(?:^|[;&|({\n]|\b(?:do|then|else|time|if|elif|while|until)\b|\s-exec(?:dir)?\b)\s*(?:!\s+)?(?:\$\w+\s*=\s*)?(?:env\s+(?:[^\s;&|]+\s+){0,8}?)?(?:\w+=\S*\s+)*(?:(?:timeout|nice)\s+\S+\s+|${FEED})?(?:cmd(?:\.exe)?\s+\/c\s+)?`;
 const RUN_AT = `${START}${String.raw`(?:(?:npx|bunx|yarn|pnpm\s+exec|npm\s+exec)\s+(?:-\S+\s+)*(?:--\s+)?)?(?:node(?:\.exe)?\s+(?:-\S+\s+)*)?(?:"[^"]*[\\/]|'[^']*[\\/]|[^\s"';&|]*[\\/])?design-kit(?:@[^\s"']+)?(?:\.js|\.mjs|\.cmd)?["']?\s+`}`;
 const GATE = new RegExp(`${RUN_AT}check(?![\\w-])`, "g");
 const IMG_GATE = new RegExp(`${RUN_AT}check-image\\b`, "g");
@@ -174,21 +184,73 @@ const PLUGIN_TEST = new RegExp(`${START}${String.raw`(?:[^\s"';&|]*[\\/])?claude
 const REPO_CHECK = new RegExp(`${START}${String.raw`(?:(?:ba)?sh\s+|\.\/)(?:"[^"]*|'[^']*|[^\s"';&|]*)tools[\\/]check\.sh\b`}`, "g");
 /** Dòng lệnh nối bằng `\` (hay dấu huyền của PowerShell) cuối dòng thành một dòng; `$(pwd)` viết thành `${PWD}`. Giữ nguyên độ dài. */
 const joinLines = (cmd) => cmd.replace(/(?<=\s)[\\`]\r?\n/g, (m) => " ".repeat(m.length)).replace(/\$\(pwd\)/gi, () => "${PWD}");
+/** Chuỗi trong nháy là đường dẫn tới design-kit hay tools/check.sh: tên lệnh, không phải chữ. */
+const TOOL_PATH = /design-kit(?:\.js|\.mjs|\.cmd)?["']$|^["'][^\s;&|()]*tools[\\/]check\.sh["']$/;
 /**
- * Phần lệnh thật sự chạy: che thân heredoc và chuỗi trong nháy (trừ chuỗi là đường dẫn tới design-kit hay tools/check.sh),
- * để lời commit hay `echo "…; design-kit check a.html"` không được tính là đã chạy cổng (reviewer 19/11/2026). Che mà giữ
- * độ dài: vị trí tìm thấy ở đây dùng được trên lệnh gốc, nơi đối số trong nháy còn nguyên.
+ * Phần lệnh thật sự chạy: che thân heredoc, chú thích và chuỗi trong nháy (trừ TOOL_PATH), để lời commit hay
+ * `echo "…; design-kit check a.html"` không được tính là đã chạy cổng (reviewer 19/11/2026). Che mà giữ độ dài: vị trí tìm
+ * thấy ở đây dùng được trên lệnh gốc, nơi đối số trong nháy còn nguyên.
+ * Đi một lượt từ trái sang: dấu ' trong chú thích ("page's") không mở chuỗi, và `$(…)` trong nháy kép là lệnh thật. Trước
+ * 22/12/2026 hai regex thay nhau che, nên hai kiểu viết đó nuốt mất lần chạy cổng.
  */
-const mask = (text) => text
-  .replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2\b/g, (m) => "<<".padEnd(m.length, "H"))
-  .replace(/"[^"]*"|'[^']*'/g, (m) => (/design-kit(?:\.js|\.mjs|\.cmd)?["']$/.test(m) || /^["'][^\s;&|()]*tools[\\/]check\.sh["']$/.test(m) ? m : "Q".repeat(m.length)));
-/** Tách từ của một đoạn lệnh; đường dẫn trong nháy (có dấu cách) là một từ. */
-const words = (s) => [...s.matchAll(/"([^"]*)"|'([^']*)'|([^\s;&|()]+)/g)].map((m) => m[1] ?? m[2] ?? m[3] ?? "");
+function mask(text) {
+  const s = text.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2\b/g, (m) => "<<".padEnd(m.length, "H"));
+  const out = [];
+  const open = []; // mỗi nháy kép đang mở: { from, at, depth }
+  const mark = /\$\(|["'#()]/g;
+  let code = true; // đang ở phần lệnh, không phải trong nháy kép
+  let depth = 0; // ngoặc đang mở của phần lệnh hiện tại
+  let i = 0;
+  const put = (to, hide) => { out.push(hide ? "Q".repeat(to - i) : s.slice(i, to)); i = to; };
+  while (i < s.length) {
+    mark.lastIndex = i;
+    const m = mark.exec(s);
+    const p = m ? m.index : s.length;
+    put(p, !code);
+    if (!m) break;
+    const c = m[0];
+    if (!code) {
+      if (c === '"') {
+        const q = open.pop();
+        put(p + 1, true);
+        if (TOOL_PATH.test(s.slice(q.from, i))) out.splice(q.at, Infinity, s.slice(q.from, i));
+        [code, depth] = [true, q.depth];
+      } else if (c === "$(" && s[p - 1] !== "\\") {
+        put(p + 2);
+        [code, depth] = [true, 0];
+      } else put(p + c.length, true);
+    } else if (c === '"') {
+      open.push({ from: p, at: out.length, depth });
+      put(p + 1, true);
+      code = false;
+    } else if (c === "'") {
+      const e = s.indexOf("'", p + 1) + 1;
+      put(e || p + 1, e > 0 && !TOOL_PATH.test(s.slice(p, e)));
+    } else if (c === "#" && (p === 0 || /[\s;]/.test(s[p - 1]))) {
+      const e = s.indexOf("\n", p);
+      put(p + 1);
+      put(e < 0 ? s.length : e, true);
+    } else {
+      put(p + c.length);
+      if (c === ")" && depth === 0 && open.length) code = false; // hết `$(…)`, về lại nháy kép chứa nó
+      else if (c !== "#") depth += c === ")" ? -1 : 1;
+    }
+  }
+  // Nháy không đóng: để nguyên phần từ đó, không đoán.
+  if (open.length) out.splice(open[0].at, Infinity, s.slice(open[0].from));
+  return out.join("");
+}
+/**
+ * Tách từ của một đoạn lệnh; đường dẫn trong nháy (có dấu cách) là một từ, `du\ an/a.html` của Bash cũng vậy. Gạch ngược rồi tới
+ * cờ (`.\web\ --strict`) là đường dẫn Windows, không phải dấu cách được thoát.
+ */
+const words = (s) => [...s.matchAll(/"([^"]*)"|'([^']*)'|((?:\\(?:[()]| (?!-))|[^\s;&|()])+)/g)].map((m) => m[1] ?? m[2] ?? (m[3] ?? "").replace(/\\([ ()])/g, "$1"));
 // Cờ có giá trị của check, check-image, check-mod: giá trị đứng sau nó không phải trang.
 const VALUE_FLAG = /^--(query|steps|viewports|profile|engine|touch|schemes|shots|focus|jobs|waivers|recheck|limit|fields|kind|display|bg|min-score|widths|surfaces|languages|pane-id|term-bg)$/;
 /**
- * Mọi lượt chạy thật của một lệnh trong chuỗi lệnh: {args, before, text}. `args`: đối số không phải cờ, không phải giá trị cờ hay đích
- * chuyển hướng, chỉ tới dấu ngắt lệnh kế hay chú thích `#`. `before`: phần đứng trước, để đọc cd. Lượt chỉ in trợ giúp (--help) không tính.
+ * Mọi lượt chạy thật của một lệnh trong chuỗi lệnh: {args, before, text, fed, toFile}. `args`: đối số không phải cờ, không phải giá trị cờ hay đích
+ * chuyển hướng, chỉ tới dấu ngắt lệnh kế hay chú thích `#`. `before`: phần đứng trước, để đọc cd. `fed`: danh sách trang tới từ xargs hay find. `toFile`: đầu ra
+ * ghi vào tệp, nên kết quả của lệnh không nói gì về nó. Lượt chỉ in trợ giúp (--help) không tính.
  */
 const runCache = new Map(); // re → Map(lệnh → lượt): mỗi trang đã sửa hỏi lại cùng các lệnh
 function runsOf(re, cmd) {
@@ -198,19 +260,83 @@ function runsOf(re, cmd) {
   return known.get(cmd);
 }
 function findRuns(re, cmd) {
+  if (!/design-kit|claude|check\.sh/.test(cmd)) return [];
   const text = joinLines(cmd);
   const masked = mask(text);
   return [...masked.matchAll(re)].flatMap((m) => {
     const from = m.index + m[0].length;
-    const len = masked.slice(from).search(/[;|\r\n)]|(?<![<>])&(?!>)|(?<=\s)#/);
+    const len = masked.slice(from).search(/[;|\r\n]|(?<!\\)\)|(?<![<>])&(?!>)|(?<=\s)#/);
     const toks = words(text.slice(from, len < 0 ? undefined : from + len));
     if (toks.some((t) => t === "-h" || t === "--help")) return [];
     const args = toks.filter((t, i) => t && !t.startsWith("-") && !/^\d*[<>]/.test(t) && !/^\d*[<>]+$/.test(toks[i - 1] ?? "") && !VALUE_FLAG.test(toks[i - 1] ?? ""));
-    return [{ args, before: text.slice(0, from), text }];
+    const fed = /\bxargs\s|-exec(?:dir)?\s/.test(m[0]);
+    const toFile = /(?:^|\D)1?>(?!&)/.test(masked.slice(from, len < 0 ? undefined : from + len));
+    return [{ args, before: text.slice(0, from), text, fed, toFile }];
   });
 }
 /** Lệnh có thể là một lần kiểm: cổng design-kit, chấm hình, cổng mod, `claude plugin test`, hoặc `tools/check.sh` của repo chứa mod. */
-const isCheck = (cmd) => [GATE, IMG_GATE, MOD_GATE, PLUGIN_TEST, REPO_CHECK].some((re) => runsOf(re, cmd).length > 0);
+const checkRuns = (cmd) => [GATE, IMG_GATE, MOD_GATE, PLUGIN_TEST, REPO_CHECK].flatMap((re) => runsOf(re, cmd));
+const isCheck = (cmd) => checkRuns(cmd).length > 0;
+
+/**
+ * Lệnh gọi cổng qua script của dự án (`npm run gate`, `bash scripts/kiem.sh web/index.html`) viết thành lệnh thật nằm trong
+ * package.json hay tệp .sh, kèm đối số của người gọi. Rỗng khi không có script nào nhắc tới cổng. Trước 22/12/2026 hook chặn oan.
+ */
+const SCRIPT = new RegExp(`${START}${String.raw`(?:(?:npm|pnpm|yarn|bun)\s+(?:run(?:-script)?\s+)?([\w:.-]+)|(?:(?:ba|z)?sh\s+)?([^\s;&|()"'$]+\.sh))(?=[\s;&|)]|$)([^;&|)\n]*)`}`, "g");
+const smalls = new Map(); // tệp → nội dung (rỗng: không có, hay quá lớn để là script gọi cổng)
+function readSmall(f) {
+  if (!smalls.has(f)) {
+    let body = "";
+    try { if (statSync(f).size < 65536) body = readFileSync(f, "utf8"); } catch { /* không có tệp */ }
+    smalls.set(f, body);
+  }
+  return smalls.get(f);
+}
+const packages = new Map(); // thư mục → { dir, scripts }: package.json gần nhất, chỉ các script nhắc tới cổng
+function gateScripts(from) {
+  if (!packages.has(from)) {
+    let dir = from;
+    while (!exists(join(dir, "package.json")) && dirname(dir) !== dir) dir = dirname(dir);
+    let all = {};
+    try { all = JSON.parse(readSmall(join(dir, "package.json")))?.scripts ?? {}; } catch { /* không có package.json, hay JSON hỏng */ }
+    packages.set(from, { dir, scripts: new Map(Object.entries(all).filter(([, v]) => typeof v === "string" && /design-kit|claude|check\.sh/.test(v))) });
+  }
+  return packages.get(from);
+}
+function viaScript(cmd, cwd) {
+  const sh = cmd.includes(".sh");
+  if (!sh && !/\b(?:npm|pnpm|yarn|bun)\s/.test(cmd)) return "";
+  // Phiên dài gọi npm hàng nghìn lần: dự án không có script gọi cổng thì khỏi tách lệnh.
+  if (!sh && !/\b(?:cd|pushd|Set-Location|Push-Location)\b/i.test(cmd) && !gateScripts(cwd).scripts.size) return "";
+  const text = joinLines(cmd);
+  return [...mask(text).matchAll(SCRIPT)].flatMap((m) => {
+    const end = m.index + m[0].length;
+    const base = cdDirs(text.slice(0, end), cwd).at(-1) ?? cwd;
+    const rest = text.slice(end - m[3].length, end).replace(/^\s*--(?=\s)/, "");
+    if (m[2]) {
+      const body = readSmall(resolve(base, unshell(m[2])));
+      return /design-kit|claude/.test(body) ? [`cd "${base}"; chay() {\n${body}\n}; chay ${rest}`] : [];
+    }
+    const { dir, scripts } = gateScripts(base);
+    return scripts.has(m[1]) ? [`cd "${dir}"; ${scripts.get(m[1])} ${rest}`] : [];
+  }).join("\n");
+}
+
+/** Shell không tìm thấy công cụ (Bash, PowerShell, cmd, npm, node). */
+const NO_TOOL = /(?:design-kit|claude)(?:\.\w+)?["']?\s*:\s*(?:command )?not found|'(?:design-kit|claude)[^'\n]*' is not recognized|npm (?:error|ERR!) 404[^\n]*design-kit|Cannot find module '[^'\n]*design-kit[^'\n]*'/i;
+/**
+ * Lệnh kiểm này chưa đo gì: harness, hook hay người dùng không cho chạy, thiếu công cụ, hết giờ, hoặc cổng dừng ở lỗi của chính nó
+ * (sai cờ, không có trình duyệt, trang không mở được). Cổng chạy xong mà báo lỗi cứng thì vẫn là đã kiểm. Trước 22/12/2026 cài plugin mà
+ * thiếu CLI là đủ để hook im. Không chắc thì tính là đã kiểm: chặn oan làm người ta tắt hook.
+ */
+function neverRan(cmd, name, text, isError) {
+  if (/^status: /m.test(text)) return false;
+  // Lệnh đã chạy mà hỏng thì Claude Code luôn mở đầu bằng "Exit code N"; mọi câu khác (bị từ chối, hook chặn, ngắt giữa chừng) là chưa chạy.
+  if (isError && /^(?:Bash|PowerShell)$/.test(name) && !/^\s*Exit code \d/.test(text)) return true;
+  if (NO_TOOL.test(text)) return true;
+  if (checkRuns(cmd).some((r) => r.toFile)) return false;
+  return (isError && /timed out after/i.test(text)) || /^error: .*\r?\ncode: (?!GATE_FAILED)[A-Z_]+\s*$/m.test(text);
+}
 
 /** Mẫu tên tệp (*, **, ?, {a,b}, [..]) của shell → regex trên đường dẫn đã chuẩn hoá. */
 const globRe = (p) => {
@@ -243,11 +369,12 @@ function names(run, file, cwd) {
   const base = norm(basename(file));
   // Thư mục gần lệnh nhất trước. Nhóm (cd …; …) đã đóng không đổi thư mục của lệnh đứng sau nó.
   // Tính một lần mỗi lượt chạy: cùng lượt được hỏi cho mọi trang đã sửa, mọi đối số.
-  if (!run.ctx) {
+  if (run.ctx?.cwd !== cwd) {
     const before = run.before.replace(/\(\s*(?:cd|pushd|Set-Location|Push-Location)\s[^()]*\)/gi, " ");
     const vars = new Map([...before.matchAll(ASSIGN)].map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")]));
     const around = (s) => [...new Set(words(s.replace(CD, " ")).filter((w) => !onlyVar(w)).map((w) => w.replace(/^\$?\w+=["']?/, "")))];
     run.ctx = {
+      cwd,
       bases: [...new Set([cwd, ...cdDirs(before, cwd)].reverse())],
       lost: CD_VAR.test(before), // cd vào thư mục nằm trong biến: không biết đang ở đâu
       vars,
@@ -337,90 +464,161 @@ function coversMod(cmd, mod, cwd) {
 function covers(cmd, file, cwd, mod, img) {
   if (mod) return coversMod(cmd, mod, cwd);
   // Hình: `check-image` nêu đúng tệp hay thư mục chứa nó (lệnh chỉ đọc ảnh nằm ngay trong thư mục được nêu).
-  if (img) return runsOf(IMG_GATE, cmd).some((r) => names(r, file, cwd));
+  if (img) return runsOf(IMG_GATE, cmd).some((r) => r.fed || names(r, file, cwd));
   const runs = runsOf(GATE, cmd);
   if (!/\.html?$/i.test(file)) return runs.length > 0;
-  return runs.some((r) => opensUrl(r) || names(r, file, cwd));
+  // xargs, find -exec: danh sách trang chỉ có lúc chạy, không ánh xạ được, tính là phủ.
+  return runs.some((r) => opensUrl(r) || r.fed || names(r, file, cwd));
 }
 
 /** Tệp git thấy đã đổi hoặc mới (chưa theo dõi, không bị .gitignore), đường dẫn tuyệt đối. Không phải repo git ⇒ rỗng. */
 function gitChanged(cwd) {
-  const r = spawnSync("git", ["ls-files", "--modified", "--others", "--exclude-standard", "-z"], { cwd, encoding: "utf8", timeout: 5000, windowsHide: true });
+  const r = spawnSync("git", ["ls-files", "--modified", "--others", "--exclude-standard", "-z"], { cwd, encoding: "utf8", timeout: Math.min(5000, Math.max(1, Math.trunc(LIMIT_MS - performance.now()))), windowsHide: true });
   if (r.status !== 0 || typeof r.stdout !== "string") return [];
   return [...new Set(r.stdout.split("\0").filter(Boolean))].map((f) => resolve(cwd, f));
 }
 
+/** Lần gọi `a` đứng sau `b`: theo giờ (transcript của subagent là tệp riêng), cùng giờ hay thiếu giờ thì theo thứ tự dòng. */
+const after = (a, b) => (Number.isFinite(a.at) && Number.isFinite(b.at) && a.at !== b.at ? a.at > b.at : a.i > b.i);
+
 if (input.hook_event_name === "Stop") {
   if (input.stop_hook_active || !input.transcript_path || !existsSync(input.transcript_path)) process.exit(0);
   const cwd = typeof input.cwd === "string" && input.cwd ? input.cwd : process.cwd();
-  // Đọc transcript: lần sửa qua Write/Edit (theo thứ tự dòng), lần chạy cổng (thứ tự dòng và lúc chạy xong),
-  // và mốc bắt đầu phiên (dòng sớm nhất có timestamp).
+  // Đọc transcript: lần sửa qua Write/Edit, lần chạy cổng (lúc gọi, lúc xong, có chạy được không), và mốc bắt đầu phiên.
   let start = Infinity;
-  const edits = new Map(); // tệp → { i, id }
-  const checks = []; // { i, cmd, id }
+  let order = 0;
+  const edits = []; // { i, at, id, k: tệp (norm), file }
+  const checks = []; // { i, at, id, cmd, name, cwd }
   const doneAt = new Map(); // tool_use_id → lúc có kết quả
-  const atOf = new Map(); // tool_use_id → lúc gọi
-  const lines = readFileSync(input.transcript_path, "utf8").split("\n");
-  lines.forEach((line, i) => {
-    if (!line.trim()) return;
-    let o;
-    try { o = JSON.parse(line); } catch { return; }
-    const at = Date.parse(o?.timestamp ?? "");
-    if (Number.isFinite(at)) start = Math.min(start, at);
-    for (const c of Array.isArray(o?.message?.content) ? o.message.content : []) {
-      if (c?.type === "tool_result" && Number.isFinite(at)) doneAt.set(c.tool_use_id, at);
-      if (c?.type !== "tool_use") continue;
-      if (Number.isFinite(at)) atOf.set(c.id, at);
-      if (["Write", "Edit", "MultiEdit"].includes(c.name) && (isUi(c.input?.file_path) || isImg(c.input?.file_path))) {
-        edits.set(norm(resolve(cwd, c.input.file_path)), { i, id: c.id, file: resolve(cwd, c.input.file_path) });
+  const failed = new Set(); // tool_use_id của lần sửa hỏng, lệnh kiểm chưa chạy được
+  const TOOL_LINE = Buffer.from('"tool_');
+  /**
+   * Đọc một transcript theo byte, từng dòng một: tệp trên 512 MB vượt độ dài chuỗi tối đa của V8 (22/12/2026). Dòng không có lệnh
+   * gọi hay kết quả chỉ dùng để biết lúc phiên bắt đầu, nên thấy mốc rồi thì khỏi phân tích.
+   */
+  const read = (path) => {
+    const main = path === input.transcript_path;
+    let buf;
+    try { buf = readFileSync(path); } catch { return; }
+    for (let a = 0, b; a < buf.length; a = b + 1) {
+      b = buf.indexOf(10, a);
+      if (b < 0) b = buf.length;
+      const i = ++order;
+      if (i % 1024 === 0 && performance.now() > LIMIT_MS) process.exit(0);
+      const bytes = buf.subarray(a, b);
+      if ((!main || start < Infinity) && !bytes.includes(TOOL_LINE)) continue;
+      let o;
+      try { o = JSON.parse(bytes.toString("utf8")); } catch { continue; }
+      const at = Date.parse(o?.timestamp ?? "");
+      if (main && Number.isFinite(at)) start = Math.min(start, at);
+      for (const c of Array.isArray(o?.message?.content) ? o.message.content : []) {
+        if (c?.type === "tool_result") {
+          if (Number.isFinite(at)) doneAt.set(c.tool_use_id, at);
+          // Lệnh gọi từ trong một script của Claude Code (REPL) để nội dung ở hostContent, phần message rỗng.
+          const host = c.content ? undefined : (Array.isArray(o.hostContent) ? o.hostContent : []).find((h) => h?.tool_use_id === c.tool_use_id);
+          const bad = Boolean(c.is_error || host?.is_error);
+          const x = checks.find((k) => k.id === c.tool_use_id);
+          const said = x ? (host ?? c).content : "";
+          const text = typeof said === "string" ? said : (Array.isArray(said) ? said : []).map((p) => p?.text ?? "").join("\n");
+          if (x ? neverRan(x.cmd, x.name, text, bad) : bad) failed.add(c.tool_use_id);
+        }
+        if (c?.type !== "tool_use") continue;
+        if (["Write", "Edit", "MultiEdit"].includes(c.name) && (isUi(c.input?.file_path) || isImg(c.input?.file_path))) {
+          const file = resolve(cwd, c.input.file_path);
+          edits.push({ i, at, id: c.id, k: norm(file), file });
+        }
+        const cmd = c.input?.command;
+        if (typeof cmd !== "string") continue;
+        // Thư mục lúc gọi lệnh: subagent hay worktree có thể đứng ở chỗ khác phiên chính.
+        const from = typeof o.cwd === "string" && o.cwd ? resolve(cwd, unshell(o.cwd)) : cwd;
+        for (const one of [cmd, viaScript(cmd, from)]) if (one && isCheck(one)) checks.push({ i, at, id: c.id, cmd: one, name: c.name, cwd: from });
       }
-      const cmd = c.input?.command;
-      if (typeof cmd === "string" && isCheck(cmd)) checks.push({ i, cmd, id: c.id });
     }
-  });
-  const pending = new Map(); // tệp (norm) → { file, key, mod }
-  // (A) Sửa qua Write/Edit: cần một lần kiểm phủ tệp, gọi sau lần sửa (theo thứ tự dòng). Tệp không còn (đã xoá,
-  // đã đổi tên) thì không còn gì để kiểm; chỗ mới của nó do (B) xét nếu git thấy đổi.
-  for (const [k, e] of edits) {
-    if (!existsSync(e.file)) continue;
-    const img = isImg(e.file);
-    const mod = img ? undefined : modOf(e.file, cwd);
-    if (!checks.some((x) => x.i > e.i && covers(x.cmd, e.file, cwd, mod, img))) pending.set(k, { file: e.file, key: e.id, mod, img });
-  }
-  // (B) Tệp giao diện git thấy đã đổi, sửa sau khi phiên bắt đầu: cần một lần kiểm phủ tệp, xong sau lần sửa.
-  // Lấy lúc lệnh kiểm có kết quả, nên "sửa rồi kiểm" trong cùng một lệnh vẫn tính.
-  if (Number.isFinite(start)) {
-    for (const file of gitChanged(cwd)) {
-      const img = isImg(file);
-      if (!isUi(file) && !img) continue;
-      let m;
-      try { m = statSync(file).mtimeMs; } catch { continue; }
-      if (m <= start) continue;
-      const mod = img ? undefined : modOf(file, cwd);
-      const ok = checks.some((x) => (doneAt.get(x.id) ?? atOf.get(x.id) ?? -Infinity) > m && covers(x.cmd, file, cwd, mod, img));
-      if (!ok) pending.set(norm(file), { file, key: `mtime:${norm(file)}:${Math.round(m)}`, mod, img });
-      else pending.delete(norm(file));
+  };
+  let changed;
+  /** Tệp còn nợ một lần kiểm (norm → { file, key, mod, img, git, since }), và tệp đã được kiểm. */
+  const owe = () => {
+    const pending = new Map();
+    const covered = new Set();
+    const live = checks.filter((x) => !failed.has(x.id));
+    const last = new Map(); // tệp → lần sửa sau cùng
+    for (const e of edits) if (!failed.has(e.id) && (!last.has(e.k) || after(e, last.get(e.k)))) last.set(e.k, e);
+    // (A) Sửa qua Write/Edit: cần một lần kiểm phủ tệp, gọi sau lần sửa. Tệp không còn (đã xoá, đã đổi tên) thì không còn
+    // gì để kiểm; chỗ mới của nó do (B) xét nếu git thấy đổi.
+    for (const [k, e] of last) {
+      if (!existsSync(e.file)) continue;
+      const img = isImg(e.file);
+      const mod = img ? undefined : modOf(e.file, cwd);
+      if (live.some((x) => after(x, e) && covers(x.cmd, e.file, x.cwd, mod, img))) covered.add(k);
+      else pending.set(k, { file: e.file, key: e.id, mod, img, since: Math.min(statSync(e.file).mtimeMs, Number.isFinite(e.at) ? e.at : Infinity) });
+    }
+    // (B) Tệp giao diện git thấy đã đổi, sửa sau khi phiên bắt đầu: cần một lần kiểm phủ tệp, xong sau lần sửa.
+    // Lấy lúc lệnh kiểm có kết quả, nên "sửa rồi kiểm" trong cùng một lệnh vẫn tính.
+    if (Number.isFinite(start)) {
+      for (const file of (changed ??= gitChanged(cwd))) {
+        const img = isImg(file);
+        if (!isUi(file) && !img) continue;
+        let m;
+        try { m = statSync(file).mtimeMs; } catch { continue; }
+        if (m <= start) continue;
+        const k = norm(file);
+        const mod = img ? undefined : modOf(file, cwd);
+        const e = last.get(k);
+        if (live.some((x) => (doneAt.get(x.id) ?? x.at) > m && covers(x.cmd, file, x.cwd, mod, img))) {
+          pending.delete(k);
+          covered.add(k);
+        } else pending.set(k, { file, key: e?.id ?? "git", mod, img, git: !e, since: Math.min(m, e?.at || Infinity) });
+      }
+    }
+    return { pending, covered };
+  };
+  read(input.transcript_path);
+  let { pending, covered } = owe();
+  if (pending.size) {
+    // Trang do subagent dựng và kiểm: transcript của nó là tệp riêng (<phiên>/subagents/agent-*.jsonl, có khi sâu thêm một thư mục). Chỉ
+    // đọc khi có tệp còn nợ, và chỉ tệp được ghi sau lần sửa: một phiên thật có tới 3 GB transcript subagent.
+    const since = Math.min(...[...pending.values()].map((p) => p.since));
+    const dir = join(dirname(input.transcript_path), basename(input.transcript_path, ".jsonl"), "subagents");
+    let agents = [];
+    try { agents = readdirSync(dir, { recursive: true }).map(String).filter((f) => /(?:^|[\\/])agent-[^\\/]*\.jsonl$/.test(f)).map((f) => join(dir, f)); } catch { /* không có subagent */ }
+    agents = agents.filter((f) => statSync(f).mtimeMs >= since);
+    if (agents.length) {
+      agents.forEach(read);
+      ({ pending, covered } = owe());
     }
   }
-  if (!pending.size) process.exit(0);
-  const sig = [...pending.values()].map((p) => p.key).sort().join("|");
+  // Mỗi tệp bị nêu một lần cho mỗi lần sửa: nhớ theo tệp, không theo cả tập (kiểm một trong hai trang từng làm trang kia bị chặn lại).
+  // Tệp chỉ git thấy đổi (script, phiên khác) thì một lần cho tới khi được kiểm, dù nó bị ghi lại mỗi lượt (22/12/2026).
   const s = load();
-  if (s.nagged === sig) process.exit(0);
-  save({ ...s, nagged: sig });
+  const told = s.told && typeof s.told === "object" ? { ...s.told } : {};
+  for (const k of covered) if (!pending.has(k)) delete told[k];
+  for (const [k, p] of pending) {
+    if (told[k] === p.key) pending.delete(k);
+    else told[k] = p.key;
+  }
+  const kept = JSON.stringify(told) === JSON.stringify(s.told ?? {}) || save({ ...s, told });
+  // Không nhớ được là đã nêu thì thà im: không thì lần dừng nào cũng bị chặn.
+  if (!pending.size || !kept) process.exit(0);
   const list = (names) => names.slice(0, 5).join(", ") + (names.length > 5 ? ` và ${names.length - 5} tệp khác` : "");
   const web = [...pending.values()].filter((p) => !p.mod && !p.img);
   const mods = [...pending.values()].filter((p) => p.mod);
   const imgs = [...pending.values()].filter((p) => p.img);
   const parts = [];
+  /** "phiên này đã sửa a.html; b.html đã đổi trong lúc phiên này chạy": tệp chỉ git thấy đổi có thể do phiên khác hay chủ sửa. */
+  const who = (ps, what = "") => {
+    const names = (git) => ps.filter((p) => Boolean(p.git) === git).map((p) => show(p.file, cwd));
+    const [own, seen] = [names(false), names(true)];
+    return [own.length ? `${parts.length ? "Phiên cũng" : "phiên này"} đã sửa ${what}${list(own)}` : "", seen.length ? `${what}${list(seen)} đã đổi trong lúc phiên này chạy` : ""].filter(Boolean).join("; ");
+  };
   if (imgs.length) {
     parts.push(
-      `phiên này đã sửa hình ${list(imgs.map((p) => show(p.file, cwd)))} nhưng chưa có lần \`design-kit check-image\` nào trên đó sau lần sửa. ` +
+      `${who(imgs, "hình ")} nhưng chưa có lần \`design-kit check-image\` nào trên đó sau lần sửa. ` +
         "Chạy `design-kit check-image <tệp hoặc thư mục chứa nó> --strict` và tự xem tờ soát trong .design-kit/shots/images.",
     );
   }
   if (web.length) {
     parts.push(
-      `${imgs.length ? "Phiên cũng" : "phiên này"} đã sửa ${list(web.map((p) => show(p.file, cwd)))} nhưng chưa có lần \`design-kit check\` nào chạy trên đó sau lần sửa. ` +
+      `${who(web)} nhưng chưa có lần \`design-kit check\` nào chạy trên đó sau lần sửa. ` +
         "Chạy cổng (kèm --strict) trên đúng trang, thư mục chứa nó, hoặc URL hiển thị nó, và tự xem ảnh chụp; nêu bản đồ tác vụ nếu là màn mới.",
     );
   }
@@ -428,10 +626,12 @@ if (input.hook_event_name === "Stop") {
     const roots = [...new Set(mods.map((p) => arg(p.mod.root, cwd)))];
     const repo = [...new Set(mods.map((p) => p.mod.check).filter(Boolean))].map((f) => `\`bash ${arg(f, cwd)}\``);
     parts.push(
-      `${web.length || imgs.length ? "Phiên cũng" : "phiên này"} đã sửa giao diện mod Claude Code ${list(mods.map((p) => show(p.file, cwd)))} nhưng chưa có lần \`claude plugin test\` nào trên mod đó sau lần sửa. ` +
+      `${who(mods, "giao diện mod Claude Code ")} nhưng chưa có lần \`claude plugin test\` nào trên mod đó sau lần sửa. ` +
         `Chạy ${roots.map((r) => `\`claude plugin test ${r}\``).join(", ")}${repo.length ? ` (hoặc ${repo.join(", ")})` : ""} và xem cây vẽ bằng \`ui.drawn()\` trong test; mod không có trang HTML nên không cần \`design-kit check\`.`,
     );
   }
+  const tried = [...pending.values()].some((p) => checks.some((x) => failed.has(x.id) && !(x.at < p.since) && covers(x.cmd, p.file, x.cwd, p.mod, p.img)));
+  if (tried) parts.push("Có lệnh kiểm đã gọi mà chưa chạy được (thiếu lệnh, sai cờ, bị từ chối, hết giờ, trang không mở được): xem kết quả của nó, sửa rồi chạy lại.");
   const reason =
     `design-kit: ${parts.join(" ")} ` +
     "Nếu thay đổi không chạm giao diện người dùng, hoặc tệp do phiên khác hay chủ sửa, thì nói ngắn lý do rồi dừng.";
