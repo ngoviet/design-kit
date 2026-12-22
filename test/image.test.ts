@@ -192,7 +192,7 @@ describe("edgeWidth: blur (Marziliano 2002)", () => {
 const base = (over: Partial<Measures>): Measures => ({
   kind: "icon", format: "svg", bytes: 300, nw: 24, nh: 24, vector: true, inkMode: "alpha", visible: true, loss: [], compression: 0.02,
   colors: 1, swatches: [{ hex: "#000000", share: 1 }], blend: 0, mono: { pairs: [] }, colorfulness: 0, native: 24, stroke: 2,
-  svg: { stretch: false, elements: 3, paths: 2, commands: 10, textCount: 0, texts: [], rasters: 0, external: [], scripts: 0, handlers: [], jsLinks: 0, foreign: 0, colors: [], currentColor: true, strokeWidths: ["2"], title: false, longNumbers: 0, numbers: 20, animated: false, viewBox: "0 0 24 24" },
+  svg: { stretch: false, elements: 3, paths: 2, commands: 10, textCount: 0, texts: [], rasters: 0, external: [], scripts: 0, handlers: [], jsLinks: 0, foreign: 0, colors: [], currentColor: true, strokeWidths: ["2"], title: false, longNumbers: 0, numbers: 20, animated: false, symbols: 0, darkMode: false, viewBox: "0 0 24 24" },
   ...over,
 });
 
