@@ -17,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { performance } from "node:perf_hooks";
 
 const UI = /\.(html?|tsx|jsx|vue|svelte|astro|css|scss)$/i;
 // Không phải giao diện người dùng: thư viện, bản build, ảnh chụp của cổng, fixture test (trang hỏng có chủ ý, kiểm

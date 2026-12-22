@@ -5,7 +5,9 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { main } from "../src/cli.js";
+import { installCommand } from "../src/commands/update.js";
 import { dkCache, downloadEngine, engineAsset } from "../src/impeccable.js";
+import { VERSION } from "../src/version.js";
 
 const root = join(__dirname, "..");
 const hook = join(root, "hooks", "nhac-giao-dien.mjs");
@@ -732,6 +734,42 @@ describe("engine download", () => {
     else await expect(m.downloadEngine(env)).rejects.toThrow(/EPERM/);
     // Không để lại tệp tạm 20 MB.
     expect(readdirSync(dirname(dkCache(env)))).toHaveLength(there === undefined ? 0 : 1);
+  });
+});
+
+describe("update never touches the npm registry (22/12/2026)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const cli = async (...argv: string[]) => {
+    const asked = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", asked);
+    let out = "";
+    const prev = process.exitCode;
+    process.exitCode = undefined;
+    await main({ argv, stdout: { write: (c: string) => (out += c) }, runtime: { env: process.env, home: "", cwd: tmp } });
+    const code = process.exitCode as number | undefined;
+    process.exitCode = prev;
+    return { out, code, asked: asked.mock.calls.length };
+  };
+  // Lệnh `update` có sẵn của axi-sdk-js cài gói design-kit từ npm, tên chưa ai đăng ký. Đừng gọi nó khi bản đè chưa có.
+  it("the help no longer offers the SDK's own update", async () => {
+    const { out } = await cli("--help");
+    expect(out).not.toContain("built-in");
+    expect(out).not.toContain("latest published version");
+    expect(out).toContain("  update: print this version");
+  });
+  it("prints this version and how to install a release, asks no server", async () => {
+    for (const argv of [["update"], ["update", "--check"]]) {
+      const r = await cli(...argv);
+      expect({ code: r.code, asked: r.asked }).toEqual({ code: undefined, asked: 0 });
+      expect(r.out).toContain(VERSION);
+      expect(r.out).toContain("github.com/ngoviet/design-kit/releases/latest");
+      expect(r.out).not.toMatch(/design-kit@latest|npx/);
+    }
+    expect((await cli("update", "--help")).out).toContain("not on the npm registry");
+    expect((await cli("update", "--now")).code).toBe(2);
+  });
+  it("both READMEs install the release this version prints", () => {
+    for (const f of ["README.md", "README.vi.md"]) expect([f, readFileSync(join(root, f), "utf8").includes(installCommand(VERSION))]).toEqual([f, true]);
   });
 });
 
