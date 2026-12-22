@@ -4,9 +4,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { CHECKS } from "../src/checks.js";
 import { main } from "../src/cli.js";
 import { installCommand } from "../src/commands/update.js";
 import { dkCache, downloadEngine, engineAsset } from "../src/impeccable.js";
+import { COMMANDS } from "../src/registry.js";
+import { SWEEP_SIZES } from "../src/sizes.js";
 import { VERSION } from "../src/version.js";
 
 const root = join(__dirname, "..");
@@ -770,6 +773,35 @@ describe("update never touches the npm registry (22/12/2026)", () => {
   });
   it("both READMEs install the release this version prints", () => {
     for (const f of ["README.md", "README.vi.md"]) expect([f, readFileSync(join(root, f), "utf8").includes(installCommand(VERSION))]).toEqual([f, true]);
+  });
+});
+
+describe("what the READMEs say against the code (22/12/2026)", () => {
+  // Tới 0.5.0 README nói 50 phép đo khi cổng có 61, thiếu cờ, thiếu khối: thêm phép đo hay cờ mà quên README thì đỏ ở đây.
+  it.each(["README.md", "README.vi.md"])("%s", (name) => {
+    const text = readFileSync(join(root, name), "utf8");
+    expect(text).toMatch(new RegExp(`^- \\*\\*${CHECKS.length} `, "m"));
+    expect(text).toContain(`checks[${CHECKS.length}]{check,gate,result}`);
+    expect(text).toMatch(new RegExp(`(?:at|ở) ${SWEEP_SIZES.length} (?:more sizes|khổ nữa)`));
+    const missing: string[] = [];
+    for (const [cmd, spec] of Object.entries(COMMANDS)) {
+      if (!text.includes(cmd === "home" ? "`home`" : `design-kit ${cmd}`)) missing.push(cmd);
+      for (const [, flag] of spec.help.matchAll(/^ {2}(--[\w-]+)/gm)) if (flag !== "--help" && !new RegExp(`${flag}(?![\\w-])`).test(text)) missing.push(`${cmd} ${flag}`);
+    }
+    // --check của update chỉ để lệnh cũ của SDK không hỏng.
+    expect(missing).toEqual(["update --check"]);
+    // Mỗi bảng cờ có --limit riêng, vì số mặc định khác nhau.
+    expect(text.match(/^\| `--limit <n>` /gm)).toHaveLength(3);
+    const blocks = readdirSync(join(root, "blocks", "html")).filter((f) => /^[a-z].*\.html$/.test(f)).map((f) => f.slice(0, -5));
+    expect(blocks.filter((b) => !text.includes(`\`${b}\``))).toEqual([]);
+    const giay = /--font-body: ([^;]+);/.exec(readFileSync(join(root, "tokens", "giay.css"), "utf8"))![1]!;
+    expect(text).toContain(`\`${giay}\``);
+    expect(text).toContain('data-dk="dem"');
+  });
+  it("the version is the same everywhere it is written", () => {
+    const json = (f: string) => JSON.parse(readFileSync(join(root, f), "utf8")) as { version: string; plugins: Array<{ version: string }>; packages: Record<string, { version: string }> };
+    // release.yml chỉ so ba tệp đầu với tag; marketplace.json lệch thì người cài plugin thấy bản cũ.
+    expect([json("package.json").version, json(".claude-plugin/plugin.json").version, json(".claude-plugin/marketplace.json").plugins[0]!.version, json("package-lock.json").packages[""]!.version]).toEqual([VERSION, VERSION, VERSION, VERSION]);
   });
 });
 
