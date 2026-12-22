@@ -2,10 +2,12 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
-import type { Page } from "playwright-core";
-import { describe, expect, it } from "vitest";
-import { launchBrowser, startServer } from "../src/browser.js";
+import { chromium, type Browser, type Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { FALLBACK_LAUNCH, launchBrowser, startServer } from "../src/browser.js";
 
 const root = join(__dirname, "..");
 type Tokens = Record<string, string>;
@@ -20,7 +22,7 @@ interface Lib {
   buttonPole(accent: string, dark: boolean): { accent: string; on: string; flip: boolean };
   checkSet(b: Built[]): string[];
   NHOM: Record<string, string>;
-  loadSeeds(f?: string): Array<{ id: string; name: string; nhom?: string; font?: string; source?: { palette: string; author: string } }>;
+  loadSeeds(f?: string): Array<{ id: string; name: string; about: string; nhom?: string; font?: string; source?: { palette: string; author: string } }>;
   buildAll(s: unknown): Built[];
   checkTheme(t: Tokens, mode: string, relax?: Record<string, number>, level?: "thuong" | "cao"): string[];
   themesCss(s: unknown): string;
@@ -105,8 +107,18 @@ describe("themes", () => {
   });
   it("the picker block offers exactly these themes", () => {
     const html = readFileSync(join(root, "blocks", "html", "chon-mau.html"), "utf8");
-    expect([...html.matchAll(/data-mau="([a-z]+)"/g)].map((m) => m[1])).toEqual(seeds.map((s) => s.id));
-    for (const s of seeds) expect(html).toContain(`<b>${s.name}</b>`);
+    // Mỗi nhóm đúng tên, đúng thứ tự nhóm, đúng các bộ của nó; thẻ ghi đúng tên và lời tả của hạt giống.
+    const groups = html.split(/<h3 id="n-/).slice(1).map((part) => ({
+      nhom: /^([a-z]+)">([^<]+)/.exec(part)!.slice(1, 3),
+      ids: [...part.matchAll(/data-mau="([a-z]+)"/g)].map((m) => m[1]!).sort(),
+    }));
+    expect(groups).toEqual(Object.entries(lib.NHOM).map(([id, name]) => ({ nhom: [id, name], ids: seeds.filter((s) => s.nhom === id).map((s) => s.id).sort() })));
+    for (const s of seeds) expect(html).toMatch(new RegExp(`data-mau="${s.id}"><input type="radio" name="bo" value="${s.id}">.*<b>${s.name}</b>.*<small>${s.about}</small>`));
+    // Sáu kiểu dáng: có thẻ, có tệp CSS, và script đầu trang nhận đúng sáu tên ấy.
+    const dirs = ["dem", "giay", "dam", "kinh", "net", "vui"];
+    expect([...html.matchAll(/name="kieu" value="([a-z]+)"/g)].map((m) => m[1])).toEqual(dirs);
+    for (const d of dirs) expect(html).toContain(`tokens/${d}.css`);
+    expect(html).toContain(`/^(${dirs.join("|")})$/`);
     // Script áp màu đứng trước mọi stylesheet, không thì trang chớp sai màu.
     expect(html.indexOf("localStorage.getItem")).toBeGreaterThan(0);
     expect(html.indexOf("localStorage.getItem")).toBeLessThan(html.indexOf("<link rel=\"stylesheet\""));
@@ -126,8 +138,7 @@ describe("themes", () => {
     expect(bad.out).toContain("thiếu hoặc sai hex");
     expect(run("--la").code).toBe(2);
     // Nhóm: dự án được bỏ trống, ghi sai thì là lỗi; bộ của kit thì phải có.
-    const { nhom: _bo, ...khongNhom } = one as unknown as { nhom: string };
-    writeFileSync(join(d, "nhom.json"), JSON.stringify([khongNhom]));
+    writeFileSync(join(d, "nhom.json"), JSON.stringify([{ ...one, nhom: undefined }]));
     expect(run(join(d, "nhom.json"), "--kiem").code).toBe(0);
     for (const nhom of ["la", "toString", 5, null]) {
       writeFileSync(join(d, "nhom.json"), JSON.stringify([{ ...one, nhom }]));
@@ -590,60 +601,115 @@ describe("themes in a browser", () => {
   }, 60_000);
 });
 
-describe("the picker block, in a browser", () => {
-  const open = async (storage: string | null, fn: (page: Page, errs: string[]) => Promise<void>): Promise<void> => {
-    const { browser } = await launchBrowser(process.env);
-    const s = await startServer(root);
+/** Như launchBrowser, nhưng để nguyên bộ nhớ đệm Quay lại của trình duyệt. */
+async function launchWithBfcache(): Promise<{ browser: Browser }> {
+  const keep = { ignoreDefaultArgs: ["--disable-back-forward-cache"] };
+  const exe = process.env["DK_BROWSER"];
+  if (exe) return { browser: await chromium.launch({ ...keep, executablePath: exe }) };
+  for (const channel of ["msedge", "chrome"]) {
     try {
-      const page = await browser.newPage({ viewport: { width: 390, height: 568 } });
-      const errs: string[] = [];
-      page.on("pageerror", (e) => errs.push(e.message));
-      if (storage !== null) await page.addInitScript((v) => { if (!sessionStorage.getItem("da")) { localStorage.setItem("giao-dien", v); sessionStorage.setItem("da", "1"); } }, storage);
-      await page.goto(`${s.origin}/blocks/html/chon-mau.html`);
-      await fn(page, errs);
+      return { browser: await chromium.launch({ ...keep, channel }) };
+    } catch {
+      // máy không có trình duyệt này: thử cái kế
+    }
+  }
+  return { browser: await chromium.launch({ ...keep, ...FALLBACK_LAUNCH }) };
+}
+
+/** HTML của trang chọn sau khi app xoá phần Kiểu dáng (đúng như lời dặn trong tệp: chỉ xoá fieldset ấy). */
+const withoutStyles = (html: string): string => {
+  const out = html.replace(/<fieldset id="kieu-dang">[\s\S]*?<\/fieldset>/, "");
+  expect(out).not.toBe(html);
+  return out;
+};
+
+// Hẹn giờ rộng: lúc máy chạy nhiều cổng cùng lúc, một lần mở trang mất tới 8 giây (đo 22/12/2026, khối cũ cũng vậy).
+describe("the picker block, in a browser", { timeout: 300_000 }, () => {
+  const PICKER = "blocks/html/chon-mau.html";
+  let browser: Browser;
+  let server: Awaited<ReturnType<typeof startServer>>;
+  beforeAll(async () => {
+    ({ browser } = await launchBrowser(process.env));
+    server = await startServer(root);
+  });
+  afterAll(async () => {
+    await browser?.close();
+    server?.server.close();
+  });
+  type Opts = { motion?: "reduce" | "no-preference"; width?: number; scheme?: "light" | "dark"; html?: string; pages?: number };
+  /** Mỗi lần một hồ sơ mới (localStorage trống). Mặc định máy giảm chuyển động: đổi là xong ngay, không phải chờ mờ chéo. */
+  const open = async (storage: string | null, fn: (page: Page, errs: string[], rest: Page[]) => Promise<void>, o: Opts = {}): Promise<void> => {
+    const kept = { cookies: [], origins: storage === null ? [] : [{ origin: server.origin, localStorage: [{ name: "giao-dien", value: storage }] }] };
+    const ctx = await browser.newContext({ viewport: { width: o.width ?? 390, height: 568 }, reducedMotion: o.motion ?? "reduce", colorScheme: o.scheme ?? "light", storageState: kept });
+    // Sáu hướng là 18 tệp font mỗi lần mở; không phép thử nào ở đây nhìn nét chữ.
+    await ctx.route("**/*.woff2", (r) => r.abort());
+    const errs: string[] = [];
+    try {
+      const url = `${server.origin}/${PICKER}`;
+      if (o.html) await ctx.route(url, (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: o.html! }));
+      const pages: Page[] = [];
+      for (let i = 0; i < (o.pages ?? 1); i++) {
+        const page = await ctx.newPage();
+        page.on("pageerror", (e) => errs.push(e.message));
+        await page.goto(url);
+        pages.push(page);
+      }
+      await fn(pages[0]!, errs, pages.slice(1));
+      expect(errs).toEqual([]);
     } finally {
-      await browser.close();
-      s.server.close();
+      await ctx.close();
     }
   };
-  const state = (page: Page) => page.evaluate(() => ({ bo: document.documentElement.dataset.chuDe ?? "", che: document.documentElement.dataset.theme ?? "", chon: document.querySelector<HTMLInputElement>("input[name=bo]:checked")?.value ?? null, luu: localStorage.getItem("giao-dien") }));
+  const state = (page: Page) =>
+    page.evaluate(() => {
+      const d = document.documentElement.dataset;
+      const at = (n: string): string | null => document.querySelector<HTMLInputElement>(`input[name=${n}]:checked`)?.value ?? null;
+      return { bo: d["chuDe"] ?? "", che: d["theme"] ?? "", kieu: d["dk"], dac: d["trongSuot"] ?? "", chon: at("bo"), chonKieu: at("kieu"), luu: localStorage.getItem("giao-dien") };
+    });
+  const saved = async (page: Page): Promise<unknown> => JSON.parse((await state(page)).luu ?? "null");
+  const kieu = (id: string): string => `.the:has(input[value=${id}])`;
+  const che = (v: string): string => `.che label:has(input[value="${v}"])`;
 
   it("Undo goes back to the theme at the start of the visit, not to one passed through", async () => {
-    await open('{"bo":"gomlam","che":"dark"}', async (page, errs) => {
+    await open('{"bo":"gomlam","che":"dark"}', async (page) => {
       expect(await state(page)).toMatchObject({ bo: "gomlam", che: "dark", chon: "gomlam" });
       await page.click(".the[data-mau=flexoki]");
       await page.click(".the[data-mau=sonmai]");
-      await page.click(".che label:has(input[value=light])");
+      await page.click(che("light"));
       expect(await state(page)).toMatchObject({ bo: "sonmai", che: "light" });
       await page.click("#hoan-tac");
       expect(await state(page)).toMatchObject({ bo: "gomlam", che: "dark", chon: "gomlam", luu: '{"bo":"gomlam","che":"dark"}' });
       expect(await page.isHidden("#hoan-tac")).toBe(true);
-      expect(errs).toEqual([]);
+      // Nút vừa biến mất: focus về một ô chọn, không rơi về <body>.
+      expect(await page.evaluate(() => (document.activeElement as HTMLInputElement).name)).toBe("che");
     });
-  }, 60_000);
-  it("applies the saved theme before first paint and survives a reload", async () => {
-    await open(null, async (page) => {
+  });
+  it("applies the saved choice before first paint and survives a reload; values saved by the older picker still count", async () => {
+    await open('{"bo":"sen","che":"dark"}', async (page) => {
+      expect(await state(page)).toMatchObject({ bo: "sen", che: "dark", kieu: "dem", dac: "" });
       await page.click(".the[data-mau=everforest]");
+      await page.click(kieu("net"));
       await page.reload({ waitUntil: "commit" });
-      expect(await page.evaluate(() => document.documentElement.dataset.chuDe)).toBe("everforest");
+      expect(await page.evaluate(() => ({ ...document.documentElement.dataset }))).toEqual({ dk: "net", chuDe: "everforest", theme: "dark" });
     });
-  }, 60_000);
-  it("ignores odd saved values: null, broken JSON, wrong types, a theme that no longer exists", async () => {
-    for (const v of ["null", "{hong", "5", "[]", '{"bo":7,"che":[]}', '{"bo":"BO HOA","che":"tim"}', '{"bo":"bo-da-xoa","che":"dark"}']) {
-      await open(v, async (page, errs) => {
+  });
+  it("ignores odd saved values: null, broken JSON, wrong types, a theme or a style that no longer exists", async () => {
+    for (const v of ["null", "{hong", "5", "[]", '"chu"', '{"bo":7,"che":[],"kieu":{},"dac":true}', '{"bo":"BO HOA","che":"tim","kieu":"go"}', '{"bo":"bo-da-xoa","che":"dark","kieu":"undefined"}']) {
+      await open(v, async (page) => {
         const s = await state(page);
-        expect({ v, bo: s.bo, chon: s.chon }).toEqual({ v, bo: "", chon: "" });
+        expect({ v, bo: s.bo, chon: s.chon, kieu: s.kieu, chonKieu: s.chonKieu, dac: s.dac }).toEqual({ v, bo: "", chon: "", kieu: "dem", chonKieu: "dem", dac: "" });
         await page.click(".the[data-mau=neon]");
+        expect({ v, luu: await saved(page) }).toMatchObject({ v, luu: { bo: "neon" } });
         await page.click("#hoan-tac");
-        expect({ v, bo: (await state(page)).bo, errs }).toEqual({ v, bo: "", errs: [] });
+        expect({ v, bo: (await state(page)).bo }).toEqual({ v, bo: "" });
       });
     }
-  }, 120_000);
+  });
   it("the Undo bar does not cover the card that has focus on a small phone", async () => {
     await open(null, async (page) => {
       await page.click(".the[data-mau=neon]");
       for (let i = 0; i < 8; i++) {
-        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("ArrowUp");
         const covered = await page.evaluate(() => {
           const card = document.activeElement!.closest(".the")!.getBoundingClientRect();
           const bar = document.querySelector(".vua-doi")!.getBoundingClientRect();
@@ -652,5 +718,159 @@ describe("the picker block, in a browser", () => {
         expect({ i, covered: Math.round(covered) }).toEqual({ i, covered: 0 });
       }
     });
-  }, 60_000);
+  });
+  it("a style changes the direction, is saved on its own, and Undo gives back the app's own", async () => {
+    await open(null, async (page) => {
+      await page.click(kieu("vui"));
+      expect(await state(page)).toMatchObject({ kieu: "vui", chonKieu: "vui", bo: "" });
+      expect(await saved(page)).toEqual({ kieu: "vui" });
+      expect(await page.textContent("#loi-bao")).toBe("Kiểu Vui. Đã lưu.");
+      await page.click("#hoan-tac");
+      expect(await state(page)).toMatchObject({ kieu: "dem", chonKieu: "dem" });
+      expect(await saved(page)).toEqual({});
+    });
+  });
+  it("each style sample looks like the page does once that style is chosen, whatever the page looks like now", async () => {
+    await open('{"kieu":"vui","bo":"sanchoi","che":"light"}', async (page) => {
+      const look = (sel: string) =>
+        page.evaluate((s) => {
+          const e = document.querySelector<HTMLElement>(s)!;
+          e.style.transition = "none";
+          const cs = getComputedStyle(e);
+          return [cs.borderTopLeftRadius, cs.borderTopWidth, cs.fontFamily, cs.fontWeight, cs.backgroundColor, cs.color, cs.boxShadow];
+        }, sel);
+      for (const bo of ["", "sen"]) {
+        await page.locator(`.the:has(input[name=bo][value="${bo}"])`).click();
+        for (const k of ["vui", "dem", "kinh", "giay", "net", "dam"]) {
+          const sample = [await look(`.mau-kieu[data-dk=${k}] .btn`), await look(`.mau-kieu[data-dk=${k}] .bar`)];
+          await page.click(kieu(k));
+          expect({ k, bo, look: sample }).toEqual({ k, bo, look: [await look(".khung .btn-primary"), await look(".khung .bar")].map((x, i) => (i ? [...x.slice(0, 3), sample[1]![3], ...x.slice(4)] : x)) });
+        }
+      }
+    }, { scheme: "dark" });
+  });
+  it("an app without a style choice deletes that section and nothing else breaks", async () => {
+    const html = withoutStyles(readFileSync(join(root, PICKER), "utf8"));
+    await open('{"che":"dark"}', async (page) => {
+      expect(await page.locator("input[name=kieu]").count()).toBe(0);
+      await page.click(".the[data-mau=halong]");
+      expect(await state(page)).toMatchObject({ bo: "halong", che: "dark", kieu: "dem" });
+      expect(await saved(page)).toEqual({ che: "dark", bo: "halong" });
+      await page.click("#hoan-tac");
+      expect(await saved(page)).toEqual({ che: "dark" });
+    }, { html });
+  });
+  it("offers less transparency only while the page has glass, and then the glass is solid", async () => {
+    await open(null, async (page) => {
+      const blur = (sel: string): Promise<string> => page.evaluate((s) => getComputedStyle(document.querySelector(s)!).backdropFilter, sel);
+      expect(await page.isHidden("#mat-kinh")).toBe(true);
+      await page.click(kieu("kinh"));
+      expect(await page.isVisible("#mat-kinh")).toBe(true);
+      expect(await blur(".khung .bar")).toContain("blur");
+      await page.check("#dac");
+      expect(await saved(page)).toEqual({ kieu: "kinh", dac: "1" });
+      expect([await blur(".khung .bar"), await blur(".mau-kieu[data-dk=kinh] .bar")]).toEqual(["none", "none"]);
+      await page.reload();
+      expect(await page.isChecked("#dac")).toBe(true);
+      expect(await blur(".khung .bar")).toBe("none");
+      await page.uncheck("#dac");
+      expect(await blur(".khung .bar")).toContain("blur");
+      // Máy xin tương phản cao thì Kính đã là mặt đặc: công tắc không còn việc gì.
+      await page.emulateMedia({ contrast: "more" });
+      await page.waitForFunction(() => document.getElementById("mat-kinh")!.hidden);
+      await page.emulateMedia({ contrast: "no-preference" });
+      await page.click(kieu("net"));
+      expect(await page.isHidden("#mat-kinh")).toBe(true);
+    });
+  });
+  it("the browser bar takes the color of the new theme at once, also with reduced motion", async () => {
+    await open(null, async (page) => {
+      for (const id of ["tet", "halong", "neon"]) {
+        const got = await page.evaluate((v) => {
+          document.querySelector<HTMLInputElement>(`input[value=${v}]`)!.click();
+          return document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content;
+        }, id);
+        expect(got).toBe(all.find((b) => b.id === id && b.mode === "light")!.tokens["bg"]);
+      }
+    });
+  });
+
+  it("two open windows: each writes only what it changed, follows the other, and undoes only its own", async () => {
+    await open('{"bo":"sanchoi"}', async (one, _errs, [two]) => {
+      await two!.click(".the[data-mau=gomlam]");
+      await one.waitForFunction(() => document.documentElement.dataset["chuDe"] === "gomlam");
+      expect(await state(one)).toMatchObject({ bo: "gomlam", chon: "gomlam" });
+      expect(await one.isHidden("#hoan-tac")).toBe(true);
+      await one.click(che("dark"));
+      expect(await saved(one)).toEqual({ bo: "gomlam", che: "dark" });
+      await two!.waitForFunction(() => document.documentElement.dataset["theme"] === "dark");
+      // Cửa sổ này chỉ đổi sáng tối: hoàn tác không kéo bộ màu về Sân chơi.
+      await one.click("#hoan-tac");
+      expect(await saved(one)).toEqual({ bo: "gomlam" });
+      await two!.waitForFunction(() => !document.documentElement.dataset["theme"]);
+      await two!.click("#hoan-tac");
+      expect(await saved(two!)).toEqual({ bo: "sanchoi" });
+    }, { pages: 2 });
+  });
+  it("does not lose the other window's choice even when no storage event came", async () => {
+    await open('{"bo":"sanchoi"}', async (page) => {
+      // Sự kiện storage không bắn trong chính cửa sổ ghi, nên ghi tại đây là đúng tình huống "chưa kịp nghe".
+      await page.evaluate(() => localStorage.setItem("giao-dien", '{"bo":"gomlam","khac":"cua app"}'));
+      await page.click(che("dark"));
+      expect(await saved(page)).toEqual({ bo: "gomlam", khac: "cua app", che: "dark" });
+    });
+  });
+
+  it("two quick clicks both count: the page never goes deaf while it changes color", async () => {
+    await open(null, async (page) => {
+      await page.evaluate(() => document.querySelector(".the[data-mau=gomlam]")!.scrollIntoView({ block: "center" }));
+      const at = async (id: string): Promise<[number, number]> => {
+        const b = (await page.locator(`.the[data-mau=${id}]`).boundingBox())!;
+        return [b.x + b.width / 2, b.y + b.height / 2];
+      };
+      const [a, b] = [await at("gomlam"), await at("sonmai")];
+      await page.mouse.click(...a);
+      expect(await state(page)).toMatchObject({ bo: "gomlam", chon: "gomlam" });
+      await page.mouse.click(...a);
+      await page.mouse.click(...b);
+      expect(await state(page)).toMatchObject({ bo: "sonmai", chon: "sonmai", luu: '{"bo":"sonmai"}' });
+    }, { motion: "no-preference", width: 1280 });
+  });
+});
+
+describe("going back from the picker", { timeout: 300_000 }, () => {
+  // Playwright tắt bộ nhớ đệm Quay lại (bfcache) của trình duyệt, nên lỗi "trang trước giữ màu cũ" không bao giờ hiện trong test
+  // thường. startServer gửi no-store cũng loại trang khỏi bộ nhớ ấy: ở đây cần máy chủ riêng.
+  it("the page before it shows the new theme, although the browser brings it back without loading it", async () => {
+    const head = /<script>[\s\S]*?<\/script>/.exec(readFileSync(join(root, "blocks", "html", "chon-mau.html"), "utf8"))![0];
+    const home = `<!doctype html><html lang="vi" data-dk="dem"><head><meta charset="utf-8"><title>Trang chủ</title>${head}${["core", "dem", "vui", "themes"].map((f) => `<link rel="stylesheet" href="/tokens/${f}.css">`).join("")}</head><body style="background: var(--bg)"><a id="gd" href="/blocks/html/chon-mau.html">Giao diện</a></body></html>`;
+    const web = createServer((req, res) => {
+      const path = new URL(req.url ?? "/", "http://x").pathname;
+      try {
+        const body = path === "/" ? home : readFileSync(join(root, path));
+        res.writeHead(200, { "content-type": /css$/.test(path) ? "text/css" : /woff2$/.test(path) ? "font/woff2" : "text/html; charset=utf-8" }).end(body);
+      } catch {
+        res.writeHead(404).end();
+      }
+    });
+    await new Promise<void>((ok) => web.listen(0, "127.0.0.1", ok));
+    const { browser } = await launchWithBfcache();
+    try {
+      const page = await (await browser.newContext({ colorScheme: "light", reducedMotion: "reduce" })).newPage();
+      await page.goto(`http://127.0.0.1:${(web.address() as AddressInfo).port}/`);
+      await page.evaluate(() => addEventListener("pageshow", (e) => (document.title = e.persisted ? "từ bộ nhớ đệm" : "tải lại")));
+      await page.click("#gd");
+      await page.click(".the[data-mau=sanchoi]");
+      await page.click(".the:has(input[value=vui])");
+      await page.click(".che label:has(input[value=dark])");
+      // page.goBack() treo khi trang về từ bộ nhớ đệm.
+      await page.evaluate(() => history.back()).catch(() => undefined);
+      await page.waitForFunction(() => /bộ nhớ đệm|tải lại/.test(document.title));
+      const got = await page.evaluate(() => ({ title: document.title, ...document.documentElement.dataset, bg: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() }));
+      expect(got).toEqual({ title: "từ bộ nhớ đệm", dk: "vui", chuDe: "sanchoi", theme: "dark", bg: all.find((b) => b.id === "sanchoi" && b.mode === "dark")!.tokens["bg"] });
+    } finally {
+      await browser.close();
+      web.close();
+    }
+  });
 });

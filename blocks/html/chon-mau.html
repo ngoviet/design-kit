@@ -4,11 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff">
-<title>Khối: chọn bộ màu</title>
-<!-- Áp TRƯỚC lần vẽ đầu: script ngắn, đứng trước mọi stylesheet. Giá trị lạ bị bỏ qua; hỏng thì trang giữ màu của hướng.
+<title>Khối: trang chọn giao diện</title>
+<!-- Đoạn script này đặt ở MỌI trang của app, đứng trước mọi stylesheet: áp lựa chọn đã lưu trước lần vẽ đầu. Nó áp lại khi trang được
+     lấy từ bộ nhớ đệm lúc bấm Quay lại (pageshow, persisted) và khi cửa sổ khác vừa đổi (storage); thiếu hai chỗ đó thì trang trước vẫn
+     mang màu cũ. Giá trị lạ bị bỏ qua. Danh sách sau "k=" là các hướng mà trang có nạp tệp CSS: hướng không có tệp thì trang mất hết màu.
      App có đăng nhập: lưu ở máy chủ theo người, chép một bản vào localStorage để lần mở sau không chớp sai màu. -->
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(q.has("xa"))d.dataset.dkXa="";let s={};try{s=JSON.parse(localStorage.getItem("giao-dien")||"{}")||{}}catch{}const b=q.get("chu-de")||s.bo,c=q.get("theme")||s.che;if(/^[a-z][a-z0-9-]{0,30}$/.test(b||""))d.dataset.chuDe=b;if(c==="light"||c==="dark")d.dataset.theme=c;})();</script>
+<script>(()=>{const d=document.documentElement,h=d.dataset,g=h.dk,q=new URLSearchParams(location.search),K="giao-dien",
+dat=(k,v)=>{if(v)h[k]=v;else delete h[k]},
+ap=()=>{let s;try{s=JSON.parse(localStorage.getItem(K))}catch{}s=s||{};const b=q.get("chu-de")||s.bo||"",c=q.get("theme")||s.che,k=q.get("dk")||s.kieu;
+dat("chuDe",/^[a-z][a-z0-9-]{0,30}$/.test(b)&&b);dat("theme",/^(light|dark)$/.test(c)&&c);h.dk=/^(dem|giay|dam|kinh|net|vui)$/.test(k)?k:g;dat("trongSuot",s.dac==="1"&&"tat")};
+if(q.has("xa"))h.dkXa="";ap();addEventListener("pageshow",e=>{if(e.persisted)ap()});addEventListener("storage",e=>{if(!e.key||e.key===K)ap()})})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
@@ -22,48 +29,116 @@
 <style>
   /* Thanh Hoàn tác dính đáy không được che thẻ đang focus. */
   html { scroll-padding-bottom: 8rem; }
-  body { background: var(--bg); background-image: var(--nen-trang, none); min-height: 100dvh; }
-  .page { max-width: 64rem; margin: 0 auto; padding: var(--sp-6) var(--sp-4) var(--sp-8); display: grid; gap: var(--sp-5); }
+  body { background: var(--nen-trang, var(--page-image)) var(--bg); }
+  .page { max-width: 80rem; margin: 0 auto; padding: var(--sp-6) var(--sp-4) var(--sp-8); display: grid; gap: var(--sp-6); }
   .page > header p { margin: var(--sp-2) 0 0; color: var(--text-2); }
+  .chon { display: grid; gap: var(--sp-6); min-width: 0; container-type: inline-size; }
+  /* Màn rộng: khung xem trước đứng yên bên phải trong lúc cuộn hai mươi bộ màu. Màn thấp thì không dính, kẻo khung cao hơn màn. */
+  @media (min-width: 60rem) {
+    .page { grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem); align-items: start; column-gap: var(--sp-7); padding-inline: var(--sp-6); }
+    .page > header, .page > .vua-doi { grid-column: 1 / -1; }
+    .chon { grid-area: 2 / 1; }
+    .xem { grid-area: 2 / 2; }
+  }
+  @media (min-width: 60rem) and (min-height: 44rem) { .xem { position: sticky; top: calc(var(--sp-5) + var(--dk-xa-top, 0px)); } }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-  legend { padding: 0; margin: 0 0 var(--sp-3); font: 600 var(--fs-md)/1.3 var(--font-display); }
+  legend { padding: 0; margin: 0 0 var(--sp-3); }
+  .page h2 { font-size: var(--fs-md); line-height: var(--lh-snug); letter-spacing: 0; }
+  .page h3 { margin: var(--sp-5) 0 var(--sp-3); font: 600 var(--fs-base)/1.35 var(--font-ui, var(--font-body)); color: var(--text-2); }
 
-  /* ---- Xem trước: chữ, nút, chữ sáng theo tiếng ---- */
-  .xem { background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-md); padding: var(--sp-5); display: grid; gap: var(--sp-3); }
-  .xem h2 { font-size: var(--fs-md); line-height: var(--lh-snug); letter-spacing: 0; }
-  .xem p { margin: 0; }
+  /* ---- Tranh nhỏ vẽ bằng màu của bộ đang dùng, để thanh nổi có thứ ở phía sau: hướng Kính mờ đi, hướng khác che kín ---- */
+  .tranh {
+    position: relative; overflow: hidden; display: flex; align-items: end; padding: var(--sp-2); background: var(--accent-soft);
+  }
+  .tranh::before, .tranh::after, .tranh > i { content: ""; position: absolute; border-radius: 50%; }
+  .tranh > i { width: 2.25rem; height: 2.25rem; top: 22%; right: 18%; background: var(--accent); }
+  .tranh::before { inset: 58% -5% -70% 32%; background: color-mix(in oklab, var(--info) 45%, var(--surface)); }
+  .tranh::after { inset: 50% 38% -66% -26%; background: color-mix(in oklab, var(--ok) 45%, var(--surface)); }
+  .tranh .bar { position: relative; z-index: 1; flex: 1; min-width: 0; border-width: var(--bw); border-radius: var(--r-md); corner-shape: var(--corner); padding: var(--sp-1) var(--sp-3); color: var(--text); font: 600 var(--fs-xs)/1.6 var(--font-ui, var(--font-body)); }
+
+  /* ---- Xem trước. `inert`: nút, ô nhập ở đây là mẫu, không ai phải Tab qua ---- */
+  .xem { display: grid; gap: var(--sp-3); min-width: 0; }
+  .xem > p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+  .khung { overflow: hidden; }
+  .khung .tranh { min-height: 8.5rem; padding: var(--sp-3); }
+  .khung .tranh .bar { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); }
+  .khung .bar svg { width: 1.25rem; height: 1.25rem; flex: none; }
+  .khung .bar small { margin-inline-start: auto; color: var(--text-2); font: inherit; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+  .than { padding: var(--sp-4) var(--sp-5) var(--sp-5); display: grid; gap: var(--sp-3); }
+  .than p { margin: 0; }
+  .than .tua { font: var(--weight-display) var(--fs-lg)/var(--lh-tight) var(--font-display); letter-spacing: var(--tracking-display); }
   .loi { background: var(--surface-2); border-radius: var(--r-sm); padding: var(--sp-3) var(--sp-4); font-size: var(--fs-md); max-width: none; }
   .loi .da { color: var(--accent-text); }
   /* Chữ đang đọc khác không chỉ bằng màu: nền, gạch chân dày, đậm. */
-  .loi .nay { color: var(--text); background: var(--accent-soft); border-radius: 0.25rem; padding: 0 .2em; font-weight: 600; text-decoration: underline; text-decoration-thickness: 0.1875rem; text-underline-offset: 0.25rem; text-decoration-color: var(--accent-border, var(--accent)); }
-  .xem .hang { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
+  .loi .nay { color: var(--text); background: var(--accent-soft); border-radius: var(--r-sm); padding: 0 .2em; font-weight: 600; text-decoration: underline; text-decoration-thickness: 0.1875rem; text-underline-offset: 0.25rem; text-decoration-color: var(--accent-border, var(--accent)); }
+  .hang { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
+  .tien { height: 0.5rem; border-radius: var(--r-full); background: var(--surface-2); overflow: hidden; }
+  /* Điện thoại: khung ngắn lại để ô chọn đầu tiên nằm ngay màn đầu. */
+  @media (max-width: 39.99rem) { .than .phu { display: none; } .khung .tranh { min-height: 6.5rem; } .than { padding: var(--sp-4); } }
+  .tien i { display: block; width: 60%; height: 100%; border-radius: inherit; background: var(--accent-border, var(--accent)); }
 
   /* ---- Sáng, tối, theo máy ---- */
   .che { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
   .che label { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 var(--sp-5); border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-chip); background: var(--surface); font: 600 var(--fs-sm)/1.2 var(--font-ui, var(--font-body)); cursor: pointer; }
+  .che label:hover { background: var(--surface-2); }
   .che label:has(:checked) { background: var(--accent); color: var(--on-accent); border-color: var(--accent-border, var(--accent)); }
 
-  /* ---- Thẻ bộ màu: ô màu của chính bộ ấy (biến --m-* trong tokens/themes.css) ---- */
-  .luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--sp-3); }
-  .the { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; min-height: 4.5rem; padding: var(--sp-3) var(--sp-4); border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); cursor: pointer; }
+  /* ---- Thẻ chọn, dùng cho cả kiểu dáng và bộ màu. Cột rộng ít nhất 8.25rem (hai cột ở 320 px), nhiều nhất --cot cột ---- */
+  .luoi { --cot: 4; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, (100% - (var(--cot) - 1) * var(--sp-3)) / var(--cot))), 1fr)); gap: var(--sp-3); }
+  .the { position: relative; display: grid; grid-template-rows: auto 1fr; gap: var(--sp-2); padding: var(--sp-2); border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-md); corner-shape: var(--corner); background: var(--surface); cursor: pointer; }
   .the:hover { background: var(--surface-2); }
-  .the:has(:checked) { border-color: var(--accent-border, var(--accent)); box-shadow: inset 0 0 0 1px var(--accent-border, var(--accent)); }
-  .o { display: grid; grid-template-columns: repeat(2, 1.25rem); border: 1px solid var(--m-vien, var(--border-strong)); border-radius: var(--r-sm); overflow: hidden; background: var(--m-nen, var(--bg)); padding: 0.375rem; gap: 0.25rem; }
-  .o i { width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--m-nhan, var(--accent)); }
-  .o i:nth-child(2) { background: var(--m-chu, var(--text)); }
-  .o i:nth-child(3) { background: var(--m-ok, var(--ok)); }
-  .o i:nth-child(4) { background: var(--m-info, var(--info)); }
-  .chu b { display: block; font: 600 var(--fs-base)/1.35 var(--font-ui, var(--font-body)); }
-  .chu small { display: block; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.45; }
-  .dang { display: none; color: var(--accent-text); font: 600 var(--fs-sm)/1.2 var(--font-ui, var(--font-body)); }
-  .the:has(:checked) .dang { display: block; }
+  .the:has(:checked) { border-color: var(--accent-border, var(--accent)); box-shadow: inset 0 0 0 0.125rem var(--accent-border, var(--accent)); }
+  .chu { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 0 var(--sp-1); padding: 0 var(--sp-1) var(--sp-1); }
+  .chu b { font: 600 var(--fs-base)/1.35 var(--font-ui, var(--font-body)); }
+  .chu small { grid-column: 1 / -1; color: var(--text-2); font: 400 var(--fs-sm)/1.45 var(--font-ui, var(--font-body)); }
+  /* Dấu đang chọn: chỗ của nó để sẵn, chọn thì chữ không nhảy. */
+  .chu svg { width: 1.25rem; height: 1.25rem; color: var(--accent-border, var(--accent-text)); visibility: hidden; }
+  .the:has(:checked) .chu svg { visibility: visible; }
   .the input, .che input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .the:has(:focus-visible), .che label:has(:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
 
+  /* ---- Kiểu dáng: mỗi mẫu mang data-dk của chính nó, nên góc, viền, chữ, nút là thật chứ không phải hình vẽ lại ---- */
+  .luoi.kieu { --cot: 3; }
+  /* Token chỉ có ở :root (--r-*, --lh-body) hay chỉ ở một hướng (--font-ui của Giấy): mẫu của hướng không khai báo sẽ thừa hưởng của hướng
+     đang dùng, Đêm bo tròn như Vui, Nét mang chữ của Giấy. :where để hướng nào có khai báo thì vẫn thắng. */
+  :where(.guong) { --r-sm: 0.375rem; --r-md: 0.625rem; --r-lg: 1rem; --lh-body: 1.6; --font-ui: var(--font-body); }
+  .guong { background: var(--bg); color: var(--text); }
+  .mau-kieu { display: grid; grid-template-rows: 4rem auto; overflow: hidden; border: var(--bw) solid var(--border); border-radius: var(--r-md); corner-shape: var(--corner); }
+  .mau-kieu .duoi { display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-3); }
+  .mau-kieu .ten { font: var(--weight-display) var(--fs-md)/var(--lh-tight) var(--font-display); letter-spacing: var(--tracking-display); }
+  .mau-kieu .dong { font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text-2); }
+  .mau-kieu .btn { pointer-events: none; }
+
+  /* ---- Bộ màu: ô màu của chính bộ ấy (biến --m-* trong tokens/themes.css). Nhóm ít thẻ thì hai nhóm một hàng khi đủ chỗ ---- */
+  .cac-nhom { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); }
+  .cac-nhom > div { flex: 1 1 100%; min-width: 0; }
+  @container (min-width: 35.25rem) { .cac-nhom > .it { flex: 0 0 calc((100% - var(--sp-3)) / 2); } .cac-nhom > .it .luoi { --cot: 2; } }
+  .the.goc { grid-template: auto / min(40%, 11rem) minmax(0, 1fr); align-items: center; gap: var(--sp-3); }
+  .goc .chu { padding: 0 var(--sp-2) 0 0; }
+  .o { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--sp-1); height: 2.75rem; padding: 0 var(--sp-2); border: var(--bw) solid var(--m-vien, var(--border-strong)); border-radius: var(--r-sm); background: var(--m-nen, var(--bg)); forced-color-adjust: none; }
+  .o i { width: 0.75rem; height: 0.75rem; border-radius: 50%; }
+  .o i:nth-child(1) { width: auto; height: 1.5rem; border-radius: 0.25rem; margin-inline-end: var(--sp-1); background: linear-gradient(var(--m-chu, var(--text)) 0 0) 0.375rem 0.4375rem / 60% 0.1875rem no-repeat, linear-gradient(var(--m-vien, var(--border-strong)) 0 0) 0.375rem 0.875rem / 40% 0.1875rem no-repeat, var(--m-mat, var(--surface)); }
+  .o i:nth-child(2) { width: 1.5rem; height: 1.5rem; background: var(--m-nhan, var(--accent)); }
+  .o i:nth-child(3) { background: var(--m-ok, var(--ok)); }
+  .o i:nth-child(4) { background: var(--m-info, var(--info)); }
+
+  /* ---- Giảm trong suốt ---- */
+  .dac { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-4); align-items: center; padding: var(--sp-4); }
+  .dac label { font: 600 var(--fs-base)/1.35 var(--font-ui, var(--font-body)); }
+  .dac p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+  .gat { position: relative; grid-area: 1 / 2 / 3 / 3; display: inline-block; width: 3rem; height: 1.75rem; }
+  .gat input { position: absolute; inset: -0.5rem; width: calc(100% + 1rem); height: calc(100% + 1rem); margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+  .gat span { position: absolute; inset: 0; border: 0.125rem solid var(--border-strong); border-radius: var(--r-full); background: var(--surface-2); transition: background-color var(--dur-1) var(--ease-out); }
+  .gat span::before { content: ""; position: absolute; top: 0.1875rem; left: 0.1875rem; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: var(--border-strong); transition: transform var(--dur-spring) var(--ease-spring); }
+  .gat input:checked + span { background: var(--accent); border-color: var(--accent-border, var(--accent)); }
+  .gat input:checked + span::before { transform: translateX(1.25rem); background: var(--on-accent); }
+  .gat input:focus-visible + span { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
+  @media (forced-colors: active) { .gat span::before { background: ButtonText; } .gat input:checked + span { background: Highlight; } .gat input:checked + span::before { background: HighlightText; } }
+
   /* ---- Vừa đổi gì, hoàn tác: dính ở đáy màn khi đã đổi (danh sách dài hơn màn điện thoại), nằm yên, không tự mất ---- */
   .vua-doi { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2) var(--sp-3); align-items: center; }
-  .vua-doi:has(button:not([hidden])) { position: sticky; bottom: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--surface); border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-md); box-shadow: var(--shadow-2); }
-  .vua-doi p { margin: 0; color: var(--text); font-size: var(--fs-sm); }
+  .vua-doi.pop { position: sticky; bottom: calc(var(--sp-3) + var(--dk-xa-bottom, 0px)); z-index: 5; padding: var(--sp-3) var(--sp-4); }
+  .vua-doi p { flex: 1 1 10rem; margin: 0; color: var(--text); font: 500 var(--fs-base)/1.5 var(--font-ui, var(--font-body)); }
 </style>
 </head>
 <body>
@@ -71,96 +146,108 @@
   <main class="page" id="noi-dung">
     <header>
       <h1>Giao diện</h1>
-      <p>Chọn màu bạn thích. Đổi là áp ngay, chỉ cho riêng bạn trên máy này.</p>
+      <p>Chọn kiểu và màu bạn thích. Đổi là áp ngay, chỉ cho riêng bạn trên máy này.</p>
     </header>
 
     <section class="xem" aria-labelledby="t-xem">
       <h2 id="t-xem">Xem trước</h2>
-      <p>Chữ thường trên mặt thẻ, <span class="muted">chữ phụ nhạt hơn</span> và <a href="#bo-mau">liên kết trong câu</a>.</p>
-      <p class="loi"><span class="da">Sáng nay trời</span> <span class="nay">nắng</span> <span>đẹp, cả nhà ra vườn.</span></p>
-      <div class="hang"><button type="button" class="btn btn-primary">Nút chính</button><button type="button" class="btn btn-secondary">Nút phụ</button></div>
+      <div class="khung surface" inert>
+        <div class="tranh"><i></i><div class="bar"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6 3.8v12.4a.8.8 0 0 0 1.2.7l9.8-6.2a.8.8 0 0 0 0-1.4L7.2 3.1a.8.8 0 0 0-1.2.7Z"/></svg><span>Bài 3: Ra vườn</span><small>1:24</small></div></div>
+        <div class="than">
+          <p class="tua">Nghe rồi đọc theo</p>
+          <p class="phu">Chữ thường trên mặt thẻ, <span class="muted">chữ phụ nhạt hơn</span> và <a href="#bo-mau">liên kết trong câu</a>.</p>
+          <p class="loi"><span class="da">Sáng nay trời</span> <span class="nay">nắng</span> <span>đẹp, cả nhà ra vườn.</span></p>
+          <div class="tien"><i></i></div>
+          <div class="hang phu"><span class="badge badge-ok">Đã thuộc 12 từ</span><span class="badge badge-warn">Ôn lại 3 từ</span><span class="badge badge-bad">Sai 1 câu</span></div>
+          <div class="hang"><button type="button" class="btn btn-primary">Nghe tiếp bài 4</button><button type="button" class="btn btn-secondary">Để tối nay</button></div>
+        </div>
+      </div>
+      <p>Cả trang này cũng đổi theo.</p>
     </section>
 
-    <form id="chon">
+    <div class="chon" id="chon">
       <fieldset>
-        <legend>Sáng hay tối</legend>
+        <legend><h2>Sáng hay tối</h2></legend>
         <div class="che">
           <label><input type="radio" name="che" value="" checked><span>Theo máy</span></label>
           <label><input type="radio" name="che" value="light"><span>Sáng</span></label>
           <label><input type="radio" name="che" value="dark"><span>Tối</span></label>
         </div>
       </fieldset>
-    </form>
 
-    <form id="chon-bo">
-      <fieldset id="bo-mau">
-        <legend>Bộ màu</legend>
-        <div class="luoi">
-          <label class="the">
-            <input type="radio" name="bo" value="" checked>
-            <span class="chu"><b>Mặc định</b><small>Màu gốc của app này</small></span>
-            <span></span>
-            <span class="dang">Đang dùng</span>
-          </label>
-          <label class="the" data-mau="neon">
-            <input type="radio" name="bo" value="neon">
-            <span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="chu"><b>Neon</b><small>Xanh đêm, nhấn lục lam</small></span>
-            <span class="dang">Đang dùng</span>
-          </label>
-          <label class="the" data-mau="flexoki">
-            <input type="radio" name="bo" value="flexoki">
-            <span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="chu"><b>Giấy và mực</b><small>Nền giấy ấm, mực đen</small></span>
-            <span class="dang">Đang dùng</span>
-          </label>
-          <label class="the" data-mau="gomlam">
-            <input type="radio" name="bo" value="gomlam">
-            <span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="chu"><b>Gốm lam</b><small>Men lam trên nền gốm</small></span>
-            <span class="dang">Đang dùng</span>
-          </label>
-          <label class="the" data-mau="rosepine">
-            <input type="radio" name="bo" value="rosepine">
-            <span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="chu"><b>Hồng thông</b><small>Hồng và tím nhạt</small></span>
-            <span class="dang">Đang dùng</span>
-          </label>
-          <label class="the" data-mau="sanchoi">
-            <input type="radio" name="bo" value="sanchoi">
-            <span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="chu"><b>Sân chơi</b><small>Vàng nắng, bo tròn</small></span>
-            <span class="dang">Đang dùng</span>
-          </label>
-          <label class="the" data-mau="sonmai">
-            <input type="radio" name="bo" value="sonmai">
-            <span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="chu"><b>Sơn mài</b><small>Son, then, vàng quỳ</small></span>
-            <span class="dang">Đang dùng</span>
-          </label>
-          <label class="the" data-mau="hoian">
-            <input type="radio" name="bo" value="hoian">
-            <span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="chu"><b>Phố Hội</b><small>Tường vàng, cửa gỗ xanh</small></span>
-            <span class="dang">Đang dùng</span>
-          </label>
-          <label class="the" data-mau="kanagawa">
-            <input type="radio" name="bo" value="kanagawa">
-            <span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="chu"><b>Sóng lừng</b><small>Xanh sóng, giấy ngà</small></span>
-            <span class="dang">Đang dùng</span>
-          </label>
-          <label class="the" data-mau="everforest">
-            <input type="radio" name="bo" value="everforest">
-            <span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="chu"><b>Rừng thông</b><small>Xanh rừng dịu</small></span>
-            <span class="dang">Đang dùng</span>
-          </label>
+      <!-- KIỂU DÁNG: app chỉ có một kiểu thì xoá trọn <fieldset id="kieu-dang"> này. Không phải sửa gì khác: script dưới trang chỉ làm với
+           những ô có mặt, và script đầu trang chỉ đổi hướng khi máy đã lưu "kieu". Giữ kiểu dáng mà bớt hướng thì bớt thẻ ở đây, bớt tệp
+           tokens/<hướng>.css, và bớt tên trong danh sách "k=" của script đầu trang. -->
+      <fieldset id="kieu-dang">
+        <legend><h2>Kiểu dáng</h2></legend>
+        <div class="luoi kieu">
+          <label class="the"><input type="radio" name="kieu" value="dem">
+            <span class="mau-kieu guong" data-dk="dem" aria-hidden="true"><span class="tranh"><i></i><span class="bar">Hôm nay</span></span><span class="duoi"><span class="ten">Xin chào</span><span class="dong">Ba việc hôm nay</span><span class="btn btn-primary btn-sm">Mở sổ</span></span></span>
+            <span class="chu"><b>Đêm</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Phẳng, gọn; hợp cả sáng lẫn tối</small></span></label>
+          <label class="the"><input type="radio" name="kieu" value="giay">
+            <span class="mau-kieu guong" data-dk="giay" aria-hidden="true"><span class="tranh"><i></i><span class="bar">Hôm nay</span></span><span class="duoi"><span class="ten">Xin chào</span><span class="dong">Ba việc hôm nay</span><span class="btn btn-primary btn-sm">Mở sổ</span></span></span>
+            <span class="chu"><b>Giấy</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Chữ có chân, đọc lâu không mỏi</small></span></label>
+          <label class="the"><input type="radio" name="kieu" value="dam">
+            <span class="mau-kieu guong" data-dk="dam" aria-hidden="true"><span class="tranh"><i></i><span class="bar">Hôm nay</span></span><span class="duoi"><span class="ten">Xin chào</span><span class="dong">Ba việc hôm nay</span><span class="btn btn-primary btn-sm">Mở sổ</span></span></span>
+            <span class="chu"><b>Đậm</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Tiêu đề to, màu mạnh</small></span></label>
+          <label class="the"><input type="radio" name="kieu" value="kinh">
+            <span class="mau-kieu guong" data-dk="kinh" aria-hidden="true"><span class="tranh"><i></i><span class="bar">Hôm nay</span></span><span class="duoi"><span class="ten">Xin chào</span><span class="dong">Ba việc hôm nay</span><span class="btn btn-primary btn-sm">Mở sổ</span></span></span>
+            <span class="chu"><b>Kính</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Thanh trong mờ nổi trên ảnh</small></span></label>
+          <label class="the"><input type="radio" name="kieu" value="net">
+            <span class="mau-kieu guong" data-dk="net" aria-hidden="true"><span class="tranh"><i></i><span class="bar">Hôm nay</span></span><span class="duoi"><span class="ten">Xin chào</span><span class="dong">Ba việc hôm nay</span><span class="btn btn-primary btn-sm">Mở sổ</span></span></span>
+            <span class="chu"><b>Nét</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Góc nhỏ, chữ dày thông tin</small></span></label>
+          <label class="the"><input type="radio" name="kieu" value="vui">
+            <span class="mau-kieu guong" data-dk="vui" aria-hidden="true"><span class="tranh"><i></i><span class="bar">Hôm nay</span></span><span class="duoi"><span class="ten">Xin chào</span><span class="dong">Ba việc hôm nay</span><span class="btn btn-primary btn-sm">Mở sổ</span></span></span>
+            <span class="chu"><b>Vui</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Tròn to, nút lún khi bấm</small></span></label>
         </div>
       </fieldset>
-    </form>
 
-    <div class="vua-doi">
+      <!-- Chỉ hiện khi kiểu đang dùng có mặt kính và máy chưa tự bớt trong suốt. App không có hướng Kính thì xoá được. -->
+      <div class="dac surface" id="mat-kinh" hidden>
+        <label for="dac">Giảm trong suốt</label>
+        <p id="dac-mo-ta">Thanh và bảng nổi thành mặt đặc: chữ dễ đọc hơn, máy đỡ nặng.</p>
+        <span class="gat"><input type="checkbox" role="switch" id="dac" name="dac" value="1" aria-describedby="dac-mo-ta"><span></span></span>
+      </div>
+
+      <fieldset id="bo-mau">
+        <legend><h2>Bộ màu</h2></legend>
+        <label class="the goc"><input type="radio" name="bo" value="" checked><span class="o guong" data-dk="dem" data-goc aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Mặc định</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Màu gốc của kiểu dáng</small></span></label>
+        <div class="cac-nhom">
+          <div class="it"><h3 id="n-ro">Dễ đọc</h3><div class="luoi" role="group" aria-labelledby="n-ro">
+            <label class="the" data-mau="rochu"><input type="radio" name="bo" value="rochu"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Rõ chữ</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Tương phản cao nhất</small></span></label>
+            <label class="the" data-mau="muctau"><input type="radio" name="bo" value="muctau"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Mực tàu</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Giấy trắng, mực đen</small></span></label>
+          </div></div>
+          <div><h3 id="n-viet">Màu Việt</h3><div class="luoi" role="group" aria-labelledby="n-viet">
+            <label class="the" data-mau="gomlam"><input type="radio" name="bo" value="gomlam"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Gốm lam</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Men lam trên nền gốm</small></span></label>
+            <label class="the" data-mau="sonmai"><input type="radio" name="bo" value="sonmai"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Sơn mài</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Son, then, vàng quỳ</small></span></label>
+            <label class="the" data-mau="hoian"><input type="radio" name="bo" value="hoian"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Phố Hội</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Tường vàng, cửa gỗ xanh</small></span></label>
+            <label class="the" data-mau="dongho"><input type="radio" name="bo" value="dongho"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Đông Hồ</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Giấy điệp, lá tràm, than tre</small></span></label>
+            <label class="the" data-mau="sen"><input type="radio" name="bo" value="sen"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Sen Tháp Mười</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Hồng cánh sen, lá sẫm</small></span></label>
+            <label class="the" data-mau="timhue"><input type="radio" name="bo" value="timhue"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Tím Huế</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Tím áo dài, sương Hương</small></span></label>
+            <label class="the" data-mau="halong"><input type="radio" name="bo" value="halong"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Vịnh Hạ Long</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Nước ngọc, sương đá vôi</small></span></label>
+            <label class="the" data-mau="saigon"><input type="radio" name="bo" value="saigon"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Đêm Sài Gòn</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Đèn cam trên trời xanh</small></span></label>
+            <label class="the" data-mau="luachin"><input type="radio" name="bo" value="luachin"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Lúa chín</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Ruộng bậc thang vàng</small></span></label>
+          </div></div>
+          <div><h3 id="n-mo">Bảng màu quen thuộc</h3><div class="luoi" role="group" aria-labelledby="n-mo">
+            <label class="the" data-mau="flexoki"><input type="radio" name="bo" value="flexoki"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Giấy và mực</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Nền giấy ấm, mực đen</small></span></label>
+            <label class="the" data-mau="rosepine"><input type="radio" name="bo" value="rosepine"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Hồng thông</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Hồng và tím nhạt</small></span></label>
+            <label class="the" data-mau="kanagawa"><input type="radio" name="bo" value="kanagawa"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Sóng lừng</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Xanh sóng, giấy ngà</small></span></label>
+            <label class="the" data-mau="everforest"><input type="radio" name="bo" value="everforest"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Rừng thông</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Xanh rừng dịu</small></span></label>
+            <label class="the" data-mau="catppuccin"><input type="radio" name="bo" value="catppuccin"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Mèo sữa</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Tím hoa cà, phấn dịu</small></span></label>
+            <label class="the" data-mau="dracula"><input type="radio" name="bo" value="dracula"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Bá tước</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Đêm tím than, nhấn lục neon</small></span></label>
+          </div></div>
+          <div class="it"><h3 id="n-choi">Vui và rực</h3><div class="luoi" role="group" aria-labelledby="n-choi">
+            <label class="the" data-mau="neon"><input type="radio" name="bo" value="neon"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Neon</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Xanh đêm, nhấn lục lam</small></span></label>
+            <label class="the" data-mau="sanchoi"><input type="radio" name="bo" value="sanchoi"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Sân chơi</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Vàng nắng, bo tròn</small></span></label>
+          </div></div>
+          <div class="it"><h3 id="n-mua">Theo mùa</h3><div class="luoi" role="group" aria-labelledby="n-mua">
+            <label class="the" data-mau="tet"><input type="radio" name="bo" value="tet"><span class="o" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="chu"><b>Mai đào Tết</b><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6.5 10.2 2.4 2.4 4.6-5"/></svg><small>Vàng mai, đỏ bao lì xì</small></span></label>
+          </div></div>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="vua-doi" id="vua-doi">
       <p role="status" id="loi-bao"></p>
       <button type="button" class="btn btn-secondary" id="hoan-tac" hidden>Hoàn tác</button>
     </div>
@@ -169,45 +256,117 @@
 <script>
   const goc = document.documentElement;
   const KHOA = "giao-dien";
-  const doc = () => ({ bo: goc.dataset.chuDe ?? "", che: goc.dataset.theme ?? "" });
-  // Hoàn tác về bộ LÚC MỞ TRANG, không về bộ vừa đi ngang qua: người dùng thường bấm thử vài bộ liền.
-  // Bộ đã lưu mà app không còn (đổi tên, gỡ bộ): coi như mặc định, và lần đổi sau ghi đè giá trị hỏng.
-  if (goc.dataset.chuDe && !document.querySelector(`.the input[value="${CSS.escape(goc.dataset.chuDe)}"]`)) delete goc.dataset.chuDe;
-  const dau = doc();
-  const ten = (v) => document.querySelector(`.the input[value="${CSS.escape(v)}"]`)?.closest(".the").querySelector("b").textContent ?? "Mặc định";
-  const CHE = { "": "theo máy", light: "sáng", dark: "tối" };
+  const $ = (s) => document.querySelector(s);
+  const o = (ten, v) => document.querySelector(`input[name="${ten}"][value="${CSS.escape(v)}"]`);
 
-  function ap({ bo, che }, luu = true) {
-    if (bo) goc.dataset.chuDe = bo; else delete goc.dataset.chuDe;
-    if (che) goc.dataset.theme = che; else delete goc.dataset.theme;
-    for (const i of document.querySelectorAll("input[name=bo]")) i.checked = i.value === bo;
-    for (const i of document.querySelectorAll("input[name=che]")) i.checked = i.value === che;
-    mauThanh();
-    // Không ghi được (chế độ riêng tư) thì vẫn đổi cho lần mở này.
-    if (luu) try { localStorage.setItem(KHOA, JSON.stringify({ bo, che })); } catch { /* bỏ qua */ }
+  // Thứ đã lưu. Hỏng hay không phải đối tượng thì coi như chưa lưu gì.
+  function doc() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KHOA));
+      return s && typeof s === "object" && !Array.isArray(s) ? s : {};
+    } catch { return {}; }
   }
-  // Thanh trình duyệt của điện thoại theo nền trang.
-  function mauThanh() {
-    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).backgroundColor;
-  }
-  function baoDoi(cau) {
-    const nay = doc();
-    document.getElementById("loi-bao").textContent = cau;
-    document.getElementById("hoan-tac").hidden = nay.bo === dau.bo && nay.che === dau.che;
-  }
-  for (const f of ["chon", "chon-bo"]) document.getElementById(f).addEventListener("change", (e) => {
-    const nay = doc();
-    ap({ ...nay, [e.target.name]: e.target.value });
+  // Đọc lại rồi chỉ ghi đúng một mục: hai cửa sổ cùng mở thì không chép giá trị cũ của mình đè lên mục cửa sổ kia vừa đổi.
+  function ghi(ten, v) {
     const s = doc();
-    baoDoi(`Đang dùng ${ten(s.bo)}, ${CHE[s.che]}. Đã lưu.`);
+    if (v === undefined) delete s[ten]; else s[ten] = v;
+    try { localStorage.setItem(KHOA, JSON.stringify(s)); return true; } catch { return false; }
+  }
+  // Script đầu trang đã đặt <html>; trang này đọc từ đó. Bộ đã lưu mà app không còn (đổi tên, gỡ bộ) thì là mặc định.
+  function trenTrang() {
+    const bo = goc.dataset.chuDe ?? "";
+    return { bo: o("bo", bo) ? bo : "", che: goc.dataset.theme ?? "", kieu: goc.dataset.dk, dac: goc.dataset.trongSuot ? "1" : "" };
+  }
+
+  let dang = trenTrang();
+  // Mục nào cửa sổ này đã đổi, và giá trị của nó LÚC MỞ TRANG: Hoàn tác về đó, không về bộ vừa đi ngang qua (người ta hay bấm thử
+  // vài bộ liền), và không đụng mục mình không đổi.
+  let truoc = {};
+
+  // ---- Vẽ màu và kiểu. Đổi ngay, không mờ chéo bằng startViewTransition: trong lúc mờ, trang không nhận cú bấm nào, kể cả khi đặt
+  // ::view-transition { pointer-events: none } (đo trên Edge 159, 22/12/2026), mà ở đây người ta bấm thử vài bộ liền.
+  const gan = (el, ten, v) => { if (v) el.dataset[ten] = v; else delete el.dataset[ten]; };
+  function veTrang() {
+    goc.dataset.dk = dang.kieu;
+    gan(goc, "chuDe", dang.bo); gan(goc, "theme", dang.che); gan(goc, "trongSuot", dang.dac && "tat");
+    // Mẫu có data-dk riêng nên không thừa hưởng gì từ <html>: chép sáng tối, bộ màu, mức trong suốt cho từng mẫu.
+    for (const m of document.querySelectorAll(".guong")) {
+      gan(m, "theme", dang.che); gan(m, "trongSuot", dang.dac && "tat");
+      if ("goc" in m.dataset) m.dataset.dk = dang.kieu; else gan(m, "chuDe", dang.bo);
+    }
+    veNen();
+  }
+  // Thanh trình duyệt của điện thoại theo nền trang. Đọc biến chứ không đọc màu nền: máy giảm chuyển động vẫn có transition 0,01 ms,
+  // nên màu nền đọc ngay lúc này còn là của bộ trước.
+  function veNen() {
+    $('meta[name="theme-color"]').content = getComputedStyle(goc).getPropertyValue("--bg").trim();
+    const kinh = $("#mat-kinh");
+    if (kinh) kinh.hidden = !coKinh();
+  }
+  // Hỏi chính tệp hướng (có làm mờ phía sau không) thay vì nhớ tên hướng nào là kính. Máy đã tự bớt trong suốt thì hướng ấy trả "none".
+  function coKinh() {
+    const thu = goc.appendChild(document.createElement("i"));
+    thu.dataset.dk = dang.kieu;
+    const mo = getComputedStyle(thu).getPropertyValue("--bar-blur").trim();
+    thu.remove();
+    return mo !== "" && mo !== "none";
+  }
+
+  // ---- Vẽ ô chọn, câu báo, nút Hoàn tác
+  function veO() {
+    for (const i of document.querySelectorAll("#chon input")) i.checked = i.type === "checkbox" ? !!dang[i.name] : i.value === dang[i.name];
+    const con = Object.keys(truoc).some((t) => truoc[t].hien !== dang[t]);
+    $("#hoan-tac").hidden = !con;
+    $("#vua-doi").classList.toggle("pop", con);
+  }
+  // Câu báo chỉ kể mục vừa đổi, vd "Màu Gốm lam, nền tối": thanh ở đáy phải ngắn, và phần còn lại nhìn trang là thấy.
+  function moTa(cacMuc) {
+    const the = (n) => o(n, dang[n])?.closest(".the").querySelector("b").textContent;
+    const noi = {
+      kieu: () => `kiểu ${the("kieu")}`,
+      bo: () => `màu ${the("bo")}`,
+      che: () => ({ "": "sáng tối theo máy", light: "nền sáng", dark: "nền tối" })[dang.che],
+      dac: () => (dang.dac ? "đã giảm trong suốt" : "mặt kính trong suốt"),
+    };
+    const cau = cacMuc.map((n) => noi[n]()).join(", ");
+    return cau.charAt(0).toUpperCase() + cau.slice(1);
+  }
+
+  $("#chon").addEventListener("change", ({ target: i }) => {
+    if (!(i.name in dang)) return;
+    truoc[i.name] ??= { luu: doc()[i.name], hien: dang[i.name] };
+    dang = { ...dang, [i.name]: i.type === "checkbox" && !i.checked ? "" : i.value };
+    const xong = ghi(i.name, dang[i.name]);
+    veO();
+    $("#loi-bao").textContent = `${moTa([i.name])}. ${xong ? "Đã lưu." : "Trình duyệt không cho lưu, nên chỉ giữ tới khi đóng trang."}`;
+    veTrang();
   });
-  document.getElementById("hoan-tac").addEventListener("click", () => {
-    ap(dau);
-    baoDoi(`Đã trả về ${ten(dau.bo)}, ${CHE[dau.che]}.`);
-    document.querySelector("input[name=bo]:checked").focus();
+  $("#hoan-tac").addEventListener("click", () => {
+    const muc = Object.keys(truoc).filter((t) => truoc[t].hien !== dang[t]);
+    for (const [t, { luu, hien }] of Object.entries(truoc)) { ghi(t, luu); dang[t] = hien; }
+    truoc = {};
+    veTrang(); veO();
+    $("#loi-bao").textContent = `Đã hoàn tác. ${moTa(muc)}.`;
+    // Nút vừa biến mất: đưa focus về ô vừa được trả lại, không để rơi về đầu trang.
+    document.querySelector(`input[name="${muc.at(-1)}"]:checked, input[type="checkbox"][name="${muc.at(-1)}"]`)?.focus();
   });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", mauThanh);
-  ap(dau, false);
+
+  // Quay lại từ trang khác, hoặc cửa sổ khác vừa đổi: script đầu trang đã áp cho <html> trước hàm này, ở đây ô chọn và mẫu theo sau.
+  // Mục mà cửa sổ kia vừa đổi thì không còn là của mình để hoàn tác.
+  function theoSau() {
+    const moi = trenTrang();
+    const muc = Object.keys(moi).filter((t) => moi[t] !== dang[t]);
+    if (!muc.length) return;
+    for (const t of muc) delete truoc[t];
+    dang = moi;
+    veTrang(); veO();
+    $("#loi-bao").textContent = `Vừa đổi ở cửa sổ khác: ${moTa(muc)}.`;
+  }
+  addEventListener("pageshow", (e) => { if (e.persisted) theoSau(); });
+  addEventListener("storage", (e) => { if (!e.key || e.key === KHOA) theoSau(); });
+  for (const m of ["(prefers-color-scheme: dark)", "(prefers-contrast: more)", "(prefers-reduced-transparency: reduce)", "(forced-colors: active)"]) matchMedia(m).addEventListener("change", veNen);
+
+  veTrang(); veO();
 </script>
 </body>
 </html>
