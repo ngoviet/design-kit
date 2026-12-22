@@ -148,6 +148,23 @@ describe("nha-minh: unlocking takes two deliberate presses", () => {
   });
 });
 
+describe("nha-minh: a lock that does not answer", () => {
+  it("says the door's state is unknown and offers to lock, not to open", async () => {
+    await mo("", async (page) => {
+      await page.evaluate("guiLenh = () => Promise.reject(new Error('quá hạn'))");
+      await page.click("[data-khoa]");
+      await page.clock.runFor(1_000);
+      await page.click("[data-khoa]");
+      await page.waitForSelector(".khoa[data-khoa-tt=loi]");
+      expect(await page.textContent("#tom-tat")).toContain("chưa rõ cửa đã khoá chưa");
+      expect(await page.locator("[data-khoa]").evaluate((e) => [e.textContent, e.getAttribute("aria-disabled")])).toEqual(["Khoá cửa lại", "false"]);
+      await page.evaluate("guiLenh = () => Promise.resolve()");
+      await page.click("[data-khoa]");
+      await page.waitForSelector(".khoa[data-khoa-tt=khoa]");
+    }, {}, true);
+  });
+});
+
 describe("nha-minh: devices say only what they confirmed", () => {
   const nut = (page: Page, id: string) => page.locator(`#${id} .tb-nut`).evaluate((e) => ({ bat: e.getAttribute("aria-checked"), cho: e.getAttribute("aria-busy"), chu: e.querySelector(".tb-tt")!.textContent }));
   it("while waiting, the switch keeps its old value", async () => {

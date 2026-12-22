@@ -108,6 +108,7 @@
   /* Vạch đếm giờ của lần bấm đầu. Máy giảm chuyển động thì ẩn vạch, lời "tự huỷ sau 6 giây" vẫn còn. */
   .khoa-dem { height: 0.25rem; border-radius: var(--r-full); background: var(--bad); transform-origin: left; display: none; }
   .khoa[data-khoa-tt="cho-bam"] .khoa-dem { display: block; animation: dem-nguoc 6s linear forwards; }
+  .khoa[data-khoa-tt="loi"] .bieu { background: var(--bad-soft); color: var(--bad); }
   @keyframes dem-nguoc { to { transform: scaleX(0); } }
   @media (prefers-reduced-motion: reduce) { .khoa[data-khoa-tt="cho-bam"] .khoa-dem { display: none; } }
 
@@ -453,7 +454,7 @@
     let daTat = [];
     function tomTat() {
       const bat = $$('.tb[data-loai="den"]').filter(dangBat), khoa = $(".khoa").dataset.khoaTt;
-      const cua = khoa === "mo" || khoa === "dang-khoa" ? "cửa đang mở khoá" : "cửa đã khoá";
+      const cua = khoa === "loi" ? "chưa rõ cửa đã khoá chưa" : khoa === "mo" || khoa === "dang-khoa" ? "cửa đang mở khoá" : "cửa đã khoá";
       const cau = `${bat.length ? `${bat.length} đèn bật` : "Đèn tắt hết"}, ${cua}`;
       if ($("#tom-tat").textContent !== cau) $("#tom-tat").textContent = cau;
       const phong = new Set(bat.map((t) => t.closest("section").id)).size, nut = $("#tat-het");
@@ -484,6 +485,8 @@
       "dang-mo": () => ["Đang mở, chờ khoá trả lời", "Đang mở khoá", "btn-secondary", "khoa"],
       mo: () => ["Đã mở khoá. Tự khoá lại sau 30 giây", "Khoá lại ngay", "btn-primary", "mo"],
       "dang-khoa": () => ["Đang khoá, chờ khoá trả lời", "Đang khoá lại", "btn-secondary", "mo"],
+      // Khoá không trả lời thì không biết cửa đang mở hay đóng: nói đúng như vậy, và việc làm tiếp là khoá, không phải mở.
+      loi: () => ["Khoá không trả lời, chưa rõ cửa đã khoá hay chưa", "Khoá cửa lại", "btn-primary", "mo"],
     };
     function datKhoa(tt) {
       clearTimeout(henKhoa);
@@ -498,13 +501,14 @@
       if (tt === "mo") henKhoa = setTimeout(khoaLai, 30000);
       tomTat();
     }
-    const khoaLai = async () => { datKhoa("dang-khoa"); await guiLenh("cua-chinh", "khoa"); datKhoa("khoa"); };
+    const guiKhoa = async (dich) => { datKhoa(`dang-${dich}`); try { await guiLenh("cua-chinh", dich); datKhoa(dich); } catch { datKhoa("loi"); } };
+    const khoaLai = () => guiKhoa("khoa");
     nutKhoa.addEventListener("keydown", (e) => { if (e.repeat) e.preventDefault(); });
-    nutKhoa.addEventListener("click", async () => {
+    nutKhoa.addEventListener("click", () => {
       const tt = o.dataset.khoaTt;
       if (tt === "khoa") datKhoa("cho-bam");
-      else if (tt === "cho-bam" && Date.now() - tu >= 600) { datKhoa("dang-mo"); await guiLenh("cua-chinh", "mo"); datKhoa("mo"); }
-      else if (tt === "mo") khoaLai();
+      else if (tt === "cho-bam" && Date.now() - tu >= 600) guiKhoa("mo");
+      else if (tt === "mo" || tt === "loi") khoaLai();
     });
     thoi.addEventListener("click", () => datKhoa("khoa"));
 
