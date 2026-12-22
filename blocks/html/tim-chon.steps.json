@@ -1,0 +1,11 @@
+[
+  { "name": "goi-y-san", "do": [{ "click": "#tim-hang" }, { "wait": 400 }] },
+  { "name": "ket-qua", "do": [{ "fill": ["#tim-hang", "am tra"] }, { "wait": 600 }, { "press": "ArrowDown" }] },
+  { "name": "dang-tim", "do": [{ "check": "#mang-treo" }, { "fill": ["#tim-hang", "am tra"] }, { "wait": 800 }] },
+  { "name": "khong-khop", "do": [{ "fill": ["#tim-hang", "ấm siêu tốc"] }, { "wait": 600 }] },
+  { "name": "loi-mang", "do": [{ "check": "#mang-dut" }, { "fill": ["#tim-hang", "lọ hoa"] }, { "wait": 600 }] },
+  { "name": "da-chon", "do": [{ "fill": ["#tim-hang", "muỗi"] }, { "wait": 600 }, { "press": "ArrowDown" }, { "press": "Enter" }] },
+  { "name": "lenh", "do": [{ "click": "#mo-lenh" }] },
+  { "name": "lenh-vua-dung", "do": [{ "click": "#mo-lenh" }, { "fill": ["#tim-lenh", "in phieu"] }, { "press": "Enter" }, { "click": "#mo-lenh" }] },
+  { "name": "lenh-khong-khop", "do": [{ "click": "#mo-lenh" }, { "fill": ["#tim-lenh", "ấm trà"] }] }
+]
