@@ -179,7 +179,7 @@ describe("stress", () => {
   it("names the cell that pushes, and the box that cuts it", async () => {
     const o = await open("test/fixtures/keo-dai-sai.html", 390, 844);
     const cell = (await stressPass(o.page, o.net)).find((x) => x.where.startsWith("td#o-ten"))!;
-    expect(cell.detail).toMatch(/text cut off at 390px by overflow hidden on section\.bang; add overflow-wrap: anywhere/);
+    expect(cell.detail).toMatch(/text cut off at 390px by overflow hidden on section\.bang; add overflow-wrap: break-word \(and min-width: 0/);
     await close(o);
   });
   it("leaves code, time, logos, pills, units, scroll areas, deliberate ellipsis, data-stress-ok and a page that changes itself", async () => {
@@ -358,7 +358,9 @@ describe("contrast-px", () => {
     near("gạch chân dày gợi ý gì", 7.4, 4.5);
     near("Nền trôi chậm phía sau", 12.3, 4.5);
     for (const t of ["Nút gradient đậm", "Chọn kho", "Mục hai", "Mục ba", "Chữ ở cuối trang dài.", "Canvas tối đang chạy phía sa"]) expect(all.has(t), t).toBe(true);
-    for (const t of ["Chữ có bóng tối", "Chữ có nền riêng", "Thẻ đặc đặt trên ảnh", "Vườn Nhà Xanh", "01", "Chữ tô bằng gradient", "Khối có bộ lọc", "Khối trộn màu", "Nút đang tắt", "Ảnh nằm cạnh, không nằm sau "]) {
+    // Chữ có bóng được đo từ 22/12/2026, chỉ báo khi dưới 2:1.
+    expect(all.get("Chữ có bóng tối")?.shade).toBe(true);
+    for (const t of ["Chữ có nền riêng", "Thẻ đặc đặt trên ảnh", "Vườn Nhà Xanh", "01", "Chữ tô bằng gradient", "Khối có bộ lọc", "Khối trộn màu", "Nút đang tắt", "Ảnh nằm cạnh, không nằm sau "]) {
       expect(all.has(t), t).toBe(false);
     }
     await close(o);

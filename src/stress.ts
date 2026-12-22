@@ -228,6 +228,32 @@ export function pickText(kind: StressKind): string[] {
     return false;
   };
 
+  // Số thứ tự, không phải số liệu: ngày trong lịch, số trang, số ghế. Trong một khung gần, cùng thẻ, có từ năm số liền nhau trở lên thì số
+  // nằm trong dãy đó không bao giờ thêm ba chữ số (22/12/2026: một tờ lịch chiếm hết bốn dòng báo của lượt này).
+  const RUN = 5;
+  const runs = new Map<Element, Map<string, Set<number>>>();
+  const isIndex = (el: Element, t: string): boolean => {
+    if (!/^\d{1,3}$/.test(t)) return false;
+    for (let b = up(el), i = 0; b && i < 5 && b !== document.body; b = up(b), i++) {
+      const byTag = runs.get(b) ?? new Map<string, Set<number>>();
+      runs.set(b, byTag);
+      let set = byTag.get(el.tagName);
+      if (!set) {
+        const nums = Array.from(b.querySelectorAll(el.tagName)).map((x) => norm(x.textContent ?? "")).filter((x) => /^\d{1,3}$/.test(x)).map(Number);
+        set = new Set();
+        for (let s = 0; s < nums.length; ) {
+          let e = s;
+          while (nums[e + 1] === nums[e]! + 1) e++;
+          if (e - s + 1 >= RUN) for (let k = s; k <= e; k++) set.add(nums[k]!);
+          s = e + 1;
+        }
+        byTag.set(el.tagName, set);
+      }
+      if (set.has(Number(t))) return true;
+    }
+    return false;
+  };
+
   const picked: Text[] = [];
   const doneBlocks = new Set<Element>();
   const visit = (root: Document | ShadowRoot): void => {
@@ -240,7 +266,7 @@ export function pickText(kind: StressKind): string[] {
       for (const n of nodes) {
         const t = norm(n.data);
         if (kind === "number") {
-          picked.push(n);
+          if (!isIndex(el, t)) picked.push(n);
           continue;
         }
         // Chữ cái đầu trong vòng tròn (NV), từ viết tắt (CPU): không dài thêm. Số, dấu: không phải chữ.
@@ -417,7 +443,7 @@ function restoreText(wheres: string[]): { hits: Array<{ was: string; full: boole
 
 const HOW: Record<StressKind, { when: string; fix: string }> = {
   longer: { when: "with text 50% longer", fix: "let it wrap or let the box grow: no fixed height, min-width: 0 on flex and grid items" },
-  word: { when: `with a ${LONG_WORD.length}-letter word`, fix: "add overflow-wrap: anywhere (and min-width: 0 on flex and grid items)" },
+  word: { when: `with a ${LONG_WORD.length}-letter word`, fix: "add overflow-wrap: break-word (and min-width: 0 on flex and grid items; in a table let it scroll or stack the rows). overflow-wrap: anywhere only on URLs, file names and ids: in a narrow cell it breaks ordinary words letter by letter" },
   number: { when: "with three more digits", fix: "let the box grow or wrap, or shorten the format (1,2 tỉ)" },
 };
 

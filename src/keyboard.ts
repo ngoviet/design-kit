@@ -187,7 +187,7 @@ async function markListeners(page: Page): Promise<void> {
 interface ClickHit {
   key: string;
   where: string;
-  reason: "onclick" | "listener" | "pointer" | "label";
+  reason: "onclick" | "listener" | "pointer" | "label" | "card";
 }
 
 /** Thứ bấm được mà Tab không tới. Cần `installKeyLib`; đọc dấu của `markListeners` nếu có. */
@@ -231,7 +231,11 @@ export function probeClickable(): ClickHit[] {
     for (let a: Element | null = e; a; a = K.up(a)) {
       if (!(a instanceof HTMLLabelElement)) continue;
       const c = a.control;
-      if (!c) return undefined;
+      if (!c) {
+        // `for` trỏ tới công tắc dựng từ div: trình duyệt không coi đó là ô nhập, nhưng Tab tới được nó thì nhãn chỉ là đường tắt cho chuột.
+        const t = a.htmlFor ? (a.getRootNode() as Document | ShadowRoot).getElementById(a.htmlFor) : null;
+        return t && (tabs.has(t) || holds.has(t)) ? "ok" : undefined;
+      }
       return (c as HTMLInputElement).disabled || K.tabbable(c, modals) ? "ok" : "lost";
     }
     return undefined;
@@ -246,7 +250,8 @@ export function probeClickable(): ClickHit[] {
         item ||= a.getAttribute("tabindex") === "-1" || ITEM.test(a.getAttribute("role") ?? "");
         continue;
       }
-      if (!item) return false;
+      // Chính khung (role="menu" nghe click thay cho các mục) thì xét như mục của nó.
+      if (!item && a !== e) return false;
       if (tabs.has(a) || holds.has(a) || (active && K.inside(a, active))) return true;
       return !!a.id && [...tabs].some((t) => ["aria-controls", "aria-owns"].some((at) => (t.getAttribute(at) ?? "").split(/\s+/).includes(a.id)));
     }
@@ -313,10 +318,32 @@ export function probeClickable(): ClickHit[] {
     return false;
   };
 
+  // Thẻ bấm được cả khối mà bên trong chỉ có nút làm việc khác (Thêm vào giỏ, ⋯): không phím nào mở được thẻ. Dễ báo oan nên chỉ nhận ca rõ:
+  // bàn tay của chính thẻ, chữ của thẻ nằm ngoài nút, mọi điểm dừng bên trong là nút. Tha khi có nút gấp mở, nút bật tắt, nút mang tiêu đề hay
+  // phủ nửa thẻ, nút tên "Xem", "Mở", "Chọn", "Đóng": việc của nút đó thường chính là việc của thẻ (22/12/2026).
+  const SAME = /(^|[\s"“(])(xem|mở|đọc|chọn|chi tiết|sửa|tải|tiếp|đi tới|view|open|read|details?|select|choose|browse|upload|edit|more|go)([\s"”).,!]|$)/i;
+  const area = (x: Element): number => x.getBoundingClientRect().width * x.getBoundingClientRect().height;
+  const card = (e: Element): boolean => {
+    if (cur(e) !== "pointer" || isFrame(e)) return false;
+    const p = K.up(e);
+    if (p && cur(p) === "pointer") return false;
+    const stops = [...tabs].filter((t) => K.inside(e, t));
+    const other = (t: Element): boolean => {
+      if (!t.matches("button, [role=button]") || t.matches("[aria-pressed], [aria-checked], [aria-selected], [aria-expanded]:not([aria-haspopup])") || t.querySelector("h1, h2, h3, h4, h5, h6, [role=heading]")) return false;
+      const after = getComputedStyle(t, "::after");
+      if (area(t) >= area(e) * 0.5 || (after.position === "absolute" && after.content !== "none" && parseFloat(after.width) * parseFloat(after.height) >= area(e) * 0.5)) return false;
+      return !SAME.test((t.getAttribute("aria-label") || t.textContent || "").normalize("NFC").trim()) && !closer(t);
+    };
+    if (!stops.length || !stops.every(other)) return false;
+    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) if (/[\p{L}\p{N}]/u.test(t.textContent ?? "") && !stops.some((o) => o.contains(t))) return true;
+    return false;
+  };
+
   const out: ClickHit[] = [];
   const taken: Element[] = [];
   for (const e of all) {
-    if (/^(HTML|BODY|MAIN|SCRIPT|STYLE|OPTION|IFRAME|OBJECT|EMBED)$/.test(e.tagName) || tabs.has(e) || holds.has(e)) continue;
+    if (/^(HTML|BODY|MAIN|SCRIPT|STYLE|OPTION|IFRAME|OBJECT|EMBED)$/.test(e.tagName) || tabs.has(e) || (holds.has(e) && !card(e))) continue;
     let reason: ClickHit["reason"] | undefined;
     const attr = e.getAttribute("onclick");
     if (attr !== null && !/^\s*((event\.(stopPropagation|stopImmediatePropagation|preventDefault)\(\)|return false)\s*;?\s*)*$/.test(attr) && !isFrame(e)) reason = "onclick";
@@ -334,7 +361,7 @@ export function probeClickable(): ClickHit[] {
     const l = labelState(e);
     if (l === "ok" || idle(e, reason) || managed(e) || aside(e) || backdrop(e) || drag(e)) continue;
     taken.push(e);
-    out.push({ key: `${K.name(e)}|${reason}`, where: K.label(e), reason: l === "lost" ? "label" : reason });
+    out.push({ key: `${K.name(e)}|${reason}`, where: K.label(e), reason: l === "lost" ? "label" : holds.has(e) ? "card" : reason });
   }
   return out;
 }
@@ -344,6 +371,7 @@ const WHY: Record<ClickHit["reason"], (n: string) => string> = {
   onclick: (n) => `has onclick${n} ${USE}`,
   listener: (n) => `has a click listener${n} ${USE}`,
   pointer: (n) => `shows a hand cursor (cursor: pointer)${n} ${USE}`,
+  card: (n) => `opens on a click anywhere in it${n}, but the only Tab stops inside are buttons that do something else: put a link on its title that does the same (data-keyboard-ok when another control does it)`,
   label: (n) => `is the label of a control${n} that Tab cannot reach (display: none or tabindex="-1"): hide the control with opacity or clip instead, so it keeps its place in the Tab order`,
 };
 const KEY_CAP = 5;
@@ -412,15 +440,22 @@ interface TabStop {
   /** Focus có thể đang đi bên trong mà ngoài này không thấy: iframe, host của shadow root đóng (25/11/2026). */
   frame: boolean;
   editable: boolean;
+  /** Nằm trong bảng xin cookie: bảng đó đứng trước mọi thứ và người dùng chỉ gặp một lần, nên không tính vào ba điểm dừng đầu (22/12/2026). */
+  notice: boolean;
 }
 
 function tabStop(): TabStop {
   const w = window as unknown as { __dkKeys: KeyLib; __dkStops?: Element[]; __dkClosed?: WeakSet<Element> };
   const stops = (w.__dkStops ??= []);
   const el = w.__dkKeys.active();
-  if (!el) return { id: 0, label: "", frame: false, editable: false };
+  if (!el) return { id: 0, label: "", frame: false, editable: false, notice: false };
   if (!stops.includes(el)) stops.push(el);
-  return { id: stops.indexOf(el) + 1, label: w.__dkKeys.label(el), frame: el.tagName === "IFRAME" || !!w.__dkClosed?.has(el), editable: el.matches("textarea, input, [contenteditable]:not([contenteditable=false]), [role=textbox]") };
+  let notice = false;
+  for (let a: Element | null = el, i = 0; a && i < 6 && a !== document.body && !a.querySelector("nav, main"); a = w.__dkKeys.up(a), i++) {
+    const words = (a.textContent ?? "").length < 600 ? a.textContent : "";
+    notice ||= !a.matches("nav, nav *, main, main *") && /cookie|consent|gdpr/i.test(`${a.id} ${a.getAttribute("class") ?? ""} ${a.getAttribute("aria-label") ?? ""} ${words}`);
+  }
+  return { notice, id: stops.indexOf(el) + 1, label: w.__dkKeys.label(el), frame: el.tagName === "IFRAME" || !!w.__dkClosed?.has(el), editable: el.matches("textarea, input, [contenteditable]:not([contenteditable=false]), [role=textbox]") };
 }
 
 /** Phần tử đang focus có phải liên kết tới nội dung không. `missing`: trỏ tới chỗ không có. */
@@ -515,6 +550,7 @@ export async function tabPass(page: Page): Promise<KeyboardFinding[]> {
   const ids: number[] = [];
   const labels: string[] = [];
   let skip: { label: string; href: string; missing: boolean; shows: boolean } | undefined;
+  let counted = 0;
   try {
     for (let i = 0; i < TAB_MAX; i++) {
       await page.keyboard.press("Tab");
@@ -523,7 +559,8 @@ export async function tabPass(page: Page): Promise<KeyboardFinding[]> {
       if (ids.length > 1 && ids[ids.length - 1] === 0 && s.id === ids[0]) break;
       ids.push(s.id);
       labels.push(s.label);
-      if (i < SKIP_WITHIN && links >= NAV_LINKS && !skip) {
+      if (!s.notice) counted++;
+      if (!s.notice && counted <= SKIP_WITHIN && links >= NAV_LINKS && !skip) {
         const k = await page.evaluate(skipOf);
         if (k) {
           // Liên kết bỏ qua hay trượt từ ngoài màn vào: chờ chuyển động xong rồi mới đọc.
@@ -601,7 +638,7 @@ export const focusLogWatch: ActionWatch = {
   },
 };
 
-interface DialogState {
+export interface DialogState {
   where: string;
   alert: boolean;
   ok: boolean;
@@ -701,31 +738,43 @@ function afterClose(): { back: boolean; gone: boolean; active: string | null } {
   return { back: !!o && !!a && (K.inside(o, a) || K.inside(a, o)), gone, active: a ? K.label(a) : null };
 }
 
+async function until(page: Page, fn: () => Promise<boolean>, ms: number): Promise<boolean> {
+  const end = Date.now() + ms;
+  for (;;) {
+    if (await fn()) return true;
+    if (Date.now() >= end) return false;
+    await page.waitForTimeout(40);
+  }
+}
+
+/**
+ * Hộp nào đang mở, focus ở đâu, nút nào mở nó. Gọi sau thao tác và TRƯỚC lần Tab đầu của cổng: Tab dời focus, và đẩy nút mở ra khỏi sổ
+ * focus (sổ giữ 20 mục).
+ */
+export async function dialogEntry(page: Page): Promise<DialogState | null> {
+  await page.evaluate(installKeyLib);
+  let s = await page.evaluate(dialogState);
+  // Thư viện hay chuyển focus sau hiệu ứng mở: cho thêm một lúc trước khi kết luận.
+  if (s && !s.ok && !s.inside) await until(page, async () => !!(s = (await page.evaluate(dialogState)) ?? s)?.inside, 400);
+  return s;
+}
+
 /**
  * `dialog-focus`: PHẢI CHẠY CUỐI CÙNG, sau khi thao tác của một trạng thái đã mở hộp thoại modal; nó bấm Tab, Esc và đóng hộp.
  * Không có hộp modal nào thì trả mảng rỗng. Muốn kiểm trả focus thì `runActions(…, focusLogWatch)` trước đó.
  */
-export async function dialogFocusPass(page: Page): Promise<KeyboardFinding[]> {
-  await page.evaluate(installKeyLib);
-  let s = await page.evaluate(dialogState);
+export const dialogFocusPass = async (page: Page): Promise<KeyboardFinding[]> => dialogFocusFrom(page, await dialogEntry(page));
+
+/** Như trên khi đã có ai bấm Tab từ lúc hộp mở: `s` là kết quả của `dialogEntry` trước lần Tab đó. */
+export async function dialogFocusFrom(page: Page, s: DialogState | null): Promise<KeyboardFinding[]> {
   if (!s || s.ok) return [];
   const opener = s.opener;
-  const until = async (fn: () => Promise<boolean>, ms: number): Promise<boolean> => {
-    const end = Date.now() + ms;
-    for (;;) {
-      if (await fn()) return true;
-      if (Date.now() >= end) return false;
-      await page.waitForTimeout(40);
-    }
-  };
   const out: KeyboardFinding[] = [];
   const add = (detail: string): void => {
-    out.push({ check: "dialog-focus", where: s!.where, detail });
+    out.push({ check: "dialog-focus", where: s.where, detail });
   };
-  // Thư viện hay chuyển focus sau hiệu ứng mở: cho thêm một lúc trước khi kết luận.
   if (!s.inside) {
-    await until(async () => !!(s = (await page.evaluate(dialogState)) ?? s)?.inside, 400);
-    if (!s.inside) add(`focus stays on ${s.active} behind the open dialog: focus its first field or its close button when it opens (<dialog> with showModal() does)`);
+    add(`focus stays on ${s.active} behind the open dialog: focus its first field or its close button when it opens (<dialog> with showModal() does)`);
   }
   const left: string[] = [];
   for (const key of ["Tab", "Shift+Tab"]) {
@@ -734,7 +783,7 @@ export async function dialogFocusPass(page: Page): Promise<KeyboardFinding[]> {
       await page.keyboard.press(key);
       let at = await page.evaluate(dialogStep);
       // Chốt canh đẩy focus về hộp ngay hoặc sau một nhịp; bấm tiếp trước đó là đi vượt qua nó.
-      if (at === "guard") await until(async () => (at = await page.evaluate(dialogStep)) !== "guard", 200);
+      if (at === "guard") await until(page, async () => (at = await page.evaluate(dialogStep)) !== "guard", 200);
       if (/^(in|none|guard)$/.test(at)) continue;
       left.push(`${key} → ${at}`);
       break;
@@ -748,14 +797,14 @@ export async function dialogFocusPass(page: Page): Promise<KeyboardFinding[]> {
     // Lần bấm đầu có thể đóng một thứ nhỏ hơn đang mở trong hộp (mẹo nổi, danh sách chọn): cho bấm lần hai.
     for (const ms of [600, 400]) {
       await page.keyboard.press("Escape");
-      if ((closed = await until(gone, ms))) break;
+      if ((closed = await until(page, gone, ms))) break;
     }
     if (!closed) add('Escape does not close the dialog: close it on Escape (a question that must be answered is role="alertdialog"; data-dialog-ok when deliberate)');
   }
-  if (!closed) closed = (await page.evaluate(pressCancel)) && (await until(gone, 600));
+  if (!closed) closed = (await page.evaluate(pressCancel)) && (await until(page, gone, 600));
   if (closed && opener) {
     const r = (): Promise<{ back: boolean; gone: boolean; active: string | null }> => page.evaluate(afterClose);
-    await until(async () => (await r()).back, 300);
+    await until(page, async () => (await r()).back, 300);
     const a = await r();
     if (!a.back && !a.gone) add(`closing the dialog ${a.active ? `moves focus to ${a.active}` : "drops focus to the top of the page"}, not back to ${opener}: call .focus() on the control that opened it`);
   }
