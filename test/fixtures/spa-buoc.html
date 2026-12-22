@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Ứng dụng một trang (issue 18): bấm một bài thì history.pushState đổi địa chỉ, và ở địa chỉ mới danh sách bài không còn. Lượt giảm
+     chuyển động từng nạp lại địa chỉ đang đứng nên bấm hụt, không đo được, mà bảng vẫn ghi "ok". Hình quay ở bài học bỏ qua
+     prefers-reduced-motion: phải là lỗi cứng ở trạng thái #bai-1. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bài học</title>
+<style>
+  body { margin: 0; padding: 24px; font: 16px/1.6 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+  button { font: inherit; min-height: 44px; padding: 0 16px; }
+  .quay { width: 80px; height: 80px; background: #2f6f3e; animation: quay 1s linear infinite; }
+  @keyframes quay { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+  <main>
+    <h1>Bài học</h1>
+    <div id="khung"></div>
+  </main>
+  <script>
+    const khung = document.getElementById("khung");
+    function ve() {
+      if (!new URLSearchParams(location.search).has("bai")) {
+        khung.innerHTML = '<button class="the-bai" type="button">Bài 1: Chào hỏi</button>';
+        khung.querySelector("button").onclick = () => { history.pushState({}, "", "?bai=1"); ve(); };
+      } else {
+        khung.innerHTML = '<p>Nội dung bài 1, có hình quay.</p><div class="quay" role="img" aria-label="Hình quay"></div>';
+      }
+    }
+    ve();
+  </script>
+</body>
+</html>
