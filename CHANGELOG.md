@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
 A new edition of the design system: styles that differ in shape, twenty themes, current web platform features with a floor, seven new blocks,
 and a gate that no longer says "ok" about something it did not measure.
 
@@ -39,6 +41,10 @@ and a gate that no longer says "ok" about something it did not measure.
 - Impeccable engine 0.1.27 → 0.1.55 (sees shadow DOM, adds `hover-layout-shift`), playwright-core 1.66.1, `@google/design.md` 0.5.0. Node.js 22 or later.
 - `hover-only` lists hidden controls as a touch device, then hovers with a mouse, in the normal browser. `text-zoom` also runs at phone width.
   `check-mod`: a run cut short is a hard failure. `kiem-mau` also reads the block that follows the system's dark mode (63 pairs per file).
+- `text-min` no longer fails a superscript, subscript or footnote number (`m²`, `H₂O`, `[12]`: up to four characters in `sup` or `sub`, in text of 12 px or
+  more, at least half its size). A label such as "New" in a `<sup>` still fails.
+- `check-mod` says `nothing to measure`, not `pass`, for a mod that drew nothing of its own in any mount; the checks that need a drawing read "not measured".
+- `doi-mau --ra` refuses to replace a file it did not make; add `--force`.
 - Finding ids of `hover-only`, `stress` long words and "failed to load" errors change once.
 
 ### Fixed

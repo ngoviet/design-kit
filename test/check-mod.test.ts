@@ -110,11 +110,18 @@ describe("check-mod with a stand-in claude (25/11/2026)", () => {
     expect(code).toBe(1);
   });
 
-  it("keeps passing a mod that drew nothing of its own (next(e)), and one with no ui.render", async () => {
+  it("does not say pass for a mod that drew nothing of its own (next(e)); one with no ui.render still has nothing to check", async () => {
     const blank = fakeMod(["AbovePrompt"], [drawing("AbovePrompt", 80, { type: "Box", children: [{ type: "Box", props: { key: "dk-engine" } }] })]);
     const a = await run(["check-mod", blank.dir, ...terminal], blank.env);
-    expect(a.out).toMatch(/^status: "pass: 0 distinct drawings/m);
+    expect(a.out).toMatch(/^status: "nothing to measure: .* drew nothing of its own in any mount, so its look was not checked"/m);
+    expect(a.out).not.toMatch(/^status: "?pass/m);
+    for (const id of ["render", "overflow", "contrast", "rows"]) expect(result(a.out, id), id).toBe("not measured");
+    // Mount được và test chạy được thì là đã đo.
+    for (const id of ["mount", "tests"]) expect(result(a.out, id), id).toBe("ok");
+    expect(a.out).toContain("mount the mod in a state where it shows something");
+    // Không có gì hỏng thì --strict cũng không đỏ.
     expect(a.code).toBeUndefined();
+    expect((await run(["check-mod", blank.dir, ...terminal, "--strict"], blank.env)).code).toBeUndefined();
     const none = fakeMod([], []);
     const b = await run(["check-mod", none.dir, ...terminal], none.env);
     expect(b.out).toMatch(/^status: "pass: nothing to check/m);
@@ -271,7 +278,7 @@ describe.skipIf(!hasClaude && !requireClaude)("check-mod on the fixture mod", ()
   });
   it.skipIf(!hasClaude)("a band that only wraps next(e) in a Box is not a drawing of the mod (22/12/2026)", async () => {
     const { out, code } = await run(["check-mod", "test/fixtures/mods/im-lang-boc", "--widths", "80", "--no-shots", "--strict"]);
-    expect(out).toMatch(/^status: "pass: 0 distinct drawings/m);
+    expect(out).toMatch(/^status: "nothing to measure: /m);
     expect(out).toContain("showed nothing of the mod");
     expect(code).toBeUndefined();
   });

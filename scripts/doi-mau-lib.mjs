@@ -1,7 +1,7 @@
 // Lõi đổi màu theo thương hiệu (dùng chung cho scripts/doi-mau.mjs và lệnh `design-kit doi-mau`).
 // Giữ cấu trúc hướng (nhịp, thang chữ, độ sáng nền); chỉ đổi sắc (hue) rồi dò lại độ sáng của màu nhấn
 // để mọi cặp vẫn đạt WCAG. Trả về CSS thay thế tương đương tokens/<hướng>.css.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { blocks, checkPairs, maxChroma, modes, ok, parse, wcag } from "./mau-lib.mjs";
@@ -13,6 +13,13 @@ const NEUTRAL = ["bg", "surface", "surface-2", "border", "border-strong", "text"
 export const HUONG = readdirSync(join(root, "tokens"))
   .filter((f) => f.endsWith(".css") && readFileSync(join(root, "tokens", f), "utf8").includes(`[data-dk="${f.slice(0, -4)}"]`))
   .map((f) => f.slice(0, -4));
+
+/** Tệp ở `file` có được ghi đè không cần hỏi: chưa có, rỗng, hay chính doi-mau sinh (dòng đầu). `trim` bỏ cả BOM. */
+export function ghiDeDuoc(file) {
+  if (!existsSync(file)) return true;
+  const dau = readFileSync(file, "utf8").trim();
+  return !dau || dau.startsWith("/* Sinh bằng: design-kit doi-mau ");
+}
 
 /**
  * @param {{ huong: string, nhan: number, trungTinh?: number }} o

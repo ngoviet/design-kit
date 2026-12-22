@@ -113,6 +113,11 @@ describe("pairs measured at 1280", () => {
 });
 
 describe("pairs measured at 390", () => {
+  it("text-min: a superscript, subscript or footnote number in readable text is not small text; a label hiding in <sup> is", async () => {
+    expect(await rows("so-mu-dung", "text-min")).toEqual([]);
+    expect(await rows("chi-so-tren-dung", "text-min")).toEqual([]);
+    expect((await ids("so-mu-sai", "text-min")).sort()).toEqual(["dai", "mot-minh", "nen", "nhan", "pinyin", "qua-nho", "trong-chu-nho"]);
+  });
   it("text-min: HTML labels inside a diagram that shrinks with the screen", async () => {
     const small = await rows("so-do-nhan-html-sai", "text-min", 390);
     expect(small).toHaveLength(4);

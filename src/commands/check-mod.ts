@@ -76,7 +76,7 @@ gates[3]:
   soft: rows (AbovePrompt taller than maxRows, or taller when narrow: text wraps instead of the band shrinking), text-cut (a Text not shown whole: ellipsis or clipped by overflow hidden), svg-terminal (an Svg on desktop is an empty box on the terminal: give the terminal a Text), hard-color (a hex/rgb color does not follow the person's light/dark theme; the nearest theme key is suggested), tests (a mod test failed while swept), axe moderate/minor
   human: open the screenshots (terminal: dark and light panels, the dashed line is the right edge)
 notes[5]:
-  In \`checks\`, skipped means this run could not measure it: its surface is not in --surfaces, or (ask-rows) ${ASK_COLUMNS} is not in --widths
+  In \`checks\`, skipped means this run could not measure it: its surface is not in --surfaces, or (ask-rows) ${ASK_COLUMNS} is not in --widths; not measured means the mod drew nothing of its own (it returned next(e) in every mount), and \`status\` then says "nothing to measure", not pass
   Theme keys (success, subtle, …) are measured with Claude Code's default dark and light themes, data/claude-themes.json (refresh: node scripts/claude-themes.mjs)
   The desktop page is an approximation of the app's renderer (8px a cell, caption 12px … title 22px, app background #faf9f5 / #262624): verdicts rest on what the mod sets itself (hex colors, SVG font sizes, source length, animation)
   Ink is upstream Ink 6, not Claude Code's fork: wrapping at the very edge can differ by a cell
@@ -371,8 +371,10 @@ export async function checkModCommand(args: string[], rt: Runtime): Promise<Reco
   const hard = all.filter((f) => f.gate === "hard").length;
   const distinct = (s: Surface) => new Set([...groups.values()].filter((g) => g.surface === s).map((g) => g.hash)).size;
   const total = distinct("terminal") + distinct("desktop");
+  // Mod chỉ trả lại phần vẽ gốc của app (next(e)) ở mọi lần mount: không có hình nào để đo, nên không nói "pass" (chủ quyết 22/12/2026).
+  const nothing = total === 0;
   const out: Record<string, unknown> = {
-    status: hard ? `fail: ${hard} hard finding(s) across ${total} distinct drawings` : `pass: ${total} distinct drawings, 0 hard failures`,
+    status: hard ? `fail: ${hard} hard finding(s) across ${total} distinct drawings` : nothing ? `nothing to measure: ${info.name} drew nothing of its own in any mount, so its look was not checked` : `pass: ${total} distinct drawings, 0 hard failures`,
     mod: `${info.name} ${info.version} (${label})`,
     renders: [
       surfaces.includes("terminal") ? `terminal: Ink ${k.version} at ${widths.join(",")} columns on dark ${termBg.dark} and light ${termBg.light}` : "",
@@ -393,13 +395,13 @@ export async function checkModCommand(args: string[], rt: Runtime): Promise<Reco
         const fromTests = new Set(gs.flatMap((g) => g.drawings.filter((d) => !d.generic).map((d) => d.test))).size;
         return { component, surface, distinct: new Set(gs.map((g) => g.hash)).size, from: `${fromTests} test(s)${gs.some((g) => g.drawings.some((d) => d.generic)) ? " + generic" : ""}` };
       })
-    : "0 drawings: no mount drew anything (read notes)";
+    : "0 drawings: no mount drew anything of the mod (read notes)";
   out["checks"] = CHECKS.map(([id, gate]) => {
     const of = (g: Gate) => all.filter((f) => f.check === id && f.gate === g).length;
     const h = of("hard");
     const s = of("soft");
     const skipped = (DESKTOP_ONLY.has(id) && !surfaces.includes("desktop")) || (TERMINAL_ONLY.has(id) && !surfaces.includes("terminal")) || (id === "ask-rows" && !widths.includes(ASK_COLUMNS));
-    return { check: id, gate, result: skipped ? "skipped" : h || s ? [h && `${h} hard`, s && `${s} soft`].filter(Boolean).join(", ") : "ok" };
+    return { check: id, gate, result: skipped ? "skipped" : h || s ? [h && `${h} hard`, s && `${s} soft`].filter(Boolean).join(", ") : nothing && id !== "mount" && id !== "tests" ? "not measured" : "ok" };
   });
   const shown = all.slice(0, limit).map((f) => ({ gate: f.gate, check: f.check, surface: f.surface, where: f.where, detail: f.detail, renders: compressRenders([...f.renders], widths) }));
   if (shown.length < all.length) out["count"] = `${shown.length} of ${all.length} total`;
@@ -421,6 +423,7 @@ export async function checkModCommand(args: string[], rt: Runtime): Promise<Reco
   if (all.some((f) => f.check === "contrast" && f.surface === "terminal")) help.push("Terminal contrast: color text with theme keys (success, warning, inactive…) so it follows the person's theme; a fixed hex has to pass on a dark and a light terminal both");
   if (all.some((f) => f.check === "hard-color")) help.push("hard-color: prefer a theme key; keep a hex only where the brand needs it, and check it on both terminals");
   if (all.some((f) => f.check === "svg-terminal")) help.push("svg-terminal: the terminal resolves Svg to an empty box, so a check like 'Svg' in ui does not pick the fallback; branch on e.surface");
+  if (nothing && !hard) help.push("Nothing was measured: mount the mod in a state where it shows something (seed the events or data it waits for in a test), then run check-mod again; --strict exits 0 here because nothing failed either");
   if (!info.tests.length) help.push("Write tests that mount each component in its real states (seed events, mock.clock): check-mod sweeps every mount, the generic mount only shows the empty state");
   if (shotsDir) help.push(`Open the screenshots under ${relative(rt.cwd, shotsDir).replace(/\\/g, "/")} and judge hierarchy before calling the mod done`);
   out["help"] = help;

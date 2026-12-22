@@ -970,6 +970,27 @@ describe("color commands", () => {
     expect(out).toContain("VALIDATION_ERROR");
     expect(code).toBe(2);
   });
+  it("doi-mau replaces its own file, but not one it did not make unless --force", async () => {
+    const mine = join(tmp, "giao-dien.css");
+    const goi = (...them: string[]) => run(["doi-mau", "--huong", "dem", "--nhan", "45", "--ra", "giao-dien.css", ...them]);
+    writeFileSync(mine, "body { margin: 0; }");
+    const chan = await goi();
+    expect(chan.code).toBe(2);
+    expect(chan.out).toContain("giao-dien.css exists and doi-mau did not make it, so nothing was written");
+    expect(chan.out).toContain("--force");
+    expect(readFileSync(mine, "utf8")).toBe("body { margin: 0; }");
+    expect((await goi("--force")).out).toContain("giao-dien.css (overwritten)");
+    // Tệp của chính nó, và tệp rỗng: ghi lại không cần cờ.
+    expect((await goi()).out).toContain("pass: 63 pairs");
+    writeFileSync(mine, "");
+    expect((await goi()).code).toBeUndefined();
+    mkdirSync(join(tmp, "thu-muc-css"), { recursive: true });
+    expect((await run(["doi-mau", "--huong", "dem", "--nhan", "45", "--ra", "thu-muc-css"])).out).toContain("is a folder");
+    // Script chạy tay cùng luật.
+    writeFileSync(mine, "body{}");
+    const tay = spawnSync(process.execPath, [join(root, "scripts", "doi-mau.mjs"), "--huong", "dem", "--nhan", "45", "--ra", mine], { encoding: "utf8" });
+    expect([tay.status, readFileSync(mine, "utf8")]).toEqual([2, "body{}"]);
+  });
   it("doi-mau without --ra is a usage error", async () => {
     const { out, code } = await run(["doi-mau", "--huong", "dem", "--nhan", "45"]);
     expect(out).toContain("--ra is required");
