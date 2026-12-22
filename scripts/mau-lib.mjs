@@ -16,7 +16,10 @@ export const PAIRS = [
   ["border-strong", "surface", 3], ["focus", "bg", 3], ["accent", "bg", 3],
 ];
 
-/** Khối sáng và tối của một hướng: { light: {tên: "oklch(...)"}, dark: {...} }. */
+/**
+ * Khối sáng và tối của một hướng, nguyên văn: { light: {tên: "oklch(...)"}, dark: {...} }. Cho doi-mau (chép lại đúng chuỗi cũ)
+ * và tao-design-md; muốn biết màu người dùng thật sự thấy thì dùng `modes`.
+ */
 export function blocks(css, huong) {
   const light = css.match(new RegExp(`\\[data-dk="${huong}"\\]\\s*\\{([^}]*)\\}`))?.[1];
   const dark = css.match(new RegExp(`\\[data-dk="${huong}"\\]\\[data-theme="dark"\\]\\s*\\{([^}]*)\\}`))?.[1];
@@ -24,6 +27,40 @@ export function blocks(css, huong) {
   if (light === undefined || dark === undefined) throw new Error(`no [data-dk="${huong}"]${light === undefined ? "" : '[data-theme="dark"]'} block in the file: wrong --huong?`);
   const vars = (s) => Object.fromEntries([...s.matchAll(/--([\w-]+):\s*(oklch\([^)]*\))/g)].map((m) => [m[1], m[2]]));
   return { light: vars(light), dark: vars(dark) };
+}
+
+const isColor = (v) => {
+  try {
+    new Color(v);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Màu ở từng chế độ, theo thứ tự đè của CSS: khối cùng bộ chọn thì khối sau thắng, khối tối đè lên khối sáng (bộ chọn mạnh hơn),
+ * token khối tối không nhắc tới thì lấy của khối sáng. `system-dark` là khối trong prefers-color-scheme, thứ người để máy ở chế
+ * độ tối nhận được: hai khối tối là hai bản chép, sửa một bản quên bản kia là chuyện thường (22/12/2026).
+ */
+export function modes(css, huong) {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const dk = `\\[data-dk=["']?${huong}["']?\\]`;
+  const read = (sel) => {
+    const found = [...bare.matchAll(new RegExp(`${sel}\\s*\\{([^}]*)\\}`, "g"))];
+    return found.length ? Object.fromEntries(found.flatMap((m) => [...m[1].matchAll(/--([\w-]+)\s*:\s*([^;]*)/g)].map((x) => [x[1], x[2].replace(/!important\s*$/, "").trim()]))) : undefined;
+  };
+  const light = read(dk);
+  const dark = read(`${dk}\\[data-theme=["']?dark["']?\\]`);
+  const auto = read(`${dk}:not\\(\\[data-theme=["']?light["']?\\]\\)`);
+  if (!light || !dark) throw new Error(`no [data-dk="${huong}"]${light ? '[data-theme="dark"]' : ""} block in the file: wrong --huong?`);
+  // var(--x) trỏ tới token khác trong cùng chế độ; vòng lặp thì dừng sau vài bước.
+  const settle = (v) => Object.fromEntries(Object.entries(v).map(([k, raw]) => {
+    let s = raw;
+    for (let i = 0, m; i < 6 && (m = /^var\(\s*--([\w-]+)\s*\)$/.exec(s)); i++) s = v[m[1]] ?? "";
+    return [k, s];
+  }));
+  return { light: settle(light), dark: settle({ ...light, ...dark }), ...(auto ? { "system-dark": settle({ ...light, ...auto }) } : {}) };
 }
 
 export const wcag = (fg, bg) => new Color(bg).contrast(new Color(fg), "WCAG21");
@@ -51,7 +88,8 @@ export function checkPairs(sets) {
   for (const [mode, v] of Object.entries(sets)) {
     for (const [fg, bg, min] of PAIRS) {
       total++;
-      if (!v[fg] || !v[bg]) { fails.push({ mode, pair: `${fg}/${bg}`, wcag: "thiếu token" }); continue; }
+      const bad = [fg, bg].find((k) => !v[k] || !isColor(v[k]));
+      if (bad) { fails.push({ mode, pair: `${fg}/${bg}`, wcag: v[bad] ? `cannot read --${bad}: ${v[bad].slice(0, 60)}` : `missing token --${bad}` }); continue; }
       const w = wcag(v[fg], v[bg]);
       const out = !inGamut(v[fg]) || !inGamut(v[bg]);
       if (w < min || out) fails.push({ mode, pair: `${fg}/${bg}`, wcag: `${w.toFixed(2)}${out ? " (out of sRGB gamut)" : ""}` });

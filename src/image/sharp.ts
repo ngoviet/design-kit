@@ -9,10 +9,17 @@ export interface EdgeWidth {
 }
 
 /**
+ * Bước nhỏ hơn ngần này lần bước dốc nhất của chính cạnh đó thì cạnh đã hết. Đi tới tận cực trị cục bộ như bản gốc thì gợn mờ
+ * quanh cạnh của JPEG, WebP cũng được đếm, và mọi ảnh nén có mất mát đều bị gọi là "phóng to" (22/12/2026).
+ */
+const STEP = 0.3;
+
+/**
  * Bề rộng cạnh theo Marziliano và cộng sự (2002), "A no-reference perceptual blur metric": tại mỗi điểm cạnh, đi dọc
  * dòng quét tới cực tiểu và cực đại cục bộ hai bên; khoảng cách giữa chúng là bề rộng cạnh. Chỉ lấy cạnh mạnh (≥ một
  * nửa độ dốc ở phân vị 99), để chuyển sắc mềm có chủ ý không bị tính là nhoè. Đo cả hàng lẫn cột.
- * Hình vẽ véc-tơ sắc: 1–2 điểm. Ảnh phóng to ×2 từ bản nhỏ: khoảng 3; ×4: khoảng 5.
+ * Đo 22/12/2026: hình vẽ và ảnh thu nhỏ từ bản lớn, PNG hay JPEG/WebP q75–95: 1,7–2,7 điểm. Phóng to ×1,5: 3,2–4,0; ×2: 3,6–4,3;
+ * ×3: 5,8–6,3; ×4: 7,0. Ảnh vốn mềm (nền mờ, ảnh dựng 3D) chưa hề phóng: 3,1–4,4.
  */
 export function edgeWidth(gray: Float64Array, w: number, h: number): EdgeWidth {
   const widths: number[] = [];
@@ -30,11 +37,12 @@ export function edgeWidth(gray: Float64Array, w: number, h: number): EdgeWidth {
         const gl = k > 1 ? Math.abs(at(k, s) - at(k - 2, s)) : 0;
         const gr = k < n - 2 ? Math.abs(at(k + 2, s) - at(k, s)) : 0;
         if (Math.abs(g) < gl || Math.abs(g) <= gr) continue;
-        const up = g > 0;
+        const dir = g > 0 ? 1 : -1;
+        const min = STEP * Math.max(dir * (at(k + 1, s) - at(k, s)), dir * (at(k, s) - at(k - 1, s)));
         let a = k;
-        while (a > 0 && k - a < 24 && (up ? at(a - 1, s) < at(a, s) : at(a - 1, s) > at(a, s))) a--;
+        while (a > 0 && k - a < 24 && dir * (at(a, s) - at(a - 1, s)) > min) a--;
         let b = k;
-        while (b < n - 1 && b - k < 24 && (up ? at(b + 1, s) > at(b, s) : at(b + 1, s) < at(b, s))) b++;
+        while (b < n - 1 && b - k < 24 && dir * (at(b + 1, s) - at(b, s)) > min) b++;
         widths.push(b - a);
       }
     }

@@ -22,6 +22,8 @@ export interface Palette {
   swatches: Swatch[];
   /** Phần mực đặc không thuộc màu nào của bảng: chuyển sắc, kết cấu, ảnh chụp. */
   blend: number;
+  /** Phần mực đặc nằm trên chuyển sắc chậm (trời chiều, vầng sáng): từng quãng ngắn thì phẳng, cả vùng thì không. */
+  slow: number;
   /** Chỉ số màu của bảng cho mỗi điểm mực đặc (−1: không thuộc màu nào hoặc không phải mực đặc). */
   index: Int32Array;
 }
@@ -171,8 +173,63 @@ export function palette(bm: Bitmap, ink: Ink): Palette {
   return {
     swatches: keep.map(({ c, share }) => ({ hex: toHex(...c.rgb), lab: c.lab, share, y: luminance(...c.rgb) })),
     blend: (blend + minor) / total,
+    slow: slowGradient(w, h, interior, gradient, labAt) / total,
     index: idx,
   };
+}
+
+/**
+ * Số điểm nằm trên chuyển sắc quá chậm để thấy ở quãng 8 điểm: đo trên ô 8×8 (trung bình cả ô nên nhiễu JPEG triệt tiêu), màu đổi
+ * đều qua 8 ô liền nhau cùng một vùng. Ảnh hoàng hôn từng bị gọi là "hình phẳng 3 màu lưu JPEG" (22/12/2026).
+ */
+function slowGradient(w: number, h: number, interior: Uint8Array, counted: Uint8Array, labAt: (p: number) => Lab): number {
+  const S = 8;
+  const cw = Math.floor(w / S);
+  const ch = Math.floor(h / S);
+  const cells = new Array<{ lab: Lab; n: number } | undefined>(cw * ch);
+  for (let cy = 0; cy < ch; cy++) {
+    for (let cx = 0; cx < cw; cx++) {
+      const sum: Lab = [0, 0, 0];
+      let inside = 0;
+      let fresh = 0;
+      for (let y = cy * S; y < (cy + 1) * S; y++) {
+        for (let x = cx * S; x < (cx + 1) * S; x++) {
+          const p = y * w + x;
+          if (!interior[p]) continue;
+          inside++;
+          if (!counted[p]) fresh++;
+          const c = labAt(p);
+          for (let i = 0; i < 3; i++) sum[i]! += c[i]!;
+        }
+      }
+      if (inside >= 0.6 * S * S) cells[cy * cw + cx] = { lab: sum.map((v) => v / inside) as Lab, n: fresh };
+    }
+  }
+  let slow = 0;
+  for (let cy = 0; cy < ch; cy++) {
+    for (let cx = 0; cx < cw; cx++) {
+      const c = cells[cy * cw + cx];
+      if (!c) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const line: Lab[] = [c.lab];
+        for (let k = 1; k <= S; k++) {
+          const x = cx + dx * k;
+          const y = cy + dy * k;
+          const q = x >= 0 && y >= 0 && x < cw && y < ch ? cells[y * cw + x] : undefined;
+          if (!q || labDist(q.lab, line[k - 1]!) > 0.03) break;
+          line.push(q.lab);
+        }
+        if (line.length <= S) continue;
+        const far = labDist(line[0]!, line[S]!);
+        const half = labDist(line[0]!, line[S / 2]!);
+        if (far > 0.015 && half > 0.25 * far && half < 0.75 * far) {
+          slow += c.n;
+          break;
+        }
+      }
+    }
+  }
+  return slow;
 }
 
 export interface OnBg {
@@ -225,7 +282,9 @@ const RIM = 3;
  * trắng, viền của hình tròn mới cần. Lấy mẫu tối đa ~40 nghìn điểm cho nhanh.
  * `upscale`: số điểm tham chiếu ứng với một điểm ảnh gốc (ảnh điểm nhỏ bị phóng có làm mịn). Mép của ảnh đó là một
  * dải pha màu rộng chừng `upscale` điểm, nên dải viền bắt đầu sau nửa dải pha đó (icon PNG 64 px đỏ trên trắng, tỉ số
- * thật 6:1, từng bị đo 1,66:1 và dính lỗi cứng). Dải đó trống (nét quá mảnh) thì đo như cũ.
+ * thật 6:1, từng bị đo 1,66:1 và dính lỗi cứng), và mỗi điểm viền lấy màu của điểm sâu nhất trong hình quanh nó: ở favicon 16 px
+ * cả nét chỉ rộng hai điểm ảnh gốc, chỗ nào cũng còn pha (chữ trắng trên #8b5cf6 là 4,23:1, từng đo 2,39). Dải đó trống (nét
+ * quá mảnh) thì đo như cũ.
  */
 export function contrastOn(bm: Bitmap, ink: Ink, bgRgb: [number, number, number], bgName: string, upscale = 1): OnBg | undefined {
   const skip = upscale > 1 ? Math.ceil(upscale / 2) : 0;
@@ -246,9 +305,19 @@ function rimContrast(bm: Bitmap, ink: Ink, bgRgb: [number, number, number], bgNa
   const lo = skip * skip;
   const hi = (skip + RIM) * (skip + RIM);
   const inRim = (p: number) => toBg[p]! > lo && toBg[p]! <= hi;
+  // Điểm sâu nhất trong hình cách p không quá một điểm ảnh gốc; dò thưa 1/8 điểm gốc cho nhanh.
+  const reach = 2 * skip;
+  const hop = Math.max(1, Math.floor(reach / 8));
+  const core = (x: number, y: number, p: number): number => {
+    let best = p;
+    for (let yy = Math.max(0, y - reach); yy <= Math.min(bm.h - 1, y + reach); yy += hop) {
+      for (let xx = Math.max(0, x - reach); xx <= Math.min(bm.w - 1, x + reach); xx += hop) if (toBg[yy * bm.w + xx]! > toBg[best]!) best = yy * bm.w + xx;
+    }
+    return best;
+  };
   let rimCount = 0;
   for (let p = 0; p < n; p++) if (!bgSet[p] && inRim(p)) rimCount++;
-  const step = Math.max(1, Math.floor(rimCount / 40000));
+  const step = Math.max(1, Math.floor(rimCount / (skip ? 4000 : 40000)));
   let seen = 0;
   let wsum = 0;
   let csum = 0;
@@ -263,7 +332,8 @@ function rimContrast(bm: Bitmap, ink: Ink, bgRgb: [number, number, number], bgNa
     if (c < 0.5 || (!inRim(p) && !edge)) continue;
     if (seen++ % step) continue;
     const d = bm.data;
-    const [r, g, b] = ink.mode === "alpha" ? over(d[p * 4]!, d[p * 4 + 1]!, d[p * 4 + 2]!, d[p * 4 + 3]!, base) : [d[p * 4]!, d[p * 4 + 1]!, d[p * 4 + 2]!];
+    const q = skip ? core(x, y, p) : p;
+    const [r, g, b] = ink.mode === "alpha" ? over(d[q * 4]!, d[q * 4 + 1]!, d[q * 4 + 2]!, d[q * 4 + 3]!, base) : [d[q * 4]!, d[q * 4 + 1]!, d[q * 4 + 2]!];
     const rt = ratio(luminance(r, g, b), ybAt(p));
     wsum += c;
     csum += c * contrastCredit(rt);

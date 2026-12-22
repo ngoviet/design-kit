@@ -945,10 +945,10 @@ describe("color commands", () => {
   }
   it("doi-mau writes a token file that still passes every pair, kiem-mau confirms it", async () => {
     const a = await run(["doi-mau", "--huong", "dem", "--nhan", "45", "--trung-tinh", "60", "--ra", "dem.css"]);
-    expect(a.out).toContain("pass: 42 pairs");
+    expect(a.out).toContain("pass: 63 pairs");
     expect(readFileSync(join(tmp, "dem.css"), "utf8")).toContain("--trung-tinh 60");
     const b = await run(["kiem-mau", "dem.css", "--huong", "dem"]);
-    expect(b.out).toContain("pass: 42 pairs");
+    expect(b.out).toContain("pass: 63 pairs");
   });
   it.each([["dem", 250], ["giay", 240], ["dam", 40]] as const)("doi-mau --trung-tinh also moves the shadows of %s (hue %i)", async (huong, goc) => {
     const shadows = (css: string) => [...css.matchAll(/--shadow-\d:[^;]*oklch\(([^)]*)\)/g)].map((m) => m[1]!);
@@ -961,7 +961,7 @@ describe("color commands", () => {
   it("doi-mau stays inside sRGB at hues where rounding used to push chroma out (dem 20, 250)", async () => {
     for (const h of ["20", "250"]) {
       const a = await run(["doi-mau", "--huong", "dem", "--nhan", h, "--ra", `dem-${h}.css`]);
-      expect(a.out).toContain("pass: 42 pairs");
+      expect(a.out).toContain("pass: 63 pairs");
     }
   });
   it("kiem-mau with the wrong --huong says which block is missing", async () => {
@@ -988,6 +988,6 @@ describe("installed next to other packages", () => {
     const r = spawnSync(process.execPath, [join(pkg, "scripts", "kiem-cap-mau.mjs")], { encoding: "utf8", cwd: d, env: { ...process.env, DK_COLORJS: undefined } });
     rmSync(d, { recursive: true, force: true });
     expect(r.stderr).toBe("");
-    expect(r.stdout).toContain("126 cặp");
+    expect(r.stdout).toContain("189 cặp");
   });
 });

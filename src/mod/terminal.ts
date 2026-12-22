@@ -88,9 +88,15 @@ function textProps(p: Record<string, unknown>, scheme: Scheme): Record<string, u
   if (p["backgroundColor"] !== undefined) o["backgroundColor"] = color(p["backgroundColor"], scheme);
   if (p["bold"] === true || p["weight"] === "bold" || p["weight"] === "semibold") o["bold"] = true;
   for (const k of ["italic", "underline", "strikethrough", "inverse"]) if (p[k] === true) o[k] = true;
-  if (typeof p["wrap"] === "string" && WRAPS.has(p["wrap"])) o["wrap"] = p["wrap"];
+  // Terminal vẽ `clip` với dấu "…", và maxLines={1} là giữ một hàng: cả hai là truncate-end của Ink.
+  if (p["wrap"] === "clip") o["wrap"] = "truncate-end";
+  else if (typeof p["wrap"] === "string" && WRAPS.has(p["wrap"])) o["wrap"] = p["wrap"];
+  if (p["maxLines"] === 1 && (o["wrap"] ?? "wrap") === "wrap") o["wrap"] = "truncate-end";
   return o;
 }
+
+/** Nhãn đứng trước ô nhập và ô chọn. */
+const label = (p: Record<string, unknown>): string => (typeof p["label"] === "string" ? p["label"] : "");
 
 /** Chữ một phần tử không phải Box/Text hiện ra trên terminal (Button `[ label ]`, Input, Code…). */
 function leafText(n: DrawNode): string {
@@ -101,17 +107,18 @@ function leafText(n: DrawNode): string {
       return p["plain"] === true ? label : `[ ${label} ]`;
     }
     case "Input":
-      return `${typeof p["prefix"] === "string" ? p["prefix"] : ""}${String(p["value"] ?? p["placeholder"] ?? "")}`;
-    case "Code":
+      return `${label(p)}${String(p["value"] ?? p["placeholder"] ?? "")}`;
     case "Markdown":
+      return typeof p["text"] === "string" ? p["text"] : textOf(n);
+    case "Code":
       return typeof p["source"] === "string" ? (p["source"] as string) : textOf(n);
     case "Select": {
       const opts = Array.isArray(p["options"]) ? (p["options"] as Array<{ value?: unknown; label?: unknown }>) : [];
       const hit = opts.find((x) => x.value === p["value"]) ?? opts[0];
-      return hit ? String(hit.label ?? hit.value ?? "") : "";
+      return `${label(p)}${hit ? String(hit.label ?? hit.value ?? "") : ""}`;
     }
     case "Link":
-      return textOf(n) || String(p["url"] ?? "");
+      return textOf(n) || String(p["label"] ?? p["href"] ?? "");
     default:
       return textOf(n);
   }
@@ -133,27 +140,40 @@ function textLines(n: DrawNode): DrawNode[] {
   return lines.map((children) => ({ ...n, children }));
 }
 
-function toInk(c: Child, k: InkKit, scheme: Scheme, inText: boolean, key: number, scroll = false): unknown {
+/** Số hàng ít nhất mà chữ chiếm trong `cols` cột (chưa tính chỗ ngắt giữa từ): vượt số này thì chắc chắn dài hơn. */
+const rowsAtLeast = (s: string, cols: number): number => s.split("\n").reduce((a, l) => a + Math.max(1, Math.ceil(stringWidth(l) / cols)), 0);
+
+/** `cols`: số cột nhiều nhất mà phần này có thể rộng (cả khung vẽ, hay Box gần nhất có width là số). */
+function toInk(c: Child, k: InkKit, scheme: Scheme, inText: boolean, key: number, cols: number, scroll = false): unknown {
   if (typeof c === "string") return inText ? c : k.h(k.Text, { key, ...(scroll ? { wrap: "truncate-end" } : {}) }, c);
   const p = c.props ?? {};
   const inner = c.type === "Box" ? scrolls(p, scroll) : scroll;
-  const children = (inside: boolean) => kids(c).map((x, i) => toInk(x, k, scheme, inside, i, inner));
+  const room = c.type === "Box" && typeof p["width"] === "number" && p["width"] > 0 ? Math.min(cols, p["width"]) : cols;
+  const children = (inside: boolean) => kids(c).map((x, i) => toInk(x, k, scheme, inside, i, room, inner));
   if (c.type === "Text") {
     const tp = textProps(p, scheme);
     if (scroll && !inText && (tp["wrap"] ?? "wrap") === "wrap") {
-      const lines = textLines(c).map((l, i) => k.h(k.Text, { key: key + i, ...tp, wrap: "truncate-end" }, ...(textOf(l) ? kids(l).map((x, j) => toInk(x, k, scheme, true, j)) : [" "])));
+      const lines = textLines(c).map((l, i) => k.h(k.Text, { key: key + i, ...tp, wrap: "truncate-end" }, ...(textOf(l) ? kids(l).map((x, j) => toInk(x, k, scheme, true, j, cols)) : [" "])));
       return lines.length > 1 ? k.h(k.Box, { key, flexDirection: "column" }, ...lines) : lines[0];
     }
-    return k.h(k.Text, { key, ...tp }, ...children(true));
+    const text = k.h(k.Text, { key, ...tp }, ...children(true));
+    // maxLines ≥ 2: Ink không có, nên cắt bằng hộp cao đúng ngần ấy hàng, chỉ khi chữ chắc chắn dài hơn. Trong một cột
+    // hẹp do flex chia thì không biết trước bề rộng: để nguyên như mod không đặt maxLines.
+    const cap = p["maxLines"];
+    if (!inText && typeof cap === "number" && cap >= 2 && (tp["wrap"] ?? "wrap") === "wrap" && rowsAtLeast(textOf(c), cols) > cap) return k.h(k.Box, { key, height: cap, overflowY: "hidden" }, text);
+    return text;
   }
   if (inText) return leafText(c); // Ink không cho Box nằm trong Text: lấy chữ của nó.
   if (c.type === "Box") return k.h(k.Box, { key, ...boxProps(p, scheme) }, ...children(false));
   if (c.type === "Svg" || c.type === "Client" || c.type === "Raster" || c.type === "Image") {
-    // Terminal không có Svg (engine đã đổi thành hộp rỗng); Client/Raster/Image: giữ chỗ theo kích thước nếu có.
+    // Terminal không có Svg (engine đã đổi thành hộp rỗng). Image, Raster giữ chỗ theo columns × rows, Client theo
+    // width × height. Terminal không vẽ được ảnh thì hiện `alt` mờ ở đúng chỗ đó, nên chữ của nó cũng nằm trong khung.
     const size: Record<string, unknown> = {};
-    if (typeof p["width"] === "number") size["width"] = p["width"];
-    if (typeof p["height"] === "number") size["height"] = p["height"];
-    return k.h(k.Box, { key, ...size });
+    const [w, h] = c.type === "Client" ? [p["width"], p["height"]] : [p["columns"], p["rows"]];
+    if (typeof w === "number") size["width"] = w;
+    if (typeof h === "number") size["height"] = h;
+    const alt = c.type === "Image" && typeof p["alt"] === "string" && p["alt"].trim() ? [k.h(k.Text, { key: 0, color: inactive(scheme) }, p["alt"])] : [];
+    return k.h(k.Box, { key, ...(c.type === "Client" ? {} : { flexShrink: 0 }), ...size, overflowX: "hidden", overflowY: "hidden" }, ...alt);
   }
   const tp: Record<string, unknown> = { key };
   if (c.type === "Button") {
@@ -183,7 +203,7 @@ export function renderTerm(tree: DrawNode, columns: number, scheme: Scheme, k: I
   let out = "";
   let error: string | undefined;
   try {
-    out = k.renderToString(toInk(tree, k, scheme, false, 0), { columns });
+    out = k.renderToString(toInk(tree, k, scheme, false, 0, columns), { columns });
   } catch (e) {
     error = (e as Error).message.split("\n")[0];
   }
@@ -262,7 +282,7 @@ export function textCuts(tree: DrawNode, r: TermRender): Cut[] {
       const raw = n.type === "Button" ? leafText(n) : textOf(n);
       const t = norm(raw);
       // Chữ đặt wrap khác "wrap" (truncate, end…) không bao giờ xuống hàng: hàng dưới khớp phần thiếu chỉ là tình cờ.
-      const wraps = n.type === "Button" || (!scroll && (n.props?.["wrap"] ?? "wrap") === "wrap");
+      const wraps = n.type === "Button" || (!scroll && (n.props?.["wrap"] ?? "wrap") === "wrap" && n.props?.["maxLines"] !== 1);
       if (t.length >= 2 && !r.plain.some((l) => l.includes(t)) && !joined.includes(t) && !(wraps && wrapsWhole(raw, (grid ??= r.plain.map(cellsOf))))) {
         let len = t.length - 1;
         while (len > 0 && !joined.includes(t.slice(0, len))) len--;

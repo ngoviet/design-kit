@@ -9,7 +9,7 @@ import { launchBrowser } from "../browser.js";
 import { fail } from "../errors.js";
 import { probePage, settleAnimations } from "../probe.js";
 import type { Runtime } from "../runtime.js";
-import { collectDrawings, inspectMod, type RunResult } from "../mod/collect.js";
+import { claudeVersion, collectDrawings, inspectMod, type RunResult } from "../mod/collect.js";
 import { fmtRatio, loadThemes, TERM_BG } from "../mod/colors.js";
 import { CELL_PX, DESK, desktopDoc, desktopHtml, desktopSlot } from "../mod/desktop.js";
 import { ASK_COLUMNS, ASK_ROWS, engineRules, type Gate } from "../mod/rules.js";
@@ -72,7 +72,7 @@ flags[10]:
   --strict: exit 1 when there is a hard failure
   --keep: keep the temporary copies of the mod (paths in notes)
 gates[3]:
-  hard: mount (the surface refused the tree the mod returned, so the engine draws its own instead; or the mod hooks ui.render and not one drawing came back, so nothing was measured), render (Ink could not lay the tree out), svg-source (Svg source over 131072 characters or no alt), raster-size (terminal Image pixels outside 1–2048 inline, 1–4096 from a file), ask-rows (an AskUserQuestion tree over ${ASK_ROWS.terminal} rows on the terminal at ${ASK_COLUMNS} columns; the engine's limit of ${ASK_ROWS.desktop} on desktop is not measured), overflow (a terminal line wider than the columns: the terminal wraps it; desktop content wider than its slot), contrast (text under 4.5:1, a lone symbol under 3:1, on a dark or light terminal or on desktop via axe; APCA Lc printed beside; soft on desktop when both colors are the app's or a theme key's, which the desktop page only guesses), text-min (desktop text under 12px, SVG text measured as drawn), motion (Svg animation that keeps running under prefers-reduced-motion, SMIL always does), axe serious/critical
+  hard: mount (the surface refused the tree the mod returned, so the engine draws its own instead; or the mod hooks ui.render and not one drawing came back, so nothing was measured), tests (a run was stopped at its time limit, 600 s or DK_MOD_TIMEOUT=<s>, so not every test was measured; soft when a mod test failed while swept), render (Ink could not lay the tree out), svg-source (Svg source over 131072 characters or no alt), raster-size (terminal Image pixels outside 1–2048 inline, 1–4096 from a file), ask-rows (an AskUserQuestion tree over ${ASK_ROWS.terminal} rows on the terminal at ${ASK_COLUMNS} columns; the engine's limit of ${ASK_ROWS.desktop} on desktop is not measured), overflow (a terminal line wider than the columns: the terminal wraps it; desktop content wider than its slot), contrast (text under 4.5:1, a lone symbol under 3:1, on a dark or light terminal or on desktop via axe; APCA Lc printed beside; soft on desktop when both colors are the app's or a theme key's, which the desktop page only guesses), text-min (desktop text under 12px, SVG text measured as drawn), motion (Svg animation that keeps running under prefers-reduced-motion, SMIL always does), axe serious/critical
   soft: rows (AbovePrompt taller than maxRows, or taller when narrow: text wraps instead of the band shrinking), text-cut (a Text not shown whole: ellipsis or clipped by overflow hidden), svg-terminal (an Svg on desktop is an empty box on the terminal: give the terminal a Text), hard-color (a hex/rgb color does not follow the person's light/dark theme; the nearest theme key is suggested), tests (a mod test failed while swept), axe moderate/minor
   human: open the screenshots (terminal: dark and light panels, the dashed line is the right edge)
 notes[5]:
@@ -103,7 +103,7 @@ const FLAGS: Record<string, FlagSpec> = {
 const CHECKS: Array<[string, Gate]> = [
   ["mount", "hard"], ["render", "hard"], ["svg-source", "hard"], ["raster-size", "hard"], ["ask-rows", "hard"], ["overflow", "hard"],
   ["contrast", "hard"], ["text-min", "hard"], ["motion", "hard"], ["axe", "hard"],
-  ["rows", "soft"], ["text-cut", "soft"], ["svg-terminal", "soft"], ["hard-color", "soft"], ["tests", "soft"],
+  ["tests", "hard"], ["rows", "soft"], ["text-cut", "soft"], ["svg-terminal", "soft"], ["hard-color", "soft"],
 ];
 
 /** Phép đo chỉ chạy trên một surface: chạy thiếu surface đó thì in "skipped", không phải "ok" (25/11/2026). */
@@ -206,6 +206,10 @@ export async function checkModCommand(args: string[], rt: Runtime): Promise<Reco
   for (const n of [...hookFailed].slice(0, 4)) notes.push(`not drawn: ${n}`);
   const defaultRun = runs.find((r) => r.run === "default");
   for (const f of defaultRun?.failures ?? []) add("soft", "tests", "-", f.test.slice(0, 80), f.error || "failed", "default run");
+  // Lượt bị dừng thì phần sau chưa được đo: không phải "pass" (22/12/2026: một mod treo 600 s từng được "pass").
+  for (const r of runs) {
+    if (r.stoppedAfter !== undefined) add("hard", "tests", "-", `run ${r.run}`, `stopped after ${r.stoppedAfter} s before its tests had finished, so not every test was measured: find the test that never ends (a loop with no await outlasts its own timeout)`, `${r.run} run`);
+  }
   for (const r of runs) if (r.broken) notes.push(`run ${r.run}: no test ran (${r.broken})`);
   // Mod có ui.render mà không cây nào về: chưa đo gì thì không được báo "pass" (25/11/2026). Cây rỗng (mod trả next(e))
   // là đã mount được, không tính ở đây.
@@ -269,7 +273,7 @@ export async function checkModCommand(args: string[], rt: Runtime): Promise<Reco
         const named = h.fg.kind === "named" ? "; a named color, its shade depends on the terminal palette" : "";
         const fgName = h.fg.value && h.fg.value !== h.fgCss ? `${h.fg.value} (${h.fgCss})` : h.fgCss;
         const ck = `${g.component}|${h.fgCss}|${h.bg}|${h.need}`;
-        const c = contrastGroups.get(ck) ?? { component: g.component, texts: new Set<string>(), detail: `${fgName} on ${h.bg}: ${fmtRatio(h.ratio)}, needs ${h.need}:1 (${h.need === 3 ? "a lone symbol" : "text"}); APCA Lc ${h.lc.toFixed(1)}${named}`, renders: new Set<string>() };
+        const c = contrastGroups.get(ck) ?? { component: g.component, texts: new Set<string>(), detail: `${fgName} on ${h.bg}: ${fmtRatio(h.ratio)}, needs ${h.need}:1 (${h.need === 3 ? "a lone symbol" : "text"}); APCA Lc ${h.lc.toFixed(1)}${named}${h.fg.value === "subtle" && h.fg.kind === "theme" ? "; subtle is for borders and decoration: use inactive for quiet text" : ""}`, renders: new Set<string>() };
         c.texts.add(h.text);
         c.renders.add(`${scheme}/${g.columns}`);
         contrastGroups.set(ck, c);
@@ -322,7 +326,8 @@ export async function checkModCommand(args: string[], rt: Runtime): Promise<Reco
     list.sort((a, b) => a.columns - b.columns);
     const wide = list[list.length - 1]!;
     const grown = list.filter((x) => x.rows > wide.rows);
-    if (grown.length) add("soft", "rows", "terminal", "AbovePrompt", `${wide.rows} row(s) at ${wide.columns} columns, ${Math.max(...grown.map((x) => x.rows))} when narrow: text wraps instead of the band shrinking`, widthRanges(grown.map((x) => x.columns), widths));
+    // Mỗi bề rộng một lần ghi: hai lượt ngôn ngữ gộp thành một dải, không nối hai chuỗi dải (22/12/2026).
+    for (const g of grown) add("soft", "rows", "terminal", "AbovePrompt", `${wide.rows} row(s) at ${wide.columns} columns, ${Math.max(...grown.map((x) => x.rows))} when narrow: text wraps instead of the band shrinking`, `${g.columns}`);
   }
   // Svg trên desktop thành hộp rỗng trên terminal.
   const byMount = new Map<string, { terminal?: Drawing; desktop?: Drawing }>();
@@ -404,7 +409,9 @@ export async function checkModCommand(args: string[], rt: Runtime): Promise<Reco
     notes.push(`ask-rows skipped: it counts rows on the terminal at ${ASK_COLUMNS} columns; ${need}`);
   }
   if (blank) notes.push(`${blank} drawing(s) showed nothing of the mod (it returned next(e)): not measured`);
-  notes.push(`theme colors: ${loadThemes().source}`);
+  const installed = claudeVersion(rt.env);
+  const table = /Claude Code ([\d.]+)/.exec(loadThemes().source)?.[1];
+  notes.push(`theme colors: ${loadThemes().source}${installed && installed !== table ? `; the installed Claude Code is ${installed}: if its colors differ, verdicts on theme-key text are off (refresh: node scripts/claude-themes.mjs)` : ""}`);
   notes.push(`collected ${drawings.length} drawings in ${(collectMs / 1000).toFixed(1)} s`);
   if (shotsDir) notes.push(`screenshots: ${relative(rt.cwd, shotsDir).replace(/\\/g, "/")} (${shots}), with the desktop pages as .html`);
   out["notes"] = notes;

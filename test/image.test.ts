@@ -192,7 +192,7 @@ describe("edgeWidth: blur (Marziliano 2002)", () => {
 const base = (over: Partial<Measures>): Measures => ({
   kind: "icon", format: "svg", bytes: 300, nw: 24, nh: 24, vector: true, inkMode: "alpha", visible: true, loss: [], compression: 0.02,
   colors: 1, swatches: [{ hex: "#000000", share: 1 }], blend: 0, mono: { pairs: [] }, colorfulness: 0, native: 24, stroke: 2,
-  svg: { stretch: false, elements: 3, paths: 2, commands: 10, textCount: 0, texts: [], rasters: 0, external: [], scripts: 0, handlers: [], jsLinks: 0, foreign: 0, colors: [], currentColor: true, strokeWidths: ["2"], title: false, longNumbers: 0, numbers: 20, animated: false, viewBox: "0 0 24 24" },
+  svg: { stretch: false, elements: 3, paths: 2, commands: 10, textCount: 0, texts: [], rasters: 0, external: [], scripts: 0, handlers: [], jsLinks: 0, foreign: 0, colors: [], currentColor: true, strokeWidths: ["2"], title: false, longNumbers: 0, numbers: 20, animated: false, symbols: 0, darkMode: false, viewBox: "0 0 24 24" },
   ...over,
 });
 
@@ -224,6 +224,12 @@ describe("scoreImage", () => {
     const s = scoreImage(raster);
     expect(s.findings.map((f) => f.check)).toEqual(expect.arrayContaining(["vector", "resolution"]));
     expect(s.findings.find((f) => f.check === "resolution")?.gate).toBe("hard");
+  });
+  it("the grayscale finding claims only what was measured: lightness, not color blindness (22/12/2026)", () => {
+    const s = scoreImage(base({ kind: "logo", colors: 2, mono: { credit: 0, pairs: [{ a: "#e0f0fa", b: "#ffc84e", ratio: 1.32, weight: 1 }] } }));
+    const mono = s.findings.find((f) => f.check === "mono")!.detail;
+    expect(mono).toContain("in grayscale they merge");
+    expect(mono).not.toContain("color-blind");
   });
   it("grades", () => {
     expect([grade(90), grade(75), grade(55), grade(20)]).toEqual(["good", "fair", "weak", "poor"]);

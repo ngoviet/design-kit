@@ -28,7 +28,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
     env:
       # Bản Claude Code mà data/claude-themes.json đã đọc màu theme. Nâng bản thì chạy lại scripts/claude-themes.mjs.
-      CLAUDE_CODE_VERSION: 2.1.311
+      CLAUDE_CODE_VERSION: 2.1.354
       DISABLE_AUTOUPDATER: "1"
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
       # Thiếu `claude` thì test check-mod trượt, không lặng lẽ bỏ qua: xanh phải nghĩa là đã chạy.
