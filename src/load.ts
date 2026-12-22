@@ -1,6 +1,6 @@
 import type { Browser, BrowserContext, BrowserContextOptions, Page } from "playwright-core";
 import { sha } from "./cache.js";
-import { probeVisible } from "./probe.js";
+import { installVitals, probeVisible } from "./probe.js";
 import { LATE_MS, type NetWatch, settlePage, watchNetwork } from "./settle.js";
 
 /**
@@ -86,6 +86,8 @@ export async function withPage<T>(browser: Browser, url: string, options: Browse
     hashed = async () => (net.inflight() ? undefined : Promise.race([bodies(), new Promise<void>((ok) => setTimeout(ok, 2_000))]));
     const errs: string[] = [];
     page.on("pageerror", (e) => errs.push(uncaught(e)));
+    // Ghi các host của shadow root đóng: thiếu nó thì trang vẽ trong đó bị coi là trắng.
+    await page.addInitScript(installVitals);
     const res = await page.goto(url, { waitUntil: "load", timeout: 45_000 });
     if (res && res.status() >= 400) throw new Error(`HTTP ${res.status()} in this load`);
     await settlePage(page, net);

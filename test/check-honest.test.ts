@@ -176,8 +176,8 @@ describe("what was not measured is said wherever the gate gives up", () => {
     const id = /hard,overflow,600px,[^\n]*?,([0-9a-z]{6}),light\/600x960/.exec(first)?.[1];
     expect(id, first).toBeDefined();
     writeFileSync(join(d, "a.html"), page(`${body}<p id="n">Khổ hẹp</p><script>if(innerWidth>800)document.getElementById("n").style.padding="40px"</script>`, css));
-    const re = (await run([...args, "--recheck", id!], d)).out;
-    expect(re).toMatch(new RegExp(`^ {2}${id},not measured,`, "m"));
+    // Đo lại theo mã chỉ ở một khổ thì không phải so hai lần nạp, nên vẫn quét được và thấy lỗi còn đó.
+    expect((await run([...args, "--recheck", id!], d)).out).toMatch(new RegExp(`^ {2}${id},still there,`, "m"));
     const again = (await run(args, d)).out;
     expect(again).toContain("--sweep skipped for this page");
     expect(cell(again, "overflow")).toBe("some sizes not measured on 1 of 1 page, ok where measured");
