@@ -87,7 +87,9 @@ describe("trinh-tu: the draft keeps the answers and the place", () => {
       await page.click("#tiep");
       // `fill` đợi ô hiện ra, `pressSequentially` thì không: chưa đổi bước xong mà gõ thì những phím đầu rơi ra ngoài ô.
       await at(page);
-      await page.locator("#ten").pressSequentially("Nguyễn Thu Hà");
+      // Gõ khi bước đã đứng yên, và soát chữ đã vào đủ: xem ghi chú ở test/khoi.test.ts, hàm spoil.
+      await page.evaluate(() => (document as Document & { activeViewTransition?: { finished: Promise<void> } | null }).activeViewTransition?.finished);
+      await expect.poll(async () => { await page.fill("#ten", ""); await page.locator("#ten").pressSequentially("Nguyễn Thu Hà"); return page.inputValue("#ten"); }).toBe("Nguyễn Thu Hà");
       await page.reload();
       expect(await at(page)).toMatchObject({ chu: "Bước 2/4", luu: "Đã mở lại bản nháp của bạn" });
       expect(await page.inputValue("#ten")).toBe("Nguyễn Thu Hà");
