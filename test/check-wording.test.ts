@@ -96,6 +96,33 @@ describe("check --help", () => {
   });
 });
 
+describe("what a run left out is not called fixed or ready", () => {
+  it("overflow seen only at a pixel density: a later run with --no-density does not call it fixed; a very tall screenshot says it repeats", async () => {
+    const d = own("tran-mat-do");
+    writeFileSync(join(d, "a.html"), html('<div id="b">Bảng giá theo tháng</div><div style="height:20000px"></div>', "<style>@media (min-resolution:1.2dppx) and (min-width:1000px){#b{width:3000px}}</style>"));
+    const args = ["check", "a.html", ...NARROW.filter((a) => a !== "--no-density" && a !== "--no-shots"), "--full"];
+    const first = (await run(args, d)).out;
+    expect(rows(first, "overflow").join("\n"), first).toMatch(/light\/1536x864@1\.25x$/);
+    expect(first).toMatch(/screenshots repeat the top of the page below 16384 px .*the page is 2\d{4} px tall at 390px wide/);
+    const later = (await run([...args, "--no-density", "--no-shots"], d)).out;
+    expect(rows(later, "overflow")).toEqual([]);
+    expect(later).toMatch(/^since_last: "?0 fixed/m);
+  }, 180_000);
+
+  it("setup --no-browser does not say the gate is ready", async () => {
+    const old = process.env["IMPECCABLE_BIN"];
+    process.env["IMPECCABLE_BIN"] = process.execPath;
+    try {
+      const { out } = await run(["setup", "--no-browser"]);
+      expect(out).toMatch(/^status: "?engine ready; no browser was looked for/m);
+      expect(out).not.toContain("every check");
+    } finally {
+      if (old === undefined) delete process.env["IMPECCABLE_BIN"];
+      else process.env["IMPECCABLE_BIN"] = old;
+    }
+  });
+});
+
 describe("pages that used to hang the gate or stay blank without a word", () => {
   it("a font asked for after load that never answers, and an event stream: measured, once the wait is over", async () => {
     // Font xin trước `load` thì chính `load` không tới và goto tự bỏ cuộc sau 45 giây; xin sau đó thì từng treo ở document.fonts.ready.
