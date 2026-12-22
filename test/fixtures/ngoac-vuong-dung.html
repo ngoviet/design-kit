@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Ngoặc vuông là chữ thật: nhãn hàng, tin nhắn, tiêu đề bài</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+.hang { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; padding: 0; }
+.hang li { border: 1px solid #767676; border-radius: 0.5rem; padding: 1rem; }
+.hang h2 { font-size: 1rem; line-height: 1.5; margin: 0 0 0.5rem; }
+.tin { list-style: none; padding: 0; }
+.tin li { display: flex; gap: 0.75rem; padding: 0.75rem 0; border-top: 1px solid #767676; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Khuyến mãi tuần này</h1>
+  <ul class="hang">
+    <li><h2 id="chinh-hang">[Hàng chính hãng] Tai nghe chụp tai chống ồn</h2><p>5.490.000 đ</p></li>
+    <li><h2 id="ma-giam">[Mã giảm 10%] Loa bluetooth chống nước</h2><p>1.290.000 đ</p></li>
+    <li><h2 id="combo">[Combo 2 chiếc] Ốp lưng trong suốt</h2><p>99.000 đ</p></li>
+  </ul>
+  <h2>Tin nhắn</h2>
+  <ul class="tin">
+    <li><strong>Lan</strong><span id="hinh">[Hình ảnh]</span></li>
+    <li><strong>Minh</strong><span id="thu-hoi">[Tin nhắn đã thu hồi]</span></li>
+  </ul>
+  <h2>Bài mới</h2>
+  <p id="thong-bao">[Thông báo] Lịch giao hàng dịp Tết Dương lịch 2027</p>
+  <p id="phim">Nhấn [Ctrl + K] để mở ô tìm kiếm.</p>
+</main>
+</body>
+</html>

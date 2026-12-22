@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Nhãn ô nhập và tên cột trùng với chữ chỗ trống</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+label { display: block; font-weight: 600; }
+input { font: inherit; min-height: 2.75rem; width: 100%; max-width: 24rem; box-sizing: border-box; padding: 0 0.75rem; border: 1px solid #767676; border-radius: 0.375rem; background: #fff; color: inherit; }
+.bang { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.cot { background: #f3f3f3; border-radius: 0.5rem; padding: 1rem; }
+.cot h3 { font-size: 1rem; line-height: 1.5; margin: 0 0 0.5rem; }
+.cot p { background: #fff; border-radius: 0.375rem; margin: 0 0 0.5rem; padding: 0.75rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cài đặt nhóm</h1>
+  <label id="nhan" for="cty">Tên công ty (Company name)</label>
+  <input id="cty" name="company" value="Công ty Sao Mai" autocomplete="organization">
+  <h2>Việc trong tuần</h2>
+  <div class="bang">
+    <section class="cot"><h3 id="cot-viec">TODO</h3><p>Gọi thợ sửa máy bơm</p></section>
+    <section class="cot"><h3>DOING</h3><p>Lắp camera cổng</p></section>
+    <section class="cot"><h3>DONE</h3><p>Đổi mật khẩu Wi-Fi</p></section>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Menu đóng mà trang còn bị che, sai</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1.5rem 1rem; max-width: 48rem; }
+h1, h2, h3 { line-height: 1.3; }
+.btn { font: inherit; min-height: 2.75rem; padding: .5rem .875rem; border: 1px solid #555; border-radius: .5rem; background: #fff; color: #1a1a1a; cursor: pointer; }
+:focus-visible { outline: 3px solid #0b4f8a; outline-offset: 2px; }
+.menu { position: absolute; left: 1rem; top: 12rem; min-width: 14rem; padding: .25rem; border: 1px solid #555; border-radius: .5rem; background: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / .2); outline: none; }
+.muc { padding: .625rem .75rem; min-height: 2.75rem; outline: none; }
+.muc:focus { outline: 2px solid #0b4f8a; }
+</style>
+</head>
+<body>
+<div id="app">
+<header><nav aria-label="Chính"><a href="don.html">Đơn hàng</a> <a href="kho.html">Kho</a></nav></header>
+<main><h1>Đơn hàng hôm nay</h1><button type="button" class="btn" id="mo" aria-haspopup="menu" aria-expanded="false">Thao tác</button></main>
+</div>
+<script>
+const app = document.getElementById("app"), nut = document.getElementById("mo");
+nut.addEventListener("click", () => {
+  const m = document.createElement("div");
+  m.className = "menu"; m.id = "menu"; m.tabIndex = -1; m.setAttribute("role", "menu"); m.setAttribute("aria-label", "Thao tác");
+  m.innerHTML = ["In nhãn giao hàng", "Xuất tệp Excel", "Huỷ đơn"].map((t) => `<div role="menuitem" class="muc" tabindex="-1">${t}</div>`).join("");
+  document.body.append(m);
+  app.setAttribute("aria-hidden", "true");
+  document.body.style.pointerEvents = "none"; m.style.pointerEvents = "auto";
+  nut.setAttribute("aria-expanded", "true");
+  const muc = [...m.children];
+  const dong = () => { m.remove();  document.body.style.pointerEvents = ""; nut.setAttribute("aria-expanded", "false"); nut.focus(); };
+  m.addEventListener("keydown", (e) => {
+    const i = muc.indexOf(document.activeElement);
+    if (e.key === "Tab") e.preventDefault();
+    if (e.key === "ArrowDown") muc[(i + 1) % muc.length].focus();
+    if (e.key === "ArrowUp") muc[(i + muc.length - 1) % muc.length].focus();
+    if (e.key === "Escape") dong();
+  });
+  muc.forEach((x) => x.addEventListener("click", dong));
+  m.focus();
+});
+</script>
+</body>
+</html>

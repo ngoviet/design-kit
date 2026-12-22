@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Nút đi tiếp của trình tự nhiều bước, chỉ ghi Tiếp</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+label { display: block; font-weight: 600; }
+input { font: inherit; min-height: 2.75rem; width: 100%; max-width: 24rem; box-sizing: border-box; padding: 0 0.75rem; border: 1px solid #767676; border-radius: 0.375rem; background: #fff; color: inherit; }
+.chan { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: 1rem 0; }
+.chan .dem { flex: 1; }
+button { font: inherit; min-height: 2.75rem; padding: 0 1rem; border: 1px solid #767676; border-radius: 0.375rem; background: #fff; color: inherit; }
+button:disabled { color: #595959; }
+button:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Đặt lịch lắp camera</h1>
+  <div class="w-full">
+    <label for="dia-chi">Địa chỉ nhà</label>
+    <input id="dia-chi" name="dia-chi" autocomplete="street-address">
+    <div class="chan">
+      <div class="dem">Bước 1 trên 3</div>
+      <button type="button" disabled>Trước</button>
+      <button type="button" id="tiep">Tiếp</button>
+    </div>
+  </div>
+</main>
+</body>
+</html>

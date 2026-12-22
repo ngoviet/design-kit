@@ -8,7 +8,8 @@ import { fail } from "../errors.js";
 import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, ONLY, resultCell, settleGaps, statusGaps } from "../checks.js";
 import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../copy.js";
 import { ENGINE_BROWSER_VARS, engineBrowserEnv, findImpeccable, runImpeccable } from "../impeccable.js";
-import { installSchemeWatch, installVitals, probeCovered, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeReveal, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
+import { installSchemeWatch, installVitals, probeCovered, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
+import { revealPass, showScrolled } from "../reveal.js";
 import { addDep, BlankPageError, type DepBook, uncaught, waitForContent, watchDeps, withPage } from "../load.js";
 import type { Runtime } from "../runtime.js";
 import { LATE_MS, type NetWatch, QUIET_CAP_MS, settleAfterChange, settlePage, watchNetwork } from "../settle.js";
@@ -560,6 +561,7 @@ async function openPage(browser: Browser, url: string, label: string, vw: number
     if (late > 0 && !r.notes.some((n) => n.startsWith("content appeared"))) {
       r.notes.push(`content appeared ${late} ms after the network went idle: measured after it appeared`);
     }
+    if (!reduced && late >= 0) await showScrolled(page, net);
     return { ctx, page, net, errs, blank: late < 0 };
   } catch (e) {
     await ctx.close().catch(() => undefined);
@@ -573,6 +575,7 @@ async function switchTo(L: Loaded, vw: number, vh: number, scheme: string): Prom
   await L.page.emulateMedia({ colorScheme: scheme as "light" | "dark" });
   await L.page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: "instant" }));
   await settleAfterChange(L.page, L.net);
+  await showScrolled(L.page, L.net);
 }
 
 /** Mọi phép đo của một lượt render (một khổ, một chế độ màu) trên trang đã yên và đã tới trạng thái cần đo. */
@@ -623,6 +626,7 @@ async function measureRender(
   hits(r, "soft", "font", p.fontFallback, "web font not loaded:", render, 3);
   hits(r, "soft", "inner-scroll", p.innerScroll, "horizontal scroll hides content:", render, 3);
   hits(r, "soft", "text-clip", p.textClip, "text cut off", render);
+  hits(r, "soft", "word-break", p.wordBreak, "", render, 4);
   hits(r, "soft", "text-covered", await page.evaluate(probeCovered), "text", render);
   // Chỉ ở trạng thái đầu: menu vừa mở trong đầu trang dính cao hơn 30% màn là chuyện thường, người dùng đóng lại được
   // (dau-trang #menu bị báo nhầm, 24/11/2026).
@@ -801,7 +805,7 @@ async function motionPass(browser: Browser, url: string, vw: number, scheme: str
     if (m.running) add(r, "hard", "motion", m.samples.join(", "), `${m.running} animation(s) still run with prefers-reduced-motion: reduce`, at);
     r.done.add("motion");
     // Chữ hiện dần khi cuộn mà không bao giờ hiện với người bật giảm chuyển động (N5, 19/11/2026).
-    hits(r, "soft", "reveal", await page.evaluate(probeReveal), "", at, 4);
+    hits(r, "soft", "reveal", await revealPass(page), "", at, 4);
     r.done.add("reveal");
   } catch (e) {
     lost(`the page went away with reduced motion (${(e as Error).message.split("\n")[0]})`);

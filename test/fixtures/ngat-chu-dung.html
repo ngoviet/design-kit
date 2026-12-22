@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Chữ xuống dòng đúng chỗ</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+main { padding: 1rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.25rem; border: 1px solid #767676; font-weight: 400; }
+td, p, a { overflow-wrap: anywhere; }
+.vua { width: 6rem; }
+.hep { width: 4rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Đơn hàng hôm nay</h1>
+  <table><tbody><tr><td class="vua" id="ten">Trương Hạnh</td><td class="vua" id="gia">1.250.000 đ</td>
+  <td class="hep" id="ma">DH-2026-0000881-HN</td><td class="hep" id="thu">truong.hanh@example.com</td><td class="hep" id="url">example.com/don/881/hoa-don</td></tr></tbody></table>
+  <p class="hep" id="mem">Inter&shy;natio&shy;nali&shy;zation</p>
+  <p class="hep" id="han">日本語の文章はどこでも折り返せます</p>
+  <p class="hep" id="tk">0011004123456789</p>
+  <div class="sr"><p>Bảng đơn hàng trong ngày</p></div>
+  <pre class="hep" style="white-space: pre-wrap; overflow-wrap: anywhere" id="lenh">npm installation</pre>
+</main>
+</body>
+</html>

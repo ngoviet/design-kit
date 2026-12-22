@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Hiện dần, cuộn về đầu thì ẩn lại: chữ nhỏ và nhạt</title>
+<style>
+body { margin: 0; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+section { min-height: 100svh; padding: 4rem 2rem; box-sizing: border-box; }
+p { max-width: 30rem; }
+[data-aos] { opacity: 0; transform: translateY(2rem) scale(0.8); transition: opacity 0.3s, transform 0.3s; }
+[data-aos].aos-animate { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { [data-aos] { opacity: 1; transform: none; transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section><h1>Homestay bên suối</h1><p>Sáu phòng gỗ, cách trung tâm mười lăm phút đi xe máy.</p></section>
+  <section><div data-aos="zoom-in-up"><h2>Phòng nhìn ra suối</h2><p id="nho" style="font-size: 0.625rem">Có ban công, nước nóng và bếp nhỏ.</p></div></section>
+  <section><div data-aos="zoom-in-up"><h2>Bếp chung</h2><p id="nhat" style="color: #b5b5b5">Mở từ sáu giờ sáng tới mười giờ đêm.</p></div></section>
+</main>
+<script>
+// Như AOS mặc định (once: false): nghe sự kiện cuộn có hãm 99 ms, cuộn về đầu thì ẩn lại.
+let hen = 0;
+const xet = () => { hen = 0; document.querySelectorAll("[data-aos]").forEach((e) => { const r = e.parentElement.getBoundingClientRect(); e.classList.toggle("aos-animate", r.top + 120 < innerHeight); }); };
+addEventListener("scroll", () => { hen ||= setTimeout(xet, 99); }, { passive: true });
+xet();
+</script>
+</body>
+</html>

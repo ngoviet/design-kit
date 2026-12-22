@@ -34,6 +34,12 @@ export const checkMany = async (pages: string[], ...extra: string[]): Promise<{ 
   return { out, of: (page, id) => rows(out, id).filter((l) => l.includes(`/${page}.html`)).map((l) => l.replace(/\\"/g, '"')) };
 };
 
+/** Như `rows`, của một trang trong lượt nhiều trang. `state`: trạng thái sau thao tác. */
+export const pageRows = (out: string, page: string, id: string, state?: string): string[] => {
+  const col = `${page}\\.html${state ? ` #${state}` : ""}`;
+  return out.split("\n").filter((l) => new RegExp(`^  (hard|soft),"?([^,"]*/)?${col}"?,${id},`).test(l));
+};
+
 /** Ô kết quả của một phép đo trong bảng `checks`. */
 export const cell = (out: string, id: string): string | undefined => new RegExp(`^ {2}${id},(?:hard|soft),(.*)$`, "m").exec(out)?.[1]?.replace(/^"|"$/g, "");
 

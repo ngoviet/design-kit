@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Vùng vẽ tự cắt: content-visibility và contain cắt mất dấu, mất chữ</title>
+<style>
+body { margin: 0; padding: 2rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+h2 { margin: 0; font-size: 2rem; line-height: 1; }
+.lazy { content-visibility: auto; contain-intrinsic-size: auto 12rem; }
+.the { contain: content; width: 16rem; height: 3.25rem; border: 1px solid #767676; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nhà vườn</h1>
+  <section class="lazy" id="mat-dau"><h2>Ổn định cả ngày</h2><p>Bơm chạy đều từ sáng tới tối.</p></section>
+  <div class="the" id="mat-chu">Vườn sau được tưới hai lần mỗi ngày, lúc năm giờ sáng và sáu giờ chiều, trừ hôm trời mưa.</div>
+</main>
+</body>
+</html>
