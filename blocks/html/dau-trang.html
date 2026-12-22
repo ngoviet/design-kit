@@ -166,7 +166,10 @@
       nav.addEventListener("click", (e) => { if (e.target.closest("a") && dangMo()) dat(false); });
       // Chọn một mục trong menu tài khoản thì menu đóng: liên kết trong cùng trang không tự đóng popover.
       const tk = document.getElementById("tk-menu");
-      tk.addEventListener("click", (e) => { if (e.target.closest("a, button")) { if (tk.hidePopover) tk.hidePopover(); else document.getElementById("tk-nut").click(); } });
+      const tkNut = document.getElementById("tk-nut"), dongTk = () => { if (tk.hidePopover) tk.hidePopover(); else if (tk.classList.contains("mo")) tkNut.click(); };
+      tk.addEventListener("click", (e) => { if (e.target.closest("a, button")) dongTk(); });
+      // Tab ra khỏi menu thì đóng: popover không tự đóng khi mất focus, mở hoài là che mất thứ đang được focus (WCAG 2.4.11).
+      document.addEventListener("focusin", (e) => { if (!tk.contains(e.target) && !tkNut.contains(e.target)) dongTk(); });
     })();
   </script>
   <!-- KHỐI KẾT THÚC: dau-trang -->

@@ -205,11 +205,17 @@ describe("bai-viet", () => {
   it("the contents list marks the section being read, the last one at the end of the page", async () => {
     await open("bai-viet.html", [1280, 800], async (page) => {
       expect(await current(page)).toEqual([]);
-      for (const id of ["vi-sao", "do", "sua"]) {
+      for (const id of ["vi-sao", "do"]) {
         await page.evaluate((i) => document.getElementById(i)!.scrollIntoView(), id);
         await expect.poll(() => current(page), { timeout: 5_000 }).toEqual([`#${id}`]);
       }
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      // Bấm mục gần cuối: trang hết chỗ cuộn mà mục vừa bấm vẫn là mục được đánh dấu, tới khi người đọc tự cuộn.
+      await page.click(".toc a[href='#sua']");
+      await expect.poll(() => current(page), { timeout: 5_000 }).toEqual(["#sua"]);
+      await page.waitForTimeout(300);
+      expect(await current(page)).toEqual(["#sua"]);
+      await page.mouse.move(400, 400);
+      await page.mouse.wheel(0, 3_000);
       await expect.poll(() => current(page), { timeout: 5_000 }).toEqual(["#goi"]);
     });
   });
@@ -221,4 +227,29 @@ describe("bai-viet", () => {
       expect(await page.evaluate(() => getComputedStyle(document.querySelector(".tbl")!).outlineStyle)).toBe("solid");
     });
   });
+});
+
+// test/khoi.test.ts chỉ chạy ba hướng đầu và chưa có thuc-don; ở đây chín khối khung, cả sáu hướng.
+describe("the frame blocks fit 240x320 without horizontal scroll", () => {
+  it("in all six directions", async () => {
+    const page = await browser.newPage({ viewport: { width: 240, height: 320 } });
+    const wide: string[] = [];
+    try {
+      for (const k of ["dau-trang", "thanh-ben", "hop-thoai", "thong-bao", "hero", "chi-so", "trang-thai", "bai-viet", "thuc-don"]) {
+        await page.goto(`${server.origin}/blocks/html/${k}.html`);
+        for (const dk of ["dem", "giay", "dam", "kinh", "net", "vui"]) {
+          const o = await page.evaluate(async (d) => {
+            document.documentElement.dataset["dk"] = d;
+            void document.body.offsetWidth;
+            await document.fonts.ready;
+            return { s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth };
+          }, dk);
+          if (o.s > o.c + 1) wide.push(`${k} ${dk}: ${o.s}px`);
+        }
+      }
+    } finally {
+      await page.close();
+    }
+    expect(wide).toEqual([]);
+  }, 180_000);
 });

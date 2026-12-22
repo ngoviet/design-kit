@@ -144,11 +144,14 @@
     // Mục lục đánh dấu mục đang đọc: tiêu đề cuối cùng đã lên tới một phần ba trên của màn. Mục cuối ngắn, không cuộn lên tới đó được, nên hết trang thì tính là mục cuối.
     (() => {
       const lk = [...document.querySelectorAll('.toc a[href^="#"]')], h = lk.map((a) => document.getElementById(a.hash.slice(1)));
-      let cho = 0;
+      // Vừa bấm một mục thì mục đó được đánh dấu cho tới khi người đọc tự cuộn: gần cuối trang, tiêu đề không lên được tới mốc nên tính theo vị trí sẽ ra mục khác.
+      let cho = 0, vuaBam = -1;
+      lk.forEach((a, n) => a.addEventListener("click", () => { vuaBam = n; hen(); }));
+      for (const s of ["wheel", "touchmove", "keydown"]) addEventListener(s, (e) => { if (e.key !== "Enter") vuaBam = -1; }, { passive: true });
       const tinh = () => {
         cho = 0;
         const el = document.scrollingElement, het = el.scrollTop + innerHeight >= el.scrollHeight - 2 && el.scrollTop > 0;
-        const i = het ? h.length - 1 : h.findLastIndex((x) => x.getBoundingClientRect().top <= innerHeight / 3);
+        const i = vuaBam >= 0 ? vuaBam : het ? h.length - 1 : h.findLastIndex((x) => x.getBoundingClientRect().top <= innerHeight / 3);
         lk.forEach((a, n) => { if (n === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
       };
       const hen = () => { cho ||= requestAnimationFrame(tinh); };

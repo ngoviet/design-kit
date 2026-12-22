@@ -62,37 +62,40 @@
   .nhan-hoi { display: flex; align-items: center; gap: var(--sp-2); }
   .hoi { min-width: var(--hit-min); min-height: var(--hit-min); width: 1.75rem; height: 1.75rem; border-color: var(--border-strong); border-radius: 50%; color: var(--text-2); position: relative; }
   @media (any-pointer: coarse) { .hoi::after { content: ""; position: absolute; inset: -0.625rem; } }
-  .menu.goi-y { padding: var(--sp-4); width: min(19rem, calc(100vw - 2 * var(--sp-4))); font-weight: 400; line-height: 1.55; }
+  .menu.goi-y { padding: var(--sp-4); width: min(20rem, calc(100vw - 2 * var(--sp-4))); font: 400 var(--fs-base)/1.55 var(--font-ui, var(--font-body)); }
   .goi-y p { margin: 0; }
   .goi-y p + p { margin-top: var(--sp-2); }
 
   /* Thẻ */
-  .tablist { display: flex; gap: var(--sp-1); border-bottom: var(--bw) solid var(--border); }
-  .tab { position: relative; min-height: var(--hit-lg); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm) var(--r-sm) 0 0; background: transparent; color: var(--text-2); font: 500 var(--fs-sm)/1.2 var(--font-ui, var(--font-body)); cursor: pointer; }
+  /* Hàng thẻ dài hơn màn (điện thoại nhỏ, chữ phóng to) thì cuộn ngang trong chính nó (.cuon-ngang của _base.css). Đường kẻ là bóng trong:
+     viền dưới cộng vạch chọn lấn ra ngoài sẽ bị hộp cuộn cắt. */
+  .tablist { display: flex; gap: var(--sp-1); scrollbar-width: none; box-shadow: inset 0 calc(-1 * var(--bw)) var(--border); }
+  .tab { position: relative; flex: none; min-height: var(--hit-lg); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm) var(--r-sm) 0 0; background: transparent; color: var(--text-2); font: 500 var(--fs-sm)/1.2 var(--font-ui, var(--font-body)); cursor: pointer; }
   .tab:hover { color: var(--text); background: color-mix(in oklab, var(--text) 6%, transparent); }
   .tab:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
   .tab[aria-selected="true"] { color: var(--text); font-weight: 600; }
   /* Chữ đậm lên làm thẻ rộng ra và đẩy thẻ bên cạnh: bản đậm ẩn giữ sẵn chỗ. */
   .tab::before { content: attr(data-chu); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
-  .tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto var(--sp-3) calc(-1 * var(--bw)); height: 0.1875rem; border-radius: var(--r-full) var(--r-full) 0 0; background: var(--accent-border, var(--accent)); }
+  .tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto var(--sp-3) 0; height: 0.1875rem; border-radius: var(--r-full) var(--r-full) 0 0; background: var(--accent-border, var(--accent)); }
   @media (forced-colors: active) { .tab[aria-selected="true"]::after { background: Highlight; forced-color-adjust: none; } }
   .tabpanel { padding: var(--sp-5) 0 0; }
   .tabpanel dl { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: var(--sp-2) var(--sp-5); margin: 0; }
   .tabpanel dt { color: var(--text-2); }
-  .tabpanel dd { margin: 0; }
+  .tabpanel dd { margin: 0; overflow-wrap: anywhere; }
+  @media (max-width: 22rem) { .tabpanel dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .tabpanel dd + dt { margin-top: var(--sp-3); } }
   .tabpanel p { margin: 0 0 var(--sp-3); }
   .tabpanel p:last-child { margin: 0; }
 
   /* Phần gập: <details>, mở nhiều mục cùng lúc để so được. Không đặt h2, h3 trong summary (JAWS, TalkBack bỏ mất tiêu đề). */
-  .ds-gap { padding: 0; overflow: hidden; }
+  /* Không overflow: hidden để cắt góc: chữ bị cắt theo khi người đọc giãn chữ. Nền khi rê là một ô bo góc nằm lọt trong thẻ. */
   .ds-gap details + details { border-top: var(--bw) solid var(--border); }
-  .ds-gap summary { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: 3.25rem; padding: var(--sp-3) var(--sp-5); font: 600 var(--fs-base)/1.4 var(--font-ui, var(--font-body)); cursor: pointer; list-style: none; }
+  .ds-gap summary { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: var(--hit-lg); margin: var(--sp-1); padding: var(--sp-2) calc(var(--sp-5) - var(--sp-1)); border-radius: calc(var(--r-lg) - var(--sp-1)); font: 600 var(--fs-base)/1.4 var(--font-ui, var(--font-body)); cursor: pointer; list-style: none; }
   .ds-gap summary::-webkit-details-marker { display: none; }
   .ds-gap summary:hover { background: color-mix(in oklab, var(--text) 4%, transparent); }
-  .ds-gap summary:focus-visible { outline-offset: calc(-1 * var(--focus-w)); border-radius: var(--r-lg); }
+  .ds-gap summary:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
   .ds-gap summary svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--text-2); transition: transform var(--dur-spring) var(--ease-spring); }
   .ds-gap details[open] summary svg { transform: rotate(180deg); }
-  .ds-gap p { margin: 0; padding: 0 var(--sp-5) var(--sp-5); color: var(--text-2); }
+  .ds-gap p { margin: 0; padding: var(--sp-1) var(--sp-5) var(--sp-5); color: var(--text-2); }
 
   /* Danh sách thiết bị: nơi đặt nút "…" của từng dòng */
   .ds { list-style: none; margin: 0; padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-5); }
@@ -147,7 +150,7 @@
       <h2 id="the-h">Thẻ: cùng một thứ, nhiều mặt</h2>
       <p>Tab vào đúng thẻ đang chọn, mũi tên để đổi thẻ, Tab lần nữa để vào nội dung.</p>
       <div class="tabs">
-        <div class="tablist" role="tablist" aria-label="Camera cổng">
+        <div class="tablist cuon-ngang" role="tablist" aria-label="Camera cổng">
           <button class="tab" type="button" role="tab" id="t-ket-noi" aria-controls="p-ket-noi" aria-selected="true" data-chu="Kết nối">Kết nối</button>
           <button class="tab" type="button" role="tab" id="t-luu-luong" aria-controls="p-luu-luong" aria-selected="false" data-chu="Lưu lượng">Lưu lượng</button>
           <button class="tab" type="button" role="tab" id="t-canh-bao" aria-controls="p-canh-bao" aria-selected="false" data-chu="Cảnh báo">Cảnh báo</button>
@@ -223,6 +226,9 @@
       if (muc.dataset.viec) baoKetQua(muc.dataset.viec);
     });
 
+    /* Đi tiếp bằng Tab thì menu đóng: popover không tự đóng khi mất focus, mở hoài là che mất nút đang được focus (WCAG 2.4.11). */
+    document.addEventListener("focusin", (e) => { for (const m of document.querySelectorAll(".menu")) if (dangMo(m) && !m.contains(e.target) && !nutCua(m).contains(e.target)) dong(m); });
+
     /* (b) Menu lệnh: phần bàn phím mà role="menu" hứa. */
     function menuLenh(nut, m, lam) {
       const muc = [...m.querySelectorAll('[role^="menuitem"]')];
@@ -288,7 +294,7 @@
         if (focus) t.focus();
       };
       chon(the.find((t) => t.getAttribute("aria-selected") === "true") ?? the[0], false);
-      ds.addEventListener("click", (e) => { const t = e.target.closest('[role="tab"]'); if (t) chon(t, false); });
+      ds.addEventListener("click", (e) => { const t = e.target.closest('[role="tab"]'); if (!t) return; chon(t, false); t.scrollIntoView({ block: "nearest", inline: "nearest" }); });
       ds.addEventListener("keydown", (e) => {
         const i = the.indexOf(document.activeElement);
         const toi = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: the.length - 1 }[e.key];

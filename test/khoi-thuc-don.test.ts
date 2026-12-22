@@ -121,6 +121,11 @@ describe("thuc-don: the list of commands, the help button and the tabs", () => {
       expect(await keys(page, "Tab")).toContain("Tải ảnh PNG");
       await page.keyboard.press("Enter");
       expect([await opened(page, "chia-se-ds"), await active(page), await page.textContent("#ket-qua")]).toEqual([false, "chia-se", "Đang tải so-do-mang.png"]);
+      // Tab qua hết danh sách thì nó đóng, không che nút kế tiếp đang được focus.
+      await page.keyboard.press("Enter");
+      expect(await opened(page, "chia-se-ds")).toBe(true);
+      expect(await keys(page, "Tab", "Tab", "Tab", "Tab")).toBe("hoi-nguong");
+      expect(await opened(page, "chia-se-ds")).toBe(false);
     });
   });
   it("the help opens by keyboard and by tap, not by hovering, and Escape closes it", async () => {
