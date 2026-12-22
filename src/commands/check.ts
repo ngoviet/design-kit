@@ -23,6 +23,7 @@ import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeybo
 import { DENSITY_SIZES, densityPass, probeImageDensity } from "../density.js";
 import { TV_ARGS, tvPass } from "../tv.js";
 import { hoverOnlyPass } from "../hover.js";
+import { glassPass } from "../glass.js";
 import { coversNotch, safeInsetPass } from "../safearea.js";
 import { foldPass } from "../fold.js";
 import { probeCss, probePaste } from "../csscheck.js";
@@ -759,6 +760,10 @@ async function measureRender(
     const gate: Gate = v.impact === "serious" || v.impact === "critical" ? "hard" : "soft";
     for (const n of v.nodes) add(r, gate, "axe", `${v.id}`, n.slice(0, 220), render);
   }
+  // Kính (backdrop-filter): tính ca xấu nhất của nền nên không cần chụp, rẻ. Mọi khổ: thanh tab đáy chỉ có ở điện thoại.
+  await optional(r, "glass", render, async () => {
+    for (const g of (await glassPass(page)).slice(0, 4)) add(r, "soft", "glass", g.where, g.detail, render);
+  });
   // Chữ trên ảnh, gradient, hoạ tiết: chỗ axe trả incomplete. Mỗi chế độ màu, khổ rộng nhất.
   if (at.widest) {
     await optional(r, "contrast-px", render, async () => {

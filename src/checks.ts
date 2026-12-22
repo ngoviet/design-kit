@@ -12,7 +12,7 @@ export const CHECKS = [
   ["steps", "hard"], ["impeccable", "hard"], ["body-size", "soft"], ["body-lh", "soft"], ["measure", "soft"], ["font", "soft"],
   ["focus", "soft"], ["inner-scroll", "soft"], ["text-clip", "soft"], ["text-covered", "soft"], ["long-form", "soft"], ["input-zoom", "soft"], ["guide", "soft"], ["copy", "soft"], ["lcp", "soft"], ["cls", "soft"], ["standalone", "soft"], ["axe-bp", "soft"], ["pause", "soft"], ["reveal", "soft"],
   ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["hover-only", "soft"], ["safe-inset", "soft"], ["fold", "soft"], ["tv-text", "soft"], ["tv-safe", "soft"], ["tv-nav", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
-  ["word-break", "soft"],
+  ["word-break", "soft"], ["glass", "soft"],
   ["stress", "soft"], ["contrast-px", "soft"], ["keyboard", "soft"], ["tab-trap", "soft"], ["skip-link", "soft"], ["dialog-focus", "soft"], ["contrast-more", "soft"], ["forced-colors", "soft"], ["offline", "soft"], ["aria-state", "soft"], ["css", "soft"],
 ] as const satisfies ReadonlyArray<readonly [string, Gate]>;
 export type CheckId = (typeof CHECKS)[number][0];
