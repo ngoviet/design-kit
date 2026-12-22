@@ -22,7 +22,7 @@ Chuẩn và cổng cho giao diện do agent làm.
   - `core.css`: khoảng cách, thang chữ, chuyển động, cỡ chữ gốc trên màn lớn hơn 2560×1440 và thu gọn ở màn thấp (mọi độ dài tính bằng rem).
   - `dem.css`, `giay.css`, `dam.css`: màu và font, mỗi hướng gắn với một `[data-dk]`, có sáng và tối.
 - `design/<huong>/DESIGN.md`: **sinh** bằng `node scripts/tao-design-md.mjs`, không sửa tay.
-- `blocks/html/*.html`: khối HTML/CSS thuần. Chọn hướng bằng `?dk=dem|giay|dam` và `&theme=light|dark`.
+- `blocks/html/*.html`: khối HTML/CSS thuần. Chọn hướng bằng `?dk=dem|giay|dam|kinh|net|vui` và `&theme=light|dark`.
   - `<khoi>.steps.json` cạnh khối: các trạng thái sau thao tác (lỗi form, menu mở, sắp xếp…), cổng tự nhận.
 - `blocks/react/`: Vite + React + shadcn/ui trên cùng token. Build ra `dist/` rồi mới kiểm. Tệp steps của React nằm trong `public/`, Vite chép sang `dist/`.
 - `src/`: CLI. Các tệp chính:

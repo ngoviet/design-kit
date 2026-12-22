@@ -49,7 +49,8 @@ export function doiMau({ huong, nhan: H, trungTinh: N }) {
       if (["bg", "surface", "accent-soft"].every((b) => wcag(c, out[b]) >= 4.6)) { out["accent-text"] = c; break; }
       L += step;
     }
-    out["focus"] = out["accent"];
+    // Hướng có nút bằng mực (Nét): màu nhấn gần như không sắc, nên sắc thương hiệu nằm ở chữ màu nhấn, và vòng focus theo nó.
+    out["focus"] = Ca < 0.03 ? out["accent-text"] : out["accent"];
     return out;
   }
 

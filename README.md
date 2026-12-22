@@ -159,7 +159,7 @@ Starting a project: copy the DESIGN.md of the closest direction into the project
 shows where the kit lives), load `tokens/fonts-local.css`, `tokens/core.css`, the direction's token file and
 `blocks/html/_base.css` (element defaults the blocks build on), and put the direction on the root element:
 `<html lang="vi" data-dk="dem">`. Without `data-dk` no color or font token applies. Then build from the closest block. Each
-block switches direction with `?dk=dem|giay|dam` and theme with `&theme=light|dark`.
+block switches direction with `?dk=dem|giay|dam|kinh|net|vui` and theme with `&theme=light|dark`.
 
 The samples below use files in `test/fixtures/` and `blocks/` of a clone; the release package leaves out `test/`.
 
@@ -274,7 +274,7 @@ recognisability, meaning and fit with the brand are judged there, not scored.
 | `design-kit inline <page.html> [--ra <out.html>] [--dry-run]` | Put the page's relatively linked stylesheets into `<style>` tags in place, keep font links, so it opens without a server |
 | `design-kit setup [--download] [--no-browser]` | Find a browser and the Impeccable engine; download the pinned engine when no engine is found (`--download`: always) |
 | `design-kit update` | Print the installed version and the command that installs a release from GitHub; installs nothing |
-| `design-kit doi-mau --huong <dem\|giay\|dam> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css>` | Re-hue a direction's accent (and neutrals) for a brand; every color pair still passes WCAG |
+| `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css>` | Re-hue a direction's accent (and neutrals) for a brand; every color pair still passes WCAG |
 | `design-kit kiem-mau [<file.css> --huong <h>]` | Check every color-role pair for WCAG contrast and sRGB gamut, light and dark |
 
 Flags of `check`:

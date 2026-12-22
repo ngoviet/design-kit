@@ -18,10 +18,10 @@ interface MauLib {
 }
 const lib = async (): Promise<MauLib> => (await import(pathToFileURL(join(kitRoot(), "scripts", "doi-mau-lib.mjs")).href)) as MauLib;
 
-export const DOI_MAU_HELP = `usage: design-kit doi-mau --huong <dem|giay|dam> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css>
+export const DOI_MAU_HELP = `usage: design-kit doi-mau --huong <dem|giay|dam|kinh|net|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css>
 description: Swap a direction's accent hue (and optionally the neutral tint) to fit a brand, keep the structure, then re-solve lightness so every color pair still passes WCAG. Writes a drop-in replacement for tokens/<huong>.css
 flags[4]:
-  --huong <dem|giay|dam>: direction to start from
+  --huong <dem|giay|dam|kinh|net|vui>: direction to start from
   --nhan <0-360>: accent hue (red 25, orange 45, amber 70, green 145, teal 180, blue 250, purple 300)
   --trung-tinh <0-360>: neutral tint hue (warm 50-70, cool 240-260); default keeps the direction's
   --ra <file.css>: output file (link it instead of tokens/<huong>.css)
@@ -30,10 +30,10 @@ examples[2]:
   design-kit doi-mau --huong giay --nhan 145 --ra src/styles/giay.css
 `;
 
-export const KIEM_MAU_HELP = `usage: design-kit kiem-mau [<file.css> --huong <dem|giay|dam>]
+export const KIEM_MAU_HELP = `usage: design-kit kiem-mau [<file.css> --huong <dem|giay|dam|kinh|net|vui>]
 description: Check every role pair (text, accent, status, border, focus) for WCAG 2 contrast and sRGB gamut in light, dark and system-dark (the prefers-color-scheme block), read as a browser does: later blocks override, any CSS color. No file: every direction in the kit's tokens/
 flags[1]:
-  --huong <dem|giay|dam>: direction of the file (default dem)
+  --huong <dem|giay|dam|kinh|net|vui>: direction of the file (default dem)
 examples[2]:
   design-kit kiem-mau
   design-kit kiem-mau ./dem.css --huong dem
@@ -42,7 +42,7 @@ examples[2]:
 const anyOf = (names: string[]): string => `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
 
 const DOI_FLAGS: Record<string, FlagSpec> = {
-  huong: { type: "string", hint: "--huong dem|giay|dam" },
+  huong: { type: "string", hint: "--huong dem|giay|dam|kinh|net|vui" },
   nhan: { type: "string", hint: "--nhan <0-360>" },
   "trung-tinh": { type: "string", hint: "--trung-tinh <0-360>" },
   ra: { type: "string", hint: "--ra <file.css>" },

@@ -59,7 +59,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
     run: updateCommand,
   },
   "doi-mau": {
-    usage: "doi-mau --huong <dem|giay|dam> --nhan <0-360> --ra <file.css>",
+    usage: "doi-mau --huong <dem|giay|dam|kinh|net|vui> --nhan <0-360> --ra <file.css>",
     summary: "swap a direction's accent hue to fit a brand, re-solve lightness so every pair still passes WCAG",
     help: DOI_MAU_HELP,
     run: doiMauCommand,

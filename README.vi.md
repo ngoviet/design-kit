@@ -156,7 +156,7 @@ design-kit check-image brand/logo.svg icons/ # chấm một logo và một bộ 
 Bắt đầu một dự án: chép DESIGN.md của hướng gần nhất vào dự án (dòng `kit:` của lệnh `design-kit` cho biết kit nằm
 ở đâu), nạp `tokens/fonts-local.css`, `tokens/core.css`, tệp token của hướng đó và `blocks/html/_base.css` (kiểu nền cho
 các thẻ mà khối mẫu dựa vào), rồi đặt hướng lên thẻ gốc: `<html lang="vi" data-dk="dem">`. Thiếu `data-dk` thì không token
-màu hay font nào có hiệu lực. Sau đó dựng từ khối gần nhất. Mỗi khối đổi hướng bằng `?dk=dem|giay|dam` và đổi giao diện
+màu hay font nào có hiệu lực. Sau đó dựng từ khối gần nhất. Mỗi khối đổi hướng bằng `?dk=dem|giay|dam|kinh|net|vui` và đổi giao diện
 sáng tối bằng `&theme=light|dark`.
 
 Các ví dụ dưới đây dùng tệp trong `test/fixtures/` và `blocks/` của bản clone; gói phát hành không kèm `test/`.
@@ -271,7 +271,7 @@ nghĩa và độ hợp thương hiệu được chấm bằng mắt ở đó, kh
 | `design-kit inline <trang.html> [--ra <tệp-ra.html>] [--dry-run]` | Đưa stylesheet liên kết tương đối vào các thẻ `<style>` ngay tại chỗ, giữ link font, để trang mở được khi không có máy chủ |
 | `design-kit setup [--download] [--no-browser]` | Tìm trình duyệt và engine Impeccable; tải engine ghim khi không thấy engine nào (`--download`: luôn tải) |
 | `design-kit update` | In phiên bản đang cài và lệnh cài một bản phát hành từ GitHub; không cài gì |
-| `design-kit doi-mau --huong <dem\|giay\|dam> --nhan <0-360> [--trung-tinh <0-360>] --ra <tệp.css>` | Đổi sắc màu nhấn (và trung tính) theo thương hiệu; mọi cặp màu vẫn đạt WCAG |
+| `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <tệp.css>` | Đổi sắc màu nhấn (và trung tính) theo thương hiệu; mọi cặp màu vẫn đạt WCAG |
 | `design-kit kiem-mau [<tệp.css> --huong <h>]` | Kiểm mọi cặp màu theo vai trò: tương phản WCAG và gamut sRGB, cả sáng lẫn tối |
 
 Cờ của `check`:

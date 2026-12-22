@@ -852,9 +852,9 @@ describe("paths in home and setup (25/11/2026)", () => {
       }
     };
     const [a, kitA] = await help("bộ kit (2)");
-    expect(a).toBe(`cp "${kitA}/design/<dem|giay|dam>/DESIGN.md" ./DESIGN.md`);
+    expect(a).toBe(`cp "${kitA}/design/<dem|giay|dam|kinh|net|vui>/DESIGN.md" ./DESIGN.md`);
     const [b, kitB] = await help("design-kit");
-    expect(b).toBe(`cp ${kitB}/design/<dem|giay|dam>/DESIGN.md ./DESIGN.md`);
+    expect(b).toBe(`cp ${kitB}/design/<dem|giay|dam|kinh|net|vui>/DESIGN.md ./DESIGN.md`);
   });
 });
 
