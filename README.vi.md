@@ -121,7 +121,7 @@ Yêu cầu:
 Từ bản phát hành mới nhất (không cần clone):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.6.0/design-kit-0.6.0.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.6.1/design-kit-0.6.1.tgz
 design-kit setup
 ```
 

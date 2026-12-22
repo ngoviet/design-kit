@@ -46,6 +46,25 @@ describe("CSS that Chromium 111 can live with", () => {
     await page.close();
     expect(bad).toEqual([]);
   });
+  // Không thuộc mức sàn, nhưng cũng đọc từ cây CSS: 0.6.0 bật chuyển cảnh giữa hai trang trong _base.css, và trang chép khối dính lỗi script khi người
+  // dùng bấm Quay lại (22/12/2026). Chuyển cảnh trong một trang (trinh-tu) thì được.
+  it("no block turns on transitions between two pages", async () => {
+    const page = await browser.newPage();
+    const co = (): Promise<boolean> => page.evaluate(() => {
+      const dao = (rules: CSSRuleList): boolean => Array.from(rules).some((r) => r.cssText.startsWith("@view-transition") || ("cssRules" in r && dao((r as CSSGroupingRule).cssRules)));
+      return Array.from(document.styleSheets).some((s) => dao(s.cssRules));
+    });
+    const bad: string[] = [];
+    for (const f of readdirSync(join(root, "blocks", "html")).filter((x) => x.endsWith(".html"))) {
+      await page.goto(`${server.origin}/blocks/html/${f}`);
+      if (await co()) bad.push(f);
+    }
+    expect(bad).toEqual([]);
+    // Đối chứng: phép đọc này thấy được luật nằm trong @media.
+    await page.setContent("<style>@media all { @view-transition { navigation: auto; } }</style>");
+    expect(await co()).toBe(true);
+    await page.close();
+  });
   it("catches each of the three on a page that has them", async () => {
     const page = await browser.newPage();
     await page.setContent(`<style>:root { --nen: light-dark(#fff, #000); } @supports (color: light-dark(red, red)) { :root { --chu: light-dark(#000, #fff); } } .a { color: red; & b { color: blue; } } .m { display: grid; }</style><div class="a"><b>x</b></div><div class="m" popover id="menu">Hồ sơ</div>`);

@@ -168,6 +168,8 @@ The kit's floor is Chromium 111 (TVs of 2024). A page there must work and look r
 - **`color-mix(in oklch, …)` with a neutral turns the hue**: red mixed with blue-tinted ink goes pink. Mix in `oklab`.
 - **`container: x / inline-size scroll-state`** is dropped whole by a browser that does not know `scroll-state`: write the plain line first.
 - **View transitions**: move focus at `updateCallbackDone`, not at `finished`. Do not use them where people click many options in a row.
+  Between two pages (`@view-transition { navigation: auto }`): leave it off. Going back to a page that called `history.replaceState` and is not cached
+  throws "Transition was aborted because of invalid state" in that page, and a `pagereveal` listener does not catch it.
 - **Reading a color right after switching the theme** returns the old one when a reduced-motion rule leaves a 0.01 ms transition: wait two frames.
 - **A theme forced to light** needs `color-scheme: light only` (Safari 27.3 darkens light pages on a dark machine for people who turned that on).
 
