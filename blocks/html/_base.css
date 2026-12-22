@@ -9,6 +9,8 @@ html {
 }
 body {
   margin: 0;
+  /* min-height: nền vẽ theo hộp của <html>; trang ngắn hơn màn thì --page-image lặp lại, thành vệt cắt ngang. */
+  min-height: 100vh; min-height: 100dvh;
   background: var(--page-image) var(--bg);
   color: var(--text);
   font: 400 var(--fs-body) / var(--lh-body) var(--font-body);
@@ -56,7 +58,7 @@ img, svg { max-width: 100%; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
   min-height: var(--hit-lg); padding: 0 var(--sp-5);
-  border: var(--bw-ctl) solid transparent; border-radius: var(--r-btn); corner-shape: var(--corner);
+  border: var(--bw-ctl) solid transparent; border-radius: var(--r-btn); corner-shape: var(--corner-btn);
   font: var(--btn-weight) var(--fs-sm) / 1.2 var(--font-ui, var(--font-body));
   text-decoration: none; cursor: pointer; white-space: nowrap;
   transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
@@ -118,18 +120,21 @@ textarea.input { min-height: 5.5rem; padding-block: var(--sp-3); field-sizing: c
 .badge-info { background: var(--info-soft); color: var(--info); }
 .badge-muted { background: var(--surface-2); color: var(--text-2); }
 
-/* Bề mặt: .surface là thẻ nằm yên, .pop là lớp nổi (menu, hộp thoại, thông báo). backdrop-filter tạo khối chứa mới cho phần tử
-   fixed bên trong: đừng đặt hộp thoại tự viết trong thẻ kính. */
+/* Bề mặt: .surface là thẻ nằm yên, .bar là thanh dính (đầu trang, tab, trình phát), .pop là lớp nổi (menu, hộp thoại, thông báo).
+   backdrop-filter tạo khối chứa mới cho phần tử fixed bên trong: đừng đặt hộp thoại tự viết trong một thanh kính. */
 .surface {
   background: var(--card-bg); border: var(--bw) solid var(--card-border); border-radius: var(--r-lg); corner-shape: var(--corner);
   box-shadow: var(--card-shadow); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
+}
+.pop, .bar { --text-2: var(--pop-text-2); --accent-text: var(--pop-accent-text); }
+.bar {
+  background: var(--bar-bg); border: 0 solid var(--bar-border); box-shadow: var(--bar-shadow);
+  -webkit-backdrop-filter: var(--bar-blur); backdrop-filter: var(--bar-blur);
 }
 .pop {
   background: var(--pop-bg); border: var(--bw) solid var(--pop-border); border-radius: var(--r-lg); corner-shape: var(--corner);
   box-shadow: var(--pop-shadow); -webkit-backdrop-filter: var(--pop-blur); backdrop-filter: var(--pop-blur);
 }
-/* Nhãn nhỏ theo phong cách: tên cột, tên chỉ số, tên nhóm. */
-.nhan { font: 500 var(--fs-xs) / 1.5 var(--label-font); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--text-2); }
 
 /* Khung trình bày khối mẫu (không thuộc khối) */
 .demo { max-width: 72rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-8); }

@@ -8,7 +8,7 @@ import { Slot } from "radix-ui"
 // Hình khối (bo, viền, bóng, độ đậm, nhấn) theo token chất liệu của phong cách.
 // Máy có chạm: mọi cỡ nút ít nhất 44×44 (any-pointer-coarse:min-*-11); máy chỉ có chuột giữ cỡ gốc. Cùng luật với --hit ở blocks/html/_base.css.
 const buttonVariants = cva(
-  "inline-flex any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11 shrink-0 items-center justify-center gap-2 rounded-(--r-btn) text-sm [corner-shape:var(--corner)] [font-weight:var(--btn-weight)] whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,transform] disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 aria-invalid:border-destructive active:not-aria-disabled:[transform:var(--btn-press)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11 shrink-0 items-center justify-center gap-2 rounded-(--r-btn) text-sm [corner-shape:var(--corner-btn)] [font-weight:var(--btn-weight)] whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,transform] disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-55 aria-invalid:border-destructive active:not-aria-disabled:[transform:var(--btn-press)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

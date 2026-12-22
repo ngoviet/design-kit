@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: hero trang giới thiệu</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
   /* ---- Khối: hero (một ý, một lời kêu gọi chính, một hình sản phẩm thật) ---- */
@@ -37,8 +40,8 @@
   /* Hình sản phẩm: mô phỏng màn hình thật bằng HTML (không ảnh trang trí) */
   /* margin: 0: <figure> có lề mặc định 40px mỗi bên, ở 320px khung chỉ còn 208px và chữ trong ô tràn sang ô kế
      ("Camer", "23/2"; cổng bắt bằng text-covered từ 15/11/2026). container: ô sơ đồ và ô số thu gọn khi khung hẹp. */
-  .shot { container: shot / inline-size; margin: 0; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2); overflow: hidden; }
-  .shot-bar { display: flex; gap: 0.375rem; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .shot { container: shot / inline-size; margin: 0; border: var(--bw) solid var(--border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2); overflow: hidden; }
+  .shot-bar { display: flex; gap: 0.375rem; padding: var(--sp-3) var(--sp-4); border-bottom: var(--bw) solid var(--border); background: var(--surface-2); }
   .shot-bar span { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--border-strong); }
   .shot-body { padding: var(--sp-5); display: grid; gap: var(--sp-4); }
   /* Sơ đồ bằng HTML/CSS: chữ giữ đúng cỡ ở mọi khổ (SVG co theo viewBox thì chữ nhỏ dưới 12px) */
@@ -79,7 +82,7 @@
   }
 
   /* Lý do: danh sách hai cột, không phải ba thẻ giống nhau */
-  .why { max-width: 76rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-8); border-top: 1px solid var(--border); }
+  .why { max-width: 76rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4) var(--sp-8); border-top: var(--bw) solid var(--border); }
   .why h2 { max-width: 20ch; margin-bottom: var(--sp-6); }
   .why dl { display: grid; gap: var(--sp-5) var(--sp-7); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin: 0; }
   .why dt { font: 600 var(--fs-md)/1.35 var(--font-display); margin-bottom: var(--sp-2); }

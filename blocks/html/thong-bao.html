@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: thông báo nổi</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
   .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
@@ -19,7 +22,7 @@
   .toast {
     pointer-events: auto; width: min(100%, 24rem); display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-3); align-items: start;
     padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--surface); color: var(--text);
-    border: 1px solid var(--border); box-shadow: var(--shadow-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body));
+    border: var(--bw) solid var(--border); box-shadow: var(--shadow-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body));
   }
   .toast > svg { width: 1.25rem; height: 1.25rem; margin-top: 1px; }
   /* Máy gập mở như sách: thông báo hiện ở nửa sau, không vắt qua nếp. */

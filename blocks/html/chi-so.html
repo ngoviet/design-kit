@@ -5,18 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: dải chỉ số</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
   /* ---- Khối: dải chỉ số (một bề mặt, chia ô bằng đường kẻ; không phải bốn thẻ rời) ---- */
   .kpis { container: kpis / inline-size; }
   .kpis dl { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .kpi { padding: var(--sp-4) var(--sp-5); display: grid; gap: var(--sp-1); align-content: start; border-left: 1px solid var(--border); min-width: 0; }
+  .kpi { padding: var(--sp-4) var(--sp-5); display: grid; gap: var(--sp-1); align-content: start; border-left: var(--bw) solid var(--border); min-width: 0; }
   .kpi:first-child { border-left: 0; }
   .kpi dt { font: 500 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); color: var(--text-2); }
   .kpi dd { margin: 0; }
@@ -32,12 +35,12 @@
   @container kpis (max-width: 44rem) {
     .kpis dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kpi:nth-child(3) { border-left: 0; }
-    .kpi:nth-child(n+3) { border-top: 1px solid var(--border); }
+    .kpi:nth-child(n+3) { border-top: var(--bw) solid var(--border); }
   }
   @container kpis (max-width: 22rem) {
     .kpis dl { grid-template-columns: 1fr; }
     .kpi { border-left: 0; }
-    .kpi + .kpi { border-top: 1px solid var(--border); }
+    .kpi + .kpi { border-top: var(--bw) solid var(--border); }
   }
 </style>
 </head>

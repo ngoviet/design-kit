@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: hộp thoại xác nhận</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
   .item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); }
@@ -18,7 +21,7 @@
 
   /* ---- Khối: hộp thoại xác nhận (dùng <dialog> gốc: tự bẫy focus, Esc đóng, trả focus) ---- */
   .dlg {
-    width: min(100% - 2 * var(--sp-4), 28rem); padding: 0; border: 1px solid var(--border); border-radius: var(--r-lg);
+    width: min(100% - 2 * var(--sp-4), 28rem); padding: 0; border: var(--bw) solid var(--border); border-radius: var(--r-lg);
     background: var(--surface); color: var(--text); box-shadow: var(--shadow-2);
   }
   .dlg::backdrop { background: oklch(0.15 0.01 250 / 0.55); }
@@ -33,7 +36,7 @@
   @media (max-height: 30rem) {
     .dlg { max-height: calc(100dvh - var(--sp-4)); }
     .dlg form { padding: var(--sp-4); gap: var(--sp-3); }
-    .dlg .actions { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border); background: var(--surface); }
+    .dlg .actions { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)); padding: var(--sp-3) var(--sp-4); border-top: var(--bw) solid var(--border); background: var(--surface); }
   }
   @media (prefers-reduced-motion: no-preference) {
     .dlg[open] { animation: hien var(--dur-2) var(--ease-out); }

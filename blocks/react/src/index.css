@@ -4,6 +4,9 @@
 @import "../../../tokens/dem.css";
 @import "../../../tokens/giay.css";
 @import "../../../tokens/dam.css";
+@import "../../../tokens/kinh.css";
+@import "../../../tokens/net.css";
+@import "../../../tokens/vui.css";
 @import "tailwindcss";
 
 /* Cùng điều kiện với token: ép tối bằng data-theme, hoặc tối theo máy khi không ép sáng. Trước 25/11/2026 chỉ có vế đầu,
@@ -54,8 +57,10 @@
 @layer base {
   * { @apply border-border; }
   body {
-    background: var(--bg);
+    min-height: 100dvh;
+    background: var(--page-image) var(--bg);
     color: var(--text);
+    accent-color: var(--accent);
     font: 400 var(--fs-body) / var(--lh-body) var(--font-body);
   }
   h1, h2, h3 {

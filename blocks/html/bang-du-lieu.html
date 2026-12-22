@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: bảng dữ liệu</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
   /* ---- Khối: bảng dữ liệu ---- */
@@ -22,10 +25,10 @@
   .dt-bar select.input { width: auto; min-width: min(11rem, 100%); max-width: 100%; padding-right: var(--sp-6); }
   .dt-sort { display: none; }
   .dt-count { margin: 0 0 0 auto; color: var(--text-2); font: 400 var(--fs-sm)/var(--hit-lg) var(--font-ui, var(--font-body)); }
-  .dt-wrap { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
+  .dt-wrap { border: var(--bw) solid var(--border); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
   table { width: 100%; border-collapse: collapse; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
   caption { text-align: left; padding: var(--sp-4) var(--sp-4) 0; font: 600 var(--fs-base)/1.4 var(--font-display); }
-  th, td { padding: var(--sp-3) var(--sp-4); text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th, td { padding: var(--sp-3) var(--sp-4); text-align: left; border-bottom: var(--bw) solid var(--border); vertical-align: middle; }
   tbody tr:last-child td { border-bottom: 0; }
   tbody tr:hover { background: var(--surface-2); }
   thead th { color: var(--text-2); font-weight: 600; white-space: nowrap; }
@@ -53,7 +56,7 @@
     /* Ẩn hẳn (không chỉ giấu khỏi mắt): nút sắp xếp vô hình mà vẫn nhận Tab là focus lạc. Nhãn cột đã có ở td::before */
     thead { display: none; }
     table, tbody, tr, td { display: block; }
-    tr { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); }
+    tr { padding: var(--sp-3) var(--sp-4); border-bottom: var(--bw) solid var(--border); }
     tbody tr:last-child { border-bottom: 0; }
     /* caption trong bảng display:block bị co thành cột hẹp (mỗi dòng một chữ): trả về khối thường */
     caption { display: block; padding-bottom: var(--sp-1); }

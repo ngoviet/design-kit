@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: trình tự từng bước</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
   /* ---- Khối: trình tự từng bước (wizard): thấy hết các bước, biết còn bao nhiêu, nút ghi tên bước kế ---- */
@@ -41,7 +44,7 @@
   .fields { display: grid; gap: var(--sp-4); }
   .two { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
   .choice { display: grid; gap: var(--sp-3); }
-  .choice label { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border-strong); border-radius: var(--r-md); cursor: pointer; }
+  .choice label { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) var(--sp-4); border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-md); cursor: pointer; }
   .choice label:has(input:checked) { border-color: var(--accent-border, var(--accent)); background: var(--accent-soft); }
   .choice input { width: 1.25rem; height: 1.25rem; margin: 0.125rem 0 0; accent-color: var(--accent-border, var(--accent)); }
   .choice b { display: block; }
@@ -57,17 +60,17 @@
   .help p { margin: var(--sp-2) 0 0; padding: var(--sp-3) var(--sp-4); background: var(--surface-2); border-radius: var(--r-md); font-size: var(--fs-sm); color: var(--text-2); }
   .slots { display: flex; flex-wrap: wrap; gap: var(--sp-2); border: 0; margin: 0; padding: 0; }
   .slots legend { font: 600 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); margin-bottom: var(--sp-2); padding: 0; }
-  .slots label { display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 var(--sp-4); border: 1px solid var(--border-strong); border-radius: var(--r-full); cursor: pointer; font: 500 var(--fs-sm)/1 var(--font-ui, var(--font-body)); }
+  .slots label { display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 var(--sp-4); border: var(--bw-ctl) solid var(--border-strong); border-radius: var(--r-chip); cursor: pointer; font: 500 var(--fs-sm)/1 var(--font-ui, var(--font-body)); }
   .slots label:has(input:checked) { background: var(--accent); border-color: var(--accent-border, var(--accent)); color: var(--on-accent); }
   .slots label:has(input:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
   .slots input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .review { margin: 0; display: grid; gap: var(--sp-3); }
-  .review > div { display: grid; grid-template-columns: 9rem 1fr auto; gap: var(--sp-3); align-items: baseline; padding-bottom: var(--sp-3); border-bottom: 1px solid var(--border); }
+  .review > div { display: grid; grid-template-columns: 9rem 1fr auto; gap: var(--sp-3); align-items: baseline; padding-bottom: var(--sp-3); border-bottom: var(--bw) solid var(--border); }
   @media (max-width: 30rem) { .review > div { grid-template-columns: 1fr auto; } .review dt { grid-column: 1 / -1; } }
   .review dt { color: var(--text-2); font-size: var(--fs-sm); }
   .review dd { margin: 0; }
   .review > div:last-child { border-bottom: 0; padding-bottom: 0; }
-  .nav { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; gap: var(--sp-3); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
+  .nav { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; gap: var(--sp-3); padding-top: var(--sp-4); border-top: var(--bw) solid var(--border); }
   .nav .saved { margin: 0; align-self: center; font-size: var(--fs-sm); color: var(--text-2); }
   .done-box { text-align: left; }
 </style>

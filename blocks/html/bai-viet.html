@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: trang bài viết dài</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
   /* ---- Khối: bài viết dài (một cột đọc, mục lục dính ở màn rộng) ---- */
@@ -32,9 +35,9 @@
   blockquote footer { font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
   article figure { margin: var(--sp-6) 0; max-width: var(--measure); }
   article figcaption { margin-top: var(--sp-2); font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
-  .tbl { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-md); }
+  .tbl { overflow-x: auto; border: var(--bw) solid var(--border); border-radius: var(--r-md); }
   .tbl table { border-collapse: collapse; width: 100%; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
-  .tbl th, .tbl td { padding: var(--sp-2) var(--sp-3); text-align: left; border-bottom: 1px solid var(--border); }
+  .tbl th, .tbl td { padding: var(--sp-2) var(--sp-3); text-align: left; border-bottom: var(--bw) solid var(--border); }
   .tbl tr:last-child td { border-bottom: 0; }
   .tbl th { background: var(--surface-2); font-weight: 600; }
   .tbl td.r, .tbl th.r { text-align: right; }

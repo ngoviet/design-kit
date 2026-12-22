@@ -164,26 +164,26 @@ Bản tối (khi `prefers-color-scheme: dark` hoặc `data-theme="dark"`):
 
 | Token | Biến CSS | Sáng | Tối |
 | --- | --- | --- | --- |
-| `primary` | `--accent` | `oklch(0.530 0.190 32)` | `oklch(0.720 0.170 38)` |
-| `on-primary` | `--on-accent` | `oklch(0.990 0.004 32)` | `oklch(0.160 0.030 38)` |
-| `primary-text` | `--accent-text` | `oklch(0.510 0.180 32)` | `oklch(0.760 0.145 38)` |
-| `primary-soft` | `--accent-soft` | `oklch(0.955 0.022 32)` | `oklch(0.290 0.060 38)` |
-| `background` | `--bg` | `oklch(0.985 0.003 40)` | `oklch(0.160 0.010 40)` |
-| `surface` | `--surface` | `oklch(0.997 0.001 40)` | `oklch(0.200 0.012 40)` |
-| `surface-variant` | `--surface-2` | `oklch(0.950 0.008 40)` | `oklch(0.240 0.014 40)` |
-| `outline` | `--border` | `oklch(0.880 0.012 40)` | `oklch(0.330 0.016 40)` |
-| `on-surface` | `--text` | `oklch(0.200 0.015 40)` | `oklch(0.940 0.008 40)` |
-| `on-surface-variant` | `--text-2` | `oklch(0.440 0.015 40)` | `oklch(0.770 0.012 40)` |
-| `success` | `--ok` | `oklch(0.480 0.120 150)` | `oklch(0.790 0.140 150)` |
-| `success-soft` | `--ok-soft` | `oklch(0.955 0.035 150)` | `oklch(0.270 0.045 150)` |
-| `warning` | `--warn` | `oklch(0.500 0.100 65)` | `oklch(0.830 0.120 80)` |
-| `warning-soft` | `--warn-soft` | `oklch(0.960 0.034 80)` | `oklch(0.280 0.045 80)` |
-| `error` | `--bad` | `oklch(0.500 0.170 20)` | `oklch(0.760 0.140 22)` |
-| `error-soft` | `--bad-soft` | `oklch(0.955 0.020 20)` | `oklch(0.280 0.055 22)` |
-| `info` | `--info` | `oklch(0.490 0.120 250)` | `oklch(0.780 0.100 250)` |
-| `info-soft` | `--info-soft` | `oklch(0.955 0.020 250)` | `oklch(0.270 0.045 250)` |
-| `outline-strong (viền ô nhập)` | `--border-strong` | `oklch(0.58 0.015 40)` | `oklch(0.55 0.016 40)` |
-| `focus (vòng focus)` | `--focus` | `oklch(0.510 0.180 32)` | `oklch(0.720 0.170 38)` |
+| `primary` | `--accent` | `oklch(0.530 0.190 32)` | `oklch(0.765 0.140 40)` |
+| `on-primary` | `--on-accent` | `oklch(0.990 0.004 32)` | `oklch(0.200 0.045 32)` |
+| `primary-text` | `--accent-text` | `oklch(0.510 0.180 32)` | `oklch(0.805 0.112 42)` |
+| `primary-soft` | `--accent-soft` | `oklch(0.955 0.022 32)` | `oklch(0.360 0.072 34)` |
+| `background` | `--bg` | `oklch(0.985 0.003 40)` | `oklch(0.232 0.026 32)` |
+| `surface` | `--surface` | `oklch(0.997 0.001 40)` | `oklch(0.272 0.030 32)` |
+| `surface-variant` | `--surface-2` | `oklch(0.950 0.008 40)` | `oklch(0.318 0.034 32)` |
+| `outline` | `--border` | `oklch(0.880 0.012 40)` | `oklch(0.395 0.036 32)` |
+| `on-surface` | `--text` | `oklch(0.200 0.015 40)` | `oklch(0.955 0.010 50)` |
+| `on-surface-variant` | `--text-2` | `oklch(0.440 0.015 40)` | `oklch(0.820 0.018 45)` |
+| `success` | `--ok` | `oklch(0.480 0.120 150)` | `oklch(0.835 0.130 150)` |
+| `success-soft` | `--ok-soft` | `oklch(0.955 0.035 150)` | `oklch(0.340 0.048 150)` |
+| `warning` | `--warn` | `oklch(0.500 0.100 65)` | `oklch(0.865 0.115 82)` |
+| `warning-soft` | `--warn-soft` | `oklch(0.960 0.034 80)` | `oklch(0.350 0.050 78)` |
+| `error` | `--bad` | `oklch(0.500 0.170 20)` | `oklch(0.820 0.098 14)` |
+| `error-soft` | `--bad-soft` | `oklch(0.955 0.020 20)` | `oklch(0.360 0.080 14)` |
+| `info` | `--info` | `oklch(0.490 0.120 250)` | `oklch(0.825 0.082 250)` |
+| `info-soft` | `--info-soft` | `oklch(0.955 0.020 250)` | `oklch(0.345 0.045 250)` |
+| `outline-strong (viền ô nhập)` | `--border-strong` | `oklch(0.58 0.015 40)` | `oklch(0.64 0.030 34)` |
+| `focus (vòng focus)` | `--focus` | `oklch(0.510 0.180 32)` | `oklch(0.765 0.140 40)` |
 
 ## Typography
 
@@ -199,15 +199,27 @@ Bề rộng tối thiểu phải chạy được: 320px, không cuộn ngang. V�
 
 ## Elevation & Depth
 
-Hai mức bóng: `--shadow-1` (tách nhẹ, thẻ nằm yên) và `--shadow-2` (lớp nổi: menu, hộp thoại). Ở chế độ tối, độ sâu đến từ nền sáng dần (`background` → `surface` → `surface-variant`), bóng chỉ phụ.
+Thẻ nằm yên dùng nhóm token `--card-*` (lớp `.surface`), lớp nổi (menu, hộp thoại, thông báo) dùng `--pop-*` (lớp `.pop`), thanh dính dùng `--bar-*`.
+
+| Vai trò | Nền | Viền | Mờ phía sau |
+| --- | --- | --- | --- |
+| Thẻ | `var(--surface)` | `var(--border)` | `none` |
+| Lớp nổi | `var(--surface)` | `var(--border)` | `none` |
+
+Ở chế độ tối, độ sâu đến từ nền sáng dần (`background` → `surface` → `surface-variant`), bóng chỉ phụ.
 
 ## Shapes
 
-Bo góc 6px (ô nhập, nút nhỏ), 10px (nút, thẻ nhỏ), 16px (thẻ lớn, hộp thoại), tròn hẳn cho huy hiệu. Không trộn quá hai mức bo trong một thành phần.
+Bo góc: nút 10px, ô nhập 6px, thẻ nhỏ 10px, thẻ lớn và hộp thoại 16px, huy hiệu tròn hẳn. Không trộn quá hai mức bo trong một thành phần. Viền thẻ 1px, viền điều khiển 1px.
 
 ## Components
 
 Khối mẫu đã qua cổng nằm ở `blocks/html/` (HTML/CSS thuần) và `blocks/react/` (React + shadcn/ui). Mỗi vùng dữ liệu có đủ bốn trạng thái: rỗng, đang tải, lỗi (kèm cách khắc phục), không có quyền.
+
+## Dấu riêng
+
+Token giúp trang đúng, không giúp trang này khác trang kia. Trước khi dựng, điền một câu: **dấu riêng của sản phẩm này là …** (một cách bày số liệu, một
+kiểu ảnh, một cử chỉ, một cặp font, một sắc nhấn lấy từ thương hiệu) và để nó hiện ở đúng một chỗ dễ nhớ. Đổi sắc bằng `design-kit doi-mau`.
 
 ## Do's and Don'ts
 

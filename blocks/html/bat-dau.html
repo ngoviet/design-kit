@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <title>Khối: bắt đầu và mẹo đúng lúc</title>
-<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^(dem|giay|dam)$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
 <link rel="stylesheet" href="../../tokens/dem.css">
 <link rel="stylesheet" href="../../tokens/giay.css">
 <link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
 <link rel="stylesheet" href="_base.css">
 <style>
   .page { max-width: 64rem; margin: 0 auto; padding: var(--sp-6) var(--sp-4) var(--sp-8); display: grid; gap: var(--sp-5); }
@@ -26,7 +29,7 @@
   .meter .track { flex: 1; height: 0.5rem; border-radius: var(--r-full); background: var(--surface-2); overflow: hidden; }
   .meter .track span { display: block; height: 100%; background: var(--ok); transition: width var(--dur-3) var(--ease-out); }
   .tasks { list-style: none; margin: 0; padding: 0; display: grid; }
-  .tasks li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-top: 1px solid var(--border); margin: 0; }
+  .tasks li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-top: var(--bw) solid var(--border); margin: 0; }
   .tick { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 0.125rem solid var(--border-strong); display: grid; place-items: center; }
   .tick svg { width: 0.875rem; height: 0.875rem; color: var(--surface); display: none; }
   li.done .tick { background: var(--ok); border-color: var(--ok); }

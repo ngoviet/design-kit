@@ -199,15 +199,27 @@ Bề rộng tối thiểu phải chạy được: 320px, không cuộn ngang. V�
 
 ## Elevation & Depth
 
-Hai mức bóng: `--shadow-1` (tách nhẹ, thẻ nằm yên) và `--shadow-2` (lớp nổi: menu, hộp thoại). Ở chế độ tối, độ sâu đến từ nền sáng dần (`background` → `surface` → `surface-variant`), bóng chỉ phụ.
+Thẻ nằm yên dùng nhóm token `--card-*` (lớp `.surface`), lớp nổi (menu, hộp thoại, thông báo) dùng `--pop-*` (lớp `.pop`), thanh dính dùng `--bar-*`.
+
+| Vai trò | Nền | Viền | Mờ phía sau |
+| --- | --- | --- | --- |
+| Thẻ | `var(--surface)` | `var(--border)` | `none` |
+| Lớp nổi | `var(--surface)` | `var(--border)` | `none` |
+
+Ở chế độ tối, độ sâu đến từ nền sáng dần (`background` → `surface` → `surface-variant`), bóng chỉ phụ.
 
 ## Shapes
 
-Bo góc 6px (ô nhập, nút nhỏ), 10px (nút, thẻ nhỏ), 16px (thẻ lớn, hộp thoại), tròn hẳn cho huy hiệu. Không trộn quá hai mức bo trong một thành phần.
+Bo góc: nút 10px, ô nhập 6px, thẻ nhỏ 10px, thẻ lớn và hộp thoại 16px, huy hiệu tròn hẳn. Không trộn quá hai mức bo trong một thành phần. Viền thẻ 1px, viền điều khiển 1px.
 
 ## Components
 
 Khối mẫu đã qua cổng nằm ở `blocks/html/` (HTML/CSS thuần) và `blocks/react/` (React + shadcn/ui). Mỗi vùng dữ liệu có đủ bốn trạng thái: rỗng, đang tải, lỗi (kèm cách khắc phục), không có quyền.
+
+## Dấu riêng
+
+Token giúp trang đúng, không giúp trang này khác trang kia. Trước khi dựng, điền một câu: **dấu riêng của sản phẩm này là …** (một cách bày số liệu, một
+kiểu ảnh, một cử chỉ, một cặp font, một sắc nhấn lấy từ thương hiệu) và để nó hiện ở đúng một chỗ dễ nhớ. Đổi sắc bằng `design-kit doi-mau`.
 
 ## Do's and Don'ts
 

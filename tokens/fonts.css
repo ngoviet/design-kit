@@ -2,13 +2,17 @@
    khi bundler (Vite, lightningcss) gộp CSS, @import nằm trong tệp token rơi xuống giữa và bị bỏ, mất font.
    Nạp tệp này TRƯỚC mọi CSS khác (thẻ <link> đầu tiên, hoặc dòng @import đầu tiên).
 
-   Tệp này nạp font của cả ba hướng (dùng cho khối mẫu), rồi khai báo font dự phòng chỉnh cỡ ở cuối tệp (giữ cả khối đó:
+   Tệp này nạp font của cả sáu hướng (dùng cho khối mẫu), rồi khai báo font dự phòng chỉnh cỡ ở cuối tệp (giữ cả khối đó:
    không có nó thì trang dịch bố cục khi font web về). Dự án thật chỉ cần một dòng @import:
      Đêm:  https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap
      Giấy: https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;500&display=swap
      Đậm:  https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap
-   Mọi họ font trên đều có bộ ký tự vietnamese (đã kiểm qua Google Fonts CSS API 09/11/2026). */
-@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap");
+     Kính: https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap
+     Nét:  https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap
+     Vui:  https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap
+   Mọi họ font trên đều có bộ ký tự vietnamese và ký hiệu ₫ (đã kiểm qua Google Fonts CSS API 09/11/2026 và 22/12/2026; Geist, Google Sans
+   Flex, Onest có chữ Việt mà thiếu ₫ nên không chọn). */
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=Mona+Sans:wght@400;500;600;700&family=Baloo+2:wght@600;700&family=Nunito:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
 /* ---- font dự phòng chỉnh cỡ: sinh bằng node scripts/sinh-font-du-phong.mjs từ data/font-du-phong.json, không sửa tay ---- */
 /* Mỗi font web có họ "<tên> Fallback": font máy được phóng (size-adjust) và chỉnh ascent, descent cho khớp font web,
    đo trên chữ tiếng Việt. Font máy: Arial, Times New Roman, Consolas; Linux: Liberation; ChromeOS: Arimo, Tinos.
@@ -20,8 +24,8 @@
   font-style: normal;
   font-weight: 400;
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
-  size-adjust: 108.02%;
-  ascent-override: 92.58%;
+  size-adjust: 108.05%;
+  ascent-override: 92.55%;
   descent-override: 24.53%;
   line-gap-override: 0%;
 }
@@ -30,9 +34,9 @@
   font-style: normal;
   font-weight: 500;
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
-  size-adjust: 109.11%;
-  ascent-override: 91.65%;
-  descent-override: 24.29%;
+  size-adjust: 109.14%;
+  ascent-override: 91.63%;
+  descent-override: 24.28%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -40,9 +44,9 @@
   font-style: normal;
   font-weight: 600;
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
-  size-adjust: 102.48%;
-  ascent-override: 97.58%;
-  descent-override: 25.86%;
+  size-adjust: 102.52%;
+  ascent-override: 97.54%;
+  descent-override: 25.85%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -50,8 +54,8 @@
   font-style: normal;
   font-weight: 700;
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
-  size-adjust: 103.54%;
-  ascent-override: 96.58%;
+  size-adjust: 103.57%;
+  ascent-override: 96.55%;
   descent-override: 25.59%;
   line-gap-override: 0%;
 }
@@ -60,9 +64,9 @@
   font-style: normal;
   font-weight: 400;
   src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif"), local("LiberationSerif"), local("Tinos Regular"), local("Tinos-Regular");
-  size-adjust: 115.72%;
-  ascent-override: 101.71%;
-  descent-override: 26.62%;
+  size-adjust: 115.67%;
+  ascent-override: 101.75%;
+  descent-override: 26.63%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -70,9 +74,9 @@
   font-style: normal;
   font-weight: 600;
   src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold"), local("LiberationSerif-Bold"), local("Tinos Bold"), local("Tinos-Bold");
-  size-adjust: 113.14%;
-  ascent-override: 104.03%;
-  descent-override: 27.22%;
+  size-adjust: 113.09%;
+  ascent-override: 104.08%;
+  descent-override: 27.23%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -80,9 +84,9 @@
   font-style: italic;
   font-weight: 400;
   src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Liberation Serif Italic"), local("LiberationSerif-Italic"), local("Tinos Italic"), local("Tinos-Italic");
-  size-adjust: 108.9%;
-  ascent-override: 108.08%;
-  descent-override: 28.28%;
+  size-adjust: 108.88%;
+  ascent-override: 108.1%;
+  descent-override: 28.29%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -90,8 +94,8 @@
   font-style: normal;
   font-weight: 500;
   src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
-  size-adjust: 102.89%;
-  ascent-override: 90.39%;
+  size-adjust: 102.88%;
+  ascent-override: 90.4%;
   descent-override: 26.24%;
   line-gap-override: 0%;
 }
@@ -100,9 +104,9 @@
   font-style: normal;
   font-weight: 700;
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
-  size-adjust: 97.09%;
-  ascent-override: 95.79%;
-  descent-override: 27.81%;
+  size-adjust: 97.12%;
+  ascent-override: 95.76%;
+  descent-override: 27.8%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -110,9 +114,159 @@
   font-style: normal;
   font-weight: 800;
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 96.07%;
+  ascent-override: 96.8%;
+  descent-override: 28.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Hanken Grotesk Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 98.45%;
+  ascent-override: 101.57%;
+  descent-override: 30.78%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Hanken Grotesk Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 98.97%;
+  ascent-override: 101.04%;
+  descent-override: 30.62%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Hanken Grotesk Fallback";
+  font-style: normal;
+  font-weight: 600;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 93.08%;
+  ascent-override: 107.43%;
+  descent-override: 32.55%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Hanken Grotesk Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 93.49%;
+  ascent-override: 106.96%;
+  descent-override: 32.41%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Sans Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 103.12%;
+  ascent-override: 105.7%;
+  descent-override: 31.03%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Sans Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 104.53%;
+  ascent-override: 104.28%;
+  descent-override: 30.61%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Sans Fallback";
+  font-style: normal;
+  font-weight: 600;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 98.46%;
+  ascent-override: 110.7%;
+  descent-override: 32.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Sans Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 99.72%;
+  ascent-override: 109.31%;
+  descent-override: 32.09%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Baloo 2 Fallback";
+  font-style: normal;
+  font-weight: 600;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 89.42%;
+  ascent-override: 120.55%;
+  descent-override: 58.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Baloo 2 Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 91.18%;
+  ascent-override: 118.23%;
+  descent-override: 57.47%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Nunito Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 99.22%;
+  ascent-override: 101.89%;
+  descent-override: 35.58%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Nunito Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo Regular"), local("Arimo-Regular");
+  size-adjust: 100.08%;
+  ascent-override: 101.02%;
+  descent-override: 35.27%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Nunito Fallback";
+  font-style: normal;
+  font-weight: 600;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 94.27%;
+  ascent-override: 107.25%;
+  descent-override: 37.45%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Nunito Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
   size-adjust: 96.03%;
-  ascent-override: 96.84%;
-  descent-override: 28.12%;
+  ascent-override: 105.28%;
+  descent-override: 36.76%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Nunito Fallback";
+  font-style: normal;
+  font-weight: 800;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  size-adjust: 98.21%;
+  ascent-override: 102.94%;
+  descent-override: 35.94%;
   line-gap-override: 0%;
 }
 @font-face {
