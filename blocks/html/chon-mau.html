@@ -133,7 +133,14 @@ if(q.has("xa"))h.dkXa="";ap();addEventListener("pageshow",e=>{if(e.persisted)ap(
   .gat input:checked + span { background: var(--accent); border-color: var(--accent-border, var(--accent)); }
   .gat input:checked + span::before { transform: translateX(1.25rem); background: var(--on-accent); }
   .gat input:focus-visible + span { outline: var(--focus-w) solid var(--focus); outline-offset: 0.125rem; }
-  @media (forced-colors: active) { .gat span::before { background: ButtonText; } .gat input:checked + span { background: Highlight; } .gat input:checked + span::before { background: HighlightText; } }
+
+  /* Màu ép buộc (Windows High Contrast) bỏ nền và bóng: ô đang chọn, vạch tiến độ phải còn dấu khác. (Công tắc ở trên ẩn trong chế độ này.) */
+  @media (forced-colors: active) {
+    .the:has(:checked), .che label:has(:checked) { border-color: Highlight; }
+    .che label:has(:checked) span { text-decoration: underline; text-decoration-thickness: 0.1875rem; text-underline-offset: 0.25rem; }
+    .chu svg { color: Highlight; }
+    .tien { border: var(--bw) solid; } .tien i { background: Highlight; forced-color-adjust: none; }
+  }
 
   /* ---- Vừa đổi gì, hoàn tác: dính ở đáy màn khi đã đổi (danh sách dài hơn màn điện thoại), nằm yên, không tự mất ---- */
   .vua-doi { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2) var(--sp-3); align-items: center; }

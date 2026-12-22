@@ -1,8 +1,8 @@
 [
   { "name": "doi-bo", "do": [{ "click": ".the[data-mau=gomlam]" }] },
-  { "name": "ep-toi", "do": [{ "click": ".the[data-mau=sanchoi]" }, { "click": "label:has(input[value=dark])" }] },
-  { "name": "nhan-sang", "do": [{ "click": ".the[data-mau=sen]" }, { "click": "label:has(input[value=light])" }] },
-  { "name": "kieu-kinh", "do": [{ "click": ".the:has(input[value=kinh])" }] },
-  { "name": "giam-trong-suot", "do": [{ "click": ".the:has(input[value=kinh])" }, { "check": "#dac" }] },
-  { "name": "hoan-tac", "do": [{ "click": ".the[data-mau=flexoki]" }, { "click": "label:has(input[value=light])" }, { "click": ".the:has(input[value=vui])" }, { "click": "#hoan-tac" }] }
+  { "name": "ep-toi", "do": [{ "press": ["input[value=sanchoi]", "Space"] }, { "press": ["input[value=dark]", "Space"] }] },
+  { "name": "nhan-sang", "do": [{ "press": ["input[value=sen]", "Space"] }, { "press": ["input[value=light]", "Space"] }] },
+  { "name": "kieu-kinh", "do": [{ "press": ["input[value=kinh]", "Space"] }] },
+  { "name": "giam-trong-suot", "do": [{ "press": ["input[value=kinh]", "Space"] }, { "press": ["#dac", "Space"] }] },
+  { "name": "hoan-tac", "do": [{ "press": ["input[value=flexoki]", "Space"] }, { "press": ["input[value=vui]", "Space"] }, { "press": ["#hoan-tac", "Enter"] }] }
 ]
