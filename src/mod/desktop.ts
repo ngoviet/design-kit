@@ -86,7 +86,7 @@ function boxCss(p: Record<string, unknown>, scheme: Scheme): string {
   return style(parts);
 }
 
-function textCss(p: Record<string, unknown>, scheme: Scheme): string {
+function textCss(p: Record<string, unknown>, scheme: Scheme, clamp = 0): string {
   const fg = resolveColor(p["color"], scheme).css;
   const dim = p["dimColor"] === true;
   const weight = typeof p["weight"] === "string" ? WEIGHT[p["weight"]] : p["bold"] === true ? 600 : undefined;
@@ -101,6 +101,7 @@ function textCss(p: Record<string, unknown>, scheme: Scheme): string {
     ["text-decoration", deco || undefined],
     ["font-family", p["mono"] === true ? 'ui-monospace,"Cascadia Mono",Consolas,monospace' : undefined],
     ["font-variant-numeric", p["tabular"] === true ? "tabular-nums" : undefined],
+    ...(clamp ? ([["display", "-webkit-box"], ["-webkit-box-orient", "vertical"], ["-webkit-line-clamp", clamp], ["overflow", "hidden"]] as Array<[string, string | number]>) : []),
   ]);
 }
 
@@ -117,6 +118,13 @@ const OUTSIDE: Ctx = { inText: false, modFg: false, modBg: false };
 const modColor = (v: unknown, scheme: Scheme): boolean => ["raw", "named"].includes(resolveColor(v, scheme).kind);
 const guessAttr = (x: Ctx): string => (x.modFg || x.modBg ? "" : " data-dk-guess");
 
+/** Ô nhập, ô chọn: nhãn đứng trước ô và cũng là tên đọc; không có nhãn thì lấy chữ gợi ý. */
+function field(p: Record<string, unknown>, fallback: string, draw: (name: string) => string): string {
+  const label = typeof p["label"] === "string" ? p["label"] : "";
+  const el = draw(` aria-label="${esc(label.trim() || String(p["placeholder"] ?? fallback))}"`);
+  return label.trim() ? `<span class="t" data-dk-guess>${esc(label)}${el}</span>` : el;
+}
+
 function render(c: Child, scheme: Scheme, ctx: Ctx): string {
   if (typeof c === "string") return ctx.inText ? esc(c) : `<span class="t"${guessAttr(ctx)}>${esc(c)}</span>`;
   const p = c.props ?? {};
@@ -129,13 +137,15 @@ function render(c: Child, scheme: Scheme, ctx: Ctx): string {
       return `<div ${p["overflowX"] === "scroll" ? 'class="b sx" tabindex="0"' : `class="b${p["width"] === undefined ? "" : " own"}"`}${boxCss(p, scheme)}>${inner({ ...ctx, inText: false, modBg })}</div>`;
     case "Text": {
       const wrap = typeof p["wrap"] === "string" ? (p["wrap"] as string) : "wrap";
-      const cls = ctx.inText ? "" : wrap === "wrap" ? "t" : "t cut";
+      const cap = typeof p["maxLines"] === "number" ? p["maxLines"] : 0;
+      const cls = ctx.inText ? "" : wrap === "wrap" && cap !== 1 ? "t" : "t cut";
+      const clamp = cls === "t" && cap >= 2 ? cap : 0;
       const dir = p["dir"] === "rtl" ? ' dir="rtl"' : "";
       // Màu riêng của Text thay màu thừa hưởng; dimColor không kèm màu là khoá theme inactive.
       const own = resolveColor(p["color"], scheme).kind;
       const modFg = own === "raw" || own === "named" ? true : own === "theme" || (own === "none" && p["dimColor"] === true) ? false : ctx.modFg;
       const next: Ctx = { inText: true, modFg, modBg };
-      return `<span${cls ? ` class="${cls}"` : ""}${dir}${guessAttr(next)}${textCss(p, scheme)}>${inner(next)}</span>`;
+      return `<span${cls ? ` class="${cls}"` : ""}${dir}${guessAttr(next)}${textCss(p, scheme, clamp)}>${inner(next)}</span>`;
     }
     case "Button": {
       const label = typeof p["label"] === "string" ? (p["label"] as string) : "";
@@ -164,17 +174,22 @@ function render(c: Child, scheme: Scheme, ctx: Ctx): string {
       return `<span class="svg" role="img" aria-label="${esc(String(p["alt"] ?? ""))}"${style([["width", w], ["height", h]])}><template shadowrootmode="open"><style>:host{display:inline-flex;max-width:100%}svg{display:block;${w ? "width:100%;" : ""}${h ? "height:100%;" : ""}max-width:100%}</style>${src}</template></span>`;
     }
     case "Input":
-      return `<input class="in" aria-label="${esc(String(p["prefix"] ?? p["placeholder"] ?? "input"))}" value="${esc(String(p["value"] ?? ""))}" placeholder="${esc(String(p["placeholder"] ?? ""))}">`;
+      return field(p, "input", (name) => `<input class="in"${name} value="${esc(String(p["value"] ?? ""))}" placeholder="${esc(String(p["placeholder"] ?? ""))}">`);
     case "Select": {
       const opts = Array.isArray(p["options"]) ? (p["options"] as Array<{ value?: unknown; label?: unknown }>) : [];
-      return `<select class="in" aria-label="select">${opts.map((o) => `<option${o.value === p["value"] ? " selected" : ""}>${esc(String(o.label ?? o.value ?? ""))}</option>`).join("")}</select>`;
+      return field(p, "select", (name) => `<select class="in"${name}>${opts.map((o) => `<option${o.value === p["value"] ? " selected" : ""}>${esc(String(o.label ?? o.value ?? ""))}</option>`).join("")}</select>`);
     }
     case "Link":
-      return `<a href="${esc(String(p["url"] ?? "#"))}">${kids(c).length ? inner({ ...ctx, inText: true, modBg }) : esc(String(p["url"] ?? ""))}</a>`;
+      return `<a href="${esc(String(p["href"] ?? "#"))}">${kids(c).length ? inner({ ...ctx, inText: true, modBg }) : esc(String(p["label"] ?? p["href"] ?? ""))}</a>`;
+    case "Image": {
+      // alt là một dấu cách thì hình chỉ để trang trí: không đặt role, axe khỏi đòi tên.
+      const alt = String(p["alt"] ?? "").trim();
+      return `<div class="client"${alt ? ` role="img" aria-label="${esc(alt)}"` : ""}${style([["width", px(p["columns"], CELL_PX)], ["height", px(p["rows"], ROW_PX)]])}></div>`;
+    }
     case "Code":
       return `<pre class="code">${esc(String(p["source"] ?? ""))}</pre>`;
     case "Markdown":
-      return `<div class="md">${esc(String(p["source"] ?? "")) || inner({ ...ctx, inText: true, modBg })}</div>`;
+      return `<div class="t"${guessAttr({ ...ctx, modBg })}>${esc(String(p["text"] ?? "")) || inner({ ...ctx, inText: true, modBg })}</div>`;
     case "Client":
       return `<div class="client"${style([["width", px(p["width"], CELL_PX)], ["height", px(p["height"], ROW_PX)]])}></div>`;
     default:

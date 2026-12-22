@@ -91,14 +91,16 @@ export function mix(fg: string, bg: string, amount = 0.5): string {
   return new Color(fg).mix(new Color(bg), amount, { space: "srgb" }).to("srgb").toString({ format: "hex" });
 }
 
-const SUGGEST = ["text", "inactive", "subtle", "success", "error", "warning", "claude", "suggestion", "permission", "planMode", "autoAccept", "ide", "merged"];
+// Không có `subtle`: khoá đó cho viền và nét trang trí, chữ tô bằng nó trượt chính phép đo tương phản (2,06:1 nền tối).
+const SUGGEST = ["text", "inactive", "success", "error", "warning", "claude", "suggestion", "permission", "planMode", "autoAccept", "ide", "merged"];
 /** Khoá theme gần màu nhất (ΔE2000, theme tối): gợi ý thay cho hex cứng. */
 export function nearestThemeKey(css: string): string {
   const c = new Color(css);
   const dark = loadThemes().dark;
   let best = "text";
   let bestD = Infinity;
-  for (const k of SUGGEST) {
+  // Màu xám thì chỉ gợi ý khoá xám: tính theo ΔE thì #5a5a5a gần planMode (xanh mòng két) hơn inactive.
+  for (const k of (c.to("oklch").coords[1] ?? 0) < 0.03 ? ["text", "inactive"] : SUGGEST) {
     const v = dark[k];
     if (!v) continue;
     const d = c.deltaE(new Color(v), "2000");

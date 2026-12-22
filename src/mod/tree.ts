@@ -32,11 +32,12 @@ export interface Drawing {
   error?: string;
 }
 
-/** Cây không có gì của mod: hộp rỗng đứng thay phần engine (test chung) hoặc hộp rỗng trơn. */
+/** Cây không có gì của mod: hộp rỗng đứng thay phần engine (test chung), phần engine thật, hoặc hộp rỗng trơn. */
 export function isBlank(n: DrawNode): boolean {
   const own = (c: Child): boolean => {
     if (typeof c === "string") return c.trim() !== "";
-    if (c.props?.["key"] === "dk-engine") return false;
+    // `engine`: chỗ engine vẽ phần của nó khi mod bọc next(e) trong Box của mình.
+    if (c.props?.["key"] === "dk-engine" || c.type === "engine") return false;
     if (c.type !== "Box") return true;
     return kids(c).some(own);
   };

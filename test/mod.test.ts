@@ -8,7 +8,6 @@ import { engineRules } from "../src/mod/rules.js";
 import { ENGINE_KEY, genericSource, rewriteTestImports, shimSource } from "../src/mod/shim.js";
 import { ansiLineToHtml, droppedSvgs, loadInk, rawColors, renderTerm, termContrast, textCuts } from "../src/mod/terminal.js";
 import { hashTree, isBlank, textOf, widthRanges, type DrawNode } from "../src/mod/tree.js";
-
 const T = (props: Record<string, unknown>, ...children: Array<DrawNode | string>): DrawNode => ({ type: "Text", props, children });
 const B = (props: Record<string, unknown>, ...children: Array<DrawNode | string>): DrawNode => ({ type: "Box", props, children });
 
@@ -77,7 +76,7 @@ describe("parseTestOutput", () => {
 describe("colors", () => {
   it("resolves theme keys per scheme, raw hex, ANSI names", () => {
     expect(resolveColor("success", "dark")).toMatchObject({ kind: "theme", css: "rgb(78,186,101)" });
-    expect(resolveColor("success", "light")).toMatchObject({ kind: "theme", css: "rgb(44,122,57)" });
+    expect(resolveColor("success", "light")).toMatchObject({ kind: "theme", css: "rgb(25,122,59)" });
     expect(resolveColor("#4caf6e", "light")).toMatchObject({ kind: "raw" });
     expect(resolveColor("red", "dark")).toMatchObject({ kind: "named", css: "#c50f1f" });
     expect(resolveColor("transparent", "dark").kind).toBe("none");
@@ -87,6 +86,12 @@ describe("colors", () => {
     const c = contrast("#4caf6e", "#ffffff");
     expect(c.ratio).toBeCloseTo(2.74, 2);
     expect(c.lc).toBeGreaterThan(50);
+  });
+  it("the theme table comes from the Claude Code version CI installs (22/12/2026)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+    const pinned = /CLAUDE_CODE_VERSION: ([\d.]+)/.exec(read(".github/workflows/ci.yml"))![1];
+    expect((JSON.parse(read("data/claude-themes.json")) as { source: string }).source).toContain(`Claude Code ${pinned}:`);
   });
   it("suggests the nearest theme key for a fixed color", () => {
     expect(nearestThemeKey("#4caf6e")).toBe("success");
@@ -165,7 +170,7 @@ describe("terminal (Ink)", () => {
   });
   it("draws dimColor in the theme's dim color", () => {
     const [h] = termContrast(B({}, T({ dimColor: true }, "Turn")), "dark", "#1e1e1e");
-    expect(h!.fgCss).toBe("rgb(153,153,153)");
+    expect(h!.fgCss).toBe("rgb(168,168,168)");
   });
   it("lists fixed colors with the nearest theme key", () => {
     expect(rawColors(B({ borderColor: "#e0846b" }, T({ color: "success" }, "x")))).toMatchObject([{ prop: "borderColor", value: "#e0846b" }]);
@@ -281,5 +286,79 @@ describe("robustness (rà soát 19/11/2026)", () => {
       expect(r.out).toContain("(pass) xin chao");
       expect(r.code).toBe(0);
     }
+  });
+});
+
+// Cây chép từ `ui.drawn()` của Claude Code 2.1.354: check-mod từng đọc tên thuộc tính không có thật (url, source, prefix, width).
+describe("props under the names the engine uses (22/12/2026)", () => {
+  const long = "Claude is waiting for your answer about the migration plan, the budget for this week and the three open questions from the last review of the design kit";
+  const plain = async (tree: DrawNode, columns = 40) => {
+    const r = renderTerm(tree, columns, "dark", await loadInk());
+    return { rows: r.rows, widest: r.widest, plain: r.plain.map((l) => l.trimEnd()), cuts: textCuts(tree, r).map((c) => c.text) };
+  };
+  const page = (tree: DrawNode) => desktopHtml(tree, { columns: 40, scheme: "light", lang: "en", title: "t" });
+  const link = (props: Record<string, unknown>, ...children: string[]): DrawNode => ({ type: "Link", props, children });
+
+  it("Link: its children, else label, else href, on both surfaces", async () => {
+    const href = "https://claude.ai/settings/usage";
+    for (const [n, text] of [[link({ href, label: "usage" }), "usage"], [link({ href }), href], [link({ href, label: "usage" }, "see usage"), "see usage"]] as const) {
+      expect((await plain(B({}, n))).plain).toEqual([text]);
+      expect(page(B({}, n))).toContain(`<a href="${href}">${text}</a>`);
+    }
+    // Nhãn dài không co được: tràn thật, trước kia không thấy vì nhãn không được vẽ.
+    const wide = B({ columnGap: 1 }, B({ flexShrink: 0 }, T({}, "$0.50 today")), B({ flexShrink: 0 }, link({ href, label: "open the usage page in settings" })));
+    expect((await plain(wide)).widest).toBeGreaterThan(40);
+  });
+
+  it("Markdown: its text takes rows", async () => {
+    const md = B({ flexDirection: "column" }, T({}, "Notes"), { type: "Markdown", props: { text: "## Hôm nay\n\n- Sửa cổng\n- Viết báo cáo" } });
+    expect((await plain(md)).rows).toBe(5);
+    expect(page(md)).toContain("Viết báo cáo");
+  });
+
+  it("Input and Select: the label is drawn before the field and names it", async () => {
+    const field: DrawNode = { type: "Input", props: { key: "q", label: "Find: ", placeholder: "type a word" } };
+    const pick: DrawNode = { type: "Select", props: { key: "s", label: "Model: ", options: [{ value: "a", label: "Opus" }] } };
+    expect((await plain(B({ flexDirection: "column" }, field, pick))).plain).toEqual(["Find: type a word", "Model: Opus"]);
+    const html = page(B({}, field, pick));
+    expect(html).toContain('aria-label="Find:"');
+    expect(html).toContain('aria-label="Model:"');
+    expect(html).toContain("Find: <input");
+  });
+
+  it("Image and Raster keep columns × rows; the terminal shows the alt of an Image there", async () => {
+    const img = (props: Record<string, unknown>): DrawNode => ({ type: "Image", props: { source: { rgba: "/////w==", width: 1, height: 1 }, columns: 30, rows: 6, ...props } });
+    const r = await plain(B({ flexDirection: "column" }, img({ alt: "cost per day, rising" }), T({}, "below")));
+    expect(r.plain[0]).toBe("cost per day, rising");
+    expect(r.rows).toBe(7);
+    expect((await plain(B({ flexDirection: "column" }, { type: "Raster", props: { key: "r", columns: 20, rows: 3, cells: "" } }, T({}, "below")))).rows).toBe(4);
+    expect(page(img({ alt: "cost per day, rising" }))).toMatch(/role="img" aria-label="cost per day, rising" style="width:240px;height:120px"/);
+    // alt là một dấu cách (types cho phép): hình trang trí, không để axe đòi tên.
+    expect(page(img({ alt: " " }))).not.toContain('role="img"');
+  });
+
+  it("maxLines and wrap clip: no more rows than the engine draws, and the cut is reported", async () => {
+    for (const props of [{ wrap: "clip" }, { maxLines: 1 }]) expect(await plain(B({ flexDirection: "column" }, T(props, long)))).toMatchObject({ rows: 1, cuts: [long] });
+    expect(await plain(B({ flexDirection: "column" }, T({ maxLines: 2 }, long)))).toMatchObject({ rows: 2, cuts: [long] });
+    // Vừa đủ hàng thì để nguyên; hộp hẹp có width riêng thì tính theo hộp đó.
+    expect(await plain(B({ flexDirection: "column" }, T({ maxLines: 2 }, "one two three four five six seven eight nine ten")))).toMatchObject({ rows: 2, cuts: [] });
+    expect((await plain(B({ width: 10, flexDirection: "column" }, T({ maxLines: 2 }, "one two three four five six seven eight")), 80)).rows).toBe(2);
+    // Nằm trong hàng ngang vẫn co theo hàng, không đẩy nội dung ra ngoài.
+    expect((await plain(B({}, T({ maxLines: 2 }, long), T({}, "end")))).widest).toBeLessThanOrEqual(40);
+    expect(page(T({ maxLines: 1 }, long))).toContain('class="t cut"');
+    expect(page(T({ maxLines: 3 }, long))).toContain("-webkit-line-clamp:3");
+  });
+
+  it("a band that only wraps next(e) in a Box shows nothing of its own", () => {
+    const engine = { type: "engine", ref: 1 } as DrawNode;
+    expect(isBlank(B({}, B({ flexDirection: "column" }, engine), B({ key: ENGINE_KEY })))).toBe(true);
+    expect(isBlank(B({}, B({}, engine, T({ color: "success" }, "● ready"))))).toBe(false);
+    // Chỗ đứng thay phần engine cũng trả lời next(e) của chính mod, không chỉ của engine.
+    expect(genericSource("demo", [{ component: "AbovePrompt" }], "./__dk_shim")).toMatch(/component: t\.component, plugin: t\.plugin/);
+  });
+
+  it("never suggests subtle for text: the gate itself fails subtle text", () => {
+    for (const grey of ["#505050", "#4d4d4d", "#5a5a5a", "#999999"]) expect(nearestThemeKey(grey)).toBe("inactive");
+    expect(nearestThemeKey("#f2f2f2")).toBe("text");
   });
 });

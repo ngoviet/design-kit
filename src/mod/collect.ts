@@ -28,7 +28,12 @@ export interface RunResult {
   ms: number;
   /** Dòng lỗi khi cả lượt không chạy được (validate hỏng, module không nạp…). */
   broken?: string;
+  /** Lượt bị dừng giữa chừng sau ngần này giây (hạn của check-mod, hoặc của chính Claude Code): không phải mọi test đã đo. */
+  stoppedAfter?: number;
 }
+
+/** Claude Code tự giết tệp test chạy quá 600 s và báo như một test hỏng: "it did not finish: its run passed 600000 ms and was killed". */
+const KILLED = /did not finish.*\bkilled\b/;
 
 export const claudeBin = (env: Record<string, string | undefined>): string => env["CLAUDE_BIN"] ?? "claude";
 
@@ -61,6 +66,11 @@ function findTests(dir: string, base = dir): string[] {
     else if (/\.test\.tsx?$/.test(e.name)) out.push(relative(base, p).replace(/\\/g, "/"));
   }
   return out.sort();
+}
+
+/** Bản Claude Code sẽ chạy test ("2.1.354"); undefined khi không hỏi được. */
+export function claudeVersion(env: Record<string, string | undefined>): string | undefined {
+  return /^(\d+\.\d+\.\d+) \(Claude Code\)/m.exec(runSync(claudeBin(env), ["--version"]).out)?.[1];
 }
 
 export function inspectMod(dir: string, env: Record<string, string | undefined>): ModInfo {
@@ -194,7 +204,7 @@ export interface CollectOptions {
   env: Record<string, string | undefined>;
   /** Giữ thư mục tạm để xem lại (DK_KEEP=1). */
   keep?: boolean;
-  /** Hạn giờ mỗi lượt `claude plugin test` (mặc định 600 s; test đặt ngắn). */
+  /** Hạn giờ mỗi lượt `claude plugin test` (mặc định 600 s; DK_MOD_TIMEOUT tính bằng giây). */
   timeoutMs?: number;
 }
 
@@ -247,7 +257,7 @@ export async function collectDrawings(info: ModInfo, o: CollectOptions): Promise
       const { root, notes: n } = prepareCopy(info, { run: p.run, language: p.language, soft: p.soft, widths: o.widths, surfaces: o.surfaces }, o);
       notes.push(...n);
       const t0 = Date.now();
-      const limitMs = o.timeoutMs ?? 600_000;
+      const limitMs = o.timeoutMs ?? (Number(o.env["DK_MOD_TIMEOUT"]) * 1000 || 600_000);
       const r = await runAsync(bin, ["plugin", "test", root], limitMs);
       const ms = Date.now() - t0;
       if (!o.keep) rmSync(dirname(root), { recursive: true, force: true });
@@ -256,7 +266,9 @@ export async function collectDrawings(info: ModInfo, o: CollectOptions): Promise
       const parsed = parseTestOutput(r.out);
       if (r.timedOut) notes.push(`run ${p.run}: stopped after ${limitMs / 1000} s, the tests had not finished: only the ${parsed.drawings.length} drawing(s) printed before that are measured`);
       if (parsed.cutLines) notes.push(`run ${p.run}: ${parsed.cutLines} drawing line(s) came back cut off and were dropped, not measured`);
-      const res: RunResult = { run: p.run, pass: parsed.pass, fail: parsed.fail, failures: parsed.failures, ms };
+      const killed = parsed.failures.filter((f) => KILLED.test(f.error));
+      const res: RunResult = { run: p.run, pass: parsed.pass, fail: parsed.fail, failures: parsed.failures.filter((f) => !killed.includes(f)), ms };
+      if (r.timedOut || killed.length) res.stoppedAfter = Math.round(r.timedOut ? limitMs / 1000 : ms / 1000);
       if (!parsed.drawings.length && !parsed.pass && !parsed.fail) res.broken = r.out.split(/\r?\n/).filter(Boolean).slice(-3).join(" | ").slice(0, 300) || `no output, exit code ${r.code}`;
       return { res, drawings: parsed.drawings };
     }),

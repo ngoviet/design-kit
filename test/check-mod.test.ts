@@ -5,9 +5,11 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { main } from "../src/cli.js";
 import { collectDrawings, inspectMod } from "../src/mod/collect.js";
+import { shimSource } from "../src/mod/shim.js";
 
 const root = join(__dirname, "..");
 const bin = process.env["CLAUDE_BIN"] ?? "claude";
@@ -46,7 +48,7 @@ describe("check-mod arguments", () => {
  * Claude giả và một mod rỗng: validate nêu các component, test in sẵn các dòng cho trước. Tệp test chung rỗng thì trả lời
  * như claude thật: một dòng (fail) "declares no test()".
  */
-function fakeMod(components: string[], testLines: string[], hang = false): { dir: string; env: Record<string, string | undefined> } {
+function fakeMod(components: string[], testLines: string[], hang = false, version = ""): { dir: string; env: Record<string, string | undefined> } {
   const d = mkdtempSync(join(tmpdir(), "dk-gia-"));
   const dir = join(d, "mod-gia");
   mkdirSync(join(dir, ".claude-plugin"), { recursive: true });
@@ -58,6 +60,7 @@ function fakeMod(components: string[], testLines: string[], hang = false): { dir
     script,
     [
       'const fs = require("node:fs"), path = require("node:path");',
+      ...(version ? ['if (process.argv[2] === "--version") { console.log("' + version + ' (Claude Code)"); process.exit(0); }'] : []),
       "const [, , , cmd, dir] = process.argv;",
       'const hooks = path.join(dir, "hooks");',
       'if (cmd === "validate") for (const c of ' + JSON.stringify(components) + ') console.log("hooks: ui.render{component=" + c + "}");',
@@ -146,6 +149,61 @@ describe("check-mod with a stand-in claude (25/11/2026)", () => {
     expect(r.notes.join("\n")).toContain("run default: stopped after 3 s, the tests had not finished: only the 1 drawing(s)");
   }, 60_000);
 
+  it("a run stopped before its tests had finished is a hard failure, whoever stopped it (22/12/2026)", async () => {
+    const seen = ["(pass) t [1ms]", drawing("AbovePrompt", 80, { type: "Text", children: ["xin chào"] })];
+    const slow = fakeMod(["AbovePrompt"], seen, true);
+    const a = await run(["check-mod", slow.dir, ...terminal], { ...slow.env, DK_MOD_TIMEOUT: "3" });
+    expect(a.out).toMatch(/^status: "fail: 1 hard/m);
+    expect(a.out).toMatch(/^ {2}hard,tests,"-",run default,"?stopped after 3 s before its tests had finished/m);
+    expect(result(a.out, "tests")).toBe("1 hard");
+    expect(a.code).toBe(1);
+    // Claude Code tự giết tệp test ở 600 s: nguyên văn dòng nó in.
+    const killed = "  error: it did not finish: its run passed 600000 ms and was killed, its results with it; a test that never yields (a loop with no await) outlasts its own timeout";
+    const cut = fakeMod(["AbovePrompt"], [...seen, "(fail) the file did not load", killed]);
+    const b = await run(["check-mod", cut.dir, ...terminal], cut.env);
+    expect(b.out).toMatch(/^ {2}hard,tests,"-",run default,/m);
+    expect(b.out).not.toMatch(/^ {2}soft,tests,/m);
+    expect(b.code).toBe(1);
+    // Một test hỏng bình thường vẫn chỉ là mềm.
+    const failing = fakeMod(["AbovePrompt"], [...seen, "(fail) b [3ms]", "  error: expected 1 to be 2"]);
+    const c = await run(["check-mod", failing.dir, ...terminal], failing.env);
+    expect(c.out).toMatch(/^ {2}soft,tests,"-",b,/m);
+    expect(c.code).toBeUndefined();
+  }, 60_000);
+
+  it("merges the widths of two language runs, and says which key quiet text should use instead of subtle (22/12/2026)", async () => {
+    const words = (s: string) => ({ type: "Text", props: { color: "subtle" }, children: [s] });
+    const at = (r: string, columns: number, s: string) => drawing("AbovePrompt", columns, words(s)).replace('"run":"default"', '"run":"' + r + '"');
+    const both = fakeMod(["AbovePrompt"], [
+      at("default", 40, "one two three four five six seven eight nine ten"), at("default", 120, "one two three four five six seven eight nine ten"),
+      at("vi", 40, "một hai ba bốn năm sáu bảy tám chín mười mười một mười hai mười ba"), at("vi", 52, "một hai ba bốn năm sáu bảy tám chín mười mười một mười hai mười ba"), at("vi", 120, "một hai"),
+    ], false, "99.1.2");
+    const { out } = await run(["check-mod", both.dir, ...terminal, "--widths", "40,52,120", "--full"], both.env);
+    expect(out).toMatch(/^ {2}soft,rows,terminal,AbovePrompt,.*when narrow.*,40–52$/m);
+    expect(out).toMatch(/^ {2}hard,contrast,terminal,.*subtle is for borders and decoration: use inactive/m);
+    // Bảng màu theme cũ hơn bản đang cài thì nói ra.
+    expect(out).toContain("the installed Claude Code is 99.1.2");
+  });
+
+  it("the shim keeps each test's own time limit and does not count its own sweep (22/12/2026)", async () => {
+    const js = ts.transpileModule(shimSource({ run: "default", language: null, soft: false, widths: [40, 80], surfaces: ["terminal"], graceMs: 0 }), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+    const tests: Array<{ opts: { timeoutMs: number }; body: ($: unknown, on: unknown) => Promise<unknown> }> = [];
+    const kit = { test: (_n: string, opts: { timeoutMs: number }, body: ($: unknown, on: unknown) => Promise<unknown>) => tests.push({ opts, body }), expect, describe, mock: {}, tier: {} };
+    const mod: { test?: (n: string, o: unknown, b: unknown) => void } = {};
+    new Function("require", "exports", "console", js)(() => kit, mod, { log: () => undefined });
+    const engine = { ui: { mount: async () => (await new Promise((r) => setTimeout(r, 150)), { drawn: async () => ({ type: "Box" }), unmount: async () => undefined }) } };
+    // Chờ một sự kiện không bao giờ tới: hỏng ở đúng hạn của test, không ngồi đủ 120 s.
+    mod.test!("waits", { timeoutMs: 200 }, () => new Promise(() => undefined));
+    const t0 = Date.now();
+    await expect(tests[0]!.body(engine, () => undefined)).rejects.toThrow(/timed out after 200 ms/);
+    expect(Date.now() - t0).toBeLessThan(5000);
+    // Quét 2 bề rộng mất 300 ms, dài hơn hạn 200 ms của test: không tính vào hạn.
+    mod.test!("mounts", { timeoutMs: 200 }, async ($: { ui: { mount: (t: unknown) => Promise<unknown> } }) => { await $.ui.mount({ component: "AbovePrompt" }); return "done"; });
+    await expect(tests[1]!.body(engine, () => undefined)).resolves.toBe("done");
+    // Lượt có hạn của engine rộng hơn hạn của test, để chính lớp chặn dừng test.
+    expect(tests[0]!.opts.timeoutMs).toBe(120_000);
+  }, 30_000);
+
   it("counts drawing lines that came back cut off, instead of dropping them without a word", async () => {
     const ok = drawing("AbovePrompt", 80, { type: "Text", children: ["xin chào"] });
     const { dir, env } = fakeMod(["AbovePrompt"], ["(pass) t [1ms]", ok, ok.slice(0, 60)]);
@@ -201,7 +259,15 @@ describe.skipIf(!hasClaude && !requireClaude)("check-mod on the fixture mod", ()
     expect(out).toMatch(finding("soft", "svg-terminal", "terminal"));
     expect(out).toMatch(finding("soft", "hard-color", "terminal"));
     expect(out).toMatch(finding("soft", "text-cut", "terminal"));
+    // Hai lượt en, vi cùng có một phát hiện về hàng: một dải bề rộng, không phải hai chuỗi nối bằng dấu cách.
+    expect(out).not.toMatch(/^ {2}soft,rows,.*,"?[\d–,]+ [\d–,]+"?$/m);
     // Chữ tô bằng khoá theme `success` đổi theo theme: không bị báo.
     expect(out).not.toMatch(/contrast,terminal,"[^"]*\\"ok\\"/);
+  });
+  it.skipIf(!hasClaude)("a band that only wraps next(e) in a Box is not a drawing of the mod (22/12/2026)", async () => {
+    const { out, code } = await run(["check-mod", "test/fixtures/mods/im-lang-boc", "--widths", "80", "--no-shots", "--strict"]);
+    expect(out).toMatch(/^status: "pass: 0 distinct drawings/m);
+    expect(out).toContain("showed nothing of the mod");
+    expect(code).toBeUndefined();
   });
 });
