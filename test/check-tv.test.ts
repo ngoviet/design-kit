@@ -11,6 +11,14 @@ describe("tv-nav", () => {
   }, 240_000);
 });
 
+describe("tv-text", () => {
+  it("reads the size the viewer sees when a whole stage is scaled to fit the screen", async () => {
+    const { of } = await checkMany(["tv-san-khau-dung", "tv-sai"], "--profile", "tv", "--no-hover", "--no-density");
+    expect(of("tv-san-khau-dung", "tv-text")).toEqual([]);
+    expect(of("tv-sai", "tv-text")).toHaveLength(1);
+  }, 240_000);
+});
+
 describe("tv-safe", () => {
   it("knows a card cut by its own scrolling rail from one stuck to the edge, sees bars that stick after scrolling and the last line of a page that cannot scroll", async () => {
     const pages = ["tv-dai-tran-mep-dung", "tv-dai-sat-mep-sai", "tv-dinh-dung", "tv-dinh-sai", "tv-bang-dung", "tv-bang-sai"];

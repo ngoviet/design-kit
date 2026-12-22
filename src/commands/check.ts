@@ -1151,11 +1151,11 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   if (engine !== "chromium" && engine !== "webkit") fail("--engine: chromium or webkit", "VALIDATION_ERROR");
   const wantSweep = plan ? plan.items.some((i) => i.sweep) : p.bool("sweep") || profile?.sweep === true;
   if (wantSweep && p.bool("fresh")) fail(`${profile?.sweep ? "--profile devices includes --sweep, which" : "--sweep"} needs resize in place: drop --fresh`, "VALIDATION_ERROR");
-  const optsOf = (swept: boolean): string => `sweep ${swept ? "on" : "off"}, focus ${focusStops}, touch ${touchMin}, ${engine}${p.bool("fresh") ? ", fresh" : ""}`;
+  const optsOf = (swept: boolean): string => `sweep ${swept ? "on" : "off"}, focus ${focusStops}, touch ${touchMin}, ${engine}${p.bool("fresh") ? ", fresh" : ""}${p.bool("no-density") ? ", no density" : ""}`;
   if (plan) {
     // Đo ít hơn lượt trước (15 điểm dừng thay vì 30) thì "vắng" không phải là "đã sửa". Khổ quét thì tự bật theo mã.
     const rest = (o: string): string => o.replace(/^sweep \w+, /, "");
-    if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine and --fresh as that run"]);
+    if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine, --fresh and --no-density as that run"]);
   }
   const { browser, via } = await launchBrowser(rt.env, engine);
   // Engine Impeccable tự mở trình duyệt riêng: chưa ai chọn cho nó thì dùng trình duyệt của cổng (CI chỉ có Chromium của Playwright).

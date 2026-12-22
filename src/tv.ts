@@ -47,6 +47,24 @@ function probeTvText(min: number): { total: number; small: number; common: numbe
     for (let a = e; a; a = a.parentElement ?? ((a.getRootNode() as ShadowRoot).host || null)) if (a.hasAttribute("data-tv-ok")) return true;
     return false;
   };
+  // Sân khấu vẽ sẵn ở một cỡ rồi `transform: scale()` hay `zoom` cho vừa màn: cỡ chữ người xem thấy là cỡ đã phóng.
+  const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
+  const drawn = (e: Element): number => {
+    let k = (e as Element & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+    for (let a: Element | null = e; a; a = up(a)) {
+      const cs = getComputedStyle(a);
+      if (cs.display === "inline") continue;
+      if (cs.transform !== "none") {
+        const m = new DOMMatrixReadOnly(cs.transform);
+        k *= Math.hypot(m.c, m.d);
+      }
+      if (cs.scale && cs.scale !== "none") {
+        const [x, y] = cs.scale.split(/\s+/).map(Number);
+        k *= y ?? x ?? 1;
+      }
+    }
+    return k;
+  };
   let total = 0;
   let small = 0;
   const bySize = new Map<number, number>();
@@ -65,7 +83,7 @@ function probeTvText(min: number): { total: number; small: number; common: numbe
       if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1 || ok(el)) continue;
-      const px = Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10;
+      const px = Math.round(parseFloat(getComputedStyle(el).fontSize) * drawn(el) * 10) / 10;
       total += t.length;
       bySize.set(px, (bySize.get(px) ?? 0) + t.length);
       if (px < min - 0.05) {

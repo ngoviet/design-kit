@@ -178,7 +178,7 @@ export function hoverOnlyPass(browser: Browser, url: string, deps: DepBook): Pro
       const byFocus = await page.evaluate(revealed, i);
       findings.push({
         where: c.where,
-        detail: `appears only while the pointer is over ${c.host}${byFocus ? " (focus shows it too, so keyboards are fine)" : ""}: phones, tablets, TVs and headsets (Vision Pro, Android XR) have no hover and never see it; show it always, or hide it only inside @media (hover: hover)`,
+        detail: `appears only while the pointer is over ${c.host}${byFocus ? " (focus shows it too, so keyboards are fine)" : ""}: phones, tablets, TVs and headsets (Vision Pro, Android XR) have no hover and never see it; show it always, or hide it only inside @media (hover: hover); if a tap opens it too, put aria-expanded on the button that does`,
       });
     }
     return { findings, ...(more ? { note: `hover-only: only the first ${MAX_CANDIDATES} hidden controls were tried` } : {}) };

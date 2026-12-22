@@ -90,7 +90,7 @@ describe("ids, comparison and recheck: never say fixed without measuring again",
     expect(rows(first, "axe").join("\n")).not.toContain("dark/");
     expect((await run([...args, "--schemes", "dark", "--recheck", grey], d)).out).toMatch(new RegExp(`${grey},still there`));
     // Cờ khác lượt trước (ít điểm dừng Tab hơn, ngưỡng chạm khác) thì từ chối, không nói "fixed".
-    for (const other of [["--focus", "3"], ["--touch", "24"], ["--fresh"]]) {
+    for (const other of [["--focus", "3"], ["--touch", "24"], ["--fresh"], ["--no-density"]]) {
       const no = await run([...args, ...other, "--recheck", small], d);
       expect(no.code, other.join(" ")).toBe(2);
       expect(no.out).toMatch(/last run used other flags/);
