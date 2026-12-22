@@ -1,3 +1,5 @@
 [
-  { "name": "tat-het", "do": [{ "click": "[data-f=nghiem-trong]" }, { "click": "[data-f=canh-bao]" }] }
+  { "name": "tat-het", "do": [{ "click": "[data-f=nghiem-trong]" }, { "click": "[data-f=canh-bao]" }] },
+  { "name": "24-gio", "do": [{ "click": ".chip:has([name=tg][value='1'])" }] },
+  { "name": "trang-cuoi", "viewports": [1280], "do": [{ "click": "[data-f=thong-tin]" }, { "click": ".pager [aria-label='Trang 61']" }] }
 ]
