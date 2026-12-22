@@ -54,9 +54,9 @@
   .choice b { display: block; }
   .choice small { color: var(--text-2); font-size: var(--fs-sm); }
   .choice .price { font: 500 var(--fs-sm)/1.4 var(--font-mono); white-space: nowrap; }
-  /* Dưới 20rem (240×320): giá xuống dưới tên gói, ô lựa chọn không đẩy trang tràn ngang. */
-  @media (max-width: 19.99rem) {
-    .choice label { grid-template-columns: auto minmax(0, 1fr); padding-inline: var(--sp-3); }
+  /* Điện thoại: giá xuống dưới mô tả, không ép mô tả thành cột ba dòng; ở 240×320 cũng nhờ vậy mà không tràn ngang. */
+  @media (max-width: 30rem) {
+    .choice label { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--sp-1); padding-inline: var(--sp-3); }
     .choice .price { grid-column: 2; }
   }
   .help summary { cursor: pointer; display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--hit-min); color: var(--accent-text); font: 500 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); }
@@ -81,6 +81,7 @@
   .nav { display: flex; flex-wrap: wrap-reverse; justify-content: space-between; gap: var(--sp-3); padding-top: var(--sp-4); border-top: var(--bw) solid var(--border); }
   .nav .saved { margin: 0; align-self: center; font-size: var(--fs-sm); color: var(--text-2); }
   .done-box > * + * { margin-top: var(--sp-4); }
+  #so-nhan { white-space: nowrap; }
   /* Đổi bước: chỉ phần thân bước trượt (đi tới từ phải, lùi từ trái); nút và danh sách bước đứng yên, vẫn bấm được. Tên chỉ đặt trong lúc
      đổi, nên chuyển trang của cả app không bị ảnh hưởng. Máy giảm chuyển động thì đổi ngay (mã không gọi hiệu ứng). */
   [data-doi-buoc] { view-transition-name: none; }
