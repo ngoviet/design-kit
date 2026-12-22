@@ -1,0 +1,5 @@
+[
+  { "name": "bang-so", "do": [{ "click": "#bd-tang .bd-doi" }, { "click": "#bd-tre .bd-doi" }, { "click": "#bd-dien .bd-doi" }] },
+  { "name": "dang-doc", "do": [{ "press": ["#bd-tang .bd-doc", "ArrowLeft"] }, { "press": ["#bd-tang .bd-doc", "ArrowLeft"] }] },
+  { "name": "so-moi", "do": [{ "click": "[data-lay-lai]" }, { "wait": 1100 }] }
+]

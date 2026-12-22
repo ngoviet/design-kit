@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="vi" data-dk="kinh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
+<title>Khối: bảng điều khiển nhà</title>
+<script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
+<link rel="stylesheet" href="../../tokens/fonts-local.css">
+<link rel="stylesheet" href="../../tokens/core.css">
+<link rel="stylesheet" href="../../tokens/dem.css">
+<link rel="stylesheet" href="../../tokens/giay.css">
+<link rel="stylesheet" href="../../tokens/dam.css">
+<link rel="stylesheet" href="../../tokens/kinh.css">
+<link rel="stylesheet" href="../../tokens/net.css">
+<link rel="stylesheet" href="../../tokens/vui.css">
+<link rel="stylesheet" href="_base.css">
+<script src="dinh-dang.js"></script>
+<script src="_lui.js" defer></script>
+<style>
+  /* ---- Khối: bảng điều khiển nhà (điện thoại trước, màn treo tường, TV) ----
+     Kính cần có cảnh thật phía sau, nên khối mang theo một bức tranh SVG. Chỉ ba mặt kính: thanh đầu, trình phát (.bar), bảng nhanh (.pop); mọi thẻ là
+     .surface đặc. Hướng khác Kính thì ba mặt ấy tự thành mặt phẳng.
+     Màu trong tranh là màu của tranh (như một tấm ảnh), không phải màu giao diện, nên viết thẳng ở đây và chỉ ở đây. */
+  .canh {
+    --c-troi: oklch(0.79 0.075 236); --c-chan: oklch(0.95 0.04 88); --c-nang: oklch(0.98 0.05 95);
+    --c-n1: oklch(0.80 0.045 225); --c-n2: oklch(0.70 0.06 205); --c-n3: oklch(0.58 0.075 165);
+    --c-r1: oklch(0.80 0.125 100); --c-r2: oklch(0.73 0.13 112); --c-r3: oklch(0.64 0.12 130); --c-bo: oklch(0.93 0.07 102);
+    --c-san: oklch(0.42 0.05 60); --c-den: oklch(0.55 0.06 70);
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) .canh {
+      --c-troi: oklch(0.20 0.045 255); --c-chan: oklch(0.46 0.06 225); --c-nang: oklch(0.93 0.035 95);
+      --c-n1: oklch(0.37 0.045 235); --c-n2: oklch(0.30 0.042 240); --c-n3: oklch(0.245 0.036 235);
+      --c-r1: oklch(0.36 0.05 225); --c-r2: oklch(0.30 0.045 230); --c-r3: oklch(0.255 0.04 232); --c-bo: oklch(0.50 0.06 215);
+      --c-san: oklch(0.15 0.02 250); --c-den: oklch(0.84 0.14 78);
+    }
+  }
+  html[data-theme="dark"] .canh {
+    --c-troi: oklch(0.20 0.045 255); --c-chan: oklch(0.46 0.06 225); --c-nang: oklch(0.93 0.035 95);
+    --c-n1: oklch(0.37 0.045 235); --c-n2: oklch(0.30 0.042 240); --c-n3: oklch(0.245 0.036 235);
+    --c-r1: oklch(0.36 0.05 225); --c-r2: oklch(0.30 0.045 230); --c-r3: oklch(0.255 0.04 232); --c-bo: oklch(0.50 0.06 215);
+    --c-san: oklch(0.15 0.02 250); --c-den: oklch(0.84 0.14 78);
+  }
+  .canh .troi-tren { stop-color: var(--c-troi); } .canh .troi-chan { stop-color: var(--c-chan); }
+  .canh .n1 { fill: var(--c-n1); } .canh .n2 { fill: var(--c-n2); } .canh .n3 { fill: var(--c-n3); } .canh .nang { fill: var(--c-nang); }
+  .canh .r1 { fill: var(--c-r1); } .canh .r2 { fill: var(--c-r2); } .canh .r3 { fill: var(--c-r3); }
+  .canh .ruong path { stroke: var(--c-bo); stroke-width: 2.5; } .canh .ruong .v { stroke-width: 4; } .canh .ruong .g { stroke-width: 6; }
+  .canh .san { fill: var(--c-san); } .canh .den { fill: var(--c-den); }
+  .canh-nen { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; z-index: -1; }
+  /* Kéo cả tranh về phía màu nền của hướng một chút, để cùng tông với thẻ ở mọi hướng, mọi bộ màu. */
+  .canh-nen .phu { fill: var(--bg); opacity: 0.22; }
+
+  .nha { min-height: 100dvh; max-width: 84rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-3); font-family: var(--font-ui, var(--font-body)); }
+  [data-dk-xa] .nha { min-height: calc(100dvh - 2 * var(--dk-xa-top)); padding: 0; }
+  html { scroll-padding: 6rem 0 7rem; }
+  .nha p { margin: 0; }
+  .nha :is(h1, h2, p, .tb-ten, .tb-tt) { overflow-wrap: anywhere; }
+
+  /* Thanh đầu: kính số 1 */
+  .nha-tren { position: sticky; top: var(--dk-xa-top, var(--sp-3)); z-index: 3; }
+  .nha-dau { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-5); border-width: var(--bw); border-radius: var(--r-lg); corner-shape: var(--corner); }
+  .nha-dau h1 { font-size: var(--fs-lg); line-height: var(--lh-snug); letter-spacing: 0; }
+  .nha-dau p { font: 500 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .nha-dau .btn { flex: none; }
+
+  /* Bảng nhanh: kính số 2, chỉ có khi mở. Chưa có anchor thì popover ra giữa màn, vẫn dùng được. */
+  .bang-nhanh { width: min(19rem, 100vw - 2 * var(--sp-4)); padding: var(--sp-2); color: var(--text); font: 500 var(--fs-sm)/1.4 var(--font-ui, var(--font-body)); }
+  .bang-nhanh:popover-open { display: grid; gap: var(--sp-1); }
+  @supports (position-area: block-end) {
+    .bang-nhanh { inset: auto; margin: var(--sp-3) 0; position-area: block-end span-inline-start; position-try-fallbacks: flip-inline; }
+  }
+  @supports not selector(:popover-open) {
+    .bang-nhanh.mo { display: grid; gap: var(--sp-1); position: absolute; top: calc(100% + var(--sp-2)); right: 0; z-index: 1; }
+  }
+  .bang-nhanh ul { list-style: none; margin: 0; padding: 0; }
+  .bang-nhanh a, .bang-nhanh button { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); width: 100%; min-height: var(--hit-lg); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-md); background: transparent; color: var(--text); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+  .bang-nhanh :is(a, button):hover { background: color-mix(in oklab, var(--text) 10%, transparent); }
+  .bang-nhanh a span { color: var(--text-2); }
+  .bang-nhanh button { border-top: var(--bw) solid color-mix(in oklab, var(--text) 20%, transparent); border-radius: 0; margin-top: var(--sp-1); }
+
+  /* Chừa một khoảng cho tranh giữa thanh đầu và thẻ: chỗ này không có chữ. Màn thấp thì bỏ. */
+  .nha-luoi { display: grid; gap: var(--sp-4); align-items: start; margin-top: clamp(0rem, 24vh - 7rem, 7rem); }
+  .nha-cot { display: grid; gap: var(--sp-4); min-width: 0; }
+  @media (min-width: 44rem) { .nha-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nha-cot:last-child { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+  @media (min-width: 66rem) { .nha-luoi { grid-template-columns: repeat(3, minmax(0, 1fr)); } .nha-cot:last-child { grid-column: auto; grid-template-columns: minmax(0, 1fr); } }
+  .nha .the { padding: var(--sp-4) var(--sp-5); min-width: 0; }
+  .the h2 { font-size: var(--fs-md); line-height: var(--lh-snug); letter-spacing: 0; }
+  .the p { font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); }
+
+  /* Cả nhà: việc chính và chỗ cần xem lại */
+  .ca-nha { display: grid; gap: var(--sp-3); }
+  .ca-nha .hang { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+  .ca-nha .can-xem { list-style: none; margin: 0; padding: var(--sp-3) 0 0; border-top: var(--bw) solid var(--border); display: flex; flex-wrap: wrap; gap: 0 var(--sp-5); font-size: var(--fs-sm); line-height: 1.5; }
+  .ca-nha .can-xem a { display: flex; align-items: center; min-height: var(--hit); }
+
+  /* Cửa và camera: nhìn ra cổng trước, mở khoá sau */
+  .cua { padding: 0; overflow: clip; }
+  .nha .cua { padding: 0; }
+  .cua figure { margin: 0; }
+  .cua figure svg { display: block; width: 100%; height: auto; aspect-ratio: 16 / 7; }
+  .cua figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); padding: var(--sp-3) var(--sp-5) 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); }
+  .khoa { padding: var(--sp-3) var(--sp-5) var(--sp-4); display: grid; gap: var(--sp-3); }
+  .khoa-tt { display: flex; align-items: center; gap: var(--sp-3); }
+  .khoa-nut { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .khoa-nut [data-khoa] { flex: 1 1 11rem; }
+  /* Vạch đếm giờ của lần bấm đầu. Máy giảm chuyển động thì ẩn vạch, lời "tự huỷ sau 6 giây" vẫn còn. */
+  .khoa-dem { height: 0.25rem; border-radius: var(--r-full); background: var(--bad); transform-origin: left; display: none; }
+  .khoa[data-khoa-tt="cho-bam"] .khoa-dem { display: block; animation: dem-nguoc 6s linear forwards; }
+  .khoa[data-khoa-tt="loi"] .bieu { background: var(--bad-soft); color: var(--bad); }
+  @keyframes dem-nguoc { to { transform: scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) { .khoa[data-khoa-tt="cho-bam"] .khoa-dem { display: none; } }
+
+  /* Thiết bị: mỗi dòng là một công tắc bấm được cả bề ngang. data-tt: tat | bat | cho | loi | mat */
+  .bieu { width: 2.5rem; height: 2.5rem; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--text-2); }
+  .bieu svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .tb-ds { list-style: none; margin: var(--sp-2) 0 0; padding: 0; }
+  .tb { padding-block: var(--row-pad); }
+  .tb + .tb { border-top: var(--bw) solid var(--border); }
+  .tb-nut { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit-lg); padding: 0; border: 0; border-radius: var(--r-md); background: none; color: var(--text); text-align: start; cursor: pointer; }
+  .tb-chu { flex: 1; min-width: 0; display: grid; }
+  .tb-ten { font: 600 var(--fs-base)/1.4 var(--font-ui, var(--font-body)); }
+  .tb-tt { font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .gat { width: 3rem; height: 1.75rem; flex: none; padding: 0.1875rem; border-radius: var(--r-full); border: var(--bw-ctl) solid var(--border-strong); background: var(--surface-2); display: flex; align-items: center; }
+  .gat i { width: 1.125rem; height: 1.125rem; border-radius: 50%; background: var(--border-strong); transition: transform var(--dur-spring) var(--ease-spring); }
+  .tb[data-tt="bat"] .bieu { background: var(--accent); color: var(--on-accent); }
+  [aria-checked="true"] .gat { background: var(--accent); border-color: var(--accent-border, var(--accent)); }
+  [aria-checked="true"] .gat i { background: var(--on-accent); transform: translateX(1.25rem); }
+  /* Chờ thiết bị trả lời: nút gạt đứng giữa, viền đứt. Chưa bật, cũng chưa tắt, và nhìn là biết. */
+  .tb[data-tt="cho"] .gat { border: var(--bw-ctl) dashed var(--border-strong); background: var(--surface-2); }
+  .tb[data-tt="cho"] .gat i { transform: translateX(0.625rem); background: var(--text-2); }
+  .tb[data-tt="cho"] .tb-nut { cursor: progress; }
+  .tb[data-tt="loi"] .bieu { background: var(--bad-soft); color: var(--bad); }
+  .tb[data-tt="loi"] .tb-tt { color: var(--bad); }
+  .tb[data-tt="mat"] .tb-nut { cursor: not-allowed; }
+  .tb[data-tt="mat"] .gat { display: none; }
+  .tb[data-tt="mat"] .bieu { background: none; border: var(--bw-ctl) dashed var(--border-strong); }
+  .tb-them { padding-inline-start: calc(2.5rem + var(--sp-3)); display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
+  @media (prefers-reduced-motion: no-preference) {
+    .tb[data-tt="cho"] .gat i, .khoa[aria-busy="true"] .bieu { animation: cho 0.9s var(--ease-in-out) infinite alternate; }
+    @keyframes cho { from { opacity: 1; } to { opacity: 0.45; } }
+  }
+
+  /* Độ sáng: thanh to cho ngón cái. Đang tắt mà kéo thì đèn bật lên ở mức đó. */
+  .sang { flex: 1 1 100%; appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; height: var(--hit-lg); margin: 0; background: transparent; cursor: pointer; border-radius: var(--r-input);
+    --den-dau: calc(0.25rem + var(--v) * (100% - 0.5rem)); }   /* --v từ 0 tới 1; tay nắm rộng 0,5rem nên phần tô dừng đúng giữa tay nắm */
+  .sang::-webkit-slider-runnable-track { height: 1.75rem; border-radius: var(--r-input); border: var(--bw-ctl) solid var(--border-strong); background: linear-gradient(to right, var(--muc, var(--border)) var(--den-dau), var(--surface-2) var(--den-dau)); }
+  .sang::-moz-range-track { height: 1.75rem; border-radius: var(--r-input); border: var(--bw-ctl) solid var(--border-strong); background: linear-gradient(to right, var(--muc, var(--border)) var(--den-dau), var(--surface-2) var(--den-dau)); }
+  .sang::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 0.5rem; height: 2.25rem; margin-top: calc(-0.25rem - var(--bw-ctl)); border: 0; border-radius: var(--r-full); background: var(--text); }
+  .sang::-moz-range-thumb { width: 0.5rem; height: 2.25rem; border: 0; border-radius: var(--r-full); background: var(--text); }
+  .tb[data-tt="bat"] .sang { --muc: var(--accent); }
+  .sang:disabled { cursor: progress; }
+  @media (forced-colors: active) {
+    .sang::-webkit-slider-runnable-track { forced-color-adjust: none; border-color: CanvasText; background: linear-gradient(to right, Highlight var(--den-dau), Canvas var(--den-dau)); }
+    .sang::-moz-range-track { forced-color-adjust: none; border-color: CanvasText; background: linear-gradient(to right, Highlight var(--den-dau), Canvas var(--den-dau)); }
+    .sang::-webkit-slider-thumb { forced-color-adjust: none; background: CanvasText; }
+    .sang::-moz-range-thumb { forced-color-adjust: none; background: CanvasText; }
+  }
+  @media (forced-colors: active) { .gat i { background: ButtonText; } [aria-checked="true"] .gat { background: Highlight; forced-color-adjust: none; } [aria-checked="true"] .gat i { background: HighlightText; } }
+
+  /* Nấc − số +: nhiệt độ điều hoà. Trên TV đèn cũng dùng nấc này thay thanh kéo, vì thanh kéo giữ hết phím mũi tên của điều khiển từ xa. */
+  .nac { display: flex; align-items: center; gap: var(--sp-2); }
+  .nac .btn { min-width: var(--hit-lg); min-height: var(--hit-lg); padding: 0 var(--sp-4); font-size: var(--fs-md); }
+  .nac output { min-width: 3.5rem; text-align: center; font: 600 var(--fs-md)/1.2 var(--font-ui, var(--font-body)); font-variant-numeric: tabular-nums; }
+  .nac-den { display: none; }
+  [data-dk-xa] .nac-den { display: flex; }
+  [data-dk-xa] .sang { display: none; }
+
+  /* Máy xin tương phản cao: chữ màu trên thẻ về màu chữ chính (7:1), nghĩa vẫn còn ở lời và ở gạch chân. */
+  @media (prefers-contrast: more) { .can-xem a, .nha .badge, .tb[data-tt="loi"] .tb-tt, .nha .nha-dau p, .nha .phat p { color: var(--text); } }
+
+  /* Trình phát: kính số 3, trong tầm ngón cái */
+  .phat { position: sticky; bottom: var(--dk-xa-bottom, calc(var(--sp-3) + env(safe-area-inset-bottom, 0rem))); z-index: 2; margin-top: auto; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-width: var(--bw); border-radius: var(--r-lg); corner-shape: var(--corner); }
+  .phat .bia { width: 3rem; height: 3rem; flex: none; border-radius: calc(var(--r-lg) - var(--sp-2)); }
+  .phat div { flex: 1; min-width: 0; }
+  .phat h2 { font: 600 var(--fs-base)/1.4 var(--font-ui, var(--font-body)); letter-spacing: 0; }
+  .phat p { font: 500 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
+  .phat .btn { min-width: var(--hit-lg); min-height: var(--hit-lg); padding: 0; }
+  .phat .btn-ghost:hover { background: color-mix(in oklab, var(--text) 10%, transparent); }
+  .phat svg { fill: currentColor; stroke: none; }
+  @media (max-width: 25.99rem) { .phat .truoc, .phat .nha-loa { display: none; } }
+  @media (max-width: 22rem) { .phat p { display: none; } }
+  @media (max-width: 19.99rem) { .nha-dau { flex-wrap: wrap; padding-inline: var(--sp-3); } .nha-dau > div { flex: 1 1 8rem; } .phat .bia { display: none; } .nha .the { padding-inline: var(--sp-3); } .nha .cua { padding-inline: 0; } .tb-them { padding-inline-start: 0; } }
+  /* Màn thấp (điện thoại cầm ngang): thanh đầu cuộn theo trang, trình phát còn một dòng. */
+  @media (max-height: 30rem) { .nha-tren { position: static; } .phat { padding-block: var(--sp-1); } .phat p, .phat .bia { display: none; } html { scroll-padding: 1rem 0 5rem; } }
+  @media (horizontal-viewport-segments: 2) { .nha { max-width: env(viewport-segment-width 0 0); margin: 0; } .nha-luoi, .nha-cot:last-child { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+  <!-- KHỐI BẮT ĐẦU: nha-minh -->
+  <!-- Biểu tượng dùng chung -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-den" viewBox="0 0 24 24"><path d="M9 17.5h6M10 20.5h4M8.6 14.5A6 6 0 1 1 15.4 14.5c-.6.5-.9 1-.9 1.7v1.3h-5v-1.3c0-.7-.3-1.2-.9-1.7Z"/></symbol>
+    <symbol id="i-dh" viewBox="0 0 24 24"><path d="M3.5 5.5h17v6h-17zM7 9h7M7 15c0 2-1.5 2-1.5 4M12 15v4M17 15c0 2 1.5 2 1.5 4"/></symbol>
+    <symbol id="i-quat" viewBox="0 0 24 24"><path d="M12 12c-1-3-1-7 2-7s3 4-2 7Zm0 0c3-1 7-1 7 2s-4 3-7-2Zm0 0c1 3 1 7-2 7s-3-4 2-7Zm0 0c-3 1-7 1-7-2s4-3 7 2Z"/></symbol>
+    <symbol id="i-khoa" viewBox="0 0 24 24"><path d="M6 10.5h12v9H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2"/></symbol>
+    <symbol id="i-mo" viewBox="0 0 24 24"><path d="M6 10.5h12v9H6zM8.5 10.5V7a3.5 3.5 0 0 1 6.8-1.2M12 14v2"/></symbol>
+  </svg>
+  <!-- Tranh nền: thay bằng ảnh nhà mình thì đặt một <img class="canh-nen" alt=""> vào đúng chỗ này. Chữ trên kính vẫn đủ tương phản dù ảnh trắng hay đen. -->
+  <svg class="canh canh-nen" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs><linearGradient id="troi" x1="0" y1="0" x2="0" y2="1"><stop class="troi-tren" offset="0"/><stop class="troi-chan" offset=".42"/></linearGradient></defs>
+        <rect width="1600" height="1000" fill="url(#troi)"/><circle class="nang" cx="905" cy="165" r="46"/>
+        <path class="n1" d="M-20 372c13-3 53-7 80-20c27-14 53-46 80-63c27-17 53-36 80-40c27-4 53 5 80 15c27 9 53 29 80 39c27 10 53 25 80 22c27-3 53-22 80-41c27-18 53-61 80-70c27-9 53 8 80 18c27 9 53 33 80 37c27 5 53-15 80-11c27 4 53 30 80 35c27 6 53 6 80-1c27-7 53-30 80-40c27-10 53-19 80-19c27 0 53 14 80 21c27 8 53 18 80 23c27 4 53 5 80 3c27-1 53-20 80-14c27 7 53 37 80 55c27 19 67 48 80 57V1010H-30Z"/>
+        <path class="n2" d="M-20 357c15-5 60-31 90-31c30 0 60 18 90 31c30 12 60 36 90 44c30 8 60 9 90 4c30-5 60-30 90-36c30-5 60-4 90 4c30 7 60 32 90 42c30 10 60 18 90 18c30 0 60-7 90-16c30-9 60-23 90-38c30-15 60-42 90-51c30-9 60-8 90-3c30 6 60 28 90 34c30 6 60 10 90 3c30-7 60-36 90-45c30-8 60-11 90-4c30 6 60 26 90 44c30 18 60 48 90 64c30 16 75 27 90 32V1010H-30Z"/>
+        <path class="n3" d="M-20 504c18-4 73-11 110-20c37-8 73-22 110-32c37-10 73-24 110-26c37-3 73 4 110 11c37 7 73 22 110 33c37 10 73 30 110 31c37 1 73-20 110-25c37-5 73-4 110-4c37 0 73 7 110 4c37-2 73-9 110-18c37-9 73-25 110-35c37-9 73-22 110-23c37-1 73 7 110 18c37 10 73 33 110 46c37 12 92 26 110 31V1010H-30Z"/>
+        <g class="ruong">
+          <path class="r1" d="M-30 504c18 0 73 5 110 0c37-4 73-17 110-26c37-9 73-23 110-27c37-4 73 1 110 5c37 4 73 13 110 18c37 5 73 8 110 13c37 5 73 13 110 18c37 5 73 12 110 10c37-3 73-14 110-26c37-12 73-31 110-44c37-12 73-22 110-29c37-6 73-11 110-10c37 0 73 3 110 13c37 9 73 29 110 44c37 15 92 37 110 45V1010H-30Z"/>
+          <path class="r2" d="M-30 524c18-1 73 1 110-5c37-7 73-25 110-34c37-9 73-18 110-21c37-3 73 3 110 5c37 2 73 5 110 9c37 5 73 10 110 17c37 8 73 23 110 28c37 6 73 9 110 4c37-4 73-20 110-31c37-11 73-25 110-36c37-10 73-20 110-27c37-8 73-18 110-18c37 0 73 6 110 17c37 11 73 37 110 51c37 15 92 31 110 37V1010H-30Z"/>
+          <path class="r3" d="M-30 551c18-3 73-8 110-16c37-9 73-26 110-34c37-8 73-11 110-14c37-3 73-3 110-2c37 0 73-1 110 5c37 6 73 19 110 29c37 10 73 27 110 30c37 4 73-1 110-7c37-6 73-20 110-30c37-9 73-17 110-27c37-10 73-24 110-33c37-9 73-22 110-21c37 2 73 15 110 29c37 13 73 38 110 51c37 12 92 20 110 24V1010H-30Z"/>
+          <path class="r1" d="M-30 578c18-4 73-17 110-26c37-9 73-19 110-26c37-6 73-9 110-13c37-4 73-12 110-12c37 0 73 3 110 11c37 9 73 31 110 42c37 10 73 20 110 21c37 1 73-9 110-15c37-6 73-13 110-21c37-8 73-15 110-27c37-11 73-32 110-41c37-9 73-18 110-13c37 4 73 26 110 39c37 14 73 32 110 42c37 9 92 12 110 14V1010H-30Z"/>
+          <path class="r2" d="M-30 602c18-4 73-20 110-27c37-7 73-10 110-17c37-6 73-15 110-21c37-6 73-18 110-16c37 2 73 16 110 28c37 12 73 35 110 43c37 9 73 9 110 7c37-1 73-10 110-14c37-5 73-5 110-13c37-8 73-22 110-35c37-13 73-37 110-44c37-7 73-4 110 4c37 8 73 30 110 41c37 12 73 20 110 27c37 7 92 13 110 16V1010H-30Z"/>
+          <path class="r3 v" d="M-30 625c18-3 73-13 110-18c37-6 73-8 110-16c37-8 73-26 110-32c37-7 73-12 110-6c37 6 73 30 110 43c37 12 73 28 110 33c37 4 73-3 110-4c37-2 73-3 110-6c37-3 73-3 110-13c37-10 73-34 110-47c37-13 73-31 110-33c37-2 73 11 110 20c37 8 73 23 110 31c37 8 73 10 110 17c37 7 92 21 110 25V1010H-30Z"/>
+          <path class="r1 v" d="M-30 653c18-2 73-3 110-9c37-6 73-15 110-25c37-10 73-31 110-34c37-4 73 4 110 15c37 10 73 36 110 46c37 10 73 13 110 14c37 2 73-3 110-3c37 0 73 7 110 3c37-4 73-14 110-26c37-13 73-40 110-51c37-10 73-13 110-11c37 2 73 18 110 25c37 7 73 10 110 16c37 6 73 11 110 19c37 9 92 26 110 31V1010H-30Z"/>
+          <path class="r2 v" d="M-30 689c18-1 73-1 110-8c37-8 73-28 110-38c37-9 73-23 110-20c37 2 73 23 110 35c37 11 73 28 110 33c37 6 73 0 110 2c37 1 73 5 110 6c37 1 73 7 110 0c37-7 73-29 110-43c37-13 73-33 110-37c37-5 73 5 110 9c37 4 73 12 110 16c37 4 73 1 110 7c37 7 73 21 110 31c37 9 92 20 110 25V1010H-30Z"/>
+          <path class="r3 v" d="M-30 731c18-3 73-10 110-20c37-10 73-34 110-39c37-6 73-2 110 6c37 7 73 31 110 40c37 9 73 11 110 13c37 3 73-1 110 2c37 2 73 15 110 14c37 0 73-7 110-18c37-11 73-38 110-48c37-10 73-13 110-12c37 0 73 14 110 17c37 3 73-1 110 1c37 3 73 4 110 13c37 8 73 31 110 38c37 7 92 3 110 4V1010H-30Z"/>
+          <path class="r1 v" d="M-30 772c18-6 73-25 110-35c37-9 73-24 110-23c37 2 73 21 110 31c37 9 73 23 110 27c37 5 73-3 110-1c37 1 73 8 110 12c37 3 73 13 110 8c37-4 73-26 110-38c37-12 73-31 110-35c37-4 73 8 110 11c37 4 73 9 110 9c37 1 73-9 110-5c37 4 73 18 110 28c37 9 73 29 110 30c37 1 92-18 110-22V1010H-30Z"/>
+          <path class="r2 g" d="M-30 805c18-6 73-32 110-37c37-5 73 0 110 8c37 7 73 31 110 38c37 7 73 4 110 5c37 1 73-4 110-1c37 3 73 19 110 20c37 2 73-3 110-13c37-10 73-37 110-47c37-9 73-10 110-8c37 3 73 18 110 21c37 3 73-5 110-5c37 0 73-3 110 4c37 7 73 31 110 38c37 8 73 11 110 6c37-5 92-31 110-37V1010H-30Z"/>
+          <path class="r3 g" d="M-30 833c18-3 73-22 110-19c37 3 73 26 110 36c37 10 73 23 110 25c37 3 73-10 110-10c37 0 73 7 110 11c37 4 73 17 110 13c37-4 73-26 110-38c37-13 73-32 110-35c37-2 73 14 110 19c37 5 73 11 110 11c37 1 73-12 110-10c37 3 73 16 110 25c37 9 73 29 110 31c37 1 73-16 110-25c37-9 92-25 110-31V1010H-30Z"/>
+          <path class="r1 g" d="M-30 866c18 3 73 5 110 15c37 10 73 37 110 45c37 7 73 2 110 1c37-1 73-10 110-8c37 3 73 19 110 21c37 1 73-3 110-13c37-11 73-41 110-50c37-9 73-9 110-5c37 4 73 24 110 28c37 4 73-4 110-4c37 0 73-4 110 3c37 7 73 32 110 40c37 7 73 10 110 3c37-6 73-33 110-42c37-8 92-8 110-10V1010H-30Z"/>
+          <path class="r2 g" d="M-30 917c18 8 73 33 110 45c37 13 73 27 110 30c37 3 73-13 110-14c37-1 73 4 110 7c37 3 73 16 110 11c37-5 73-29 110-42c37-14 73-35 110-37c37-2 73 17 110 23c37 7 73 16 110 17c37 2 73-11 110-8c37 4 73 18 110 29c37 10 73 32 110 33c37 1 73-18 110-29c37-11 73-32 110-37c37-5 92 6 110 7V1010H-30Z"/>
+          <path class="r3 g" d="M-30 991c18 9 73 44 110 53c37 10 73 4 110 3c37-1 73-12 110-10c37 1 73 18 110 18c37 0 73-5 110-17c37-12 73-46 110-56c37-10 73-10 110-5c37 4 73 27 110 32c37 5 73-2 110 0c37 1 73-2 110 7c37 10 73 39 110 47c37 9 73 13 110 5c37-7 73-37 110-48c37-10 73-14 110-15c37-2 92 4 110 5V1010H-30Z"/>
+        </g>
+        <path class="san" d="M742 566l58-46 58 46-8 4h-100zM756 568h88v34h-88zM760 602h6v26h-6zM796 602h6v28h-6zM836 602h6v26h-6zM700 612q-4-40 8-62 14 20 8 62zM884 616q-2-30 6-46 10 16 6 46z"/>
+        <path class="den" d="M772 578h20v16h-20zM810 578h20v16h-20z"/>
+        <rect class="phu" width="1600" height="1000"/>
+  </svg>
+
+  <div class="nha">
+    <header class="nha-tren">
+      <div class="nha-dau bar">
+        <div>
+          <h1>Nhà mình</h1>
+          <p role="status" id="tom-tat">3 đèn bật, cửa đã khoá</p>
+        </div>
+        <button class="btn btn-secondary" type="button" popovertarget="bang-nhanh">Các phòng</button>
+      </div>
+      <div class="bang-nhanh pop" id="bang-nhanh" popover>
+        <nav aria-label="Các phòng">
+          <ul>
+            <li><a href="#cua-chinh">Cửa chính <span>camera, khoá</span></a></li>
+            <li><a href="#phong-khach">Phòng khách <span>27,4 °C</span></a></li>
+            <li><a href="#bep">Bếp <span>29,1 °C</span></a></li>
+            <li><a href="#phong-ngu">Phòng ngủ <span>26,8 °C</span></a></li>
+          </ul>
+        </nav>
+        <button type="button" role="switch" aria-checked="false" id="trong-suot" hidden>Giảm trong suốt <span class="gat" aria-hidden="true"><i></i></span></button>
+      </div>
+    </header>
+
+    <main class="nha-luoi">
+      <div class="nha-cot">
+        <section class="the surface ca-nha" aria-labelledby="ca-nha-ten">
+          <div class="hang">
+            <div><h2 id="ca-nha-ten">Cả nhà</h2><p id="ca-nha-tt">3 đèn đang bật ở 3 phòng</p></div>
+            <button class="btn btn-primary" type="button" id="tat-het">Tắt cả 3 đèn</button>
+          </div>
+          <ul class="can-xem" id="can-xem" aria-label="Cần xem lại"></ul>
+        </section>
+
+        <section class="the surface cua" id="cua-chinh" aria-labelledby="cua-ten">
+          <figure>
+            <svg class="canh" viewBox="0 0 640 320" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Hình từ camera cổng: cổng đóng, không có ai">
+              <rect width="640" height="320" fill="var(--c-n1)"/><path class="n2" d="M0 120c80-50 150-40 230-8s170 10 240-20 120-20 170 6v222H0z"/>
+              <path class="n3" d="M0 150c40-60 100-64 128-20 30-30 70-14 74 26v164H0zM470 160c20-50 70-60 96-20 30-20 60-8 74 14v166H470z"/>
+              <path class="r2" d="M0 226h640v94H0z"/><path class="r1" d="M262 226h116l92 94H170z"/>
+              <path class="san" d="M0 168h236v66H0zM404 168h236v66H404zM226 138h26v104h-26zM388 138h26v104h-26zM220 130h38v10h-38zM382 130h38v10h-38z"/>
+              <path fill="none" stroke="var(--c-san)" stroke-width="5" d="M254 160h132M254 230h132M268 160v70M286 160v70M304 160v70M320 156v76M336 160v70M354 160v70M372 160v70"/>
+              <path class="den" d="M232 114h14v16h-14zM394 114h14v16h-14z"/>
+            </svg>
+            <figcaption><span>Camera cổng, ảnh lúc <time id="gio-anh">18:42</time></span><span class="badge badge-ok">Trực tiếp</span></figcaption>
+          </figure>
+          <div class="khoa" data-khoa-tt="khoa">
+            <div class="khoa-tt">
+              <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-khoa"/></svg></span>
+              <div><h2 id="cua-ten">Cửa chính</h2><p role="status" data-khoa-chu>Đã khoá lúc 18:05</p></div>
+            </div>
+            <div class="khoa-dem" aria-hidden="true"></div>
+            <div class="khoa-nut">
+              <button class="btn btn-secondary" type="button" data-khoa>Mở khoá cửa chính</button>
+              <button class="btn btn-ghost" type="button" data-khoa-thoi hidden>Không mở nữa</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="nha-cot">
+        <section class="the surface" id="phong-khach" aria-labelledby="pk-ten">
+          <h2 id="pk-ten">Phòng khách</h2>
+          <ul class="tb-ds">
+            <li class="tb" id="den-tran" data-loai="den" data-tt="bat" data-muc="60">
+              <button class="tb-nut" type="button" role="switch" aria-checked="true" aria-labelledby="den-tran-ten" aria-describedby="den-tran-tt">
+                <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-den"/></svg></span>
+                <span class="tb-chu"><span class="tb-ten" id="den-tran-ten">Đèn trần</span><span class="tb-tt" id="den-tran-tt">Bật, sáng 60%</span></span>
+                <span class="gat" aria-hidden="true"><i></i></span>
+              </button>
+              <div class="tb-them">
+                <input class="sang" type="range" min="5" max="100" step="5" value="60" style="--v:0.579" aria-label="Độ sáng đèn trần">
+                <div class="nac nac-den"><button class="btn btn-secondary" type="button" data-nac="-10" aria-label="Đèn trần tối hơn">−</button><output>60%</output><button class="btn btn-secondary" type="button" data-nac="10" aria-label="Đèn trần sáng hơn">+</button></div>
+              </div>
+            </li>
+            <li class="tb" id="den-cay" data-loai="den" data-tt="tat" data-muc="40">
+              <button class="tb-nut" type="button" role="switch" aria-checked="false" aria-labelledby="den-cay-ten" aria-describedby="den-cay-tt">
+                <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-den"/></svg></span>
+                <span class="tb-chu"><span class="tb-ten" id="den-cay-ten">Đèn cây</span><span class="tb-tt" id="den-cay-tt">Tắt</span></span>
+                <span class="gat" aria-hidden="true"><i></i></span>
+              </button>
+              <div class="tb-them">
+                <input class="sang" type="range" min="5" max="100" step="5" value="40" style="--v:0.368" aria-label="Độ sáng đèn cây">
+                <div class="nac nac-den"><button class="btn btn-secondary" type="button" data-nac="-10" aria-label="Đèn cây tối hơn">−</button><output>40%</output><button class="btn btn-secondary" type="button" data-nac="10" aria-label="Đèn cây sáng hơn">+</button></div>
+              </div>
+            </li>
+            <li class="tb" id="dh-khach" data-loai="dieu-hoa" data-tt="bat" data-muc="26" data-phong="27,4">
+              <button class="tb-nut" type="button" role="switch" aria-checked="true" aria-labelledby="dh-khach-ten" aria-describedby="dh-khach-tt">
+                <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dh"/></svg></span>
+                <span class="tb-chu"><span class="tb-ten" id="dh-khach-ten">Điều hoà phòng khách</span><span class="tb-tt" id="dh-khach-tt">Đang làm mát, trong phòng 27,4 °C</span></span>
+                <span class="gat" aria-hidden="true"><i></i></span>
+              </button>
+              <div class="tb-them">
+                <div class="nac"><button class="btn btn-secondary" type="button" data-nac="-1" aria-label="Giảm nhiệt độ điều hoà phòng khách">−</button><output aria-label="Nhiệt độ đặt">26 °C</output><button class="btn btn-secondary" type="button" data-nac="1" aria-label="Tăng nhiệt độ điều hoà phòng khách">+</button></div>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="nha-cot">
+        <section class="the surface" id="bep" aria-labelledby="bep-ten">
+          <h2 id="bep-ten">Bếp</h2>
+          <ul class="tb-ds">
+            <li class="tb" id="den-bep" data-loai="den" data-tt="bat" data-muc="80">
+              <button class="tb-nut" type="button" role="switch" aria-checked="true" aria-labelledby="den-bep-ten" aria-describedby="den-bep-tt">
+                <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-den"/></svg></span>
+                <span class="tb-chu"><span class="tb-ten" id="den-bep-ten">Đèn bếp</span><span class="tb-tt" id="den-bep-tt">Bật, sáng 80%</span></span>
+                <span class="gat" aria-hidden="true"><i></i></span>
+              </button>
+              <div class="tb-them">
+                <input class="sang" type="range" min="5" max="100" step="5" value="80" style="--v:0.789" aria-label="Độ sáng đèn bếp">
+                <div class="nac nac-den"><button class="btn btn-secondary" type="button" data-nac="-10" aria-label="Đèn bếp tối hơn">−</button><output>80%</output><button class="btn btn-secondary" type="button" data-nac="10" aria-label="Đèn bếp sáng hơn">+</button></div>
+              </div>
+            </li>
+            <li class="tb" id="quat-hut" data-loai="quat" data-tt="loi">
+              <button class="tb-nut" type="button" role="switch" aria-checked="false" aria-labelledby="quat-hut-ten" aria-describedby="quat-hut-tt">
+                <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-quat"/></svg></span>
+                <span class="tb-chu"><span class="tb-ten" id="quat-hut-ten">Quạt hút mùi</span><span class="tb-tt" id="quat-hut-tt">Không bật được, quạt không trả lời</span></span>
+                <span class="gat" aria-hidden="true"><i></i></span>
+              </button>
+              <div class="tb-them"><button class="btn btn-secondary btn-sm" type="button" data-thu-lai>Thử bật lại quạt</button></div>
+            </li>
+          </ul>
+        </section>
+        <section class="the surface" id="phong-ngu" aria-labelledby="pn-ten">
+          <h2 id="pn-ten">Phòng ngủ</h2>
+          <ul class="tb-ds">
+            <li class="tb" id="den-ngu" data-loai="den" data-tt="bat" data-muc="20">
+              <button class="tb-nut" type="button" role="switch" aria-checked="true" aria-labelledby="den-ngu-ten" aria-describedby="den-ngu-tt">
+                <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-den"/></svg></span>
+                <span class="tb-chu"><span class="tb-ten" id="den-ngu-ten">Đèn ngủ</span><span class="tb-tt" id="den-ngu-tt">Bật, sáng 20%</span></span>
+                <span class="gat" aria-hidden="true"><i></i></span>
+              </button>
+              <div class="tb-them">
+                <input class="sang" type="range" min="5" max="100" step="5" value="20" style="--v:0.158" aria-label="Độ sáng đèn ngủ">
+                <div class="nac nac-den"><button class="btn btn-secondary" type="button" data-nac="-10" aria-label="Đèn ngủ tối hơn">−</button><output>20%</output><button class="btn btn-secondary" type="button" data-nac="10" aria-label="Đèn ngủ sáng hơn">+</button></div>
+              </div>
+            </li>
+            <li class="tb" id="den-ban" data-loai="den" data-tt="mat" data-muc="50">
+              <button class="tb-nut" type="button" role="switch" aria-checked="false" aria-disabled="true" aria-labelledby="den-ban-ten" aria-describedby="den-ban-tt">
+                <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-den"/></svg></span>
+                <span class="tb-chu"><span class="tb-ten" id="den-ban-ten">Đèn bàn</span><span class="tb-tt" id="den-ban-tt">Không trả lời từ tối qua. Xem lại phích cắm</span></span>
+                <span class="badge badge-muted">Mất kết nối</span>
+              </button>
+            </li>
+            <li class="tb" id="dh-ngu" data-loai="dieu-hoa" data-tt="tat" data-muc="27" data-phong="26,8">
+              <button class="tb-nut" type="button" role="switch" aria-checked="false" aria-labelledby="dh-ngu-ten" aria-describedby="dh-ngu-tt">
+                <span class="bieu"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dh"/></svg></span>
+                <span class="tb-chu"><span class="tb-ten" id="dh-ngu-ten">Điều hoà phòng ngủ</span><span class="tb-tt" id="dh-ngu-tt">Tắt, trong phòng 26,8 °C</span></span>
+                <span class="gat" aria-hidden="true"><i></i></span>
+              </button>
+              <div class="tb-them" hidden>
+                <div class="nac"><button class="btn btn-secondary" type="button" data-nac="-1" aria-label="Giảm nhiệt độ điều hoà phòng ngủ">−</button><output aria-label="Nhiệt độ đặt">27 °C</output><button class="btn btn-secondary" type="button" data-nac="1" aria-label="Tăng nhiệt độ điều hoà phòng ngủ">+</button></div>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+
+    <section class="phat bar" aria-labelledby="bai-ten">
+      <svg class="bia canh" viewBox="0 0 48 48" aria-hidden="true"><path class="n3" d="M0 0h48v48H0z"/><circle class="nang" cx="32" cy="15" r="6"/><path class="n2" d="M0 30c10-10 18-9 26-2s14 4 22-1v21H0z"/><path class="r1" d="M0 38c12-6 20-4 28 0s14 2 20 0v10H0z"/></svg>
+      <div><h2 id="bai-ten">Mưa trên mái ngói</h2><p><span class="nha-loa">Loa phòng khách, </span>còn 2 phút 34 giây</p></div>
+      <button class="btn btn-ghost truoc" type="button" aria-label="Về bài trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+      <button class="btn btn-primary" type="button" id="phat" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      <button class="btn btn-ghost" type="button" aria-label="Sang bài kế"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z"/></svg></button>
+    </section>
+  </div>
+
+  <script>
+    // ---- Thay guiLenh() bằng lời gọi thật tới nhà (Home Assistant, MQTT…): trả Promise, xong khi THIẾT BỊ báo lại, lỗi khi quá hạn. ----
+    const GIU = new URLSearchParams(location.search).get("tre") === "giu";   // ?tre=giu: đứng yên ở trạng thái chờ, để xem và để cổng đo
+    let guiLenh = (thietBi, dich, muc) => new Promise((xong) => { if (!GIU) setTimeout(xong, 900); });
+
+    const $ = (s, g = document) => g.querySelector(s), $$ = (s, g = document) => [...g.querySelectorAll(s)];
+    const gioNay = (d = new Date()) => new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Ho_Chi_Minh" }).format(d);
+    const ten = (tb) => $(".tb-ten", tb).textContent;
+    const LOI = {
+      den: { bat: (v) => `Bật, sáng ${v}%`, tat: () => "Tắt" },
+      "dieu-hoa": { bat: (v, tb) => `Đang làm mát, trong phòng ${tb.dataset.phong} °C`, tat: (v, tb) => `Tắt, trong phòng ${tb.dataset.phong} °C` },
+      quat: { bat: () => "Đang chạy", tat: () => "Tắt" },
+    };
+
+    const toSang = (s) => s.style.setProperty("--v", String((s.value - s.min) / (s.max - s.min)));
+    /** Đổi trạng thái của một thiết bị. aria-checked luôn là điều thiết bị đã XÁC NHẬN: đang chờ thì giữ giá trị cũ và thêm aria-busy. */
+    function dat(tb, tt, chu) {
+      const muc = Number(tb.dataset.muc), nut = $(".tb-nut", tb);
+      tb.dataset.tt = tt;
+      if (tt === "bat" || tt === "tat") nut.setAttribute("aria-checked", String(tt === "bat"));
+      nut.setAttribute("aria-busy", String(tt === "cho"));
+      $(".tb-tt", tb).textContent = chu ?? LOI[tb.dataset.loai][tt](muc, tb);
+      const sang = $(".sang", tb), so = $("output", tb), them = $(".tb-them", tb);
+      if (sang) { sang.value = muc; toSang(sang); }
+      if (so) so.textContent = tb.dataset.loai === "den" ? `${muc}%` : `${muc} °C`;
+      if (them && tb.dataset.loai === "dieu-hoa" && tt !== "cho") them.hidden = tt === "tat";
+      // Lỗi nào cũng có nút thử lại ngay tại dòng đó.
+      const thu = $("[data-thu-lai]", tb);
+      if (tt !== "loi") thu?.remove();
+      else if (!thu) { const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-secondary btn-sm"; b.dataset.thuLai = ""; b.textContent = "Thử lại"; them.append(b); }
+      tomTat();
+    }
+
+    /** Gửi lệnh rồi chờ thiết bị trả lời. Lệnh sau thay lệnh trước, nên câu trả lời cũ về muộn không ghi đè. */
+    const luot = new WeakMap(), dangBat = (tb) => $(".tb-nut", tb).getAttribute("aria-checked") === "true";
+    async function lenh(tb, dich, muc = Number(tb.dataset.muc)) {
+      const cu = dangBat(tb);
+      const l = (luot.get(tb) ?? 0) + 1; luot.set(tb, l);
+      const doiMuc = cu && dich === "bat", chuMuc = tb.dataset.loai === "den" ? `${muc}%` : `${muc} °C`;
+      tb.dataset.muc = muc; tb.dataset.dich = dich;
+      dat(tb, "cho", doiMuc ? `Đang đặt ${chuMuc}` : dich === "bat" ? "Đang bật, chờ thiết bị trả lời" : "Đang tắt, chờ thiết bị trả lời");
+      try { await guiLenh(tb.id, dich, muc); if (luot.get(tb) === l) dat(tb, dich); }
+      catch { if (luot.get(tb) === l) dat(tb, "loi", `Không ${dich === "bat" ? "bật" : "tắt"} được, thiết bị không trả lời`); }
+    }
+
+    for (const tb of $$(".tb")) {
+      const nut = $(".tb-nut", tb);
+      nut.addEventListener("click", () => { if (tb.dataset.tt !== "mat" && tb.dataset.tt !== "cho") lenh(tb, dangBat(tb) ? "tat" : "bat"); });
+      // Nút Thử lại biến mất sau khi bấm: đưa focus về công tắc của dòng đó.
+      tb.addEventListener("click", (e) => { if (e.target.closest("[data-thu-lai]")) { nut.focus(); lenh(tb, tb.dataset.dich ?? "bat"); } });
+      const sang = $(".sang", tb);
+      sang?.addEventListener("input", () => { toSang(sang); });
+      sang?.addEventListener("change", () => lenh(tb, "bat", Number(sang.value)));
+      // Nấc: số đổi ngay theo ngón tay, lệnh chỉ gửi sau lần bấm cuối 0,5 giây.
+      let hen = 0;
+      for (const b of $$("[data-nac]", tb)) b.addEventListener("click", () => {
+        const [min, max] = tb.dataset.loai === "den" ? [5, 100] : [16, 30], cu = Number(tb.dataset.muc), v = Math.min(max, Math.max(min, cu + Number(b.dataset.nac)));
+        if (v === cu) { $(".tb-tt", tb).textContent = tb.dataset.loai === "den" ? (v === max ? "Đã sáng hết mức" : "Đã tối hết mức") : `${v === max ? "Cao" : "Thấp"} nhất là ${v} °C`; return; }
+        tb.dataset.muc = v; $("output", tb).textContent = tb.dataset.loai === "den" ? `${v}%` : `${v} °C`;
+        clearTimeout(hen); hen = setTimeout(() => lenh(tb, "bat", v), 500);
+      });
+    }
+
+    // Câu tóm tắt trên thanh đầu, việc chính và danh sách cần xem lại: luôn tính từ trạng thái thật của thiết bị.
+    let daTat = [];
+    function tomTat() {
+      const bat = $$('.tb[data-loai="den"]').filter(dangBat), khoa = $(".khoa").dataset.khoaTt;
+      const cua = khoa === "loi" ? "chưa rõ cửa đã khoá chưa" : khoa === "mo" || khoa === "dang-khoa" ? "cửa đang mở khoá" : "cửa đã khoá";
+      const cau = `${bat.length ? `${bat.length} đèn bật` : "Đèn tắt hết"}, ${cua}`;
+      if ($("#tom-tat").textContent !== cau) $("#tom-tat").textContent = cau;
+      const phong = new Set(bat.map((t) => t.closest("section").id)).size, nut = $("#tat-het");
+      $("#ca-nha-tt").textContent = bat.length ? `${bat.length} đèn đang bật ở ${phong} phòng` : daTat.length ? `Đã tắt ${daTat.length} đèn` : "Đèn đã tắt hết";
+      nut.textContent = bat.length ? (bat.length > 1 ? `Tắt cả ${bat.length} đèn` : "Tắt đèn còn lại") : "Bật lại như cũ";
+      nut.className = `btn ${bat.length ? "btn-primary" : "btn-secondary"}`;
+      nut.hidden = !bat.length && !daTat.length;
+      $("#can-xem").replaceChildren(...$$('.tb[data-tt="loi"], .tb[data-tt="mat"]').map((t) => {
+        const li = document.createElement("li"), a = document.createElement("a");
+        a.href = `#${t.id}`; a.textContent = `${ten(t)}: ${t.dataset.tt === "loi" ? "không trả lời" : "mất kết nối"}`;
+        li.append(a); return li;
+      }));
+      $("#can-xem").hidden = !$("#can-xem").children.length;
+    }
+    $("#tat-het").addEventListener("click", () => {
+      const bat = $$('.tb[data-loai="den"][data-tt="bat"]');
+      if (bat.length) { daTat = bat; bat.forEach((t) => lenh(t, "tat")); }
+      else { daTat.forEach((t) => lenh(t, "bat")); daTat = []; }
+    });
+
+    // Khoá cửa: mở là việc nguy hiểm nên cần hai lần bấm. Lần đầu chỉ xin mở, tự huỷ sau 6 giây; bấm dồn trong 0,6 giây (chạm đúp, giữ Enter)
+    // không tính là lần hai. Khoá lại thì một lần bấm là đủ. Mở xong tự khoá lại sau 30 giây.
+    const o = $(".khoa"), nutKhoa = $("[data-khoa]"), thoi = $("[data-khoa-thoi]");
+    let tu = 0, henKhoa = 0, khoaLuc = new Date(Date.now() - 47 * 60000);   // lần khoá gần nhất ĐÃ xác nhận; huỷ xin mở thì giờ này giữ nguyên
+    const KHOA = {
+      khoa: () => [`Đã khoá lúc ${gioNay(khoaLuc)}`, "Mở khoá cửa chính", "btn-secondary", "khoa"],
+      "cho-bam": () => ["Bấm thêm một lần để mở. Tự huỷ sau 6 giây", "Bấm lần nữa để mở khoá", "btn-danger", "khoa"],
+      "dang-mo": () => ["Đang mở, chờ khoá trả lời", "Đang mở khoá", "btn-secondary", "khoa"],
+      mo: () => ["Đã mở khoá. Tự khoá lại sau 30 giây", "Khoá lại ngay", "btn-primary", "mo"],
+      "dang-khoa": () => ["Đang khoá, chờ khoá trả lời", "Đang khoá lại", "btn-secondary", "mo"],
+      // Khoá không trả lời thì không biết cửa đang mở hay đóng: nói đúng như vậy, và việc làm tiếp là khoá, không phải mở.
+      loi: () => ["Khoá không trả lời, chưa rõ cửa đã khoá hay chưa", "Khoá cửa lại", "btn-primary", "mo"],
+    };
+    function datKhoa(tt) {
+      clearTimeout(henKhoa);
+      const [chu, nhan, kieu, hinh] = KHOA[tt]();
+      o.dataset.khoaTt = tt; tu = Date.now();
+      $("[data-khoa-chu]").textContent = chu; nutKhoa.textContent = nhan; nutKhoa.className = `btn ${kieu}`;
+      const cho = tt.startsWith("dang-"); o.setAttribute("aria-busy", String(cho)); nutKhoa.toggleAttribute("data-cho", cho); nutKhoa.setAttribute("aria-disabled", String(cho));
+      $("use", o).setAttribute("href", hinh === "mo" ? "#i-mo" : "#i-khoa");
+      if (tt !== "cho-bam" && document.activeElement === thoi) nutKhoa.focus();
+      thoi.hidden = tt !== "cho-bam";
+      if (tt === "cho-bam" && !GIU) henKhoa = setTimeout(() => datKhoa("khoa"), 6000);
+      if (tt === "mo") henKhoa = setTimeout(khoaLai, 30000);
+      tomTat();
+    }
+    const guiKhoa = async (dich) => { datKhoa(`dang-${dich}`); try { await guiLenh("cua-chinh", dich); if (dich === "khoa") khoaLuc = new Date(); datKhoa(dich); } catch { datKhoa("loi"); } };
+    const khoaLai = () => guiKhoa("khoa");
+    nutKhoa.addEventListener("keydown", (e) => { if (e.repeat) e.preventDefault(); });
+    nutKhoa.addEventListener("click", () => {
+      const tt = o.dataset.khoaTt;
+      if (tt === "khoa") datKhoa("cho-bam");
+      else if (tt === "cho-bam" && Date.now() - tu >= 600) guiKhoa("mo");
+      else if (tt === "mo" || tt === "loi") khoaLai();
+    });
+    thoi.addEventListener("click", () => datKhoa("khoa"));
+
+    // Trình phát
+    $("#phat").addEventListener("click", (e) => {
+      const dang = e.currentTarget.getAttribute("aria-label") === "Tạm dừng";
+      e.currentTarget.setAttribute("aria-label", dang ? "Phát tiếp" : "Tạm dừng");
+      $("path", e.currentTarget).setAttribute("d", dang ? "M7 4.5v15l12-7.5z" : "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z");
+    });
+
+    // Bảng nhanh: chọn phòng thì đóng. Công tắc "Giảm trong suốt" chỉ hiện khi hướng đang dùng có kính.
+    const bang = $("#bang-nhanh"), ts = $("#trong-suot");
+    bang.addEventListener("click", (e) => { if (e.target.closest("a")) { if (bang.hidePopover) bang.hidePopover(); else $("[popovertarget]").click(); } });
+    // Tab ra khỏi bảng thì đóng: để mở, nó che mất nút đang có focus ở điện thoại.
+    bang.addEventListener("focusout", (e) => { if (e.relatedTarget && !bang.contains(e.relatedTarget) && !e.relatedTarget.matches("[popovertarget]")) { if (bang.hidePopover) bang.hidePopover(); else bang.classList.remove("mo"); } });
+    ts.hidden = getComputedStyle($(".nha-dau")).backdropFilter === "none";
+    ts.addEventListener("click", () => {
+      const bat = ts.getAttribute("aria-checked") !== "true";
+      ts.setAttribute("aria-checked", String(bat));
+      if (bat) document.documentElement.dataset.trongSuot = "tat"; else delete document.documentElement.dataset.trongSuot;
+    });
+
+    $("#gio-anh").textContent = gioNay();
+    $("[data-khoa-chu]").textContent = KHOA.khoa()[0];
+    tomTat();
+  </script>
+  <!-- KHỐI KẾT THÚC: nha-minh -->
+</body>
+</html>
