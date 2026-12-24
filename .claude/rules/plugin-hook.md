@@ -1,0 +1,23 @@
+---
+paths:
+  - "hooks/**"
+  - "skills/**"
+  - ".claude-plugin/**"
+  - "test/goi.test.ts"
+---
+
+# Plugin Claude Code: skill và hook
+
+- Đóng gói:
+  - Plugin Claude Code: `.claude-plugin/` (plugin và marketplace), `skills/design-kit/SKILL.md` (mục Rules ở đầu, giữ quanh 5 nghìn token vì sau khi nén ngữ cảnh Claude Code chỉ giữ 5.000 token đầu; đo bằng `claude plugin details design-kit@design-kit`), `skills/design-kit/reference/traps.md` (toàn bộ bẫy, 11 nhóm), `hooks/`.
+  - Trên PC1 plugin cài từ marketplace thư mục `D:\code\design-kit` (`claude plugin marketplace add D:/code/design-kit`, `claude plugin install design-kit@design-kit`). Claude Code đọc thẳng repo, nên sửa skill hay hook là có hiệu lực ở phiên mới. Không còn junction trong `~/.claude/skills/`, đừng tạo lại, vì skill sẽ bị nạp hai lần.
+- `hooks/nhac-giao-dien.mjs`: hook của plugin, không phụ thuộc gói nào.
+  - PostToolUse: nhắc khi có sửa tệp giao diện, tối đa 15 phút một lần.
+  - Stop: đọc transcript, chặn đúng một lần nếu sau lần sửa giao diện cuối chưa chạy `design-kit check`. Tệp không còn tồn tại thì bỏ qua.
+  - Hình (svg, png, jpg, webp, avif, ico có tên tệp hay thư mục là logo, icon, favicon, brand, ký hiệu…): hai sự kiện trên đòi `design-kit check-image` trên tệp hay thư mục chứa nó. Mẫu nhận lần chạy cổng trang không được khớp `check-image`/`check-mod` (từng khớp, vì dấu gạch là ranh giới từ).
+  - Mod Claude Code: tệp `.tsx`/`.jsx` trong `hooks/` của plugin gần nhất có `hooks/hooks.json` vẽ bằng `ui.render`, nên hai sự kiện trên đòi `claude plugin test` (hoặc `tools/check.sh` của repo) thay cho cổng. Phải xét "nằm trong `hooks/`", vì chính design-kit cũng là plugin có `hooks/hooks.json`: chỉ xét "thuộc plugin" thì `blocks/react/src/*.tsx` bị miễn kiểm nhầm.
+
+## Bẫy
+
+- **Python trên Windows** mở tệp ở chế độ văn bản (`open(p, "w")`) sẽ ghi CRLF. Frontmatter của SKILL.md có CRLF thì harness không đọc được `description` (gặp 09/11/2026). Phải dùng `open(p, "w", newline="\n")` hoặc ghi ở chế độ nhị phân.
+- **Hook Stop từng chỉ thấy Write/Edit**: tệp sửa qua Bash, PowerShell, MCP lọt hết. Nay thêm tệp git thấy đã đổi sau khi phiên bắt đầu (so mtime với lúc lệnh kiểm có kết quả).

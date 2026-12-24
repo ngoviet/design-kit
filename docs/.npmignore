@@ -1,0 +1,3 @@
+# Ghi chú cho agent, không đưa vào gói npm (trường "files" trong package.json lấy cả docs/).
+bay/
+cau-truc.md
