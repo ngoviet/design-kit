@@ -165,9 +165,9 @@ describe("a page that fails halfway (25/11/2026)", () => {
   it("the Impeccable process is finished before the command returns, also on an unexpected error", async () => {
     const d = join(root, ".design-kit", "test", "imp-cham");
     rmSync(d, { recursive: true, force: true });
-    const shots = join(d, "anh");
-    // Ảnh chụp trùng tên một thư mục: lỗi bất ngờ, không phải PageLoadError.
-    mkdirSync(join(shots, "test~fixtures~mo-dan", "light-390.png"), { recursive: true });
+    mkdirSync(d, { recursive: true });
+    // Trang ghi đè hàm mà phép đo dùng: lỗi bất ngờ, không phải PageLoadError.
+    writeFileSync(join(d, "hong.html"), '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Trang thử</title></head><body><p>Đoạn chữ đủ dài để đo.</p><script>window.getComputedStyle = () => { throw new Error("trang ghi đè") }</script></body></html>');
     const done = join(d, "xong.txt");
     // Engine giả: chính node, nạp sẵn tệp này qua NODE_OPTIONS; chỉ nhận lượt gọi "detect".
     writeFileSync(join(d, "gia.cjs"), `if (/detect$/.test(process.argv[1] ?? "")) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 9000); require("node:fs").writeFileSync(${JSON.stringify(done)}, "x"); console.log("[]"); process.exit(0); }`);
@@ -176,14 +176,14 @@ describe("a page that fails halfway (25/11/2026)", () => {
     let out = "";
     const prev = process.exitCode;
     try {
-      await main({ argv: ["check", "test/fixtures/mo-dan.html", "--no-standalone", "--no-cache", "--no-copy", "--viewports", "390", "--schemes", "light", "--shots", shots], stdout: { write: (c: string) => (out += c) }, runtime: { env: { ...process.env, IMPECCABLE_BIN: process.execPath }, home: "", cwd: root } });
+      await main({ argv: ["check", ".design-kit/test/imp-cham/hong.html", "--no-standalone", "--no-cache", "--no-copy", "--no-shots", "--viewports", "390", "--schemes", "light"], stdout: { write: (c: string) => (out += c) }, runtime: { env: { ...process.env, IMPECCABLE_BIN: process.execPath }, home: "", cwd: root } });
     } finally {
       if (old === undefined) delete process.env["NODE_OPTIONS"];
       else process.env["NODE_OPTIONS"] = old;
       process.exitCode = prev;
     }
     expect(out).toMatch(/^error: /m);
-    expect(out).toContain("light-390.png");
+    expect(out).toContain("trang ghi đè");
     expect(existsSync(done)).toBe(true);
   }, 120_000);
 });

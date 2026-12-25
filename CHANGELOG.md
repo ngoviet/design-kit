@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `check` no longer dies on a page that is both very wide and very tall (one unwrapped line of 6,000 characters on a 24,000 px page). The full-page
+  screenshot passed 2 GiB, the browser stopped, and the run ended with `code: UNKNOWN` and no results; the page now gets its hard `overflow`.
+  A screenshot stops at 16,384 px a side, past which Chromium repeats the picture, and the overflowing part is cut at 67 megapixels, never narrower
+  than the viewport. A note gives the size kept and the size of the page; it replaces "screenshots repeat the top of the page".
+- A screenshot that cannot be saved costs that picture only: a note names it and the measurements stay.
+
 ## [0.6.1] - 2026-12-22
 
 ### Fixed

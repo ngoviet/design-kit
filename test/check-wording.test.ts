@@ -97,13 +97,13 @@ describe("check --help", () => {
 });
 
 describe("what a run left out is not called fixed or ready", () => {
-  it("overflow seen only at a pixel density: a later run with --no-density does not call it fixed; a very tall screenshot says it repeats", async () => {
+  it("overflow seen only at a pixel density: a later run with --no-density does not call it fixed; a very tall page's screenshot says it is cut", async () => {
     const d = own("tran-mat-do");
     writeFileSync(join(d, "a.html"), html('<div id="b">Bảng giá theo tháng</div><div style="height:20000px"></div>', "<style>@media (min-resolution:1.2dppx) and (min-width:1000px){#b{width:3000px}}</style>"));
     const args = ["check", "a.html", ...NARROW.filter((a) => a !== "--no-density" && a !== "--no-shots"), "--full"];
     const first = (await run(args, d)).out;
     expect(rows(first, "overflow").join("\n"), first).toMatch(/light\/1536x864@1\.25x$/);
-    expect(first).toMatch(/screenshots repeat the top of the page below 16384 px .*the page is 2\d{4} px tall at 390px wide/);
+    expect(first).toMatch(/light-390\.png shows only the top left 390x16384 px of a 390x2\d{4} px page/);
     const later = (await run([...args, "--no-density", "--no-shots"], d)).out;
     expect(rows(later, "overflow")).toEqual([]);
     // Khác cờ thì không so với lượt trước; có so thì cũng không được gọi là đã sửa.

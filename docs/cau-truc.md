@@ -11,6 +11,7 @@
   - `reveal.ts` (22/12/2026): chữ hiện dần khi cuộn: đưa trang về trạng thái người đọc thấy sau khi cuộn trước mọi phép đo. `scroll.ts`: cuộn tức thì, bất kể `scroll-behavior: smooth` (PC1 tắt hiệu ứng cuộn nên lỗi này không hiện tại chỗ).
   - `glass.ts` (22/12/2026): `glass`, tính tương phản của chữ trên `backdrop-filter` khi phía sau trắng tinh và đen tuyền, bằng công thức chứ không chụp ảnh.
   - `steps.ts`: đọc tệp steps, chạy thao tác trước khi đo.
+  - `shot.ts` (25/12/2026): chụp cả trang, cắt ở giới hạn của Chromium và ghi chú khi cắt.
   - `browser.ts`: Edge, rồi Chrome, rồi Chromium của Playwright (đường lùi cho CI). Kèm máy chủ tĩnh.
   - `impeccable.ts`: engine Impeccable. Phiên bản và sha256 được ghim; `design-kit setup` tải engine khi thiếu. Engine tự mở trình duyệt riêng; `engineBrowserEnv` + `chromiumForTools` (`browser.ts`) đưa nó `DK_BROWSER` hay Chromium đầy đủ của Playwright khi người dùng chưa đặt `IMPECCABLE_BROWSER`.
   - `commands/mau.ts`: `doi-mau` và `kiem-mau`. Hai lệnh nạp `scripts/doi-mau-lib.mjs` lúc chạy (không bundle), nên chỉ có một nguồn thuật toán.

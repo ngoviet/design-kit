@@ -38,6 +38,7 @@ import { cacheKey, depPath, entryValid, fileSha, readEntry, sha, writeEntry } fr
 import { VERSION } from "../version.js";
 import { fileURLToPath } from "node:url";
 import { runStandalone } from "../standalone.js";
+import { shootPage } from "../shot.js";
 import { type ActionWatch, loadSteps, parseSteps, runActions, STEPS_FORMAT, type StepAction, type StepState } from "../steps.js";
 
 export const CHECK_HELP = `usage: design-kit check <file|dir|url>... [flags]
@@ -335,8 +336,6 @@ async function axeRun(page: Page, axeSource: string): Promise<AxeResult> {
 
 /** Phép đo motion đọc các hiệu ứng còn chạy sau ngần này kể từ lúc trang (hoặc thao tác cuối) đã yên. */
 const MOTION_SETTLE_MS = 700;
-/** Chromium không vẽ ảnh cao hơn ngần này: phần dưới lặp lại đầu trang. */
-const SHOT_MAX = 16_384;
 /** Hiệu ứng vào trang có hồi kết được chờ tối đa ngần này trước khi đo chữ (xem chỗ gọi settleAnimations). */
 const ENTRANCE_MS = 1_500;
 
@@ -485,7 +484,8 @@ async function markedShot(page: Page, r: PageReport, render: string, shotsDir: s
   if (!marks.length) return;
   try {
     await page.evaluate(drawMarks, marks);
-    await page.screenshot({ path: join(shotsDir, `marked-${render.replace("/", "-")}.png`), fullPage: true });
+    const name = `marked-${render.replace("/", "-")}.png`;
+    noteCut(r, await shootPage(page, join(shotsDir, name), name));
     r.shots++;
     const ids = places.map((p, i) => `${i + 1} ${[...new Set(list.filter((x) => x.label === p.label).map((x) => findingId({ page: r.target, check: x.f.check, where: x.f.where, detail: x.f.detail })))].join("+")}`);
     r.notes.push(`marked-${render.replace("/", "-")}.png: ${ids.slice(0, 20).join(", ")}${ids.length > 20 ? ", …" : ""}`);
@@ -523,6 +523,32 @@ async function optional(r: PageReport, checks: CheckId | CheckId[], at: string, 
     // Trang vừa tự chuyển đi: đo lại cả trang (runJob). Chuyển muộn thì phần đã đo vẫn là của trang này, chỉ phần còn lại chưa đo.
     if (r.moved && r.moved.after <= EARLY_MOVE_MS) throw e;
     gap(r, list.map((c) => [c, at]), r.moved ? `the page went to ${shortUrl(r.moved.to)} by itself` : (e as Error).message.split("\n")[0]!);
+  }
+}
+
+/** Mỗi trang một ghi chú ảnh bị cắt là đủ: các khổ khác cắt vì cùng lý do. */
+function noteCut(r: PageReport, note: string | undefined): void {
+  if (note && !r.notes.some((n) => n.includes(" shows only the top left "))) r.notes.push(note);
+}
+
+/**
+ * Ảnh cho người xem không phải phép đo: hỏng (hết bộ nhớ, đĩa đầy, hết giờ) thì nói ra, không đệm lượt này và giữ mọi kết quả đã đo. Trang vừa
+ * chuyển đi hay trình duyệt đã đóng thì không phải lỗi của ảnh: ném tiếp cho chỗ xử lý chung.
+ */
+async function savedShot(page: Page, r: PageReport, dir: string, name: string, shoot: (path: string) => Promise<string | undefined | void>): Promise<void> {
+  const path = join(dir, name);
+  try {
+    noteCut(r, (await shoot(path)) ?? undefined);
+    r.shots++;
+  } catch (e) {
+    if (r.moved || leftPage(e) || page.isClosed() || !page.context().browser()?.isConnected()) throw e;
+    r.noCache = true;
+    r.notes.push(`${name} not taken (${(e as Error).message.split("\n")[0]})`);
+    try {
+      rmSync(path, { force: true }); // ảnh của lượt trước không được nằm lại như ảnh của lượt này
+    } catch {
+      /* chỗ đó không phải tệp */
+    }
   }
 }
 
@@ -778,12 +804,8 @@ async function measureRender(
   // WCAG 2.2.2: chuyển động tự chạy quá 5 giây không có nút dừng. Một lần, ở trạng thái đầu (N4, 19/11/2026).
   if (at.first && at.widest && !at.actions) hits(r, "soft", "pause", await page.evaluate(probePause), "", render, 4);
   if (opts.shotsDir) {
-    await page.screenshot({ path: join(opts.shotsDir, `${scheme}-${vw}.png`), fullPage: true });
-    r.shots++;
-    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
-    if (tall > SHOT_MAX && !r.notes.some((n) => n.startsWith("screenshots repeat"))) {
-      r.notes.push(`screenshots repeat the top of the page below ${SHOT_MAX} px (a Chromium limit; the page is ${tall} px tall at ${vw}px wide): look at the lower part in a browser`);
-    }
+    const name = `${scheme}-${vw}.png`;
+    await savedShot(page, r, opts.shotsDir, name, (path) => shootPage(page, path, name));
   }
   // Vitals: một lần (chế độ đầu, khổ rộng nhất), ở lần nạp đầu, trước khi bấm phím nào.
   if (at.first && at.widest && !at.actions) {
@@ -1109,8 +1131,7 @@ async function checkReuse(browser: Browser, url: string, label: string, widths: 
       await screenScale(main.page, r, w, h, at);
       // Hai đầu dải (4K trở lên, màn thấp) không có trong khổ chụp thường: chụp khung nhìn để mắt soát được.
       if (opts.shotsDir && (screenFactor(w, h) >= SCALE_FROM || h < LOW_HEIGHT)) {
-        await main.page.screenshot({ path: join(opts.shotsDir, `${first}-${w}x${h}.png`) });
-        r.shots++;
+        await savedShot(main.page, r, opts.shotsDir, `${first}-${w}x${h}.png`, async (path) => void (await main.page.screenshot({ path })));
       }
     }
     await switchTo(main, widestW, vhOf(opts, widestW), first);
