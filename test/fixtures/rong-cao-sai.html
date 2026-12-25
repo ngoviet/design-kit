@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhật ký máy chủ</title>
+<!-- Dòng nhật ký 6.000 ký tự không xuống hàng, trên trang cao 24.000 px: ảnh cả trang vượt 2 GiB, Skia dừng luôn trình duyệt (13/12/2026).
+     Chỉ rộng hay chỉ cao thì không sập. Chữ 10px ở cuối để có cả ảnh đánh số. -->
+<style>
+  body { margin: 0; padding: 16px; font: 400 18px/1.6 system-ui, sans-serif; color: #111; background: #fff }
+  main { min-height: 24000px }
+  #dong { white-space: nowrap }
+  #nho { font-size: 10px }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nhật ký máy chủ</h1>
+  <p id="nho">Cập nhật lúc 8 giờ sáng nay</p>
+  <p><span id="dong"></span></p>
+</main>
+<script>document.getElementById("dong").textContent = "Nhật ký dài ".repeat(500);</script>
+</body>
+</html>

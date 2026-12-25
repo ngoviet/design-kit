@@ -97,10 +97,10 @@ describe("a page that navigates or reloads itself", () => {
 
   it("a gate error on one page costs that page only", async () => {
     const d = own("hong-mot-trang");
-    for (const n of ["a", "b"]) writeFileSync(join(d, `${n}.html`), html("<p>Đoạn chữ.</p>"));
-    // Ảnh chụp trùng tên một thư mục: lỗi bất ngờ ở đúng một trang.
-    cpSync(join(root, "test/fixtures/mat-do"), join(d, "anh", "a", "light-390.png"), { recursive: true });
-    const { out } = await run(["check", "a.html", "b.html", ...QUIET.filter((x) => x !== "--no-shots"), "--shots", "anh"], d);
+    // Trang ghi đè hàm mà phép đo dùng: lỗi bất ngờ ở đúng một trang.
+    writeFileSync(join(d, "a.html"), html('<p>Đoạn chữ.</p><script>window.getComputedStyle = () => { throw new Error("hỏng") }</script>'));
+    writeFileSync(join(d, "b.html"), html("<p>Đoạn chữ.</p>"));
+    const { out } = await run(["check", "a.html", "b.html", ...QUIET], d);
     expect(rows(out, "render").join("\n")).toMatch(/hard,a\.html,render,page,"?not checked, the gate failed on this page: /);
     expect(line(out, "b.html")).toMatch(/^b\.html,pass,0,/);
   }, 120_000);

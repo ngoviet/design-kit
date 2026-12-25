@@ -45,5 +45,9 @@ Việc từng tệp trong `src/`, thứ tự chạy các phép đo và chỗ ph�
 - **Phép đo mới (24/11/2026):**
   - `outline: auto` (vòng mặc định) có computed width 1px mà vẽ dày hơn; chỉ tính là vòng khi chính phần tử là thứ người dùng thấy.
   - Ảnh `fullPage` của trang cao hơn màn làm mất `any-pointer: coarse` và màu ép buộc: kéo khung nhìn cao bằng trang rồi chụp thường.
+- **Ảnh cả trang quá lớn làm sập trình duyệt** (25/12/2026):
+  - Rộng × cao × 4 byte vượt 2 GiB thì Skia dừng cả tiến trình Edge (23000×23000 chụp được, 23200×23200 sập), mọi phép đo của lượt mất theo. Bắt lỗi không cứu được, phải không xin ảnh lớn như vậy: chụp cả trang luôn qua `shootPage` (`src/shot.ts`), đừng gọi thẳng `page.screenshot({ fullPage: true })`.
+  - Chỉ rộng hay chỉ cao thì không sập (47749×8000 vẫn đạt), nên fixture `rong-cao-sai.html` phải có cả hai. Quá 16.384 px thì ảnh lặp lại, ở cả hai chiều.
+  - Ảnh không phải phép đo: hỏng thì ghi chú và giữ kết quả (`savedShot`). Test cần một lỗi bất ngờ giữa lượt thì cho trang ghi đè `getComputedStyle`, đừng làm hỏng ảnh.
 - **Đợt 4 (22/12/2026):**
   - Phép đo có hai thời điểm (nhớ ở chế độ thường, so ở chế độ ép buộc) phải hỏi lại trạng thái ở lần so: mục lục đổi `aria-current` theo vị trí cuộn làm `forced-colors` báo oan.
