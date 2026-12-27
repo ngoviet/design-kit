@@ -640,7 +640,8 @@
       if (Math.hypot(e.clientX - chuot[0], e.clientY - chuot[1]) > 10) nha();
     });
     manCho.addEventListener("cancel", (e) => { e.preventDefault(); nha(); });
-    manCho.addEventListener("close", () => { if (document.documentElement.classList.contains("dang-cho")) dongManCho(); });   // nút Quay lại của máy đóng thẳng
+    // Nút Quay lại của máy đóng thẳng. `close` tới ở khung hình sau, có khi muộn tới lúc màn chờ đã hiện lại: đang mở thì đó là của lần trước.
+    manCho.addEventListener("close", () => { if (!manCho.open && document.documentElement.classList.contains("dang-cho")) dongManCho(); });
     if (CHO !== null) {
       for (const k of ["pointerdown", "pointermove", "keydown", "wheel"]) addEventListener(k, () => { chamCuoi = nay(); }, { capture: true, passive: true });
       if (CHO === "ngay") moManCho(); else xetCho();

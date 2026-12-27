@@ -40,6 +40,7 @@ export interface ImpFinding {
   severity?: string;
   category?: string;
   snippet?: string;
+  selector?: string;
   advisory?: boolean;
 }
 
@@ -107,11 +108,12 @@ export function engineBrowserEnv(env: Record<string, string | undefined>, chromi
 
 /**
  * `text-occlusion` so hộp với hộp mà không biết lớp trên cùng: đồng hồ của một hộp thoại phủ kín màn bị báo là đè lên thẻ nằm khuất dưới nó, và
- * đó là lỗi chặn (27/12/2026). Đúng khi chữ nằm trong hộp thoại modal đang mở còn vật nó đụng thì không. Không đọc ra hai bên: giữ phát hiện.
+ * đó là lỗi chặn (27/12/2026). Đúng khi chữ nằm trong hộp thoại modal đang mở còn vật nó đụng thì không. Tìm chữ theo `selector` của engine, đừng theo
+ * nội dung: trang được mở lại sau engine, đồng hồ sang phút là chữ đã khác (28/12/2026). Không đọc ra hai bên: giữ phát hiện.
  */
-export async function acrossModal(browser: Browser, url: string, viewport: string, snippet: string): Promise<boolean> {
-  const m = /"([^"]+)" (?:overhangs|covered by) (\S+)/.exec(snippet);
-  if (!m) return false;
+export async function acrossModal(browser: Browser, url: string, viewport: string, { selector, snippet }: ImpFinding): Promise<boolean> {
+  const other = /" (?:overhangs|covered by) (\S+)/.exec(snippet ?? "")?.[1];
+  if (!selector || !other) return false;
   const [width, height] = viewport.split("x").map(Number) as [number, number];
   const ctx = await browser.newContext({ viewport: { width, height } });
   try {
@@ -119,12 +121,9 @@ export async function acrossModal(browser: Browser, url: string, viewport: strin
     await page.goto(url, { waitUntil: "load", timeout: 15_000 });
     return await page.evaluate(([text, other]) => {
       const top = Array.from(document.querySelectorAll(":modal")).at(-1);
-      if (!top) return false;
-      const flat = (e: Element): string => (e.textContent || "").replace(/\s+/g, " ").trim();
       const label = (e: Element): string => [e.tagName.toLowerCase(), ...e.classList].join(".");
-      const within = [top, ...top.querySelectorAll("*")];
-      return flat(top).includes(text!.replace(/…$/, "")) && !within.some((e) => label(e) === other);
-    }, [m[1]!, m[2]!]);
+      return !!top && top.contains(document.querySelector(text!)) && ![top, ...top.querySelectorAll("*")].some((e) => label(e) === other);
+    }, [selector, other]);
   } catch {
     return false;
   } finally {

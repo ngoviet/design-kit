@@ -116,7 +116,9 @@ setInterval(() => undefined, 1_000);`);
     const late = setTimeout(() => child.kill("SIGKILL"), 40_000);
     const code = await new Promise<number | string>((ok) => child.on("exit", (c, sig) => ok(c ?? String(sig))));
     clearTimeout(late);
-    return { code, out, ms: Date.now() - t0, left: readdirSync(temp).filter((d) => d.startsWith("playwright_chromiumdev_profile-")) };
+    // Thư mục rỗng là của kênh không có trên máy (CI không có Edge, Chrome): Playwright tạo hồ sơ rồi mới tìm trình duyệt.
+    const left = readdirSync(temp).filter((d) => d.startsWith("playwright_chromiumdev_profile-") && readdirSync(join(temp, d)).length);
+    return { code, out, ms: Date.now() - t0, left };
   };
 
   it.each([["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]] as const)("%s closes its browsers, opens no other and exits with %i", async (name, code) => {

@@ -75,6 +75,14 @@ describe("nha-minh: when the screen goes dark", () => {
       }
     });
   });
+  // Trang đang khuất hay máy bận thì `close` tới lúc màn chờ đã hiện lại, và từng bị coi là nút Quay lại của máy (28/12/2026).
+  it("stays dark when the close event of the last wake-up comes late", async () => {
+    await mo("?cho=5", async (page) => {
+      await page.clock.runFor(5 * PHUT);
+      await page.evaluate("dongManCho(); moManCho(); new Promise((ok) => manCho.addEventListener('close', () => ok(true), { once: true }))");
+      expect(await toi(page)).toBe(true);
+    });
+  });
 });
 
 describe("nha-minh: the first touch only wakes it", () => {
