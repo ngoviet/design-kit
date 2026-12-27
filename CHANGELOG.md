@@ -53,8 +53,9 @@ All notable changes to this project are documented here. The format follows
 - **`check` always ends.** A page caught in a script that never ends, a browser killed while it opens a page, or an Impeccable engine that got stuck used to
   leave the run waiting forever with nothing printed. A page that gives no answer for 60 s is now closed and fails `render` ("the page gave no answer"), after a
   second try alone when other pages were measured beside it; those keep their results. The engine gets stuck about once in 65 runs, right after it opens its
-  browser: it is stopped after 30 s and asked again, up to three times. The browser of a stopped engine and its 20 MB profile go too, also when the run
-  ends early (Ctrl+C).
+  browser: it is stopped after 30 s and asked again, up to three times, and its browser and 20 MB profile go with it.
+- Ctrl+C, `kill` and a closed terminal end `check` within seconds (exit 130, 143, 129) and leave nothing behind. `kill` used to go on for half a minute
+  and call every page failed; Ctrl+C could leave the engine's browser running.
 - A state that ends by itself (a toast, a confirm that expires) is held while it is measured: timers of a second or more still pending when the steps are
   done are dropped. On a busy machine `nha-minh #xin-mo-khoa` failed contrast in the middle of its own six-second cancel, and a toast that had
   already gone read "ok". One load still lets the timers run for up to 3 s: what they throw is a hard `errors`, and a note names the state when the page

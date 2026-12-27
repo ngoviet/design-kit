@@ -234,7 +234,7 @@ describe("an Impeccable engine that gets stuck", () => {
     const d = own("engine-ket-thoat");
     await build({ config: false, entry: { impeccable: join(root, "src", "impeccable.ts") }, outDir: d, format: "esm", platform: "node", silent: true });
     await withFake("hangs", async (pids, log) => {
-      // Playwright bắt Ctrl+C rồi gọi process.exit(130).
+      // `launchBrowser` bắt Ctrl+C, đóng trình duyệt của cổng rồi gọi process.exit(130).
       writeFileSync(join(d, "cong.js"), `import { readFileSync } from "node:fs";
 import { runImpeccable } from "./impeccable.js";
 void runImpeccable(process.execPath, "http://127.0.0.1/", "1280x800");
