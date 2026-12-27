@@ -87,8 +87,8 @@ export function contrast(fg: string, bg: string): Contrast {
 }
 
 /** Trộn `fg` về phía `bg` (chữ mờ SGR 2 trên terminal: coi như 50%). */
-export function mix(fg: string, bg: string, amount = 0.5): string {
-  return new Color(fg).mix(new Color(bg), amount, { space: "srgb" }).to("srgb").toString({ format: "hex" });
+export function mix(fg: string, bg: string): string {
+  return new Color(fg).mix(new Color(bg), 0.5, { space: "srgb" }).to("srgb").toString({ format: "hex" });
 }
 
 // Không có `subtle`: khoá đó cho viền và nét trang trí, chữ tô bằng nó trượt chính phép đo tương phản (2,06:1 nền tối).

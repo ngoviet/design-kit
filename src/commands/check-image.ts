@@ -9,7 +9,7 @@ import { grayOver, median, parseHex } from "../image/pixels.js";
 import { naturalSize, renderImage, svgFacts, type SvgFacts } from "../image/render.js";
 import { detectKind, type Finding, type Kind, KINDS, type Measures, scoreImage, scoreSet, type SetMember } from "../image/score.js";
 import { coverage, detailLoss, inkBox, inkOf, margins, massOffset, mirrorSymmetry, outsideCircle, perimetricComplexity, pixelFit, strokeWidth } from "../image/shape.js";
-import { compressionRatio, edgeWidth } from "../image/sharp.js";
+import { edgeWidth } from "../image/sharp.js";
 import { shootSetSheet, shootSheet } from "../image/sheet.js";
 import type { Runtime } from "../runtime.js";
 
@@ -148,7 +148,6 @@ interface Item {
   figure?: { w: number; h: number; mask: Uint8Array };
   /** Ảnh có điểm trong suốt (tờ soát cần hàng nền tối). */
   seeThrough: boolean;
-  stroke24?: number;
   member?: SetMember;
 }
 
@@ -168,7 +167,7 @@ async function measure(page: Page, file: string, label: string, opts: { kind?: K
   if (!nat.error && vb && (!nat.nw || !nat.nh)) [nat.nw, nat.nh] = vb;
   const base: Measures = {
     kind: opts.kind ?? "logo", format, bytes: bytes.length, nw: nat.nw, nh: nat.nh, vector, ...(svg ? { svg } : {}),
-    inkMode: "alpha", visible: false, loss: [], compression: 0, colors: 0, swatches: [], blend: 0, mono: { pairs: [] }, colorfulness: 0,
+    inkMode: "alpha", visible: false, loss: [], colors: 0, swatches: [], blend: 0, mono: { pairs: [] }, colorfulness: 0,
     ...(opts.display ? { display: opts.display } : {}), ...(misnamed ? { misnamed } : {}), ...(format === "ico" ? { frames: icoFrames(bytes) } : {}),
     favicon: /favicon/i.test(basename(file)),
   };
@@ -226,7 +225,6 @@ async function measure(page: Page, file: string, label: string, opts: { kind?: K
     ...(appIcon ? { appIcon } : {}),
     mono: monoTest(ref, ink, pal),
     colorfulness: colorfulness(ref, ink),
-    compression: compressionRatio(grayOver(ref, [255, 255, 255]), ref.w, ref.h),
   };
   // Ảnh điểm nhỏ bị phóng có làm mịn: mép thành dải pha màu, dải viền đo tương phản phải nằm sau nó.
   const upscale = vector ? 1 : ref.w / nat.nw;
@@ -415,7 +413,7 @@ export async function checkImageCommand(args: string[], rt: Runtime): Promise<Re
         // Một ảnh hỏng (không đọc được, trình duyệt ném lỗi khi vẽ) chỉ hỏng ảnh đó, như ảnh không giải mã được.
         const { format } = FORMATS[extname(f).toLowerCase()]!;
         const m: Measures = {
-          kind: kind ?? "logo", format, bytes: 0, nw: 0, nh: 0, vector: format === "svg", inkMode: "alpha", visible: false, loss: [], compression: 0,
+          kind: kind ?? "logo", format, bytes: 0, nw: 0, nh: 0, vector: format === "svg", inkMode: "alpha", visible: false, loss: [], 
           colors: 0, swatches: [], blend: 0, mono: { pairs: [] }, colorfulness: 0, decodeError: (e as Error).message.split("\n")[0]!.slice(0, 160),
         };
         items.push({ file: f, label: rel(f), src: "", m, kindWhy: kind ? "--kind" : "unknown", seeThrough: false });

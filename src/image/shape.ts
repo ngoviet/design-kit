@@ -1,6 +1,6 @@
 // Phép đo hình dạng trên ảnh đã vẽ ở cỡ tham chiếu: phần "mực" (hình) và phần nền, nét mảnh mất đi khi thu nhỏ, độ dày
 // nét, lề, độ phức tạp chu vi (Pelli 2006), đối xứng, cạnh thẳng lệch lưới điểm. Hàm thuần, không cần trình duyệt.
-import { type Bitmap, clamp01, labDist, oklab, type Lab } from "./pixels.js";
+import { type Bitmap, clamp01, labDist, oklab } from "./pixels.js";
 
 /**
  * alpha: ảnh có nền trong suốt, độ phủ = alpha.
@@ -609,4 +609,3 @@ export function pixelFit(ink: Ink): PixelFit {
   return { crisp, blurry, share: total ? blurry / total : 0 };
 }
 
-export type { Lab };

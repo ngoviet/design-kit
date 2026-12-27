@@ -45,7 +45,6 @@ export interface Measures {
   coverage?: number;
   /** Độ phức tạp chu vi (Pelli). */
   pc?: number;
-  compression: number;
   symmetry?: number;
   pixelFit?: PixelFit;
   colors: number;

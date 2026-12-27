@@ -67,10 +67,10 @@ export function stripVolatile(c: Child): Child {
 
 export const hashTree = (n: DrawNode): string => createHash("sha1").update(JSON.stringify(stripVolatile(n))).digest("hex").slice(0, 12);
 
-/** Duyệt cây, gọi `fn` với nút và các tổ tiên (gần nhất cuối mảng). */
-export function walk(n: DrawNode, fn: (node: DrawNode, ancestors: DrawNode[]) => void, ancestors: DrawNode[] = []): void {
-  fn(n, ancestors);
-  for (const c of kids(n)) if (isNode(c)) walk(c, fn, [...ancestors, n]);
+/** Duyệt cây, gọi `fn` với từng nút. */
+export function walk(n: DrawNode, fn: (node: DrawNode) => void): void {
+  fn(n);
+  for (const c of kids(n)) if (isNode(c)) walk(c, fn);
 }
 
 const clip = (s: string, n = 40): string => {

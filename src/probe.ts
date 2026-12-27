@@ -11,10 +11,6 @@ export interface TypingField {
   where: string;
   /** Cỡ chữ đã hiển thị, px (đã nhân hệ số co của transform, scale, zoom). */
   size: number;
-  /** "textarea", "select", hoặc type của input ("text", "email", "search"…). */
-  type: string;
-  /** readonly: vẫn nhận focus khi chạm. */
-  readonly: boolean;
   /** disabled: không nhận focus. */
   disabled: boolean;
 }
@@ -342,12 +338,9 @@ export function probePage(): ProbeResult {
     if (inp.type === "radio") { if (radioNames.has(inp.name)) continue; radioNames.add(inp.name); }
     // Ô mở bàn phím hay bảng chọn khi chạm: bỏ ô tích, ô chọn, thanh trượt, ô màu, ô tệp.
     if (!proxied && !["range", "color", "file"].includes(inp.type)) {
-      const tag = el.tagName === "INPUT" ? inp.type : el.tagName.toLowerCase();
       out.typingFields.push({
         where: label(el),
         size: +(parseFloat(getComputedStyle(el).fontSize) * shrinkSeen(el)).toFixed(2),
-        type: tag,
-        readonly: inp.readOnly === true,
         disabled: inp.disabled === true,
       });
     }
