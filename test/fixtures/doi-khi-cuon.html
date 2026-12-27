@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiệm bánh</title>
+<style>
+  body { margin: 0; font: 1rem/1.6 system-ui; color: #111; background: #fff; }
+  main { max-width: 40rem; margin: 0 auto; padding: 1.5rem; }
+  /* Thanh mời tải ứng dụng: chỉ có ở điện thoại, rộng hơn màn 320, chữ 10px, và mất ngay lần cuộn đầu. */
+  .moi { display: none; }
+  @media (max-width: 480px) { .moi { display: block; width: 360px; padding: 8px; box-sizing: border-box; background: #eee; font-size: 10px; } }
+</style>
+</head>
+<body>
+<div class="moi" id="moi">Mở trong ứng dụng để đặt nhanh hơn</div>
+<main>
+  <h1>Bánh mì nóng mỗi sáng</h1>
+  <div id="doan"></div>
+</main>
+<script>
+  // Phép đo ở khổ rộng cuộn trang trước, nên tới khổ hẹp thì thanh này không còn trên trang đã đổi khổ.
+  document.getElementById("doan").innerHTML = "<p>Tiệm mở cửa từ năm giờ rưỡi, giao trong ngày ở nội thành, đặt trước chín giờ tối để có bánh sáng mai.</p>".repeat(14);
+  addEventListener("scroll", () => document.getElementById("moi")?.remove(), { once: true });
+</script>
+</body>
+</html>

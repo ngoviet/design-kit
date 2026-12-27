@@ -9,7 +9,7 @@ import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, O
 import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../copy.js";
 import { holdState, installHold, runTimers, type View, viewWatch } from "../hold.js";
 import { ENGINE_BROWSER_VARS, engineBrowserEnv, findImpeccable, runImpeccable } from "../impeccable.js";
-import { installSchemeWatch, installVitals, probeCovered, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
+import { ENTRANCE_MS, installSchemeWatch, installVitals, probeCovered, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
 import { revealPass, showScrolled } from "../reveal.js";
 import { addDep, BlankPageError, type DepBook, type DocWatch, EARLY_MOVE_MS, landed, type Moved, openUrl, PageMovedError, sameAddress, shortUrl, uncaught, waitedForMove, waitForMove, watchDeps, watchDocs, withPage } from "../load.js";
 import type { Runtime } from "../runtime.js";
@@ -158,6 +158,26 @@ const newReport = (target: string): PageReport => ({ target, findings: new Map()
 function wipe(r: PageReport): void {
   Object.assign(r, { ...newReport(r.target), deps: r.deps });
   delete r.moved;
+}
+
+/** Nhận một bản nháp vào sổ của trang: phát hiện có ở cả hai thì gộp lần vẽ, ghi chú không lặp. */
+function mergeReport(r: PageReport, d: PageReport): void {
+  for (const [k, f] of d.findings) {
+    const known = r.findings.get(k);
+    if (known) for (const at of f.renders) known.renders.add(at);
+    else r.findings.set(k, f);
+  }
+  for (const [u, l] of d.deps) r.deps.set(u, [...(r.deps.get(u) ?? []), ...l]);
+  // "content appeared 412 ms after…" ở hai lần nạp là một ghi chú.
+  const plain = (n: string): string => n.replace(/\d+/g, "#");
+  const had = new Set(r.notes.map(plain));
+  for (const n of d.notes) if (!had.has(plain(n))) r.notes.push(n);
+  r.shots += d.shots;
+  r.assumed.push(...d.assumed);
+  if (d.noCache) r.noCache = true;
+  r.gaps.push(...d.gaps);
+  for (const c of d.done) r.done.add(c);
+  for (const at of d.seen) r.seen.add(at);
 }
 
 /** Có thao tác hết giờ: trang chậm, bộ chọn sai, hay máy đang bận. */
@@ -345,8 +365,6 @@ async function axeRun(page: Page, axeSource: string): Promise<AxeResult> {
 
 /** Phép đo motion đọc các hiệu ứng còn chạy sau ngần này kể từ lúc trang (hoặc thao tác cuối) đã yên. */
 const MOTION_SETTLE_MS = 700;
-/** Hiệu ứng vào trang có hồi kết được chờ tối đa ngần này trước khi đo chữ (xem chỗ gọi settleAnimations). */
-const ENTRANCE_MS = 1_500;
 
 /** Lượt máy chạm ở một khổ: những phép đo cần nó. */
 interface TouchJob {
@@ -1097,6 +1115,96 @@ async function checkFresh(browser: Browser, url: string, label: string, widths: 
   }
 }
 
+/** Dấu vân của trang khi hiệu ứng có hồi kết đã xong. `why`: phần đang chạy hiệu ứng hình học quá lớn để so. */
+async function fingerprint(L: Loaded): Promise<{ hash: string; why?: string }> {
+  await L.page.evaluate(settleAnimations, ENTRANCE_MS);
+  const f = await L.page.evaluate(probeFingerprint);
+  return { hash: f.hash, ...(f.skipped > f.count ? { why: `${f.skipped} of ${f.skipped + f.count} elements move with a running animation, too many to verify` } : {}) };
+}
+
+/** Trang đang mở ở khổ `w` có giống một trang vừa nạp ở khổ đó không, so ngay lúc này. Đồng hồ trên hai trang sang số lệch nhau một nhịp: hỏi lại hai lần. */
+async function likeFresh(browser: Browser, url: string, label: string, L: Loaded, w: number, opts: PageOpts, r: PageReport): Promise<boolean> {
+  const F = await openPage(browser, url, label, w, vhOf(opts, w), opts.schemes[0]!, r);
+  try {
+    for (let i = 0; i < 3; i++) {
+      const [a, b] = await Promise.all([fingerprint(F), fingerprint(L)]);
+      if (!a.why && !b.why && a.hash === b.hash) return true;
+    }
+    return false;
+  } finally {
+    await F.ctx.close().catch(() => undefined);
+  }
+}
+
+/** Trang quay lại khổ rộng nhất có về đúng như lúc mới nạp (`was`) không. Đồng hồ chạy trên trang cũng làm lệch: khi đó so với một trang vừa nạp. */
+async function cameBack(browser: Browser, url: string, label: string, L: Loaded, w: number, was: string, opts: PageOpts, r: PageReport): Promise<boolean> {
+  await switchTo(L, w, vhOf(opts, w), opts.schemes[0]!);
+  return (await fingerprint(L)).hash === was || (await likeFresh(browser, url, label, L, w, opts, r));
+}
+
+/** Phép đo của lượt quét. Tràn ngang chỉ cần đổi khổ; bốn phép sau có cuộn trang. */
+type SweepPart = "all" | "overflow" | "rest";
+const SWEEP_REST = ["text-covered", "sticky", "measure", "screen-scale"] as const;
+
+/**
+ * Khổ trung gian (`--sweep`) trên trang `L` đang mở, chế độ màu đầu: tràn ngang, chữ bị che, phần dính, độ dài dòng ở màn rộng. Đợi hiệu ứng ở mỗi
+ * khổ (bề rộng chuyển dần qua mốc).
+ */
+async function sweepPass(L: Loaded, widths: number[], opts: PageOpts, r: PageReport, part: SweepPart = "all"): Promise<void> {
+  const { page } = L;
+  const first = opts.schemes[0]!;
+  let swept = opts.sweep ?? [];
+  if (swept.length) {
+    // Điểm gãy của chính trang: khổ chọn sẵn không trúng mốc riêng của từng trang (ReDeCheck gọi là lỗi dải hẹp, c40).
+    const around = sweepAround(await page.evaluate(probeBreakpoints), opts.sweepFrom ?? Math.min(...widths), Math.max(...widths, ...swept.map((x) => x.w)), [...widths, ...swept.map((x) => x.w)]);
+    swept = [...swept, ...around.map((w) => ({ w, h: heightFor(w) }))];
+    if (around.length) r.notes.push(`swept ${around.length} more widths beside the page's own breakpoints: ${around.join(", ")}`);
+  }
+  for (const { w, h } of swept) {
+    await switchTo(L, w, h, first);
+    await page.evaluate(settleAnimations, ENTRANCE_MS);
+    // Khổ quét ghi cả chiều cao: 320×256 cùng bề rộng với khổ 320 đã đo, --recheck phải biết đó là khổ quét.
+    const at = `${first}/${w}x${h}`;
+    if (part !== "rest") {
+      const o = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
+      if (o.s > o.c + 1) add(r, "hard", "overflow", `${w}px`, `page is ${o.s}px wide, viewport ${o.c}px`, at);
+      if (part === "overflow") continue;
+    }
+    hits(r, "soft", "text-covered", await page.evaluate(probeCovered), "text", at);
+    const stuck = stickyFinding(await page.evaluate(probeSticky), w, h);
+    if (stuck) add(r, "soft", "sticky", `${w}x${h}`, stuck, at);
+    if (w >= WIDE_FROM) hits(r, "soft", "measure", (await page.evaluate(probePage)).measure, "line length", at, 3);
+    await screenScale(page, r, w, h, at);
+    // Hai đầu dải (4K trở lên, màn thấp) không có trong khổ chụp thường: chụp khung nhìn để mắt soát được.
+    if (opts.shotsDir && (screenFactor(w, h) >= SCALE_FROM || h < LOW_HEIGHT)) {
+      await savedShot(page, r, opts.shotsDir, `${first}-${w}x${h}.png`, async (path) => void (await page.screenshot({ path })));
+    }
+  }
+}
+
+/**
+ * Lượt quét của trang phải nạp mới từng khổ (checkReuse trả lý do). Số đo trên trang đã đổi khổ thì bỏ, nhưng chính việc đổi khổ thường vẫn đúng: giờ
+ * trên trang sang phút giữa hai lần nạp (bieu-do, nha-minh), hay phép đo đã cuộn mất một thanh. Nên quét trên một trang vừa nạp, chưa phép đo nào đụng
+ * tới. Quét xong mà ở khổ hẹp nhất nó không còn giống một trang nạp ở đó, hay về khổ rộng nhất không như cũ, thì trả lý do. Hỏi sau khi quét chứ không
+ * trước: chính lượt quét cũng cuộn trang (27/12/2026).
+ */
+async function sweepAlone(browser: Browser, url: string, label: string, widths: number[], opts: PageOpts, r: PageReport, part: SweepPart): Promise<string | undefined> {
+  const [narrowW, widestW] = [Math.min(...widths), Math.max(...widths)];
+  const first = opts.schemes[0]!;
+  const L = await openPage(browser, url, label, widestW, vhOf(opts, widestW), first, r);
+  try {
+    const was = await fingerprint(L);
+    if (was.why) return was.why;
+    await sweepPass(L, widths, opts, r, part);
+    await switchTo(L, narrowW, vhOf(opts, narrowW), first);
+    if (!(await likeFresh(browser, url, label, L, narrowW, opts, r))) return `layout at ${narrowW}px after resizing differs from a fresh load`;
+    if (!(await cameBack(browser, url, label, L, widestW, was.hash, opts, r))) return `layout at ${widestW}px after visiting narrower widths differs from the first load`;
+    return undefined;
+  } finally {
+    await L.ctx.close().catch(() => undefined);
+  }
+}
+
 /**
  * Cách mới (P7): nạp một lần ở khổ rộng nhất, đổi khổ và chế độ màu ngay trên trang. Tự kiểm, lệch ở bước nào thì trả
  * lý do và trang đó được đo lại theo cách cũ:
@@ -1106,6 +1214,8 @@ async function checkFresh(browser: Browser, url: string, label: string, widths: 
  *   đổi khổ khác nhau cho cùng kết quả), rồi đo focus trên trang kiểm (chưa từng nhận Tab);
  * - quay lại khổ rộng nhất, dấu vân phải trùng lần nạp đầu (trang giữ trạng thái từ khổ hẹp: menu bị ẩn không hiện lại);
  * - phần trang đang chạy hiệu ứng hình học quá lớn để so thì không tin dấu vân.
+ * Lệch mà đi tìm cách giữ số đo thì lọt lỗi cứng: thanh chỉ có ở điện thoại, mất khi phép đo ở khổ rộng cuộn trang (doi-khi-cuon, 27/12/2026). Lệch là
+ * đo lại; lượt quét thì còn một cửa riêng, xem sweepAlone.
  * Script đọc chế độ màu một lần lúc nạp thì mỗi chế độ màu nạp riêng. Số lần nạp mỗi trang từ 7 còn 3.
  */
 async function checkReuse(browser: Browser, url: string, label: string, widths: number[], opts: PageOpts, r: PageReport): Promise<string | undefined> {
@@ -1116,11 +1226,6 @@ async function checkReuse(browser: Browser, url: string, label: string, widths: 
   const first = opts.schemes[0]!;
   const focusAt = focusWidths(widths);
   const fpMain = new Map<number, string>();
-  const fingerprint = async (L: Loaded): Promise<{ hash: string; why?: string }> => {
-    await L.page.evaluate(settleAnimations, ENTRANCE_MS);
-    const f = await L.page.evaluate(probeFingerprint);
-    return { hash: f.hash, ...(f.skipped > f.count ? { why: `${f.skipped} of ${f.skipped + f.count} elements move with a running animation, too many to verify` } : {}) };
-  };
   const main = await openPage(browser, url, label, widestW, vhOf(opts, widestW), first, r);
   try {
     const perScheme = opts.schemes.length > 1 && (await main.page.evaluate(schemeReadOnce));
@@ -1163,36 +1268,10 @@ async function checkReuse(browser: Browser, url: string, label: string, widths: 
         await F.ctx.close().catch(() => undefined);
       }
     }
-    // Khổ trung gian: tràn ngang, chữ bị che, phần dính, độ dài dòng ở màn rộng; chế độ màu đầu, trên trang đang mở; đợi
-    // hiệu ứng (bề rộng chuyển dần qua mốc).
-    let swept = opts.sweep ?? [];
-    if (swept.length) {
-      // Điểm gãy của chính trang: khổ chọn sẵn không trúng mốc riêng của từng trang (ReDeCheck gọi là lỗi dải hẹp, c40).
-      const around = sweepAround(await main.page.evaluate(probeBreakpoints), opts.sweepFrom ?? narrowW, Math.max(widestW, ...swept.map((x) => x.w)), [...widths, ...swept.map((x) => x.w)]);
-      swept = [...swept, ...around.map((w) => ({ w, h: heightFor(w) }))];
-      if (around.length) r.notes.push(`swept ${around.length} more widths beside the page's own breakpoints: ${around.join(", ")}`);
-    }
-    for (const { w, h } of swept) {
-      await switchTo(main, w, h, first);
-      await main.page.evaluate(settleAnimations, ENTRANCE_MS);
-      // Khổ quét ghi cả chiều cao: 320×256 cùng bề rộng với khổ 320 đã đo, --recheck phải biết đó là khổ quét.
-      const at = `${first}/${w}x${h}`;
-      const o = await main.page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
-      if (o.s > o.c + 1) add(r, "hard", "overflow", `${w}px`, `page is ${o.s}px wide, viewport ${o.c}px`, at);
-      hits(r, "soft", "text-covered", await main.page.evaluate(probeCovered), "text", at);
-      const stuck = stickyFinding(await main.page.evaluate(probeSticky), w, h);
-      if (stuck) add(r, "soft", "sticky", `${w}x${h}`, stuck, at);
-      if (w >= WIDE_FROM) hits(r, "soft", "measure", (await main.page.evaluate(probePage)).measure, "line length", at, 3);
-      await screenScale(main.page, r, w, h, at);
-      // Hai đầu dải (4K trở lên, màn thấp) không có trong khổ chụp thường: chụp khung nhìn để mắt soát được.
-      if (opts.shotsDir && (screenFactor(w, h) >= SCALE_FROM || h < LOW_HEIGHT)) {
-        await savedShot(main.page, r, opts.shotsDir, `${first}-${w}x${h}.png`, async (path) => void (await main.page.screenshot({ path })));
-      }
-    }
-    await switchTo(main, widestW, vhOf(opts, widestW), first);
+    await sweepPass(main, widths, opts, r);
     // Đã đi qua các khổ hẹp (và chế độ màu khác): trang phải về đúng như lần nạp đầu, không thì bản tối và focus ở khổ
     // rộng đã đo trên một trang mang trạng thái từ khổ hẹp.
-    if ((await fingerprint(main)).hash !== fpMain.get(widestW)) return `layout at ${widestW}px after visiting narrower widths differs from the first load`;
+    if (!(await cameBack(browser, url, label, main, widestW, fpMain.get(widestW)!, opts, r))) return `layout at ${widestW}px after visiting narrower widths differs from the first load`;
     if (focusAt.has(widestW)) await focusPass(main.page, widestW, first, opts.focusStops, r);
     await wideTail(browser, main, url, widestW, first, opts, r, false);
     await motionPass(browser, url, widestW, first, undefined, opts, r);
@@ -1261,30 +1340,33 @@ async function checkPage(browser: Browser, url: string, label: string, opts: Pag
     r.off = true;
     return;
   }
-  if (!opts.fresh) {
-    // Đo vào bản nháp: tự kiểm lệch thì bỏ nháp, đo lại theo cách cũ.
-    const draft = newReport(r.target);
-    const why = await checkReuse(browser, url, label, widths, opts, draft).catch((e: unknown) => {
-      if (draft.moved) r.moved = draft.moved;
+  if (opts.fresh) return checkFresh(browser, url, label, widths, opts, r);
+  // Đo vào bản nháp: tự kiểm lệch (có lý do) thì bỏ nháp.
+  const drafted = async (measure: (d: PageReport) => Promise<string | undefined>): Promise<string | undefined> => {
+    const d = newReport(r.target);
+    const why = await measure(d).catch((e: unknown) => {
+      if (d.moved) r.moved = d.moved;
       throw e;
     });
-    if (why === undefined) {
-      for (const [k, f] of draft.findings) r.findings.set(k, f);
-      for (const [u, l] of draft.deps) r.deps.set(u, [...(r.deps.get(u) ?? []), ...l]);
-      r.notes.push(...draft.notes);
-      r.shots += draft.shots;
-      r.assumed.push(...draft.assumed);
-      if (draft.noCache) r.noCache = true;
-      r.gaps.push(...draft.gaps);
-      for (const c of draft.done) r.done.add(c);
-      for (const at of draft.seen) r.seen.add(at);
-      return;
-    }
-    r.notes.push(`resize in place not used (${why}): every width loaded fresh${opts.sweep?.length ? ", --sweep skipped for this page" : ""}`);
-    // Lượt quét đổi khổ tại chỗ nên bỏ ở trang này: phát hiện cũ ở khổ quét chưa ai đo lại, không phải đã sửa.
-    if (opts.sweep?.length) for (const check of ["overflow", "text-covered", "sticky", "measure", "screen-scale"] as const) r.gaps.push({ check, render: "sweep" });
-  }
+    if (why === undefined) mergeReport(r, d);
+    return why;
+  };
+  const why = await drafted((d) => checkReuse(browser, url, label, widths, opts, d));
+  if (why === undefined) return;
+  r.notes.push(`resize in place not used (${why}): every width loaded fresh`);
   await checkFresh(browser, url, label, widths, opts, r);
+  if (!opts.sweep?.length || opts.state) return;
+  // Đo bề rộng trang trước, khi chưa có gì cuộn nó: thanh mất ở lần cuộn đầu vẫn còn đó. Phát hiện cũ ở khổ quét chưa ai đo lại, không phải đã sửa.
+  const wide = await drafted((d) => sweepAlone(browser, url, label, widths, opts, d, "overflow"));
+  if (wide !== undefined) {
+    r.notes.push(`--sweep skipped for this page (${wide})`);
+    for (const check of ["overflow", ...SWEEP_REST] as const) r.gaps.push({ check, render: "sweep" });
+    return;
+  }
+  const rest = await drafted((d) => sweepAlone(browser, url, label, widths, opts, d, "rest"));
+  if (rest === undefined) return;
+  r.notes.push(`--sweep: only overflow measured at the in-between sizes, scrolling changes this page (${rest})`);
+  for (const check of SWEEP_REST) r.gaps.push({ check, render: "sweep" });
 }
 
 export async function checkCommand(args: string[], rt: Runtime): Promise<Record<string, unknown>> {

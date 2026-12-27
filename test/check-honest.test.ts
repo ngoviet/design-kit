@@ -4,7 +4,7 @@ import { copyFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cell, own, root, rows, run } from "./gate.js";
+import { cell, checkMany, own, root, rows, run } from "./gate.js";
 
 /** Khác BASE của gate.ts ở chỗ giữ bộ đệm: vài ca ở đây kiểm chính bộ đệm. */
 const BASE = ["--no-impeccable", "--no-shots", "--no-standalone", "--no-copy", "--schemes", "light", "--full"];
@@ -26,7 +26,7 @@ async function dying(loads: number, html: string): Promise<{ server: Server; url
 describe("reduced motion starts from the page's own address (issue 18)", () => {
   it("a state reached through history.pushState is measured, not skipped with an ok", async () => {
     const out = await check("spa-buoc", "--viewports", "390");
-    expect(out).not.toContain("motion: not measured");
+    expect(out).not.toMatch(/motion[^"]*: not measured/);
     expect(rows(out, "motion").join("\n")).toMatch(/#bai-1,motion,div quay,"?1 animation\(s\) still run/);
     expect(out).toMatch(/^status: "fail: 1 of 2 pages/m);
   }, 120_000);
@@ -65,7 +65,7 @@ describe("a check that did not run says so in the table, the status line and --r
       expect(cell(out, "motion")).toBe("not measured on 1 of 2 pages, ok where measured");
       expect(out).toMatch(/^status: "pass: 2 pages, 0 hard failures \(not measured: viewport on 1, motion on 1\)"$/m);
       // Nhiều trang: ghi chú phải nói trang nào.
-      expect(out).toContain(`${url}: motion: not measured`);
+      expect(out).toContain(`${url}: motion, reveal: not measured`);
     } finally {
       server.close();
     }
@@ -182,6 +182,17 @@ describe("what was not measured is said wherever the gate gives up", () => {
     expect(again).toContain("--sweep skipped for this page");
     for (const id of ["overflow", "text-covered", "sticky", "measure"]) expect(cell(again, id), id).toBe("some sizes not measured on 1 of 1 page, ok where measured");
     expect(again).not.toMatch(/^fixed_since_last/m);
+  }, 180_000);
+
+  it("each missing file is named, and a page that cannot be resized in place says so instead of passing its swept widths", async () => {
+    const { of } = await checkMany(["thieu-mot-tep", "thieu-hai-tep", "quet-kho-dung", "quet-kho-sai"], "--viewports", "390,1280", "--sweep", ...QUIET);
+    expect(of("thieu-mot-tep", "errors")).toEqual([expect.stringContaining("khong-co-2.js")]);
+    expect(of("thieu-hai-tep", "errors")).toHaveLength(2);
+    // Ba cột tối thiểu 280 px tràn ở 768: chỉ khổ quét thấy. Trang kia đọc bề rộng một lần lúc nạp nên không quét được.
+    expect(of("quet-kho-dung", "overflow").join("\n")).toMatch(/overflow,768px,/);
+    const once = await check("quet-kho-sai", "--viewports", "390,1280", "--sweep", ...QUIET);
+    expect(once).toContain("--sweep skipped for this page");
+    expect(cell(once, "overflow")).toBe("some sizes not measured on 1 of 1 page, ok where measured");
   }, 180_000);
 
   it("a script that breaks, or a page that stays blank, only on a touch phone is reported", async () => {

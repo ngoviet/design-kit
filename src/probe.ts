@@ -1574,7 +1574,7 @@ export function schemeReadOnce(): boolean {
  * chỗ (P7): dấu vân của trang đã đổi khổ phải trùng hệt dấu vân của một lần nạp mới ở cùng khổ.
  * Trả kèm `count` (số phần tử đã tính) và `sample` (vài dòng đầu) để ghi chú khi lệch.
  */
-export function probeFingerprint(): { hash: string; count: number; skipped: number; lines: string[] } {
+export function probeFingerprint(withLines?: boolean | void): { hash: string; count: number; skipped: number; lines?: string[] } {
   const lines: string[] = [];
   const sx = window.scrollX;
   const sy = window.scrollY;
@@ -1605,6 +1605,33 @@ export function probeFingerprint(): { hash: string; count: number; skipped: numb
     }
     return false;
   };
+  // Hộp cuộn bên trong đang cuộn tới đâu không phải bố cục: biểu đồ tự cuộn tới số mới nhất lúc nạp thì đổi khổ xong đứng ở chỗ khác
+  // (thanh-ben, 27/12/2026). Cộng lại quãng đã cuộn của các hộp chứa nó; phần tử fixed, absolute thoát khỏi hộp thì không.
+  const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
+  const page = document.scrollingElement;
+  let inner = false;
+  const look = (root: Document | ShadowRoot): void => {
+    for (const el of Array.from(root.querySelectorAll("*"))) {
+      if (el !== page && (el.scrollLeft || el.scrollTop)) inner = true;
+      if (el.shadowRoot) look(el.shadowRoot);
+    }
+  };
+  look(document);
+  const scrolled = (el: Element): [number, number] => {
+    let x = 0;
+    let y = 0;
+    let loose = false;
+    for (let c = el, p = up(c); p && p !== page; c = p, p = up(c)) {
+      const pos = getComputedStyle(c).position;
+      if (pos === "fixed") break;
+      if (pos === "absolute") loose = true;
+      if (loose && getComputedStyle(p).position !== "static") loose = false;
+      if (loose) continue;
+      x += p.scrollLeft;
+      y += p.scrollTop;
+    }
+    return [x, y];
+  };
   let skipped = 0;
   const walk = (root: Document | ShadowRoot): void => {
     for (const el of Array.from(root.querySelectorAll("*"))) {
@@ -1618,7 +1645,8 @@ export function probeFingerprint(): { hash: string; count: number; skipped: numb
         continue;
       }
       const tag = el.tagName.toLowerCase() + (el.id ? `#${el.id}` : "");
-      const box = `${Math.round(r.left + sx)},${Math.round(r.top + sy)} ${Math.round(r.width)}x${Math.round(r.height)} ${cs.fontSize}`;
+      const [dx, dy] = inner ? scrolled(el) : [0, 0];
+      const box = `${Math.round(r.left + sx + dx)},${Math.round(r.top + sy + dy)} ${Math.round(r.width)}x${Math.round(r.height)} ${cs.fontSize}`;
       lines.push(under(el, paint) ? `${tag} ${box}` : `${tag} ${box} ${cs.color} ${cs.backgroundColor} ${cs.opacity}`);
     }
   };
@@ -1630,7 +1658,8 @@ export function probeFingerprint(): { hash: string; count: number; skipped: numb
     h ^= all.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return { hash: h.toString(16), count: lines.length, skipped, lines };
+  // Danh sách dòng của trang lớn nặng hàng trăm KB: chỉ gửi về khi cần so từng dòng.
+  return { hash: h.toString(16), count: lines.length, skipped, ...(withLines ? { lines } : {}) };
 }
 
 /**
