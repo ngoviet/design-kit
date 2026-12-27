@@ -24,6 +24,7 @@ import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
 import { fontUnitWhy, probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
 import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeyboard.js";
 import { DENSITY_SIZES, densityPass, probeImageDensity, unread } from "../density.js";
+import { oldEnginePass } from "../oldengine.js";
 import { TV_ARGS, tvPass } from "../tv.js";
 import { hoverOnlyPass } from "../hover.js";
 import { glassPass } from "../glass.js";
@@ -52,7 +53,7 @@ flags[29]:
   --no-steps: ignore <page>.steps.json files next to the pages
   --viewports <w,w|WxH>: widths in px, or width x height, up to 8192 (default 320,390,1280). Layout, text and axe are measured at every size; focus at the widest and the narrowest above 320, resizing, stress, forced colors and the other checks that change the page at one or two of them (the \`renders\` column says where)
   --profile devices: real device sizes instead of --viewports (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus --sweep, which reaches 4K, 5K and 8K (7680x4320)
-  --profile tv: 960x540, 1280x720 and 1920x1080 as TV browsers report them, plus tv-text (20px at 1920, 1.04vw), tv-safe (text and controls in the middle 90%) and tv-nav (every control reachable with the arrow keys, in a browser with no pointer and spatial navigation); TVs report the same sizes as desktops, so this is opt-in
+  --profile tv: 960x540, 1280x720 and 1920x1080 as TV browsers report them, plus tv-text (20px at 1920, 1.04vw), tv-safe (text and controls in the middle 90%), tv-nav (every control reachable with the arrow keys, in a browser with no pointer and spatial navigation) and tv-engine (colors that vanish on Chromium 108, the engine of 2024 Samsung and LG sets: no oklch() or color-mix()); TVs report the same sizes as desktops, so this is opt-in; data-tv-ok marks a deliberate exception
   --engine <chromium|webkit>: browser engine (default chromium). webkit is Playwright's WebKit, closer to Safari but not iOS Safari: only render, errors and steps stay hard there, checks that need Chromium (text-zoom, standalone) are noted as not measured; install it once with npx playwright install webkit
   --touch <px>: smallest touch target wanted on a touch screen (default 44, 0 to skip)
   --schemes <light,dark>: color schemes to render (default light,dark)
@@ -1706,6 +1707,11 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
             for (const h of await tvPass(tvBrowser, url, z, r.deps)) add(r, "soft", h.check, h.where, h.detail, at);
           }));
         }
+        const z = given.at(-1)!;
+        const at = `light/${z.w}x${z.h}`;
+        extras.push(extra(["tv-engine"], at, async () => {
+          for (const h of await oldEnginePass(tvBrowser, url, z, r.deps)) add(r, "soft", "tv-engine", h.where, h.detail, at);
+        }));
       }
       // Lượt chính không có gì để đo (trắng, không mở được): mỗi lượt phụ cũng sẽ đợi hết giờ trên cùng màn trắng đó. Ghi nợ rồi thôi.
       if (lost) gap(r, extras.flatMap((x) => x.owed), "", `nothing else was measured: ${lost}`);
