@@ -7,9 +7,17 @@ export interface TextLost {
   covered: ProbeHit[];
 }
 
+/** Chữ bị phần tử khác vẽ đè. Mỗi lệnh tới trang làm nhiều nhất chừng `ms`: trang rất lớn thì cần nhiều lệnh. */
+export async function coveredHits(page: Page, ms = 10_000): Promise<ProbeHit[]> {
+  for (let more = false; ; more = true) {
+    const found = await page.evaluate(probeCovered, { more, ms });
+    if (found) return found;
+  }
+}
+
 export const textLost = async (page: Page): Promise<TextLost> => ({
   clip: (await page.evaluate(probePage)).textClip,
-  covered: await page.evaluate(probeCovered),
+  covered: await coveredHits(page),
 });
 
 /**

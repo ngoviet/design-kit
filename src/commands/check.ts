@@ -21,6 +21,7 @@ import { heightFor, impViewports, lockedOrientation, LOW_HEIGHT, manifestHref, M
 import { installOnload, onloadFinding, readOnload } from "../onload.js";
 import { probeLangParts } from "../langparts.js";
 import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
+import { coveredHits } from "../lost.js";
 import { fontUnitWhy, probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
 import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeyboard.js";
 import { DENSITY_SIZES, densityPass, probeImageDensity, unread } from "../density.js";
@@ -820,7 +821,7 @@ async function measureRender(
   hits(r, "soft", "inner-scroll", p.innerScroll, "horizontal scroll hides content:", render, 3);
   hits(r, "soft", "text-clip", p.textClip, "text cut off", render);
   hits(r, "soft", "word-break", p.wordBreak, "", render, 4);
-  hits(r, "soft", "text-covered", await page.evaluate(probeCovered), "text", render);
+  hits(r, "soft", "text-covered", await coveredHits(page), "text", render);
   // Chỉ ở trạng thái đầu: menu vừa mở trong đầu trang dính cao hơn 30% màn là chuyện thường, người dùng đóng lại được
   // (dau-trang #menu bị báo nhầm, 24/11/2026).
   if (!at.actions) {
@@ -1226,7 +1227,7 @@ async function sweepPass(L: Loaded, widths: number[], opts: PageOpts, r: PageRep
       if (o.s > o.c + 1) add(r, "hard", "overflow", `${w}px`, `page is ${o.s}px wide, viewport ${o.c}px`, at);
       if (part === "overflow") continue;
     }
-    hits(r, "soft", "text-covered", await page.evaluate(probeCovered), "text", at);
+    hits(r, "soft", "text-covered", await coveredHits(page), "text", at);
     const stuck = stickyFinding(await page.evaluate(probeSticky), w, h);
     if (stuck) add(r, "soft", "sticky", `${w}x${h}`, stuck, at);
     if (w >= WIDE_FROM) hits(r, "soft", "measure", (await page.evaluate(probePage)).measure, "line length", at, 3);
