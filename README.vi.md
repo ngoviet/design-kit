@@ -36,7 +36,7 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
 - **Cổng đo, không phải cảm tính.** Không có hướng dẫn thì mô hình chọn lựa chọn phổ biến nhất (font Inter, gradient
   tím, các thẻ giống hệt nhau), và mô hình tự chấm giao diện thì lệch nhiều so với người. Vì vậy design-kit chia việc:
   gì đo được thì thành phép đo trong CLI, còn thẩm mỹ để người xem trên ảnh chụp mà công cụ lưu lại.
-- **63 phép đo, 6 lần render mỗi trang cộng một lần mở như điện thoại thật.** Lỗi *cứng* chặn "báo xong": trang
+- **67 phép đo, 6 lần render mỗi trang cộng một lần mở như điện thoại thật.** Lỗi *cứng* chặn "báo xong": trang
   trắng (cổng đợi tối đa 5 giây cho nội dung đến muộn), lỗi script chưa bắt hoặc script/stylesheet không tải được,
   trang mà điện thoại dàn rộng hơn màn hình (thiếu thẻ meta viewport), tràn ngang ở bất kỳ khổ nào, axe-core mức
   serious/critical, chữ dưới 12 px, chữ tiếng Việt mà thiếu
@@ -44,7 +44,8 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   Impeccable. Lỗi *mềm* phải sửa hoặc ghi lý do: cỡ và chiều cao dòng chữ thân bài, tiêu đề tiếng Việt có chiều cao dòng dưới 1,2, độ dài dòng, font web đã nạp,
   vòng focus thiếu, bị che hoặc mất trong chế độ màu ép buộc, khung cuộn giấu nội dung, chữ bị cắt (dấu ba chấm hay
   line-clamp giấu chữ, overflow cắt ngang chữ hoặc cắt mất dấu tiếng Việt), chữ bị hộp bên cạnh vẽ đè, ô gõ chữ dưới
-  16 px trên điện thoại, hơn 12 ô nhập trên một màn, dẫn đường, chữ trên trang, LCP, CLS, và trang mất CSS (hoặc vỡ
+  16 px trên điện thoại, hơn 12 ô nhập trên một màn, nhãn đứng gần ô trước ngang với ô của nó, hơn hai nút chính tranh
+  nhau trong một màn, ô đồng ý bật sẵn, dẫn đường, chữ trên trang, LCP, CLS, và trang mất CSS (hoặc vỡ
   dấu tiếng Việt) khi mở trong trình duyệt của app Claude, chữ vẫn nhỏ trên màn 4K hay 8K, và hộp thoại đang mở mà
   nút không nằm vừa màn. Bố cục, chữ và axe được đo ở mọi khổ, kể cả 320 px; focus bàn phím ở khổ rộng nhất và 390 px;
   thứ không phụ thuộc khổ (chữ trên trang, ngôn ngữ, phóng chữ) đo một lần, ở khổ rộng nhất.
@@ -66,7 +67,7 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   272 icon Lucide và có nguồn (Pelli 2006, WCAG 1.4.11, Material, Lighthouse).
 - **Đo cả trạng thái sau một cú bấm.** Tệp `<trang>.steps.json` đặt cạnh trang liệt kê các trạng thái như lỗi form,
   bước 3 của trình hướng dẫn hay menu đang mở. Mỗi trạng thái là một lần nạp trang mới cộng các thao tác, rồi được đo
-  đủ mọi tiêu chí.
+  đủ mọi tiêu chí. Thông báo tự ẩn, lời xin xác nhận tự hết hạn thì được giữ yên trong lúc đo.
 - **Dẫn đường như phần hướng dẫn trong game.** CLI nhắc agent viết bản đồ tác vụ trước, rồi phủ mọi chỗ người dùng
   lần đầu dễ lúng túng: trình tự từng bước có tên bước kế, danh sách "Bắt đầu", mẹo đúng lúc, màn trống chỉ việc làm
   tiếp, Hoàn tác thay cho "Bạn có chắc không?". Phép đo `guide` báo nút chỉ ghi "Tiếp", màn trống không có lối đi
@@ -82,13 +83,16 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   DESIGN.md sinh tự động. Khối gọi theo vai trò (`--card-bg`, `--r-btn`, `--pop-blur`) nên cùng một mã mang được hình
   khối của mọi hướng, và một trang có thể có phần mang hướng khác nhau. Cả 378 cặp màu đạt WCAG; `design-kit doi-mau` đổi
   sắc một hướng theo thương hiệu rồi dò lại độ sáng để mọi cặp vẫn đạt.
+- **Triết lý thiết kế thành quyết định.** `reference/philosophies.md` biến mười bảy triết lý (Rams, Gestalt, Norman, Tufte, Calm, Seamful, Slow,
+  khoảng trống, lựa chọn trung thực, AI là người được giao việc…) thành quyết định cụ thể, dấu hiệu nhìn được trên ảnh chụp, chỗ nó gây hại và độ
+  mạnh của bằng chứng. Mỗi sản phẩm chọn một triết lý dẫn và một triết lý giữ thăng bằng; DESIGN.md hỏi phần tử nào mang chúng.
 - **Hai mươi bộ màu cho người dùng tự chọn.** `tokens/themes.css` có hai mươi bộ, mỗi bộ bản sáng và bản tối: màu Việt lấy mẫu
   từ tranh Đông Hồ, sơn mài, hoa sen, ruộng bậc thang; bảng màu quen thuộc (Catppuccin, Dracula, Rosé Pine…); một bộ dễ đọc
   nhất và một bộ gần như không màu. Mọi cặp chữ/nền đạt cả WCAG 2 lẫn APCA; khối `chon-mau` là màn chọn (kiểu dáng, Theo
   máy/Sáng/Tối, xem trước, Hoàn tác, áp trước lần vẽ đầu). `scripts/sinh-themes.mjs` giải bảng màu của bạn theo cùng cách,
   và `--chi` chỉ ghi những bộ bạn cần.
 - **Công nghệ web hiện hành, có mức sàn.** Popover và menu neo theo nút, ô chọn theo bộ màu, view transition, mép mờ theo
-  cuộn, lò xo, tương phản cao, giảm trong suốt: thứ nào cũng có lối lùi để trang vẫn chạy trên Chromium 111 (TV đời 2024).
+  cuộn, lò xo, tương phản cao, giảm trong suốt: thứ nào cũng có lối lùi để trang vẫn chạy trên Chromium 108 (TV Samsung, LG đời 2024).
   `reference/traps.md` ghi cái gì hỏng ở đâu, kèm số đo.
 - **Từ điện thoại 320px tới màn 8K.** Token tính bằng rem và phóng chữ trên màn lớn hơn 2560×1440, tới 7680×4320; màn cao 320 px
   được thu gọn khoảng cách, hộp thoại giữ nút trong tầm thấy. `--profile devices` đo 320×568 và 480×320 tới
@@ -179,7 +183,7 @@ status: "fail: 1 of 1 pages have hard failures"
 renders: "light+dark × 320/390/1280 px via msedge, impeccable on"
 pages[1]{page,verdict,hard,soft}:
   test/fixtures/loi.html,fail,11,19
-checks[63]{check,gate,result}:
+checks[67]{check,gate,result}:
   overflow,hard,3 hard
   axe,hard,2 hard
   text-min,hard,1 hard
@@ -292,7 +296,7 @@ Cờ của `check`:
 | `--steps <tệp.json\|json>` / `--no-steps` | Các trạng thái cần bấm hay gõ để tới (thay cho `<trang>.steps.json`) / bỏ qua tệp steps |
 | `--viewports <w,w\|RxC>` | Bề rộng tính bằng px, hoặc rộng x cao, tới 8192 (mặc định `320,390,1280`). Bố cục, chữ và axe ở mọi khổ; focus, giãn chữ và nội dung kéo dài ở khổ rộng nhất và khổ hẹp nhất trên 320; phần còn lại một lần, ở khổ rộng nhất |
 | `--profile devices` | Khổ của thiết bị thật thay cho `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) kèm `--sweep` và máy gập mở nửa chừng (`fold`) |
-| `--profile tv` | Khổ TV (960x540, 1280x720, 1920x1080) trong trình duyệt không con trỏ, đi bằng phím mũi tên: `tv-text`, `tv-safe`, `tv-nav`. Trang cho TV đặt `data-dk-xa` trên `<html>` |
+| `--profile tv` | Khổ TV (960x540, 1280x720, 1920x1080) trong trình duyệt không con trỏ, đi bằng phím mũi tên: `tv-text`, `tv-safe`, `tv-nav`, `tv-engine` (màu biến mất trên trình duyệt của TV đời 2023–2024). Trang cho TV đặt `data-dk-xa` trên `<html>` |
 | `--touch <px>` | Đích chạm nhỏ nhất trên màn chạm (mặc định 44, 0 là bỏ qua) |
 | `--engine <chromium\|webkit>` | Engine trình duyệt (mặc định chromium). `webkit` là WebKit của Playwright, gần Safari hơn nhưng không phải Safari iOS; cài một lần bằng `npx playwright install webkit`. Ở đó chỉ `render`, `errors` và `steps` còn cứng |
 | `--schemes <light,dark>` | Chế độ màu cần render (mặc định cả hai) |
@@ -301,11 +305,11 @@ Cờ của `check`:
 | `--no-copy` | Bỏ phép đo `copy` và danh sách `data-assumed` |
 | `--no-standalone` | Không mở tệp cục bộ dưới dạng URL `data:` (cho trang chỉ phục vụ qua http) |
 | `--no-density` | Bỏ hai lần nạp thêm ở mật độ điểm 2 (390x844) và 1,25 (1536x864) dùng để tìm ảnh mờ |
-| `--no-hover` | Bỏ lần nạp trong trình duyệt không con trỏ (`hover-only`: điều khiển chỉ hiện khi rê chuột lên hộp chứa nó) |
+| `--no-hover` | Bỏ lần nạp thêm để tìm điều khiển chỉ hiện khi rê chuột (`hover-only`) |
 | `--focus <n>` | Số điểm dừng Tab cần xem (mặc định 15) |
 | `--strict` | Thoát 1 khi có trang bị lỗi cứng |
-| `--jobs <n>` | Số trang kiểm cùng lúc (mặc định 3, tối đa 8) |
-| `--sweep` | Đo thêm tràn ngang, chữ bị che, phần dính (và độ dài dòng từ 1536 px) ở 32 khổ nữa từ 320 tới 7680 px (4K, 5K, 8K, 4K đặt dọc, kiosk dọc, 32:9), có các khổ thấp 320x256, 360x400, 500x495 (cửa sổ nhỏ nhất của kính thực tế ảo), 568x320, 640x360 và 844x390, khoảng 0,3 giây mỗi khổ |
+| `--jobs <n>` | Số trang kiểm cùng lúc (mặc định 3, tối đa 16). Cứ 4 trang một trình duyệt riêng, nên máy từ 16 nhân hợp với 12 |
+| `--sweep` | Đo thêm tràn ngang, chữ bị che, phần dính (và độ dài dòng từ 1536 px) ở 36 khổ nữa từ 320 tới 7680 px (4K, 5K, 8K, 4K đặt dọc, kiosk dọc, 32:9, máy gập bề ngang 669x867 và 951x585), có các khổ thấp 320x256, 360x400, 500x495 (cửa sổ nhỏ nhất của kính thực tế ảo), 568x320, 640x360, 844x390 và bảng treo tường 960x480, 1024x600, khoảng 0,3 giây mỗi khổ |
 | `--waivers <tệp>` / `--no-waivers` | Phát hiện mềm đã xét là ổn, mỗi mục kèm lý do (mặc định `.design-kit/waivers.json`, tối đa 5 mục mỗi trang; liệt kê ở mục `waived`) / hiện mọi phát hiện |
 | `--no-cache` | Đo lại mọi trang. Mặc định trang cục bộ mà mọi tệp nó nạp chưa đổi kể từ lần kiểm trước (cùng cờ) dùng lại kết quả cũ |
 | `--fresh` | Nạp lại trang cho mỗi khổ và mỗi chế độ màu. Mặc định trang được nạp một lần rồi đổi khổ, đổi sang tối ngay tại chỗ; một lần nạp mới mỗi trang phải cho cùng bố cục, trang nào lệch thì đo lại bằng cách nạp mới |
@@ -467,7 +471,7 @@ Tên khối: `dau-trang`, `form-dang-nhap`, `chon-mau` (chọn bộ màu), `bang
 `hop-thoai`, `hero`, `bai-viet`, `thanh-ben`, `thong-bao` (kèm Hoàn tác), `bo-loc`, `trinh-tu` (từng bước),
 `bat-dau` (danh sách bắt đầu và mẹo đúng lúc), `thuc-don` (menu, tab, mở gập, trợ giúp), `tim-chon` (ô tìm có gợi ý, lệnh
 nhanh), `tro-chuyen` (chat AI), `gio-hang` (giỏ và đặt hàng), `bieu-do` (biểu đồ kèm bảng số), `bai-hoc` (bài nghe có phụ đề
-karaoke), `nha-minh` (bảng điều khiển nhà).
+karaoke), `nha-minh` (bảng điều khiển nhà, có màn chờ cho máy treo tường).
 
 ## Phát triển
 
@@ -492,7 +496,7 @@ Test `check-mod` trên `test/fixtures/mods/xau` chỉ chạy ở máy có Claude
 `claude plugin validate` và `claude plugin test` chạy mod ngay trên máy, không gọi model.
 
 CI (GitHub Actions) chạy đúng các bước này trong container Playwright, một máy Linux sạch không có Edge và không có
-skill Impeccable, nên cũng là phép thử kit chạy độc lập. Khối mới chỉ được gộp khi đã qua cổng ở cả 3 hướng ×
+skill Impeccable, nên cũng là phép thử kit chạy độc lập. Khối mới chỉ được gộp khi đã qua cổng ở cả 6 hướng ×
 sáng/tối và đã được xem ảnh chụp. Ghi chú cho agent nằm trong [`CLAUDE.md`](CLAUDE.md).
 
 <!-- support:start -->
@@ -523,7 +527,7 @@ sáng/tối và đã được xem ảnh chụp. Ghi chú cho agent nằm trong [
 
 ## Giấy phép
 
-[MIT](LICENSE) © Ngô Đức Việt. Font trong `tokens/fonts/` (Be Vietnam Pro, Bricolage Grotesque, Literata,
-JetBrains Mono) theo [SIL Open Font License](tokens/fonts/OFL.txt). Khối React dùng thành phần của
+[MIT](LICENSE) © Ngô Đức Việt. Font trong `tokens/fonts/` (Be Vietnam Pro, Literata, Bricolage
+Grotesque, Hanken Grotesk, IBM Plex Sans, Baloo 2, Nunito, JetBrains Mono) theo [SIL Open Font License](tokens/fonts/OFL.txt). Khối React dùng thành phần của
 [shadcn/ui](https://ui.shadcn.com/) (MIT). Không liên kết và không được bảo trợ bởi Impeccable, Deque (axe-core),
 Google hay Anthropic; design-kit chỉ gọi công cụ và dùng định dạng của họ.

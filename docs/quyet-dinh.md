@@ -73,13 +73,13 @@ Chủ nhắc lại yêu cầu: khi chạy design-kit, chính công cụ phải n
   - Công tắc tuỳ biến: nay nhìn vào `span` hoặc nhãn thay thế.
   - Hiệu ứng đang chạy: nay đợi hiệu ứng xong, tối đa 600ms.
 - **Báo lỗi shadow DOM cho Impeccable**, việc còn lại thứ hai:
-  - Đã tái hiện với bản 4.8.1 và soạn issue ở `docs/bao-loi-impeccable-shadow-dom.md`.
+  - Đã tái hiện với bản 4.8.1 và soạn issue (pbakaus/impeccable#1360; bản nháp gỡ 26/12/2026 vì engine đã sửa).
   - **Chưa gửi**, vì gửi lên GitHub là việc công khai, cần chủ duyệt.
 
 ## 09/11/2026: chủ đồng ý gửi báo lỗi và thêm quy tắc dẫn đường vào CLAUDE.md toàn cục
 
 - `~/.claude/CLAUDE.md`, mục "Giao diện", có thêm đoạn: quy trình phức tạp đến mấy cũng phải dễ như phần hướng dẫn trong game. Trước khi dựng, lập bản đồ tác vụ và gắn mỗi chỗ dễ lúng túng với một mẫu dẫn đường; không dùng tour mở đầu; báo cáo phải nêu bản đồ này.
-- Báo lỗi Impeccable: lệnh `gh issue create` bị bộ phân loại của chế độ tự động chặn (tạo nội dung công khai). Chủ tự chạy lệnh trong `docs/bao-loi-impeccable-shadow-dom.md`.
+- Báo lỗi Impeccable: lệnh `gh issue create` bị bộ phân loại của chế độ tự động chặn (tạo nội dung công khai). Chủ tự chạy lệnh gửi.
 
 ## 09/11/2026: gộp phụ thuộc để chạy độc lập, đóng gói thành plugin (0.2.0)
 
@@ -443,7 +443,7 @@ tối ưu hoàn toàn." Ba nhánh nghiên cứu (phong cách, công nghệ, bả
 
 ### Công nghệ: dùng gì, chờ gì
 
-- Sàn là Chromium 111 (TV đời 2024). Mọi tính năng mới phải có lối lùi, và **không đặt hàm mới trong biến CSS** ngoài `@supports`: trình duyệt cũ nhận biến rồi hỏng
+- Sàn là Chromium 111 (TV đời 2024; sửa 26/12/2026: đời 2024 chạy 108, xem mục cuối). Mọi tính năng mới phải có lối lùi, và **không đặt hàm mới trong biến CSS** ngoài `@supports`: trình duyệt cũ nhận biến rồi hỏng
   ở nơi dùng (nền thành trong suốt; `linear()` trong biến làm mất cả `transition`).
 - Dùng: popover, anchor positioning, `command`/`commandfor`, ô chọn `base-select`, view transition, `::details-content`, hiệu ứng theo cuộn cho mép mờ,
   style query cho mật độ, `corner-shape`, `linear()`, `text-box` cho chữ số, `field-sizing`.
@@ -482,3 +482,106 @@ thang… Bộ mới gần nhất với một bộ cũ cách 0,123 OKLab (cặp g
   tệp `.tgz` của bản phát hành. Muốn in thẳng lệnh cho bản mới nhất thì `release.yml` đính thêm một tệp tên không có số phiên bản.
 - **`inline` gộp @import có điều kiện thành khối tại chỗ;** chỉ còn để nguyên khi tệp được nhập lại cần một @import tuyệt đối (@import không đứng được trong khối). CSS nạp
   không chặn hiển thị được gộp theo trạng thái mà `onload` đặt. Trang không phải UTF-8 thì từ chối: lệnh ghi đè chính trang đó.
+
+## 26/12/2026: nhiều trình duyệt, TV đời cũ, màn hình mới, triết lý
+
+### Cổng: một trình duyệt cho mỗi bốn trang
+
+Tiến trình chính của Edge chỉ dùng một lõi, nên mở thêm trang trong cùng trình duyệt là bắt chúng chờ nhau. Đo trên PC3 (24 lõi), 111 trang hướng Đêm,
+`--no-cache`, số trang cùng lúc / số trình duyệt:
+
+| 6/1 | 6/2 | 12/1 | 12/3 | 12/6 | 16/4 | 18/6 | 24/6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 208–219 s | 204 s | 165–168 s | **121 s** | 132 s | 118 s | 117 s | 137 s |
+
+- **Ghép hình bằng CPU** (`INSTALLED_LAUNCH`, cờ `--disable-gpu-compositing`, 27/12/2026): mỗi tab mới bắt Edge dựng lại đường ghép hình trên card đồ hoạ, mà cổng mở hàng
+  nghìn tab ngắn. Chạy xen kẽ với `--jobs 12`: không cờ 229 và 256 s, có cờ 182, 185 và 209 s; hướng Kính 225 → 182 s; mặc định 3 trang, chỉ lần vẽ đầu, 111 và 131 s → 105 và
+  107 s. Phát hiện trùng nhau ở cả ba phép so. Không chọn `--disable-gpu` (265 s, WebGL mất card), cũng không chọn `--in-process-gpu` (mở tab nhanh tương đương, nhưng lỗi của
+  card làm sập luôn trình duyệt). Hình khác ở viền răng cưa, vạch mảnh dịch một điểm ảnh; CI vốn không có card nên đã vẽ như vậy.
+- So hai bản, chạy xen kẽ lúc máy rảnh (27/12/2026, CPU 4–7% trước mỗi lượt), hướng Đêm: 0.6.1 với `--jobs 8` (mức cao nhất của nó) 298 và 297 s, bản này với `--jobs 12` 181 và
+  179 s. Đo lại trên bản đã sửa xong, trưa cùng ngày: 205 và 208 s so với 118 và 118 s, cùng 26 phát hiện. Con số tuyệt đối đổi theo máy: đêm đó 0.6.1 từng mất 401 và 444 s. 12 trang cùng lúc dùng tới 71 tiến trình Edge, 5,8 GB bộ nhớ.
+- Chọn bốn trang một trình duyệt, `--jobs` tối đa 16: thêm nữa không nhanh hơn mà tốn bộ nhớ. Mặc định vẫn 3: máy yếu và máy đang làm việc khác không được chậm đi vì cổng.
+- **Đo lại một mình** trang có bước hết giờ và trang mất vì trình duyệt sập. Đo chung làm máy bận, mà máy bận từng biến bước chạy được thành lỗi cứng. Giới hạn tám
+  trang, và sáu hướng của một khối cùng hỏng một bước chỉ thử lại một: không thì một tệp steps sai làm lượt đo dài gấp đôi.
+- **Trạng thái tự hết hạn được giữ yên lúc đo** (`hold.ts`, 27/12/2026): bỏ hẹn giờ từ một giây còn chờ khi trạng thái đã sẵn sàng. Không chọn đồng hồ giả của Playwright: nó thay cả
+  `Date`, `requestAnimationFrame` và `performance`, nên trang chạy khác lúc người dùng mở.
+- **Thử rồi bỏ:** đọc băm từ đầu phản hồi thay cho thân tệp. Lưu lượng CDP giảm, thời gian không đổi.
+
+### Sàn trình duyệt: Chromium 108, không phải 111
+
+- TV Samsung (Tizen 8) và LG (webOS 24) đời 2024 chạy Chromium 108. Ở đó `--bg: oklch(…)` vẫn được nhận như chuỗi ký tự rồi hỏng ở **nơi dùng**: nền thành trong
+  suốt, chữ mất màu. Bản 0.6.1 có đủ lỗi này ở 40 trên 42 trang khối (đo bằng `tv-engine`), bản này 0.
+- Lối lùi là định nghĩa lại biến trong `@supports not (color: oklch(0 0 0))`, sinh bằng script từ chính màu đã giải, không viết tay.
+- `tv-engine` giả lập bằng cách đổi tên hàm màu trong stylesheet, không tải trình duyệt cũ: chạy được trên CI và trên máy người dùng. Đã đối chiếu với Chromium 108 và 94 thật.
+  Chỉ xét màu, kể cả màu mất vì luật lồng nhau và `image-set()`; bố cục hỏng vì luật lồng nhau hay truy vấn khung chứa thì phải mở trên máy thật.
+- Khối React giữ sàn 111 vì Tailwind v4 đòi.
+
+### Màn hình mới
+
+- Thêm vào cổng những khổ có máy thật bán ra: máy gập bề ngang (669×867, 951×585), màn treo tường (960×480, 1024×600). Kính, mũ thực tế hỗn hợp, màn trên xe chỉ ghi
+  trong `multi-screen.md`: chưa có cách đo tại chỗ mà tin được.
+- Hồ sơ TV chạy với token nhìn xa (`data-dk-xa`) trên cả 25 trang × 6 hướng: bốn khối còn lỗi. Hai chỗ là cổng báo oan (bộ thẻ, chữ cho trình đọc màn hình), ba chỗ là lỗi
+  thật: thanh dính sát mép trên, biểu đồ chui dưới thanh bên, nút mở menu giữ phím Xuống nên remote kẹt ở dòng đầu. Lỗi cuối bị chính báo oan che mất. Nay cả bốn phép `tv-*` đều 0.
+- Hồ sơ thiết bị trên 150 trang (27/12/2026) ra 20 nút vắt qua nếp ở khổ 951×585, đều vì khối dồn cả bố cục nhiều cột vào nửa đầu màn. Màn này đủ rộng cho hai khung, nên
+  `trinh-tu` và `bieu-do` dùng cả hai nửa. Ở máy gập gần vuông (750×832), mỗi nửa chỉ bằng một điện thoại: `trinh-tu` giữ nguyên ở nửa đầu, `bieu-do` vẫn chia hai cột thẻ.
+- Màn treo tường chạy cả ngày cần chống lưu ảnh: khối `nha-minh` có màn chờ, xem mục ngay dưới.
+
+### Màn chờ của khối `nha-minh` (27/12/2026)
+
+- **Nền đen hẳn, chữ xám 5,3:1, đổi chỗ mỗi phút.** OLED tắt điểm đen nên nền không in hình. Chỗ đứng lấy từ dãy R2 chứ không ngẫu nhiên: trải đều khắp màn, hai phút liền
+  nhau luôn cách xa hơn bề dày nét số, và test được. Màu viết thẳng, không theo bộ màu, chế độ sáng hay màu ép buộc: nửa đêm không ai muốn một màn trắng.
+- **Lần chạm đầu chỉ đánh thức.** Màn đen mờ đi ngay nhưng nằm lại trên cùng thêm 0,4 s sau khi nhấc tay, để hứng cả cú gõ đúp. Đóng ngay thì cú bấm rơi xuống đúng công tắc
+  dưới ngón tay. Phím cũng vậy, trừ Tab (đi vòng trong hộp như mọi hộp thoại) và phím tắt của trình duyệt.
+- **Tin quan trọng không tắt theo màn**: cửa đang mở hay khoá không trả lời thì dòng cuối đổi màu hổ phách kèm biểu tượng. Lần tự khoá lại sau 30 giây vẫn chạy.
+- **Chỉ tự bật khi được bảo** (`?cho=5`): cùng khối này mở trên điện thoại hay máy tính thì màn đen là phiền.
+- **Dừng hiệu ứng lặp, không giấu trang bên dưới.** Đo trong 2 giây khi một thiết bị đang chờ trả lời: để yên thì trình duyệt vẽ 121 lần dù bị phủ kín, dừng hiệu ứng thì 0.
+  `content-visibility: hidden` tưởng gọn hơn lại sinh 34 đến 76 lần cập nhật; `visibility: hidden` cũng ra 0 nhưng làm Impeccable báo cả trang ẩn chữ.
+
+### Cổng mới trên ba dự án thật (27/12/2026)
+
+- 20 trang của ba dự án đang dùng kit, chỉ đọc, chạy bằng dữ liệu mẫu trên máy. Lỗi chặn duy nhất chỉ `--profile devices` thấy: một bảng đẩy trang rộng 417 px ở mọi màn 401–416 px,
+  tức điện thoại 412 và 414 px, vì luật cho màn hẹp dừng ở 400. Cổng thường đo 320 và 390 nên không gặp.
+- 15 trang mất màu trên TV đời 2023–2024 vì chép tệp token của 0.6: chép lại token mới là hết.
+- Ba phép đo mới (`label-gap`, `primary-count`, `consent-default`) không báo gì. Đếm trực tiếp thì chúng có thấy nút và ô, nên im lặng là thật.
+- Chính cổng báo oan ba kiểu, đều đã sửa: LCP do ảnh của cổng, font có sẵn của Windows, chữ đã cuộn khuất. Sửa xong đúng năm dòng đó mất đi, không dòng nào khác đổi.
+
+### Triết lý: một dẫn, một giữ thăng bằng
+
+- Viết thành **quyết định, dấu hiệu, chỗ gây hại, bằng chứng**, không thành phong cách. Lý do: trong 120 giao diện do năm công cụ AI làm, hơn một phần tư lý do thiết kế nêu ra
+  không có trên trang (arXiv 2607.22928). Vì vậy DESIGN.md bắt ghi phần tử nào mang triết lý đó.
+- Chỉ ba nguyên tắc thành phép đo, đều mềm: `label-gap` (Gestalt), `primary-count` (Norman, Apple HIG), `consent-default` (lựa chọn trung thực, Nghị định 356/2025).
+  Hiệu chỉnh trên 252 lần vẽ khối, 80 trang e2e có sẵn (77 nút nền đậm, 424 ô có nhãn), 13 trang công khai: 0 báo oan.
+  Cổng đầy đủ rồi ra thêm tám chỗ, đều ở trạng thái sau thao tác: hai báo oan (thanh đặt hàng dính ở đáy màn bị coi là thứ đứng trước nhãn, đã sửa phép đo), sáu đúng (khối nhà thông
+  minh có ba nút tô đậm lúc xin mở khoá, đã hạ nút tạm dừng thành nút viền).
+- **Không làm phép đo** cho: nút không viền (báo luôn nút chữ có chủ ý của kit), thiếu nút từ chối, đơn hàng thiếu thuế, AI không xưng tên (đều dựa vào danh sách từ, dễ báo
+  oan ở chat với nhân viên thật, hàng số hoá, trang nhiều bước). Hai lỗi thật tìm ra trong khối (`tro-chuyen` không nói là AI, `gio-hang` thiếu thuế và ngày giao) đã sửa và có test giữ.
+- Bỏ Bauhaus, brutalism, wabi-sabi, omotenashi, kansei: không suy ra được quyết định nào cho giao diện, hoặc đã nằm trong triết lý khác.
+- Các con số của chính kit (1,5 lần, bốn mép trái, bỏ ít nhất ba thứ) đánh dấu †: điểm khởi đầu, chưa có nghiên cứu nào đỡ.
+
+### Rà soát mã
+
+- **Tự kiểm đổi khổ: lệch thì bỏ số đo, lượt quét hỏi riêng** (27/12/2026). Giờ ghi trên trang sang phút giữa hai lần nạp là đủ lệch dấu vân, và mỗi lần lệch là mất cả lượt
+  quét. Cách sửa đầu tiên là giữ số đo cũ khi hai trang vừa nạp giống nhau. Nó làm lọt lỗi cứng: thanh chỉ có ở điện thoại, mất ngay lần cuộn đầu, còn nguyên trên cả hai trang vừa
+  nạp mà không còn trên trang đã đo. Nay lệch là đo lại từng khổ trên trang nạp mới, như 0.6.1; riêng lượt quét có trang của nó (`sweepAlone`), chưa phép đo nào đụng tới, miễn là
+  trang đó quét xong vẫn giống một trang nạp cùng lúc. Bề rộng trang đo ở lần nạp đầu, trước mọi thứ có cuộn; bốn phép còn lại ở lần nạp thứ hai, hỏng thì có ghi chú. Không đóng băng
+  đồng hồ: `page.clock` đổi cách trang chạy. Còn sót: trạng thái chỉ do script đặt theo `innerWidth` lúc nạp ở một dải khổ giữa, `--fresh` mới thấy (0.6.1 cũng vậy).
+- **Trang tiếng Việt nhận bằng chữ nào, không bằng có dấu hay không** (`lang`, 27/12/2026): từ ba đoạn có dấu, rồi hoặc một phần tư số đoạn có dấu khác nhau mang chữ chỉ tiếng Việt có
+  (`ơ`, `ư`, Ạ–ỹ) cùng 45% số từ có dấu, hoặc một phần tư số từ viết thường khác nhau mang chữ đó. Không tính giá tiền, mã nguồn, dòng chỉ có tên riêng; nhãn lặp tính một lần. Đo trên
+  21 khối và 28 trang thật (12 trang Việt, 16 trang tiếng khác viết về Việt Nam hay nước họ): đúng hết, trừ tiếng Yoruba và Igbo, như 0.6.1. Từ viết thường tách rõ nhất: tiếng khác nhiều
+  nhất 5%, trang tiếng Anh về Việt Nam 11–15%, trang Việt khó nhất (bán máy tính, tên hàng tiếng Anh) 55%. Cắt trang thành khúc 8, 15, 30, 80, 200 đoạn thì nhận ra 88, 92, 97, 98, 99%
+  khúc của trang Việt; báo oan 6–9% khúc tiếng khác và 11–20% khúc tiếng Anh về Việt Nam, 0.6.1 là 38–96% và 37–100%.
+  Thử rồi bỏ: chỉ ba phần mười số từ có dấu. Trang bán điện thoại và bài dạy lập trình lọt, vì phần lớn chữ ở đó không phải của người viết trang.
+- **Hẹn giờ của trang: bỏ khi đo, chạy thật ở một lần nạp riêng** (27/12/2026). Bỏ ở mọi lượt thì mã hỏng nằm trong hẹn giờ và màn tới sau nó trôi qua im lặng. Trạng thái có
+  hẹn giờ sẽ chạy trong ba giây thì được nạp thêm một lần cho chúng chạy, kể cả cái lặp và nối tiếp: lỗi chúng ném ra là lỗi cứng; màn mới (chữ, hình hay nút chưa ai đo) hoặc trang
+  mới tới sau chúng thì ghi chú. Con số không tính, vì đồng hồ và đếm ngược đổi mỗi giây. Không tự đo luôn màn sau đó: thông báo tự ẩn hay kết quả tới muộn mới là thứ cần đo thì chỉ
+  người viết tệp steps biết.
+  Thử rồi bỏ: cho chúng chạy luôn trong lượt giảm chuyển động để đỡ một lần nạp. Một lượt làm hai việc thì kết quả tuỳ máy nhanh hay chậm, và trang vốn khác nhau giữa hai chế độ
+  (nút "Phát" và "Tạm dừng") nên đem so là báo oan.
+- **Sửa một báo oan thì thử luôn trang sai đứng ngay cạnh** (27/12/2026). Bốn chỗ sửa báo oan của đợt này làm lọt lỗi cứng mà 0.6.1 bắt được (`lang`, đổi khổ, `target-size`,
+  hẹn giờ), trong khi hơn một nghìn test đều xanh. Ba lượt đọc mã độc lập, người đọc tự dựng trang thử, mới lộ ra; lượt thứ ba tìm thấy thêm mười chỗ ở chính các bản sửa của hai lượt trước.
+  Nay mỗi chỗ có test cho cả hai phía, và test đó đã đỏ khi gỡ đúng chỗ sửa ra khỏi mã.
+- **Quãng cuộn của hộp bên trong không thuộc bố cục:** dấu vân cộng lại quãng đó. Trước đó `thanh-ben` lần nào cũng mất lượt quét vì biểu đồ tự cuộn tới giờ mới nhất.
+
+Lỗi tìm ra nằm trong `CHANGELOG.md`, mỗi lỗi có test; các test đó đã chạy trên mã 0.6.1 và đỏ ở đó. Riêng chỗ `standalone` chờ font của một máy chủ treo đã sửa mà chưa có
+test: dựng lại lỗi trên 0.6.1 không ra đỏ. Để lại, vì sửa thì đụng nhiều mà lợi ít: ba chỗ chờ cố định trong `settle.ts` và `probe.ts`, vài hàm nhỏ trùng nhau (tương phản,
+đường dẫn tệp).

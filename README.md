@@ -36,7 +36,7 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
 - **A gate, not a vibe check.** Without guidance a model picks the most common choice (Inter, a purple gradient,
   identical cards), and models grading UI agree poorly with people. So design-kit splits the work: everything
   measurable is a check in the CLI, and taste is left to a person looking at the screenshots it saves.
-- **63 checks, 6 renders per page plus one as a real phone.** *Hard* failures block "done": a blank page (the gate
+- **67 checks, 6 renders per page plus one as a real phone.** *Hard* failures block "done": a blank page (the gate
   waits up to 5 s for content that arrives late), an uncaught script error or a script/stylesheet that fails to load, a
   page a phone lays out wider than its screen (no viewport meta), horizontal overflow at any width, axe-core
   serious/critical, text under 12 px, Vietnamese text without `lang="vi"`, animation that
@@ -44,7 +44,8 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
   findings need a fix or a written reason: body size and line height, Vietnamese headings under 1.2 line height, line length, web font loaded, focus ring missing,
   hidden or gone in forced-colors mode, a scroll box hiding content, text cut off (an ellipsis or line clamp hiding
   words, overflow cutting letters or Vietnamese accents), text painted over by the next box, typing fields under
-  16 px on phones, more than 12 fields on one screen, guidance, copy, LCP, CLS, and a page that loses its CSS (or its
+  16 px on phones, more than 12 fields on one screen, a label as near to the field above as to its own, more than two main buttons
+  competing in one screen, consent already switched on, guidance, copy, LCP, CLS, and a page that loses its CSS (or its
   Vietnamese letters) when opened in the Claude app's browser pane, text that stays small on a 4K or 8K screen, and an
   open dialog whose buttons do not fit. Layout, text and axe are measured at every width, 320 px included; keyboard
   focus at the widest and at 390 px; what does not depend on the width (copy, language, text zoom) once, at the widest.
@@ -67,6 +68,7 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
   Thresholds are calibrated on 272 Lucide icons and backed by sources (Pelli 2006, WCAG 1.4.11, Material, Lighthouse).
 - **Measures the states behind a click.** A `<page>.steps.json` beside the page lists states such as form errors,
   step 3 of a wizard or an open menu. Each one is a fresh load plus scripted actions, measured with every check.
+  A toast that closes itself, or a confirm that expires, is held while it is measured.
 - **Guides like a game tutorial.** The CLI reminds the agent to write a task map first and to cover every point where
   a first-time user would hesitate: a step-by-step flow that names the next step, a "Get started" checklist,
   just-in-time tips, empty states that teach, Undo instead of "Are you sure?". The `guide` check flags a button that
@@ -84,13 +86,16 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
   `--pop-blur`), so the same markup takes the shape of any direction, and one page can hold parts in different ones.
   All 378 color pairs pass WCAG; `design-kit doi-mau` re-hues a direction to fit a brand and re-solves lightness so
   they still pass.
+- **Design philosophies that decide something.** `reference/philosophies.md` turns seventeen of them (Rams, Gestalt, Norman, Tufte, Calm,
+  Seamful, Slow, emptiness, honest choice, an AI as an accountable delegate…) into decisions, a sign to look for in the screenshot, what each
+  one harms and how strong its evidence is. A product takes one lead and one counterweight, and DESIGN.md asks which element carries each.
 - **Twenty color themes people can pick.** `tokens/themes.css` holds twenty themes in light and dark: Vietnamese ones sampled
   from folk prints, lacquer, lotus and rice terraces, well-known palettes (Catppuccin, Dracula, Rosé Pine…), one for maximum
   legibility and one almost without color. They are solved so that every text and background pair passes WCAG 2 and APCA;
   the `chon-mau` block is the picker (style, Theo máy/Sáng/Tối, preview, Undo, applied before first paint).
   `scripts/sinh-themes.mjs` solves your own palette the same way, and `--chi` writes only the themes you want.
 - **Current web platform, with a floor.** Popover and anchored menus, styled selects, view transitions, scroll-driven edges,
-  springs, high contrast and reduced transparency, each with a fallback that keeps pages working on Chromium 111 (2024 TVs).
+  springs, high contrast and reduced transparency, each with a fallback that keeps pages working on Chromium 108 (2024 Samsung and LG TVs).
   `reference/traps.md` lists what breaks where, measured.
 - **From 320px phones to 8K.** Tokens are in rem and grow the text on screens above 2560×1440, up to 7680×4320; screens 320 px
   tall get tighter spacing and dialogs that keep their buttons in view. `--profile devices` checks 320×568 and 480×320
@@ -181,7 +186,7 @@ status: "fail: 1 of 1 pages have hard failures"
 renders: "light+dark × 320/390/1280 px via msedge, impeccable on"
 pages[1]{page,verdict,hard,soft}:
   test/fixtures/loi.html,fail,11,19
-checks[63]{check,gate,result}:
+checks[67]{check,gate,result}:
   overflow,hard,3 hard
   axe,hard,2 hard
   text-min,hard,1 hard
@@ -295,7 +300,7 @@ Flags of `check`:
 | `--steps <file.json\|json>` / `--no-steps` | States to reach by clicking and typing (overrides `<page>.steps.json`) / ignore steps files |
 | `--viewports <w,w\|WxH>` | Widths in px, or width x height, up to 8192 (default `320,390,1280`). Layout, text and axe at every size; focus, text spacing and long content at the widest and the narrowest above 320; the rest once, at the widest |
 | `--profile devices` | Real device sizes instead of `--viewports` (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus `--sweep`, and a foldable half folded (`fold`) |
-| `--profile tv` | TV sizes (960x540, 1280x720, 1920x1080) in a browser with no pointer that moves with the arrow keys: `tv-text`, `tv-safe`, `tv-nav`. A page for TV puts `data-dk-xa` on `<html>` |
+| `--profile tv` | TV sizes (960x540, 1280x720, 1920x1080) in a browser with no pointer that moves with the arrow keys: `tv-text`, `tv-safe`, `tv-nav`, `tv-engine` (colors that disappear in the browser of a 2023–2024 TV). A page for TV puts `data-dk-xa` on `<html>` |
 | `--touch <px>` | Smallest touch target wanted on a touch screen (default 44, 0 to skip) |
 | `--engine <chromium\|webkit>` | Browser engine (default chromium). `webkit` is Playwright's WebKit, closer to Safari but not iOS Safari; install it once with `npx playwright install webkit`. Only `render`, `errors` and `steps` stay hard there |
 | `--schemes <light,dark>` | Color schemes to render (default both) |
@@ -304,11 +309,11 @@ Flags of `check`:
 | `--no-copy` | Skip the `copy` check and the `data-assumed` list |
 | `--no-standalone` | Do not open local files as a `data:` URL (for a page only ever served over http) |
 | `--no-density` | Skip the two extra loads at device pixel ratio 2 (390x844) and 1.25 (1536x864) that look for blurry images |
-| `--no-hover` | Skip the load in a browser with no pointer (`hover-only`: a control that shows only while the pointer is over its container) |
+| `--no-hover` | Skip the extra load that looks for controls shown only on hover (`hover-only`) |
 | `--focus <n>` | Tab stops to inspect (default 15) |
 | `--strict` | Exit 1 when any page has a hard failure |
-| `--jobs <n>` | Pages checked at once (default 3, max 8) |
-| `--sweep` | Also check horizontal overflow, text painted over, stuck bars (and line length from 1536 px) at 32 more sizes from 320 to 7680 px wide (4K, 5K, 8K, 4K on its side, a portrait kiosk, 32:9), with the low 320x256, 360x400, 500x495 (a headset's smallest window), 568x320, 640x360 and 844x390, about 0.3 s per size |
+| `--jobs <n>` | Pages checked at once (default 3, max 16). Every 4 get a browser of their own, so 12 suits a machine with 16 cores or more |
+| `--sweep` | Also check horizontal overflow, text painted over, stuck bars (and line length from 1536 px) at 36 more sizes from 320 to 7680 px wide (4K, 5K, 8K, 4K on its side, a portrait kiosk, 32:9, wide foldables 669x867 and 951x585), with the low 320x256, 360x400, 500x495 (a headset's smallest window), 568x320, 640x360, 844x390 and the wall panels 960x480 and 1024x600, about 0.3 s per size |
 | `--waivers <file>` / `--no-waivers` | Soft findings reviewed as fine, each with a reason (default `.design-kit/waivers.json`, at most 5 per page; listed under `waived`) / show every finding |
 | `--no-cache` | Measure every page again. By default a local page whose loaded files are all unchanged since its last check with the same flags reuses that result |
 | `--fresh` | Load the page again for every width and color scheme. By default a page is loaded once, then resized and switched to dark in place; one fresh load per page must give the same layout, and a page that differs is redone fresh |
@@ -474,7 +479,7 @@ Blocks are named in Vietnamese: `dau-trang` (header), `form-dang-nhap` (sign-in 
 (article), `thanh-ben` (sidebar), `thong-bao` (toast with Undo), `bo-loc` (filters), `trinh-tu` (step-by-step flow),
 `bat-dau` (get-started checklist and just-in-time tips), `thuc-don` (menus, tabs, accordion, help), `tim-chon` (search with
 suggestions, command palette), `tro-chuyen` (AI chat), `gio-hang` (cart and checkout), `bieu-do` (charts with their table),
-`bai-hoc` (listening lesson with karaoke subtitles), `nha-minh` (smart home panel).
+`bai-hoc` (listening lesson with karaoke subtitles), `nha-minh` (smart home panel, with an idle screen for the wall).
 
 ## Development
 
@@ -499,7 +504,7 @@ the version `data/claude-themes.json` was read from, and checks that file still 
 needs no sign-in: `claude plugin validate` and `claude plugin test` run the mod locally and call no model.
 
 CI (GitHub Actions) runs the same in the Playwright container, a clean Linux machine with no Edge and no Impeccable
-skill, which also proves the kit runs on its own. A new block is merged only after it passes in all 3 directions ×
+skill, which also proves the kit runs on its own. A new block is merged only after it passes in all 6 directions ×
 light/dark and its screenshots have been reviewed. Project notes for agents are in [`CLAUDE.md`](CLAUDE.md)
 (Vietnamese).
 
@@ -531,7 +536,7 @@ light/dark and its screenshots have been reviewed. Project notes for agents are 
 
 ## License
 
-[MIT](LICENSE) © Ngô Đức Việt. The fonts in `tokens/fonts/` (Be Vietnam Pro, Bricolage Grotesque, Literata,
-JetBrains Mono) are under the [SIL Open Font License](tokens/fonts/OFL.txt). The React blocks use
+[MIT](LICENSE) © Ngô Đức Việt. The fonts in `tokens/fonts/` (Be Vietnam Pro, Literata, Bricolage
+Grotesque, Hanken Grotesk, IBM Plex Sans, Baloo 2, Nunito, JetBrains Mono) are under the [SIL Open Font License](tokens/fonts/OFL.txt). The React blocks use
 [shadcn/ui](https://ui.shadcn.com/) components (MIT). Not affiliated with or endorsed by Impeccable, Deque (axe-core),
 Google or Anthropic; design-kit only calls their tools and formats.

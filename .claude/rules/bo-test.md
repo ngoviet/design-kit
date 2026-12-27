@@ -8,6 +8,9 @@ paths:
 
 Máy bận làm test đỏ giả, hết cổng tạm, so thời gian hai lượt đo: `docs/bay/chay-cong-va-do.md`.
 
+- **Test "không phát hiện nào" phải thấy đỏ một lần rồi mới tin** (27/12/2026): `checkMany` gọi với một trang từng luôn trả danh sách rỗng, vì đầu ra một trang không có cột tên trang. Chạy test trên mã chưa sửa trước; xanh ngay thì nghi ngờ test.
+- **Đổi câu chữ của một ghi chú thì sửa cả test phủ định** (27/12/2026): `not.toContain("motion: not measured")` xanh mãi sau khi câu đó đổi, mà không canh gì nữa. Dùng mẫu khớp cả cách viết mới.
+- **Test dựa vào hẹn giờ thì chạy vài lượt bên cạnh một cổng 16 việc** (`--jobs 16`) rồi mới tin (27/12/2026): máy rảnh xanh chín lượt liền, máy bận đỏ ngay, và cả hai lần đỏ đều là lỗi thật trong mã cổng.
 - **Đợt 4 (22/12/2026):**
   - Test chỉ đỏ trên CI, ba kiểu đã gặp: `<dialog>` phát `close` theo khung hình nên đồng hồ giả chạy xong trước; `pressSequentially` không đợi ô hiện ra như `fill`; transition 0,01 ms của máy giảm chuyển động làm giá trị mới có ở khung sau. Kiểu thứ tư là lỗi thật mà máy nhanh che đi (Enter lấy mục của danh sách cũ trong `tim-chon`): tìm nguyên nhân rồi mới thêm chờ.
   - Test chập chờn mà lời báo là lỗi script của trang (`errs` khác rỗng) thì coi là lỗi thật cho tới khi loại được: `@view-transition { navigation: auto }` trong `_base.css` của 0.6.0 chỉ ném lỗi khi quay lại trang đã gọi `history.replaceState` và không được đệm. Đổi từng điều kiện một (bấm, `no-store`, có mã nghe) mới ra.
