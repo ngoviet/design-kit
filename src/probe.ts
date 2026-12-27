@@ -110,7 +110,34 @@ export function probePage(): ProbeResult {
       .filter((f) => f.status === "loaded")
       .map((f) => f.family.replace(/["']/g, "").toLowerCase()),
   );
-  let viChars = 0;
+  // Đếm để biết trang có viết bằng tiếng Việt không (cách kết luận: cuối hàm). Chữ có dấu mà tiếng Pháp, Tây Ban Nha, Ý, Bồ Đào Nha không có: ơ, ư, ạ, ế…
+  const VI_ONLY = /[ơưẠ-ỹ]/i;
+  const PRICE = /\d[\d.,]*\s?đ(?!\p{L})/giu;
+  const SMALL = /^\p{Ll}{2,}$/u;
+  const [said, small] = [new Set<string>(), new Set<string>()];
+  let [viTexts, viOnly, words, viWords, smallVi] = [0, 0, 0, 0, 0];
+  const countVietnamese = (text: string): void => {
+    const t = text.normalize("NFC").replace(PRICE, " ");
+    const list = t.match(/\p{L}+/gu) ?? [];
+    const accented = list.filter((w) => VI.test(w)).length;
+    // Tên riêng, mã hàng ("iPhone 17 Pro Max", "256GB") không nói trang viết bằng tiếng gì.
+    if (!accented && !list.some((w) => SMALL.test(w))) return;
+    words += list.length;
+    viWords += accented;
+    // Địa chỉ thư, đường dẫn còn dấu chấm hay @ ở giữa nên không phải một từ.
+    for (const token of t.split(/[\s,;()"“”‘’…!?]+/)) {
+      const w = token.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
+      if (!SMALL.test(w) || small.has(w)) continue;
+      small.add(w);
+      if (VI_ONLY.test(w)) smallVi++;
+    }
+    if (!accented) return;
+    viTexts++;
+    const key = t.replace(/[\d\s.,]+/g, " ").trim().toLowerCase();
+    if (said.has(key)) return;
+    said.add(key);
+    if (VI_ONLY.test(key)) viOnly++;
+  };
   // Màu chữ chính: của body, và của từng lớp vỏ phủ gần hết trang (`<div class="min-h-screen text-zinc-100">`), đi từ body xuống. Chỉ so với body thì
   // đặt màu ở vỏ là mọi đoạn thành "chữ phụ" (22/12/2026).
   const mainColors = new Set([getComputedStyle(document.body).color]);
@@ -207,7 +234,7 @@ export function probePage(): ProbeResult {
     if (!text || el.closest("svg, foreignObject")?.tagName === "svg" || ["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(el.tagName)) continue;
     const cs = getComputedStyle(el);
     if (!visible(el, cs)) continue;
-    if (VI.test(text)) viChars++;
+    if (!el.closest("pre, code, kbd, samp")) countVietnamese(text);
     const fs = parseFloat(cs.fontSize);
     const k = shrink(el);
     const lhRaw = cs.lineHeight === "normal" ? fs * 1.2 : parseFloat(cs.lineHeight);
@@ -700,7 +727,11 @@ export function probePage(): ProbeResult {
       break;
     }
   }
-  out.vietnamese = viChars >= 3;
+  // Trang tiếng Việt: từ ba đoạn có dấu, cộng một trong hai dấu hiệu (số đo trên 28 trang thật: docs/quyet-dinh.md, 27/12/2026):
+  // - một phần tư số đoạn có dấu khác nhau mang chữ chỉ tiếng Việt có, và 45% số từ có dấu;
+  // - một phần tư số từ viết thường khác nhau mang chữ đó: trang bán hàng đầy tên tiếng Anh vẫn có "giỏ", "trả góp".
+  // Đếm mọi dấu thì trang tiếng Pháp trượt cứng vì "chữ Việt mà lang=fr" (26/12/2026); chỉ đếm từ thì trang bán điện thoại lang=en lọt.
+  out.vietnamese = viTexts >= 3 && ((viOnly * 4 >= said.size && viWords * 100 >= words * 45) || (small.size >= 5 && smallVi * 4 >= small.size));
   return out;
 }
 

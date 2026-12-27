@@ -41,6 +41,42 @@ async function run(argv: string[], env: Record<string, string | undefined> = pro
   return { out, code };
 }
 
+describe("Vietnamese text (26/12/2026)", () => {
+  const vi = (...lines: string[]): Promise<boolean> => on("", lines.map((l) => `<p>${l}</p>`).join(""), async (p) => (await p.evaluate(probePage)).vietnamese);
+
+  it("is told from the letters only Vietnamese has, not from any accent", async () => {
+    expect(await vi("Les élèves étaient à côté", "Déjà payé", "Où êtes-vous ?", "Très bien")).toBe(false);
+    expect(await vi("Avión y café", "Mañana será otro día", "¿Dónde está?")).toBe(false);
+    expect(await vi("Perché no? È già tardi", "Città e università", "Così è più facile")).toBe(false);
+    // Nhãn ngắn: vài nhãn chỉ có dấu mà tiếng khác cũng có ("Nhà", "Bàn").
+    expect(await vi("Nhà", "Bàn", "Đèn phòng khách đang bật", "Cài đặt", "Giá")).toBe(true);
+  });
+  it("counts a label once and prices never: a shop with a price and a sold count under every product is still Vietnamese (27/12/2026)", async () => {
+    const hang = ["Áo thun cổ tròn", "Quần jean ống rộng", "Váy hoa nhí", "Áo khoác gió", "Giày vải trắng", "Túi đeo chéo", "Mũ len", "Khăn choàng"];
+    expect(await vi("Hàng mới về", "Giao trong ngày ở nội thành", ...hang.flatMap((x, i) => [x, `${i + 1}99.000đ`, `${i + 2}50.000 đ`, `Đã bán ${i * 37 + 12}`]))).toBe(true);
+    expect(await vi("Iced tea 45.000đ", "Black coffee 25.000đ", "Lemon soda 29.000 đ", "Open daily until 9 pm")).toBe(false);
+  });
+  it("an English page with a few addresses in Vietnam is not a Vietnamese page (27/12/2026)", async () => {
+    expect(await vi("Three shops in Vietnam, open every day from eight in the morning", "12 Nguyễn Huệ, District 1", "45 Trần Phú, Hội An", "8 Lý Thường Kiệt, Hanoi", "Call before you come and we will keep a table for you by the window")).toBe(false);
+    // Thực đơn: cứ ba từ thì một từ có dấu, mà chữ viết thường của trang là tiếng Anh.
+    expect(await vi("Phở bò tái", "Rare beef noodle soup", "Bún chả Hà Nội", "Grilled pork with rice noodles", "Bánh xèo", "Crispy pancake with shrimp", "Cơm tấm sườn", "Broken rice with pork chop", "Open daily from ten until nine")).toBe(false);
+  });
+  it("combining marks, English product names and blocks of code do not hide a Vietnamese page (27/12/2026)", async () => {
+    expect(await vi(...["Quán mở cửa từ mười giờ sáng", "Cá lóc kho tộ, ăn kèm dưa giá", "Gọi trước để giữ bàn"].map((x) => x.normalize("NFD")))).toBe(true);
+    // Tên máy, cấu hình, giá: phần lớn chữ trên trang là của hãng.
+    const may = ["iPhone 17 Pro Max", "Samsung Galaxy S26 Ultra", "Xiaomi 16 Pro", "OPPO Find X9 Pro", "Google Pixel 11 Pro", "Honor Magic8 Pro"];
+    expect(await vi("Điện thoại chính hãng", "Giao trong hai giờ, bảo hành mười hai tháng.", ...may.flatMap((x, i) => [x, "OLED 120Hz, WiFi 7, USB-C", "Snapdragon 8 Elite Gen 5", `${i + 1}9.990.000đ`, "Trả góp 0%"]))).toBe(true);
+    // Nhãn viết hoa đầu từ, như nhiều tiệm hay làm: không có từ viết thường nào để đếm.
+    expect(await vi("Điện Thoại", "Phụ Kiện", "Giỏ Hàng", ...may.flatMap((x) => [x, "OLED 120Hz, WiFi 7, USB-C", "Trả Góp"]))).toBe(true);
+    // Tên phụ kiện là cả câu tiếng Anh, quá nửa số từ của trang; chữ của chính tiệm thì vẫn là tiếng Việt.
+    const phuKien = ["Slim case with ring stand for iPhone 17 Pro Max", "Fast wall charger with cable for Galaxy S26 Ultra", "Sport strap with steel buckle for Apple Watch", "Folding stand with fan for iPad Pro and MacBook Air", "Clear cover with pen slot for Galaxy Tab S11 Ultra", "Wireless mouse with silent click for Windows and Mac"];
+    const tiem = ["Phụ kiện chính hãng", "Giao trong hai giờ, đổi trả ở mọi cửa hàng", "Lọc theo giá", "Thêm vào giỏ", "Xem tất cả phụ kiện", "Hỏi thợ trước khi mua", "Đổi trả trong bảy ngày"];
+    expect(await vi(...tiem, ...phuKien.flatMap((x, i) => [x, `${i + 1}90.000đ`]))).toBe(true);
+    const ma = "<pre><code><span>npm init</span> <span>npm install express jsonwebtoken bcrypt dotenv nodemon</span> <span>const app require use json post async req res body user find compare hash sign token expires status send catch error next listen port console log route module exports process env secret</span></code></pre>";
+    expect(await vi("Dựng máy chủ nhỏ", "Tạo thư mục mới rồi cài các gói cần dùng.", ma, "Chạy thử rồi mở trình duyệt.")).toBe(true);
+  });
+});
+
 describe("text-min: text in an SVG", () => {
   const svg = (id: string, attrs: string, inner: string, wrap = ""): string => '<div style="' + wrap + '"><svg ' + attrs + ">" + inner.replace("<text", '<text id="' + id + '" x="10" y="50"') + "</svg></div>";
   const small = (body: string, css = ""): Promise<string[]> => on(css, body, async (p) => (await p.evaluate(probePage)).textMin.map((h) => /#([\w-]+)/.exec(h.where)![1]! + " " + h.value));
