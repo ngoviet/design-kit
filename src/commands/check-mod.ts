@@ -5,6 +5,7 @@ import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Browser } from "playwright-core";
 import { type FlagSpec, listFlag, parseCommandArgs } from "../args.js";
+import { AXE_TAGS } from "../axe.js";
 import { launchBrowser } from "../browser.js";
 import { fail } from "../errors.js";
 import { probePage, settleAnimations } from "../probe.js";
@@ -16,7 +17,6 @@ import { ASK_COLUMNS, ASK_ROWS, engineRules, type Gate } from "../mod/rules.js";
 import { droppedSvgs, loadInk, rawColors, renderTerm, termContrast, termShotHtml, textCuts, where, type TermRender } from "../mod/terminal.js";
 import { describeNode, hashTree, isBlank, textOf, walk, widthRanges, type Drawing, type DrawNode, type Scheme, type Surface } from "../mod/tree.js";
 
-const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 /** axe như `check`, kèm HTML của phần tử để cột where nói được chữ nào (bộ chọn của trang sinh ra không có nghĩa). */
 async function axeNodes(page: import("playwright-core").Page, axeSource: string): Promise<Array<{ id: string; impact: string; nodes: Array<{ html: string; msg: string }> }>> {
   await page.addScriptTag({ content: axeSource });

@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import { type FlagSpec, listFlag, parseCommandArgs } from "../args.js";
+import { AXE_TAGS, loadAxe } from "../axe.js";
 import { browserPool, chromiumForTools, type Engine, launchBrowser, lazyBrowser, serveRoot, startServer, urlFor } from "../browser.js";
 import { fail } from "../errors.js";
 import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, ONLY, resultCell, settleGaps, statusGaps } from "../checks.js";
@@ -192,7 +193,6 @@ const lateKey = (r: PageReport, state: string | undefined): string => `${state}|
 const PHONE_MAX = 480;
 /** Khổ tối đa còn tính là máy tính bảng (phép đo touch). */
 const TABLET_MAX = 1024;
-const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /**
  * Cổng cho luật Impeccable (bộ tiêu chí, docs/tieu-chi.md): mọi luật "slop" chính là cứng (0 dấu hiệu UI do AI);
@@ -329,26 +329,70 @@ interface AxeResult {
  * Menu, listbox đang mở kiểu modal (Radix, shadcn): nó đặt aria-hidden lên phần còn lại của trang và giữ phím Tab. axe miễn cho hộp thoại
  * đang mở mà không miễn cho hai thứ này, nên trang đúng trượt cứng (22/12/2026). Tắt bốn luật nói về phần trang đang bị che, chỉ khi focus
  * thật sự nằm trong menu đó: trang quên gỡ aria-hidden sau khi đóng menu vẫn bị báo.
+ *
+ * Nút nằm dở dưới ô nhập của thanh dính: `target-size` tính phần còn hở ở đúng chỗ đang cuộn tới, nên trang nào có thanh đáy cũng có thể trượt
+ * cứng tuỳ chiều cao màn (27/12/2026). Cuộn nút ra giữa, rồi ra các mép, và hỏi lại; bị đè ở mọi chỗ người dùng cuộn tới được thì vẫn báo.
  */
 async function axeRun(page: Page, axeSource: string): Promise<AxeResult> {
-  // Nạp qua evaluate (CDP), không qua thẻ <script>: trang có CSP `script-src 'self'` chặn thẻ chèn vào và trước kia làm
-  // hỏng cả lượt kiểm. Trang đang mở (đổi khổ tại chỗ) đã có axe thì không nạp lại. Hỏi `axe.run` chứ không hỏi `"axe" in window`: phần tử có
-  // id="axe" cũng là một thuộc tính của window.
-  if (!(await page.evaluate(() => typeof (window as unknown as { axe?: { run?: unknown } }).axe?.run === "function"))) await page.evaluate(axeSource);
+  await loadAxe(page, axeSource);
   return page.evaluate(async (tags) => {
-    interface Rule { id: string; impact: string; help: string; tags: string[]; error?: { message?: string }; nodes: Array<{ target: unknown[]; any: Array<{ message: string }>; none: Array<{ id: string; data?: { message?: string } }> }> }
+    interface Hit { target: unknown[]; element?: Element; any: Array<{ id: string; message: string; data?: { messageKey?: string } }>; none: Array<{ id: string; data?: { message?: string } }> }
+    interface Rule { id: string; impact: string; help: string; tags: string[]; error?: { message?: string }; nodes: Hit[] }
     const w = window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<{ violations: Rule[]; incomplete: Rule[] }> } };
     let at: Element | null = document.activeElement;
     while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
     const pop = at?.closest("[role=menu], [role=listbox]");
     const held = !!pop && Array.from(document.body.children).some((c) => c.getAttribute("aria-hidden") === "true" && !c.contains(pop));
     const off = held ? Object.fromEntries(["aria-hidden-focus", "landmark-one-main", "page-has-heading-one", "region"].map((id) => [id, { enabled: false }])) : {};
-    const res = await w.axe.run(document, { runOnly: { type: "tag", values: [...tags, "best-practice"] }, rules: { "css-orientation-lock": { enabled: true }, ...off }, resultTypes: ["violations"] });
+    const res = await w.axe.run(document, { runOnly: { type: "tag", values: [...tags, "best-practice"] }, rules: { "css-orientation-lock": { enabled: true }, ...off }, resultTypes: ["violations"], elementRef: true });
     const wcag = (v: Rule): boolean => v.tags.some((t) => tags.includes(t));
+    const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
+    const top = (x: number, y: number): Element | null => {
+      let e = document.elementFromPoint(x, y);
+      for (let d = e?.shadowRoot?.elementFromPoint(x, y); d && d !== e; d = d.shadowRoot?.elementFromPoint(x, y)) e = d;
+      return e;
+    };
+    /** Hộp chỉ cuộn được bằng mã (`overflow: hidden`): ngón tay không kéo được nó. Của trang thì xét html, rồi tới body khi html để mặc định. */
+    const stuck = (a: Element, axis: "overflowX" | "overflowY"): boolean => {
+      const own = getComputedStyle(a)[axis];
+      const v = a !== document.scrollingElement ? own : getComputedStyle(document.documentElement)[axis] === "visible" ? getComputedStyle(document.body)[axis] : getComputedStyle(document.documentElement)[axis];
+      return v === "hidden" || v === "clip";
+    };
+    /** Các điểm của một vòng tròn 24 px (nút tròn, nút bo góc không có gì ở góc hộp). */
+    const DISC = [[0, 0], [-11, 0], [11, 0], [0, -11], [0, 11], [-8, -8], [8, -8], [-8, 8], [8, 8]] as const;
+    const EDGES = ["center", "start", "end"] as const;
+    /** Có chỗ cuộn nào mà cả vòng 24 px giữa nút bấm trúng nút không: giữa màn trước, rồi các mép (cột dính, thẻ nổi đè đúng giữa màn). Trả mọi hộp cuộn về chỗ cũ. */
+    const clears = (el: Element): boolean => {
+      const was: Array<[Element, number, number]> = [];
+      for (let a = up(el); a; a = up(a)) was.push([a, a.scrollLeft, a.scrollTop]);
+      const spot = (): boolean => EDGES.some((block) => EDGES.some((inline) => {
+        el.scrollIntoView({ block, inline, behavior: "instant" });
+        // scrollIntoView kéo cả hộp khoá cuộn: trả chúng về trước khi nhìn, không thì nút không ai với tới cũng thành bấm được (27/12/2026).
+        for (const [a, left, y] of was) a.scrollTo({ left: stuck(a, "overflowX") ? left : a.scrollLeft, top: stuck(a, "overflowY") ? y : a.scrollTop, behavior: "instant" });
+        const b = el.getBoundingClientRect();
+        return DISC.every(([dx, dy]) => {
+          for (let a = top(b.left + b.width / 2 + dx, b.top + b.height / 2 + dy); a; a = up(a)) if (a === el) return true;
+          return false;
+        });
+      }));
+      let free = spot();
+      if (!free) {
+        // Đầu trang dính, thanh đáy và một thẻ nổi ở giữa che cả ba chỗ đó: hỏi nốt ở quãng giữa chúng.
+        const style = el.getAttribute("style");
+        (el as HTMLElement).style.scrollMargin = "25vh 25vw";
+        free = spot();
+        if (style === null) el.removeAttribute("style");
+        else el.setAttribute("style", style);
+      }
+      for (const [a, left, y] of was) a.scrollTo({ left, top: y, behavior: "instant" });
+      return free;
+    };
+    const target = res.violations.find((v) => v.id === "target-size");
+    if (target) target.nodes = target.nodes.filter((n) => !(n.element && n.any.some((c) => c.data?.messageKey === "partiallyObscured") && clears(n.element)));
     // Luật ném lỗi giữa chừng: axe ghi vào `incomplete` kèm `error`, cạnh những chỗ nó chỉ không chắc.
     const failed = (v: Rule): string | undefined => v.error?.message ?? v.nodes.flatMap((n) => n.none).find((c) => c.id === "error-occurred")?.data?.message;
     return {
-      violations: res.violations.map((v) => ({
+      violations: res.violations.filter((v) => v.nodes.length).map((v) => ({
         id: v.id,
         impact: v.impact ?? "minor",
         help: v.help,
