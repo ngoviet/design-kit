@@ -93,6 +93,8 @@ describe("pairs measured at 1280", () => {
   it("text-covered: a see-through stretched link covers nothing, a painted one does", async () => {
     expect(await ids("lien-ket-phu-the-dung", "text-covered")).toEqual([]);
     expect(await ids("lien-ket-phu-the-sai", "text-covered")).toEqual(["ten", "ta"]);
+    // Vật che nằm trong shadow root của một web component, vỏ của nó không vẽ gì (26/12/2026).
+    expect(await ids("che-chu-bong-sai", "text-covered")).toEqual(["ten", "dong"]);
   });
   it("font: fonts that ship with a system are not web fonts", async () => {
     expect(await rows("phong-he-thong-dung", "font")).toEqual([]);
@@ -116,6 +118,7 @@ describe("pairs measured at 390", () => {
   it("text-min: a superscript, subscript or footnote number in readable text is not small text; a label hiding in <sup> is", async () => {
     expect(await rows("so-mu-dung", "text-min")).toEqual([]);
     expect(await rows("chi-so-tren-dung", "text-min")).toEqual([]);
+    expect(await rows("chi-so-tren-sai", "text-min")).toEqual([expect.stringMatching(/^span\.nho "mét vuông" \| 10\.5px/)]);
     expect((await ids("so-mu-sai", "text-min")).sort()).toEqual(["dai", "mot-minh", "nen", "nhan", "pinyin", "qua-nho", "trong-chu-nho"]);
   });
   it("text-min: HTML labels inside a diagram that shrinks with the screen", async () => {

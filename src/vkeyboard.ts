@@ -101,9 +101,9 @@ function probeField(i: number): { where: string; problem?: string } {
   if (r.top < -1 || bottom > vh + 1) {
     return { where, problem: `out of view (${Math.round(r.top)}–${Math.round(bottom)}px of ${Math.round(vh)}px) and the browser cannot scroll it into view` };
   }
-  const root = el.getRootNode() as Document | ShadowRoot;
+  const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
   const inside = (hit: Element | null): boolean => {
-    for (let a: Element | null = hit; a; a = a.parentElement ?? ((a.getRootNode() as ShadowRoot).host || null)) {
+    for (let a: Element | null = hit; a; a = up(a)) {
       if (a === el) return true;
       if (a.tagName === "LABEL" && ((a as HTMLLabelElement).control === el)) return true;
     }
@@ -111,16 +111,20 @@ function probeField(i: number): { where: string; problem?: string } {
   };
   const y = (r.top + bottom) / 2;
   for (const x of [r.left + 8, (r.left + r.right) / 2, r.right - 8]) {
-    const hit = root.elementFromPoint(x, y);
+    // Thanh nằm trong web component: document chỉ trả vỏ của nó, đi tiếp xuống từng shadow root.
+    let hit = document.elementFromPoint(x, y);
+    for (let h = hit?.shadowRoot?.elementFromPoint(x, y); h && h !== hit; h = h.shadowRoot?.elementFromPoint(x, y)) hit = h;
     if (!hit || inside(hit)) continue;
     // Chỉ thanh fixed/sticky mới che ô khi khung thấp đi. Nút nằm trên ô (Hiện mật khẩu, biểu tượng xoá) là thiết kế; chồng
     // lấn khác đã có text-covered. Thanh chứa luôn cả ô (hộp thoại cố định) cũng không phải thứ che.
     let bar: Element | null = null;
-    for (let a: Element | null = hit; a && !bar; a = a.parentElement) {
+    for (let a: Element | null = hit; a && !bar; a = up(a)) {
       const pos = getComputedStyle(a).position;
       if (pos === "fixed" || pos === "sticky") bar = a;
     }
-    if (!bar || bar.contains(el)) continue;
+    let holds = false;
+    for (let a: Element | null = el; a && !holds; a = up(a)) holds = a === bar;
+    if (!bar || holds) continue;
     const pos = getComputedStyle(bar).position;
     return {
       where,

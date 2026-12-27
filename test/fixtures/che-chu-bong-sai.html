@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chữ bị phần trong của web component che</title>
+<style>
+  body { margin: 0; padding: 1rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+  /* Ô hẹp: tên thiết bị tràn sang ô kế, ô kế là web component có nền nằm trong shadow root. Vỏ của nó không vẽ gì. */
+  .hang { display: grid; grid-template-columns: 4.5rem 8rem; gap: .5rem; }
+  .hang div { min-width: 0; white-space: nowrap; }
+  #lot p { margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thiết bị trong nhà</h1>
+  <div class="hang"><div id="ten">Máy_chủ_lưu_trữ</div><o-so></o-so></div>
+  <the-co-chan id="lot"><p id="dong">Bật lúc 6 giờ sáng, tắt lúc 10 giờ tối.</p></the-co-chan>
+</main>
+<script>
+  const khai = (ten, html) => customElements.define(ten, class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = html; }
+  });
+  khai("o-so", "<style>.m { position: relative; padding: .5rem; background: #2a3442; color: #fff }</style><div class='m'>23</div>");
+  // Chữ được đưa vào slot, chân thẻ trong shadow root kéo lên đè lấy nó.
+  khai("the-co-chan", "<style>.day { position: relative; margin-top: -1.5rem; background: #2a3442; color: #fff }</style><slot></slot><div class='day'>Hẹn giờ</div>");
+</script>
+</body>
+</html>

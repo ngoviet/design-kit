@@ -1810,7 +1810,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   }
   const isSkipped = (id: string): boolean =>
     (id === "impeccable" && !impBin) || (id === "standalone" && !jobs.some((j) => j.standalone)) || (id === "copy" && !copy) || (id === "viewport" && !phone) ||
-    ((id === "input-zoom" || id === "virtual-keyboard") && !viewports.some((w) => w <= PHONE_MAX)) || (id === "touch" && !(touchMin && (phone || tablet))) || ((id === "text-zoom" || id === "text-scale") && engine === "webkit") ||
+    (id === "input-zoom" && !viewports.some((w) => w <= PHONE_MAX)) || (id === "virtual-keyboard" && ![...focusWidths(viewports)].some((w) => w <= PHONE_MAX)) || (id === "touch" && !(touchMin && (phone || tablet))) || ((id === "text-zoom" || id === "text-scale") && engine === "webkit") ||
     (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM)) ||
     (id === "image-density" && p.bool("no-density")) ||
     (id.startsWith("tv-") && (!wantTv || !tvBrowser || !jobs.some((j) => !j.state))) ||

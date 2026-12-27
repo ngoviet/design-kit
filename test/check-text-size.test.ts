@@ -63,7 +63,10 @@ describe("virtual-keyboard", () => {
     expect(good).toContain("virtual-keyboard,soft,ok");
     // Đo xong trang trở về khung đầy đủ: phần dính và tràn ngang không báo gì thêm.
     expect(rows(good, "sticky")).toEqual([]);
-    expect(await check("ban-phim-ao-sai", "--viewports", "1280x720")).toContain("virtual-keyboard,soft,skipped");
+    // 320 không phải khổ được mở bàn phím: có 320 mà không có khổ điện thoại khác thì phép đo này chưa chạy (26/12/2026: bảng từng ghi ok).
+    for (const sizes of ["1280x720", "320,1280"]) expect(await check("ban-phim-ao-sai", "--viewports", sizes), sizes).toContain("virtual-keyboard,soft,skipped");
+    // Thanh cố định nằm trong shadow root của một web component.
+    expect(rows(await check("ban-phim-ao-bong-sai", "--viewports", "390"), "virtual-keyboard").join("\n")).toMatch(/input#sdt,.*covered by div\.thanh \(fixed\)/);
   }, 240_000);
 
   it("measures only pages that ask the keyboard to resize them (by default Chrome, Firefox and Safari only cover the page)", async () => {

@@ -740,7 +740,7 @@ export function probePage(): ProbeResult {
  * vì chữ đủ cỡ, đủ tương phản, không tràn trang và không bị hộp cắt: khối hero của kit hiện "Camer" và "23/2" ở 320px
  * suốt từ 09/11 tới 15/11/2026 mà cổng không báo.
  *
- * Mỗi dòng chữ thử 9 điểm bằng `elementFromPoint` của chính cây chứa nó (document hoặc shadow root). Bỏ qua: lớp phủ
+ * Mỗi dòng chữ thử 9 điểm bằng `elementFromPoint`, đi xuyên shadow root mở. Bỏ qua: lớp phủ
  * có chủ ý (chữ hay vật che nằm trong phần tử fixed/sticky/absolute, dialog, popover), vật che không vẽ gì (liên kết phủ
  * trong suốt), điểm nằm ngoài hộp cắt của tổ tiên (đó là việc của text-clip), chữ có `pointer-events: none` (không
  * hit-test được). Trang được cuộn từng nửa màn rồi trả về chỗ cũ.
@@ -835,10 +835,11 @@ export function probeCovered(): ProbeHit[] {
       const x0 = ln.left - scrollX;
       const pts: Array<[string, number]> = [["start", x0 + 2], ["end", x0 + ln.width - 2]];
       for (let k = 1; k <= 7; k++) pts.push(["middle", x0 + (ln.width * k) / 8]);
-      const root = ln.el.getRootNode() as Document | ShadowRoot;
       for (const [where, x] of pts) {
         if (x < 0 || x > innerWidth) continue;
-        const hit = root.elementFromPoint(x, y);
+        // Hỏi document rồi đi xuống từng shadow root: `elementFromPoint` của cây chứa chữ chỉ trả vỏ của web component che nó, mà vỏ thì không vẽ gì.
+        let hit = document.elementFromPoint(x, y);
+        for (let h = hit?.shadowRoot?.elementFromPoint(x, y); h && h !== hit; h = h.shadowRoot?.elementFromPoint(x, y)) hit = h;
         if (!hit || hit === ln.el || inside(ln.el, hit) || inside(hit, ln.el)) continue;
         if (overlay(hit) || !paints(hit) || clippedAt(ln.el, x, y)) continue;
         // Ngoài hộp của chính nó thì chỉ ::before, ::after phủ tới đây: phải tự có nền mới che (`stretched-link` của Bootstrap trên một nút có nền).
