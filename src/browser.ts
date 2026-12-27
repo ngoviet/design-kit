@@ -7,6 +7,8 @@ import { fail } from "./errors.js";
 
 /** Ưu tiên trình duyệt có sẵn trên máy (Playwright Python từng lệch phiên bản Chromium); Chromium của Playwright chỉ là đường lùi. */
 const CHANNELS = ["msedge", "chrome"] as const;
+/** Kênh không có trên máy, chỉ hỏi một lần: mỗi lần hỏi, Playwright để lại hai thư mục rỗng trong thư mục tạm, mà cổng mở nhiều trình duyệt. */
+const absent = new Set<string>();
 
 /**
  * Cách mở Chromium của Playwright (đường lùi). Mặc định `chromium.launch()` chạy headless shell, mà headless shell nắn chữ
@@ -86,11 +88,13 @@ async function start(env: Record<string, string | undefined>, engine: Engine, ar
     return { browser: await chromium.launch({ ...OWN_STOPS, executablePath: exe, args: [...INSTALLED_LAUNCH.args, ...args] }), via: exe };
   }
   const errors: string[] = [];
-  for (const channel of CHANNELS) {
+  for (const channel of CHANNELS.filter((c) => !absent.has(c))) {
     try {
       return { browser: await chromium.launch({ ...OWN_STOPS, channel, args: [...INSTALLED_LAUNCH.args, ...args] }), via: channel };
     } catch (e) {
-      errors.push(`${channel}: ${(e as Error).message.split("\n")[0]}`);
+      const why = (e as Error).message.split("\n")[0]!;
+      if (/ is not (?:found|supported)/.test(why)) absent.add(channel);
+      errors.push(`${channel}: ${why}`);
     }
   }
   // Đường lùi cho máy không có Edge/Chrome (container Linux của CI, máy chủ): Chromium do Playwright tải,
