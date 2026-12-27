@@ -99,6 +99,8 @@ export function probePage(): ProbeResult {
   const VI = /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i;
   const GENERIC = /^(system-ui|sans-serif|serif|monospace|ui-monospace|ui-sans-serif|ui-serif|cursive|fantasy|-apple-system|blinkmacsystemfont|segoe ui|arial|helvetica|georgia|times( new roman)?|consolas|courier( new)?|tahoma|verdana|helvetica neue|sf mono|sfmono-regular|sf pro( text| display| rounded)?|menlo|monaco|cascadia (code|mono)|lucida (console|grande)|liberation (sans|serif|mono)|dejavu sans( mono)?|segoe ui (variable( text| display| small)?|emoji|symbol)|palatino( linotype)?|book antiqua|iowan old style|charter|cambria|calibri|candara|constantia|avenir( next)?|optima|baskerville|garamond|trebuchet ms|gill sans|apple color emoji)$/i;
   // Font có sẵn trên macOS hay Windows đứng đầu danh sách (`"SF Mono", Menlo`) là chọn font của máy, không phải font web nạp hỏng.
+  // Các tên còn lại lấy theo danh sách của Windows 11 (learn.microsoft.com) và macOS (support.apple.com/120414), 27/12/2026.
+  const SHIPPED = /^(arial black|bahnschrift|(calibri|candara|corbel) light|comic sans ms|corbel|ebrima|franklin gothic medium|gabriola|gadugi|impact|ink free|javanese text|leelawadee ui|lucida sans unicode|malgun gothic|microsoft (himalaya|jhenghei( ui)?|new tai lue|phagspa|sans serif|tai le|yahei( ui)?|yi baiti)|mongolian baiti|ms (p|ui )?gothic|mv boli|myanmar text|nirmala ui|n?simsun|segoe (print|script|fluent icons|mdl2 assets|ui (light|semilight|semibold|black|historic))|sitka( (text|small|banner|display|heading|subheading))?|sylfaen|american typewriter|apple sd gothic neo|avenir next condensed|chalkboard|copperplate|didot|din (alternate|condensed)|futura|geneva|hiragino (sans|kaku gothic pron?|mincho pron?)|hoefler text|marker felt|noteworthy|papyrus|pingfang (hk|sc|tc)|rockwell)$/i;
   const canvas = document.createElement("canvas").getContext("2d");
   const seenFont = new Set<string>();
   const loaded = new Set(
@@ -320,7 +322,7 @@ export function probePage(): ProbeResult {
     const key = first.toLowerCase();
     if (first && !seenFont.has(key)) {
       seenFont.add(key);
-      if (!GENERIC.test(first) && !loaded.has(key)) out.fontFallback.push({ where: label(el), value: first });
+      if (!GENERIC.test(first) && !SHIPPED.test(first) && !loaded.has(key)) out.fontFallback.push({ where: label(el), value: first });
     }
   }
   // Ô nhập đang hiện (bỏ hidden, nút, ô chọn trong nhóm radio tính một lần theo name).
@@ -785,7 +787,8 @@ export function probeCovered(): ProbeHit[] {
   const paints = (el: Element): boolean =>
     /^(IMG|VIDEO|CANVAS|SVG|IFRAME|INPUT|SELECT|TEXTAREA|BUTTON)$/i.test(el.tagName) || [null, "::before", "::after"].some((p) => painted(el, p));
   const clippedAt = (el: Element, x: number, y: number): boolean => {
-    for (let a = up(el); a && a !== de; a = up(a)) {
+    // Từ chính nó: chữ nằm thẳng trong khung cuộn (`pre` của một nhật ký) cũng bị khung đó cắt (27/12/2026).
+    for (let a: Element | null = el; a && a !== de; a = up(a)) {
       const cs = getComputedStyle(a);
       if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
       const r = a.getBoundingClientRect();
@@ -1519,7 +1522,7 @@ export function probeMotion(): { running: number; samples: string[] } {
 
 /** Ghi LCP và CLS ngay từ đầu (addInitScript), cùng các host của shadow root đóng (probe không vào được). */
 export function installVitals(): void {
-  // `until`: cổng bắt đầu tự cuộn trang (revealByScroll), thứ vẽ ra từ đó không phải lần mở của người dùng.
+  // `until`: từ lúc cổng tự cuộn, chụp hay đổi chế độ (revealByScroll, stopVitals), thứ vẽ ra hay xê dịch không phải lần mở của người dùng.
   const w = window as unknown as { __dk: { lcp: number; cls: number; until?: number }; __dkClosed: WeakSet<Element> };
   const counts = (e: PerformanceEntry): boolean => e.startTime <= (w.__dk.until ?? Infinity);
   w.__dk = { lcp: 0, cls: 0 };
@@ -1542,6 +1545,15 @@ export function installVitals(): void {
   } catch {
     /* trình duyệt không hỗ trợ ⇒ để 0 */
   }
+}
+
+/**
+ * Thôi ghi LCP và CLS: gọi ngay trước lượt đầu tiên của cổng để trang vẽ lại giữa chừng (cuộn theo khung hình, đổi chế độ, chụp ảnh). Ảnh cả trang
+ * làm Chromium vẽ lần đầu chữ nằm xa dưới màn và tính nó là LCP (27/12/2026). Gọi muộn nhất có thể: thứ trang tự làm trong lúc cổng còn đọc vẫn tính.
+ */
+export function stopVitals(): void {
+  const w = window as unknown as { __dk?: { until?: number } };
+  if (w.__dk) w.__dk.until ??= performance.now();
 }
 
 /**

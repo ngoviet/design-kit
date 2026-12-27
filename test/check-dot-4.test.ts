@@ -96,6 +96,10 @@ describe("pairs measured at 1280", () => {
     // Vật che nằm trong shadow root của một web component, vỏ của nó không vẽ gì (26/12/2026).
     expect(await ids("che-chu-bong-sai", "text-covered")).toEqual(["ten", "dong"]);
   });
+  it("text-covered: lines scrolled out of their own box are under nothing; lines that spill, or show under the next card, are", async () => {
+    expect(await ids("cuon-rieng-dung", "text-covered")).toEqual([]);
+    expect(await ids("cuon-rieng-sai", "text-covered")).toEqual(["tran", "bi-de"]);
+  });
   it("font: fonts that ship with a system are not web fonts", async () => {
     expect(await rows("phong-he-thong-dung", "font")).toEqual([]);
     expect(await rows("phong-he-thong-sai", "font")).toEqual([expect.stringContaining("Inter")]);

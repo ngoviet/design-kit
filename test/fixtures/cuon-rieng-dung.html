@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Chữ trong khung cuộn riêng: phần đã cuộn khuất không bị gì che</title>
+<style>
+  body { margin: 0; padding: 1rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+  /* Nhật ký tự cuộn tới cuối, kiểu một bảng điều khiển hay có: chữ nằm thẳng trong khung cuộn, không qua thẻ nào (27/12/2026). */
+  pre { max-height: 8rem; overflow: auto; margin: 0 0 .5rem; padding: .5rem; border: 1px solid #6b7480; }
+  .gon { height: 3rem; overflow: hidden; margin: 0 0 .5rem; }
+  .the { background: #e8edf3; padding: 1rem; margin: 0 0 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nhật ký</h1>
+  <pre id="nhat-ky" tabindex="0" aria-label="Nhật ký"></pre>
+  <section class="the"><h2>Yêu cầu gần nhất</h2><p>Lúc 12:41, laptop kế toán hỏi giá vốn của ba mặt hàng.</p></section>
+  <p class="gon" id="gon">Đoạn này chỉ hiện hai dòng đầu, phần còn lại cắt đi có chủ ý. Người đọc bấm vào tên mục để xem cả đoạn, nên chữ khuất không bị thẻ bên dưới che: nó không được vẽ ra ở đó. Đoạn đủ dài để ở khổ nào cũng quá hai dòng, kể cả trên màn rộng nhất mà cổng đo.</p>
+  <section class="the"><h2>Ghi chú</h2><p>Nhật ký giữ bảy ngày.</p></section>
+</main>
+<script>
+  const o = document.querySelector("#nhat-ky");
+  o.textContent = Array.from({ length: 40 }, (_, i) => `08:${String(i).padStart(2, "0")} mở kho, đọc ${i + 3} đơn hàng, không lỗi`).join("\n");
+  o.scrollTop = o.scrollHeight / 2;
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import type { Page } from "playwright-core";
+import { stopVitals } from "./probe.js";
 
 /** Chromium vẽ tối đa ngần này điểm ảnh mỗi chiều; quá thì phần thừa lặp lại đầu trang (đo 25/12/2026: cả chiều ngang lẫn chiều dọc). */
 export const SHOT_SIDE = 16_384;
@@ -31,6 +32,7 @@ export async function shootPage(page: Page, path: string, name: string): Promise
     };
   });
   const cut = shotCut(full, page.viewportSize()?.width ?? full.w);
+  await page.evaluate(stopVitals);
   await page.screenshot({ path, fullPage: true, ...(cut ? { clip: { x: 0, y: 0, width: cut.w, height: cut.h } } : {}) });
   return cut && `${name} shows only the top left ${cut.w}x${cut.h} px of a ${full.w}x${full.h} px page (Chromium repeats a picture past ${SHOT_SIDE} px a side and crashes on a very large one): look at the rest in a browser`;
 }

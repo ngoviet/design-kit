@@ -1,4 +1,5 @@
 import type { Page } from "playwright-core";
+import { stopVitals } from "./probe.js";
 
 /**
  * Phép đo `contrast-px` (mềm, 24/11/2026): tương phản của chữ nằm trên ảnh, gradient, hoạ tiết, video, canvas. Ở đó axe không
@@ -442,6 +443,7 @@ export async function measurePixelText(page: Page, blocks = PX_BLOCKS, views = P
   const out: PixelRatio[] = [];
   const { found, taken } = await page.evaluate(collectPixelText, blocks);
   if (!taken) return out;
+  await page.evaluate(stopVitals);
   try {
     for (let i = 0; i < views; i++) {
       const clip = await page.evaluate(framePixelText);

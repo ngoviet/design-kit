@@ -1,7 +1,7 @@
 import type { Page } from "playwright-core";
 import { loadAxe } from "./axe.js";
 import { installKeyLib, type KeyLib } from "./keyboard.js";
-import { probeVisible, settleAnimations } from "./probe.js";
+import { probeVisible, settleAnimations, stopVitals } from "./probe.js";
 import { twoFrames } from "./settle.js";
 import type { ActionWatch } from "./steps.js";
 
@@ -145,6 +145,7 @@ const CONTRAST_CAP = 4;
 export async function contrastMorePass(page: Page, axeSource: string): Promise<EmulateFinding[]> {
   const before = new Map(await page.evaluate(contrastMedia));
   if (!before.size) return [];
+  await page.evaluate(stopVitals);
   try {
     await page.emulateMedia({ contrast: "more" });
     await settleMode(page);
