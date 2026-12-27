@@ -240,7 +240,9 @@ export async function inlineCommand(args: string[], rt: Runtime): Promise<Record
     // Gộp vào thì không còn onload, nên phải lấy ngay trạng thái mà onload đặt (22/12/2026: từng gộp thành <style media="print">, trang mất hết CSS).
     const onload = a.get("onload") ?? "";
     const preloaded = rel.includes("preload") && a.get("as")?.toLowerCase() === "style" && /\brel\s*=\s*['"]?stylesheet/i.test(onload);
-    if ((!rel.includes("stylesheet") && !preloaded) || !href || NOT_PATH.test(href) || a.has("disabled")) return tag;
+    if (!href || NOT_PATH.test(href)) return tag;
+    // Icon, manifest, modulepreload: không gộp, nhưng ghi ra thư mục khác thì đường dẫn phải theo (26/12/2026: từng gãy mà không báo).
+    if ((!rel.includes("stylesheet") && !preloaded) || a.has("disabled")) return moveLink(tag, href);
     // Bộ kiểu thay thế chỉ bật khi người đọc chọn: gộp vào thì nó luôn bật (25/11/2026).
     if (rel.includes("alternate")) return moveLink(tag, href);
     const file = refFile(href, pageDir, root);

@@ -55,6 +55,20 @@ describe("inline", () => {
     expect(html).not.toContain("css/css/");
   });
 
+  it("written to another folder, icon and manifest links follow the page (26/12/2026)", async () => {
+    const d = join(tmp, "ra-cho-khac");
+    mkdirSync(join(d, "css"), { recursive: true });
+    writeFileSync(join(d, "page.html"), '<!doctype html><html lang="vi"><head><link rel="icon" href="hinh/icon.svg"><link rel="manifest" href="/app.webmanifest"><link rel="modulepreload" href="js/a.js?v=2"><link rel="preconnect" href="https://f.test"><link rel="stylesheet" href="css/a.css"></head><body><p>x</p></body></html>');
+    writeFileSync(join(d, "css", "a.css"), "p { color: red }");
+    await run(["inline", ".design-kit/test/ra-cho-khac/page.html", "--ra", ".design-kit/test/ra-cho-khac/gop/page.html"]);
+    const html = readFileSync(join(d, "gop", "page.html"), "utf8");
+    expect(html).toContain('<link rel="icon" href="../hinh/icon.svg">');
+    expect(html).toContain('<link rel="modulepreload" href="../js/a.js?v=2">');
+    expect(html).toContain('<link rel="preconnect" href="https://f.test">');
+    expect(html).not.toContain('href="/app.webmanifest"');
+    expect(html).toContain("p { color: red }");
+  });
+
   it("refuses a file that is not a page", async () => {
     const { out, code } = await run(["inline", "tokens/core.css", "--dry-run"]);
     expect(out).toContain("not an .html file");
