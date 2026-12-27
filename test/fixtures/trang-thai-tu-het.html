@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trạng thái tự hết hạn</title>
+<style>
+  body { margin: 0; font: 1rem/1.6 system-ui; color: #111; background: #fff; }
+  main { max-width: 40rem; margin: 0 auto; padding: 1.5rem; }
+  button { font: inherit; min-height: 44px; padding: 0 1rem; border: 1px solid #555; border-radius: 6px; background: #fff; color: #111; }
+  .het { color: #bbb; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Khoá cửa chính</h1>
+  <p id="cau">Đã khoá lúc 18:05.</p>
+  <button id="mo" type="button">Mở khoá cửa chính</button>
+</main>
+<script>
+  // Lời xin xác nhận tự huỷ sau 1,2 giây. Lần nạp axe đầu tiên kéo dài 1,5 giây, như một máy đang bận: không giữ trạng thái đứng yên thì axe đo
+  // trang đã đổi (chữ #bbb trên nền trắng, trượt cứng).
+  document.getElementById("mo").addEventListener("click", () => {
+    const cau = document.getElementById("cau");
+    cau.textContent = "Bấm thêm một lần để mở.";
+    setTimeout(() => { cau.className = "het"; cau.textContent = "Đã tự huỷ lời xin mở khoá."; }, 1200);
+  });
+  let axe;
+  Object.defineProperty(window, "axe", {
+    configurable: true,
+    get: () => axe,
+    set: (v) => { const t = performance.now(); while (!axe && performance.now() - t < 1500); axe = v; },
+  });
+</script>
+</body>
+</html>

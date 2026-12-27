@@ -7,6 +7,7 @@ import { browserPool, chromiumForTools, type Engine, launchBrowser, lazyBrowser,
 import { fail } from "../errors.js";
 import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, ONLY, resultCell, settleGaps, statusGaps } from "../checks.js";
 import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../copy.js";
+import { holdState, installHold, runTimers, type View, viewWatch } from "../hold.js";
 import { ENGINE_BROWSER_VARS, engineBrowserEnv, findImpeccable, runImpeccable } from "../impeccable.js";
 import { installSchemeWatch, installVitals, probeCovered, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
 import { revealPass, showScrolled } from "../reveal.js";
@@ -45,7 +46,7 @@ export const CHECK_HELP = `usage: design-kit check <file|dir|url>... [flags]
 description: Design gate. Renders each page at 320/390/1280 px in light and dark, then measures what a person would hit: axe-core (WCAG 2.2 AA), horizontal overflow, text size and line height (through open shadow roots), text cut off by ellipsis or overflow, Vietnamese lang and fonts, line length, reduced motion, keyboard focus, LCP/CLS, guidance (vague "Next" buttons, dead-end empty states, up-front tours), copy that reads as unedited AI text (stock phrases, chatbot residue, placeholders, markdown left in) and the Impeccable detector. States reached by clicking (form errors, step 3, an open dialog) are measured too, from a steps file. A local file is also opened the way the Claude app's browser pane opens it (a data: URL, no server), to catch a page that loses its linked CSS. Prints one verdict per page and state: hard failures block "done", soft ones need a reason. Facts the agent filled in itself (marked data-assumed) are listed for the owner to confirm
 flags[29]:
   --query <q,q>: run each page once per query string (e.g. dk=dem,dk=giay,dk=dam for design-kit blocks)
-  --steps <file.json|json>: states to reach by clicking/typing, each measured like a page (overrides <page>.steps.json)
+  --steps <file.json|json>: states to reach by clicking/typing, each measured like a page (overrides <page>.steps.json). Timers of a second or more still pending when a state is ready are dropped, so a toast that closes itself is there while it is measured; one load lets them run, to catch what they throw and to say when the page moves on by itself within 3 s
   --no-steps: ignore <page>.steps.json files next to the pages
   --viewports <w,w|WxH>: widths in px, or width x height, up to 8192 (default 320,390,1280). Layout, text and axe are measured at every size; focus at the widest and the narrowest above 320, resizing, stress, forced colors and the other checks that change the page at one or two of them (the \`renders\` column says where)
   --profile devices: real device sizes instead of --viewports (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus --sweep, which reaches 4K, 5K and 8K (7680x4320)
@@ -513,12 +514,19 @@ function gap(r: PageReport, list: Array<[CheckId, string]>, why: string, say?: s
   if (!r.notes.includes(note)) r.notes.push(note);
 }
 
-/** Thao tác của một trạng thái: được phép mở trang khác; xong thì trang lại phải đứng yên. */
-async function act(x: { page: Page; net: NetWatch; docs: DocWatch }, actions: StepAction[], watch?: ActionWatch[]): Promise<string | undefined> {
+/** Thao tác của một trạng thái: được phép mở trang khác; xong thì trang lại phải đứng yên. `still`: bỏ các hẹn giờ dài của trang (hold.ts). */
+async function act(x: { page: Page; net: NetWatch; docs: DocWatch; held?: View }, actions: StepAction[], watch?: ActionWatch[], still = true): Promise<string | undefined> {
   x.docs.hold();
   const err = await runActions(x.page, actions, x.net, watch);
+  if (still) x.held = await holdState(x.page, x.net);
   x.docs.guard();
   return err;
+}
+
+/** Trang đã tự sang đâu. Trên máy nhanh, lỗi "context was destroyed" tới trước cả sự kiện chuyển trang (CI, 22/12/2026): đợi sự kiện một nhịp. */
+async function movedTo(e: unknown, moved: () => Moved | undefined): Promise<Moved | undefined> {
+  if (e && leftPage(e)) for (let i = 0; i < 20 && !moved(); i++) await new Promise((k) => setTimeout(k, 50));
+  return moved();
 }
 
 /** Một phép đo phụ hỏng (CDP, trang tự điều hướng) thì ghi chỗ chưa đo, không làm hỏng cả lượt kiểm. `at`: lần vẽ, như cột `renders`. */
@@ -618,25 +626,28 @@ interface Loaded {
   errs: string[];
   /** Hết LATE_MS mà trang vẫn không hiện gì. */
   blank: boolean;
+  /** Màn được đo, khi trạng thái có hẹn giờ đáng lẽ chạy ngay sau đó (hold.ts). */
+  held?: View;
 }
 
 /**
- * Mở một trang ở khổ và chế độ màu cho trước, đợi yên và đợi nội dung đến muộn. Ném PageLoadError nếu không mở được. `reduced`: người
- * dùng đã bật giảm chuyển động.
+ * Mở một trang ở khổ và chế độ màu cho trước, đợi yên và đợi nội dung đến muộn. Ném PageLoadError nếu không mở được. `side`: lần nạp phụ, cho
+ * người dùng đã bật giảm chuyển động hay để hẹn giờ của trang chạy.
  */
-async function openPage(browser: Browser, url: string, label: string, vw: number, vh: number, scheme: string, r: PageReport, reduced = false): Promise<Loaded> {
+async function openPage(browser: Browser, url: string, label: string, vw: number, vh: number, scheme: string, r: PageReport, side?: "reduced" | "timers"): Promise<Loaded> {
   const ctx = await browser.newContext({
     viewport: { width: vw, height: vh },
     colorScheme: scheme as "light" | "dark",
-    reducedMotion: reduced ? "reduce" : "no-preference",
+    reducedMotion: side === "reduced" ? "reduce" : "no-preference",
   });
   try {
     const page = await ctx.newPage();
     const net = watchNetwork(page);
-    // Lượt giảm chuyển động tự ghi chỗ chưa đo của nó, không kéo theo cả trang.
-    const docs = watchDocs(page, (m) => void (reduced || (r.moved ??= m)));
+    // Lần nạp phụ tự ghi chỗ chưa đo của nó, không kéo theo cả trang.
+    const docs = watchDocs(page, (m) => void (side || (r.moved ??= m)));
     watchDeps(page, r.deps);
     await page.addInitScript(installVitals);
+    await installHold(page);
     await page.addInitScript(installSchemeWatch);
     await page.addInitScript(installOnload);
     // Lỗi người dùng gặp ngay khi mở: script ném lỗi, script/stylesheet không tải được (thường là nguyên nhân
@@ -675,7 +686,7 @@ async function openPage(browser: Browser, url: string, label: string, vw: number
     if (late > 0 && !r.notes.some((n) => n.startsWith("content appeared"))) {
       r.notes.push(`content appeared ${late} ms after the network went idle: measured after it appeared`);
     }
-    if (!reduced && late >= 0) await showScrolled(page, net);
+    if (side !== "reduced" && late >= 0) await showScrolled(page, net);
     return { ctx, page, net, docs, errs, blank: late < 0 };
   } catch (e) {
     await ctx.close().catch(() => undefined);
@@ -912,11 +923,14 @@ async function focusPass(page: Page, vw: number, scheme: string, focusStops: num
  */
 async function motionPass(browser: Browser, url: string, vw: number, scheme: string, actions: StepAction[] | undefined, opts: PageOpts, r: PageReport): Promise<void> {
   const at = `${scheme}/${vw}`;
-  const lost = (why: string): void => gap(r, (["motion", "reveal"] as const).filter((c) => !r.done.has(c)).map((c) => [c, at]), "", `motion: not measured, ${why}`);
+  const lost = (why: string): void => {
+    const left = (["motion", "reveal"] as const).filter((c) => !r.done.has(c));
+    gap(r, left.map((c) => [c, at]), "", `${left.join(", ")}: not measured, ${why}`);
+  };
   if (!r.seen.has(at)) return lost("the page shows nothing");
   let L: Loaded;
   try {
-    L = await openPage(browser, url, "", vw, vhOf(opts, vw), scheme, r, true);
+    L = await openPage(browser, url, "", vw, vhOf(opts, vw), scheme, r, "reduced");
   } catch (e) {
     // Máy chủ dev tắt giữa lượt: mọi phép đo khác của trang đã xong, đừng làm đổ cả lệnh (25/11/2026).
     return lost(`the page did not reload (${(e as Error).message.split("\n")[0]!.replace(/^: /, "")})`);
@@ -942,7 +956,7 @@ async function motionPass(browser: Browser, url: string, vw: number, scheme: str
     hits(r, "soft", "reveal", await revealPass(page), "", at, 4);
     r.done.add("reveal");
   } catch (e) {
-    const m = L.docs.moved();
+    const m = await movedTo(e, L.docs.moved);
     // Máy nhanh đo xong trang trước khi nó tự chuyển đi, tới lượt này mới thấy nó chuyển: những gì đã đo là của trang trung gian (màn "đang đưa
     // bạn về…"). Đo lại từ đầu, đợi nó chuyển xong, để máy nhanh và máy chậm cho cùng kết quả (CI, 22/12/2026).
     if (m && !actions && m.after > 0 && m.after <= EARLY_MOVE_MS && !waitedForMove(url)) throw new PageMovedError(m);
@@ -951,6 +965,38 @@ async function motionPass(browser: Browser, url: string, vw: number, scheme: str
     onlyHere(r, L.errs, "with prefers-reduced-motion: reduce", `reduced/${vw}`);
     await L.ctx.close().catch(() => undefined);
   }
+}
+
+/**
+ * Một lần nạp để hẹn giờ của trạng thái chạy thật; mọi lần nạp khác bỏ chúng (hold.ts). Báo lỗi chúng ném ra, và màn hay trang chỉ tới sau chúng nên
+ * chưa ai đo. `held`: màn mà lượt chính đã đo.
+ */
+async function timersPass(browser: Browser, url: string, vw: number, scheme: string, actions: StepAction[], opts: PageOpts, r: PageReport, held: View): Promise<void> {
+  const lost = (why: string): void => {
+    r.noCache = true;
+    r.notes.push(`the page's timers were not watched after these steps (${why.split("\n")[0]!.replace(/^: /, "")})`);
+  };
+  let L: Loaded;
+  try {
+    L = await openPage(browser, url, "", vw, vhOf(opts, vw), scheme, r, "timers");
+  } catch (e) {
+    return lost((e as Error).message);
+  }
+  let wait: number | undefined;
+  let bad: Error | undefined;
+  try {
+    const err = await act(L, actions, [viewWatch], false);
+    if (err) bad = new Error(err);
+    else wait = await runTimers(L.page, L.net, held);
+  } catch (e) {
+    bad = e as Error;
+  }
+  const m = await movedTo(bad, L.docs.moved);
+  if (m) r.notes.push(`a timer opened ${shortUrl(m.to)} soon after these steps, and that page was not measured: check it under its own address`);
+  else if (bad) lost(bad.message);
+  else if (wait) r.notes.push(`a timer changed the page soon after these steps, and the view after that was not measured: end the steps with {"wait":${wait}} if that is the one you mean`);
+  onlyHere(r, L.errs, "after the steps, with the page's timers running", `${scheme}/${vw}`);
+  await L.ctx.close().catch(() => undefined);
 }
 
 /**
@@ -1043,6 +1089,7 @@ async function checkFresh(browser: Browser, url: string, label: string, widths: 
         if (first && widest) await wideTail(browser, L, url, vw, scheme, opts, r, !!actions, entry);
         else if (first && !actions && focusAt.has(vw)) await narrowTail(L, `${scheme}/${vw}`, r);
         if (first && widest) await motionPass(browser, url, vw, scheme, actions, opts, r);
+        if (first && widest && actions && L.held) await timersPass(browser, url, vw, scheme, actions, opts, r, L.held);
       } finally {
         await L.ctx.close().catch(() => undefined);
       }
@@ -1197,6 +1244,7 @@ async function checkStateInPlace(browser: Browser, url: string, label: string, w
       if (vw === widestW) {
         await wideTail(browser, L, url, vw, first, opts, r, true, entry);
         await motionPass(browser, url, vw, first, actions, opts, r);
+        if (L.held) await timersPass(browser, url, vw, first, actions, opts, r, L.held);
       }
     } finally {
       await L.ctx.close().catch(() => undefined);
@@ -1461,13 +1509,9 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           // Một trang không mở được thì chỉ trang đó trượt; các trang khác vẫn đo. Lỗi nào cũng chờ Impeccable xong, để không
           // còn tiến trình con chạy sau khi trình duyệt đã đóng.
           await imp;
-          let moved = e instanceof PageMovedError ? e.moved : r.moved;
-          // Trên máy nhanh, lỗi "context was destroyed" tới trước cả sự kiện chuyển trang (CI, 22/12/2026): đợi sự kiện một nhịp. Không thấy thì
-          // chính trang này vừa nạp lại.
-          if (!moved && leftPage(e)) {
-            for (let i = 0; i < 20 && !r.moved; i++) await new Promise((k) => setTimeout(k, 50));
-            moved = r.moved ?? { to: url, after: 1 };
-          }
+          let moved = e instanceof PageMovedError ? e.moved : await movedTo(e, () => r.moved);
+          // Không thấy sự kiện nào thì chính trang này vừa nạp lại.
+          if (!moved && leftPage(e)) moved = { to: url, after: 1 };
           if (e instanceof PageLoadError) {
             loadFailed.set(job, e.message);
             add(r, "hard", "render", "page", `page did not load: ${e.message.slice(label.length + 2, label.length + 202)}`, "load");

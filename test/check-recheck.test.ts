@@ -155,7 +155,7 @@ describe("a page that fails halfway (25/11/2026)", () => {
     try {
       const { out } = await run(["check", `http://127.0.0.1:${(server.address() as { port: number }).port}/`, ...FAST, "--touch", "0", "--full"]);
       expect(out).toMatch(/^status: /m);
-      expect(out).toMatch(/motion: not measured, the page did not reload/);
+      expect(out).toMatch(/motion, reveal: not measured, the page did not reload/);
       // Phép đo trước đó của trang vẫn còn.
       expect(out).toContain("text-min,hard,ok");
     } finally {

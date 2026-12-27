@@ -1093,6 +1093,9 @@ export function probeFocus(): { where: string; indicator: boolean; thin: boolean
   return { where, indicator: hasRing(cs) || ownRing || proxies.some((p) => hasRing(getComputedStyle(p))), thin: seen.some((s) => outlined(s, 0.01)), shadowOnly: anyShadow && !anyOutline, obscured, hidden, changed };
 }
 
+/** Hiệu ứng vào trang có hồi kết được chờ tối đa ngần này trước khi đo. */
+export const ENTRANCE_MS = 1_500;
+
 /**
  * Chờ các hiệu ứng có hồi kết (mở mẹo, chuyển màu focus) chạy xong, tối đa `maxMs` (mặc định 600ms); bỏ qua hiệu ứng
  * lặp vô hạn. Đo giữa chừng một hiệu ứng mở (opacity 0 → 1) sẽ tưởng phần tử vô hình (gặp ở mẹo của khối bat-dau).

@@ -118,20 +118,24 @@ export interface ActionWatch {
  * Trả về mô tả lỗi của thao tác hỏng đầu tiên, hoặc undefined nếu chạy hết.
  */
 export async function runActions(page: Page, actions: StepAction[], net: NetWatch, watch: ActionWatch[] = []): Promise<string | undefined> {
-  const timeout = 5000;
-  const tell = async (at: "start" | "before" | "after", action?: StepAction): Promise<void> => {
+  /** Trả true khi một móc đã đợi hết hạn mà không thấy phần tử. */
+  const tell = async (at: "start" | "before" | "after", action?: StepAction): Promise<boolean> => {
+    let late = false;
     for (const w of watch) {
       try {
         if (at === "start") await w.start?.(page);
         else await w[at]?.(page, action!);
-      } catch {
-        /* trang vừa chuyển, phần tử vừa bị gỡ: bỏ qua lần quan sát này */
+      } catch (e) {
+        // Trang vừa chuyển, phần tử vừa bị gỡ: bỏ qua lần quan sát này.
+        late ||= (e as Error).name === "TimeoutError";
       }
     }
+    return late;
   };
   await tell("start");
   for (const a of actions) {
-    await tell("before", a);
+    // Móc đã đợi trọn 5 giây mà nút chưa hiện: thao tác chỉ thử thêm một giây, không đợi lại từ đầu.
+    const timeout = (await tell("before", a)) ? 1000 : 5000;
     try {
       if (a.click !== undefined) await page.click(a.click, { timeout });
       else if (a.fill) await page.fill(a.fill[0], a.fill[1], { timeout });
