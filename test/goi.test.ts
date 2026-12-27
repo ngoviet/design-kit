@@ -898,6 +898,12 @@ describe("DESIGN.md", () => {
     const measure = /--measure:\s*([^;]+);/.exec(readFileSync(join(root, "tokens", "core.css"), "utf8"))![1];
     expect(giay.split(`\`var(--measure)\` (${measure})`)).toHaveLength(3);
   });
+  it("every philosophy in the skill has the four parts both READMEs promise (27/12/2026)", () => {
+    const md = readFileSync(join(root, "skills", "design-kit", "reference", "philosophies.md"), "utf8").replace(/\r\n/g, "\n");
+    const all = md.slice(md.indexOf("## Always"), md.indexOf("## Platforms")).split(/\n(?=\*\*)/).filter((p) => p.includes("*Decide:*"));
+    expect(all).toHaveLength(17);
+    expect(all.flatMap((p) => ["*Sign:*", "*Harms:*", "*Why:*"].filter((k) => !p.includes(k)).map((k) => `${p.slice(0, 30)} ${k}`))).toEqual([]);
+  });
 });
 
 describe("font license", () => {

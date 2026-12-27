@@ -15,6 +15,10 @@ const HUONG = {
       "Giao diện làm việc, đọc nhanh và dày thông tin. Tối là chế độ chính, sáng là bản phụ có cùng cấu trúc. Trung tính nhuốm lam rất nhẹ (h 250) để nền tối không chết, một màu nhấn xanh ngọc duy nhất dành cho hành động chính và trạng thái chọn. Không trang trí: phân cấp bằng cỡ chữ, độ đậm và khoảng cách, không bằng gradient hay bóng đổ lớn.",
     type: "Be Vietnam Pro cho mọi chữ (thiết kế cho tiếng Việt, dấu chồng không bị cắt). Số liệu và mã dùng JetBrains Mono với `font-variant-numeric: tabular-nums`. Thân 16px, chữ phụ 14px, nhãn nhỏ nhất 12px.",
     layout: "Lưới 12 cột, khoảng cách bậc 4px. Mật độ cao nhưng mỗi nhóm cách nhau ít nhất `--sp-5` (24px). Thành phần tự co theo khung chứa bằng container queries, không theo bề rộng màn hình.",
+    trietLy: [
+      ["Calm", "chỉ thứ bất thường mới có màu và chữ"],
+      ["Seamful", "số đang sống luôn kèm tuổi và nguồn"],
+    ],
     dos: [
       "Một hành động chính mỗi vùng, dùng `--accent`; hành động phụ dùng nút viền.",
       "Màu trạng thái luôn đi kèm chữ hoặc icon, không dùng màu làm tín hiệu duy nhất.",
@@ -33,6 +37,10 @@ const HUONG = {
       "Trang để đọc lâu. Sáng là chế độ chính. Nền gần trắng trung hoà (không dùng nền kem), chữ thân có chân Literata 18px, tiêu đề không chân Be Vietnam Pro. Một màu nhấn xanh mực cho liên kết và điểm nhấn hiếm. Phân cấp đến từ thang chữ và khoảng trắng.",
     type: "Thân Literata 18px, giãn dòng 1.7, độ dài dòng tối đa `var(--measure)` (32em). Tiêu đề Be Vietnam Pro 600–650. Giao diện phụ (nút, nhãn, bảng) dùng Be Vietnam Pro qua `--font-ui`.",
     layout: "Một cột đọc chính rộng tối đa `var(--measure)` (32em), mục lục bên trái trên màn rộng, thu thành hàng chip trên điện thoại. Khoảng cách giữa các mục lớn (`--sp-8`).",
+    trietLy: [
+      ["Tufte và Swiss", "tiêu đề nói thẳng kết luận, ít mép trái"],
+      ["Gestalt", "khoảng cách trước, khung sau"],
+    ],
     dos: [
       "Liên kết có gạch chân, `text-underline-offset: 3px`.",
       "Bảng có viền mảnh, chữ 14px, cột số căn phải.",
@@ -51,6 +59,10 @@ const HUONG = {
       "Trang thuyết phục, có cá tính. Tiêu đề Bricolage Grotesque cỡ lớn và đậm, màu nhấn đỏ son dùng mạnh tay cho hành động chính. Trung tính ấm rất nhẹ (h 40). Một khoảnh khắc chuyển động duy nhất mỗi trang, luôn có nhánh giảm chuyển động.",
     type: "Tiêu đề Bricolage Grotesque 700–800, tracking -0.02em, hero tới ~61px. Thân Be Vietnam Pro 17px.",
     layout: "Các mục rộng, nhịp lớn (`--sp-8`, `--sp-9`). Lưới linh hoạt, cho phép bất đối xứng. Hero không dùng số liệu khổng lồ làm điểm nhấn.",
+    trietLy: [
+      ["Norman", "một hành động hiển nhiên mỗi màn"],
+      ["Rams", "chỉ nói điều đúng, bỏ thứ không đổi quyết định nào"],
+    ],
     dos: [
       "Một lời kêu gọi chính, màu `--accent`, cao tối thiểu 44px.",
       "Hình minh hoạ thật (ảnh sản phẩm, ảnh chụp màn hình) thay cho icon trang trí.",
@@ -69,6 +81,10 @@ const HUONG = {
       "Nội dung nằm trên mặt đặc, góc mềm. Chỉ lớp nổi trên cùng là kính: thanh đầu trang, thanh tab, trình phát, menu, hộp thoại. Kính cần có thứ thật phía sau (ảnh phòng, bìa album, bản đồ, tranh nền); trang nền trơn thì chọn Đêm. Bộ lọc của kính kẹp độ sáng phía sau nên chữ đủ tương phản dù ảnh trắng hay đen.",
     type: "Hanken Grotesk, tiêu đề 700. Chữ trên kính từ 500 trở lên và từ 14px. Số liệu JetBrains Mono.",
     layout: "Thẻ lớn, ít thẻ, khoảng cách rộng. Góc lồng nhau đồng tâm: bán kính trong = bán kính ngoài − đệm. Điều khiển hay dùng nằm trong tầm ngón cái ở điện thoại.",
+    trietLy: [
+      ["Calm", "lúc yên thì không mảng nào rực"],
+      ["Seamful", "thiết bị chưa xác nhận thì nói là chưa"],
+    ],
     dos: [
       "Thẻ, bảng, biểu mẫu dùng `.surface` (đặc); thanh dính dùng `.bar`, menu và hộp thoại dùng `.pop` (kính).",
       "Nhiều nhất ba mặt kính cùng lúc trên một màn; một thanh chứa nhiều nút thay cho nhiều nút kính rời.",
@@ -87,6 +103,10 @@ const HUONG = {
       "Cấu trúc cảm thấy được chứ không phô ra. Khung trang tối hơn vùng làm việc một bậc; viền là một vòng mực rất nhạt, chỉ quanh vùng làm việc và lớp nổi; hàng tách nhau bằng khoảng cách và nền khi rê. Gần như một màu mực, nút chính bằng mực, một màu xanh chỉ cho mục đang chọn, focus và liên kết.",
     type: "IBM Plex Sans, tiêu đề 600, tracking −0.018em. Tên cột viết như câu thường, độ đậm 500. JetBrains Mono chỉ cho mã, địa chỉ, phím tắt và số cần thẳng cột.",
     layout: "Mật độ cao: hàng 36–40px với chuột, 44px với chạm (`--row-pad`). Hai vùng là đủ: điều hướng mờ hơn, vùng làm việc sáng hơn. Căn thẳng mép chữ giữa các vùng.",
+    trietLy: [
+      ["Cooper và Raskin", "viết kết quả cần đạt trước khi bày màn, lệnh nằm yên một chỗ"],
+      ["Norman", "thứ bấm được trông ra bấm được, cả lúc đứng yên"],
+    ],
     dos: [
       "Phân vùng bằng sắc độ nền (`--bg` với `--surface`) trước, viền sau.",
       "Phím tắt cho việc lặp lại, hiện cạnh tên lệnh.",
@@ -105,6 +125,10 @@ const HUONG = {
       "Khối tròn to, mặt màu nhạt thay cho viền xám, nút như phím đồ chơi: có gờ và lún xuống khi bấm. Bán kính đổi theo tầm quan trọng, không một cỡ cho mọi thứ. Mỗi việc làm xong được đáp lại ngay bằng một chuyển động nảy nhẹ. Vui ở hình khối và phản hồi, còn thông tin vẫn rõ và gọn.",
     type: "Tiêu đề Baloo 2 700, thân Nunito 17px, nút Nunito 800. Chữ cho trẻ em từ 18px. Nhãn viết như câu thường, không viết hoa toàn bộ.",
     layout: "Một việc mỗi màn hoặc mỗi thẻ. Đích bấm lớn (từ 48px), khoảng cách rộng. Tiến độ luôn thấy được.",
+    trietLy: [
+      ["Norman lúc thoải mái", "phản hồi rõ, tha thứ lỗi nhỏ"],
+      ["Slow", "một nhịp dừng đúng chỗ, có điểm kết thúc"],
+    ],
     dos: [
       "Phản hồi trong 100ms: nút lún khi bấm (`--btn-press`), kết quả hiện bằng `--ease-spring`.",
       "Dùng mặt màu `--accent-soft`, `--ok-soft`, `--info-soft` để phân nhóm; mỗi thẻ một màu.",
@@ -332,6 +356,14 @@ Bo góc: nút ${inPx(size(V["r-btn"])).replace("999px", "tròn hẳn")}, ô nh�
 ## Components
 
 Khối mẫu đã qua cổng nằm ở \`blocks/html/\` (HTML/CSS thuần) và \`blocks/react/\` (React + shadcn/ui). Mỗi vùng dữ liệu có đủ bốn trạng thái: rỗng, đang tải, lỗi (kèm cách khắc phục), không có quyền.
+
+## Triết lý
+
+Một triết lý dẫn, một triết lý giữ thăng bằng (cách chọn: \`reference/philosophies.md\` của skill). Dưới đây là gợi ý của hướng này; mỗi dòng ghi thêm **phần tử nào
+trên trang mang nó**. Không phần tử nào mang thì xoá dòng đó, đừng để lời hứa suông.
+
+- Dẫn: **${h.trietLy[0][0]}** (${h.trietLy[0][1]}). Phần tử mang nó: …
+- Giữ thăng bằng: **${h.trietLy[1][0]}** (${h.trietLy[1][1]}). Phần tử mang nó: …
 
 ## Dấu riêng
 
