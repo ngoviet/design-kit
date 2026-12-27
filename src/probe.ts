@@ -739,8 +739,14 @@ export function probePage(): ProbeResult {
  * có chủ ý (chữ hay vật che nằm trong phần tử fixed/sticky/absolute, dialog, popover), vật che không vẽ gì (liên kết phủ
  * trong suốt), điểm nằm ngoài hộp cắt của tổ tiên (đó là việc của text-clip), chữ có `pointer-events: none` (không
  * hit-test được). Trang được cuộn từng nửa màn rồi trả về chỗ cũ.
+ *
+ * Trang rất lớn thì lâu: mỗi lần hỏi một điểm, trình duyệt dò qua cả nghìn phần tử. Quá `ms` thì trả undefined, gọi tiếp với `more` để làm nốt (`coveredHits`):
+ * một lệnh dài cả phút thì cổng tưởng trang mắc trong một script chạy mãi (27/12/2026: trang 90.000 phần tử, 66 giây).
  */
-export function probeCovered(): ProbeHit[] {
+export function probeCovered({ more, ms }: { more: boolean; ms: number } = { more: false, ms: Infinity }): ProbeHit[] | undefined {
+  const w = window as unknown as { __dkCovered?: () => ProbeHit[] | undefined };
+  if (more && w.__dkCovered) return w.__dkCovered();
+  let from = performance.now();
   const de = document.documentElement;
   const all: Element[] = [];
   const walk = (root: Document | ShadowRoot): void => {
@@ -812,22 +818,32 @@ export function probeCovered(): ProbeHit[] {
       }
     }
   }
-  // 2. Cuộn từng nửa màn; mỗi dòng thử một lần, lúc nó nằm trọn trong màn.
+  // 2. Cuộn từng nửa màn; mỗi dòng thử một lần, lúc nó nằm trọn trong màn. Xếp theo chiều dọc thì mỗi chỗ cuộn chỉ phải xét các dòng trong màn: xét lại mọi dòng thì
+  // trang 90.000 phần tử mất hơn một phút (27/12/2026).
+  const down = lines.map((_, i) => i).sort((a, b) => lines[a]!.top - lines[b]!.top);
+  const within = (from: number, to: number): number[] => {
+    let lo = 0;
+    for (let hi = down.length; lo < hi; ) {
+      const mid = (lo + hi) >> 1;
+      if (lines[down[mid]!]!.top < from) lo = mid + 1;
+      else hi = mid;
+    }
+    const got: number[] = [];
+    for (; lo < down.length && lines[down[lo]!]!.top <= to; lo++) if (lines[down[lo]!]!.top + lines[down[lo]!]!.height <= to) got.push(down[lo]!);
+    return got.sort((a, b) => a - b); // thứ tự trong trang: dòng đầu tiên bị che là dòng được báo
+  };
   const hits = new Map<Element, string>();
   const tried = new Set<number>();
-  const sx = scrollX;
-  const sy = scrollY;
   const docH = Math.max(de.scrollHeight, document.body ? document.body.scrollHeight : 0);
   const step = Math.max(120, Math.floor(innerHeight / 2));
-  for (let y0 = 0, guard = 0; guard < 400; y0 += step, guard++) {
+  const look = (y0: number): void => {
     window.scrollTo({ top: y0, left: 0, behavior: "instant" });
-    lines.forEach((ln, i) => {
-      if (tried.has(i)) return;
-      const top = ln.top - scrollY;
-      if (top < 0 || top + ln.height > innerHeight) return;
+    for (const i of within(scrollY, scrollY + innerHeight)) {
+      const ln = lines[i]!;
+      if (tried.has(i)) continue;
       tried.add(i);
-      if (hits.has(ln.el)) return;
-      const y = top + ln.height / 2;
+      if (hits.has(ln.el)) continue;
+      const y = ln.top - scrollY + ln.height / 2;
       const x0 = ln.left - scrollX;
       const pts: Array<[string, number]> = [["start", x0 + 2], ["end", x0 + ln.width - 2]];
       for (let k = 1; k <= 7; k++) pts.push(["middle", x0 + (ln.width * k) / 8]);
@@ -844,11 +860,24 @@ export function probeCovered(): ProbeHit[] {
         hits.set(ln.el, `covered by ${label(hit)} at its ${where}: the text spills out of its box under the next one`);
         break;
       }
-    });
-    if (scrollY + innerHeight >= docH - 1 || tried.size === lines.length) break;
-  }
-  window.scrollTo({ top: sy, left: sx, behavior: "instant" });
-  return Array.from(hits, ([el, value]) => ({ where: label(el), value }));
+    }
+  };
+  let screens = 0;
+  const go = (): ProbeHit[] | undefined => {
+    const [sx, sy] = [scrollX, scrollY];
+    for (;;) {
+      look(screens * step);
+      const done = ++screens === 400 || scrollY + innerHeight >= docH - 1 || tried.size === lines.length;
+      if (!done && performance.now() - from < ms) continue;
+      window.scrollTo({ top: sy, left: sx, behavior: "instant" });
+      return done ? Array.from(hits, ([el, value]) => ({ where: label(el), value })) : undefined;
+    }
+  };
+  w.__dkCovered = () => {
+    from = performance.now();
+    return go();
+  };
+  return go();
 }
 
 /**
@@ -1102,13 +1131,19 @@ export function probeFocus(): { where: string; indicator: boolean; thin: boolean
   const tr = target.getBoundingClientRect();
   let obscured = hidden;
   if (!hidden && tr.top >= 0 && tr.bottom <= innerHeight) {
-    const hit = document.elementFromPoint(tr.left + tr.width / 2, tr.top + tr.height / 2);
     // Trúng chính nó, con của nó, hoặc host chứa nó ⇒ không bị che.
     const mine = (n: Element): boolean => n === el || el.contains(n) || n.contains(el) || n === target || target.contains(n) || n.contains(target);
-    // document.elementFromPoint chỉ trả host ngoài cùng: đi ngược qua mọi tầng shadow (thẻ Lit, HA lồng nhau).
-    let host: Element | null = el;
-    while (host && host !== hit) host = (host.getRootNode() as ShadowRoot).host ?? null;
-    obscured = !!hit && !mine(hit) && host !== hit;
+    const covered = (x: number, y: number): boolean => {
+      const hit = document.elementFromPoint(x, y);
+      // document.elementFromPoint chỉ trả host ngoài cùng: đi ngược qua mọi tầng shadow (thẻ Lit, HA lồng nhau).
+      let host: Element | null = el;
+      while (host && host !== hit) host = (host.getRootNode() as ShadowRoot).host ?? null;
+      return !!hit && !mine(hit) && host !== hit;
+    };
+    const [x, y] = [tr.left + tr.width / 2, tr.top + tr.height / 2];
+    // Thẻ hay màn bấm được cả mảng thì chữ nằm trên nút, ngay giữa nó, còn vòng focus quanh nút vẫn thấy trọn (màn chờ của nha-minh, 28/12/2026: báo hay
+    // không tuỳ phút, vì đồng hồ đổi chỗ).
+    obscured = covered(x, y) && (covered(x, tr.top + 2) || covered(x, tr.bottom - 2) || covered(tr.left + 2, y) || covered(tr.right - 2, y));
   }
   // Hình người dùng thấy: hình thay thế nếu ô thật trong suốt (viền mặc định của ô thật cũng vô hình), không thì chính nó.
   const seen = proxies.length ? proxies.map((p) => getComputedStyle(p)) : [cs];

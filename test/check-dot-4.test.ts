@@ -3,7 +3,8 @@ import type { Browser, Page } from "playwright-core";
 import { launchBrowser, startServer } from "../src/browser.js";
 import { loadCopyRules, probeCopy } from "../src/copy.js";
 import { probeCss } from "../src/csscheck.js";
-import { probeCovered, probePage, probePause, settleAnimations } from "../src/probe.js";
+import { coveredHits } from "../src/lost.js";
+import { probePage, probePause, settleAnimations } from "../src/probe.js";
 import { check, root, rows as gateRows } from "./gate.js";
 
 // Các cặp trang của đợt 4 (22/12/2026): `-dung` từng bị báo nhầm hoặc là trang đối chứng, `-sai` phải bị báo. Gọi thẳng các hàm đo trong một trình
@@ -31,7 +32,7 @@ async function look(name: string, width = 1280): Promise<Record<string, string[]
   return {
     guide: line([...p.vagueNext, ...p.emptyDeadEnd]), "body-size": line(p.bodySmall), "body-lh": line(p.bodyTight), "text-min": line(p.textMin), "text-clip": line(p.textClip),
     font: line(p.fontFallback), "inner-scroll": line(p.innerScroll), "word-break": line(p.wordBreak),
-    copy: line((await page.evaluate(probeCopy, loadCopyRules())).copy), pause: line(await page.evaluate(probePause)), css: line(await page.evaluate(probeCss, [])), "text-covered": line(await page.evaluate(probeCovered)),
+    copy: line((await page.evaluate(probeCopy, loadCopyRules())).copy), pause: line(await page.evaluate(probePause)), css: line(await page.evaluate(probeCss, [])), "text-covered": line(await coveredHits(page)),
   };
 }
 const rows = async (name: string, check: string, width?: number): Promise<string[]> => (await look(name, width))[check]!;

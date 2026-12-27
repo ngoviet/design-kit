@@ -46,7 +46,12 @@ describe("--jobs", () => {
   it("six pages at once, over two browsers, read the same as one after another (26/12/2026)", async () => {
     const pages = ["tot", "loi", "cat-chu", "trong", "co-gian", "buoc"].map((n) => `test/fixtures/${n}.html`);
     const O = ["--no-impeccable", "--no-shots", "--no-standalone", "--no-cache", "--no-density", "--no-hover", "--viewports", "390", "--schemes", "light", "--full"];
-    const table = async (jobs: string): Promise<string[]> => (await run(["check", ...pages, ...O, "--jobs", jobs])).out.split("\n").filter((l) => /^(?:status| {2}(?:hard|soft|test\/fixtures))/.test(l));
+    // Máy bận thì HTML về từng đợt, và trang xô lúc tải: số đo theo thời gian (cls, lcp) không so được. Cột cuối của mỗi trang là số phát hiện mềm.
+    const table = async (jobs: string): Promise<string[]> =>
+      (await run(["check", ...pages, ...O, "--jobs", jobs])).out
+        .split("\n")
+        .filter((l) => /^(?:status| {2}(?:hard|soft|test\/fixtures))/.test(l) && !/,(?:cls|lcp),/.test(l))
+        .map((l) => l.replace(/^( {2}test\/\S+(?: #\S+)?,(?:pass|fail),\d+),\d+$/, "$1"));
     const one = await table("1");
     expect(one.length).toBeGreaterThan(pages.length);
     expect(await table("6")).toEqual(one);

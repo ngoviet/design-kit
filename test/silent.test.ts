@@ -21,15 +21,24 @@ function fake(deaf = false) {
         waiting.add(no);
         if (ms !== undefined) setTimeout(ok, ms);
       });
+      const closed = new Set<EventEmitter>();
+      const pages: EventEmitter[] = [];
       const ctx: EventEmitter = Object.assign(new EventEmitter(), {
         newPage: async () => {
-          const page = { evaluate: reply, goto: reply, reload: reply, waitForLoadState: reply, waitForTimeout: reply };
+          const page: EventEmitter = Object.assign(new EventEmitter(), {
+            evaluate: reply, goto: reply, reload: reply, waitForLoadState: reply, waitForTimeout: reply,
+            isClosed: () => closed.has(page),
+            close: async () => void closed.add(page),
+          });
+          pages.push(page);
           ctx.emit("page", page);
           return page;
         },
+        cookies: async () => [],
         close: async () => {
           log.push("closed");
           if (deaf) return new Promise(() => undefined);
+          for (const page of pages) closed.add(page);
           end();
           ctx.emit("close");
         },
@@ -127,6 +136,82 @@ describe("untilSilent", () => {
     expect(r.error).toBeInstanceOf(SilentError);
     expect(r.s).toBeLessThan(75);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("says when a page was taken away, although the work caught the error; not when the work closed it", async () => {
+    type Raw = { newContext: () => Promise<{ newPage: () => Promise<Page & { emit: (name: string) => void }>; cookies: () => Promise<unknown> }> };
+    const cut = async (breaks: (raw: Raw) => void, work: (b: Browser) => Promise<unknown> = async (b) => {
+      const ctx = await b.newContext();
+      await ctx.newPage();
+      await ctx.close();
+    }): Promise<boolean> => {
+      const { browser } = fake();
+      breaks(browser as unknown as Raw);
+      let was = false;
+      expect((await run(untilSilent((w) => work(w.over(browser)).then(() => undefined, () => undefined).finally(() => void (was = w.cut()))))).error).toBeUndefined();
+      return was;
+    };
+    /** Đổi trang ngay khi nó vừa mở, trước khi việc đo nhận được nó. */
+    const each = (raw: Raw, change: (page: Page & { emit: (name: string) => void }, ctx: { cookies: () => Promise<unknown> }) => unknown): void => {
+      const newContext = raw.newContext.bind(raw);
+      raw.newContext = async () => {
+        const ctx = await newContext();
+        const newPage = ctx.newPage.bind(ctx);
+        ctx.newPage = async () => {
+          const page = await newPage();
+          await change(page, ctx);
+          return page;
+        };
+        return ctx;
+      };
+    };
+    expect(await cut(() => undefined)).toBe(false);
+    expect(await cut(() => undefined, async (b) => {
+      const ctx = await b.newContext();
+      await (await ctx.newPage()).close(); // trang tự chuyển đi thì việc đo tự đóng nó
+      await ctx.close();
+    })).toBe(false);
+    expect(await cut((raw) => each(raw, (page) => page.close()))).toBe(true);
+    expect(await cut((raw) => each(raw, (page) => page.close()), async (b) => (await b.newContext()).newPage())).toBe(true); // hỏng trước khi kịp đóng
+    // Tin trang đã đóng tới sau lỗi của nó.
+    expect(await cut((raw) => each(raw, (page, ctx) => void (ctx.cookies = page.close.bind(page))))).toBe(true);
+    expect(await cut((raw) => each(raw, (page) => void setTimeout(() => page.emit("crash"), 100)), async (b) => {
+      const ctx = await b.newContext();
+      await (await ctx.newPage()).evaluate(200 as never);
+      await ctx.close();
+    })).toBe(true);
+    // Không mở được trang nào nữa là trình duyệt hỏng; trang trơn vẫn mở được thì chỉ là nó không nhận tuỳ chọn của lượt đó.
+    const first = (e: string): (() => Promise<void>) => {
+      let n = 0;
+      return () => (n++ ? Promise.resolve() : Promise.reject(new Error(e)));
+    };
+    expect(await cut((raw) => each(raw, () => Promise.reject(new Error("Failed to open a new tab"))))).toBe(true);
+    expect(await cut((raw) => each(raw, first("Emulation.setEmulatedMedia: not supported")))).toBe(false);
+    expect(await cut((raw) => void (raw.newContext = () => Promise.reject(new Error("browser has been closed"))))).toBe(true);
+    expect(await cut((raw) => {
+      const [newContext, once] = [raw.newContext.bind(raw), first("options.contrast: not supported")];
+      raw.newContext = () => once().then(newContext);
+    })).toBe(false);
+  });
+
+  it("does not wait for a page that the browser was opening when it died: Playwright never answers that call", async () => {
+    const { browser, log } = fake();
+    const raw = browser as unknown as { newContext: () => Promise<EventEmitter & { newPage: () => Promise<Page> }> };
+    const newContext = raw.newContext.bind(raw);
+    raw.newContext = async () => {
+      const ctx = await newContext();
+      ctx.newPage = () => {
+        setTimeout(() => ctx.emit("close"), 100);
+        return new Promise(() => undefined);
+      };
+      return ctx;
+    };
+    const r = await run(untilSilent(async (w) => {
+      await open(w, browser).catch((e: Error) => log.push(e.message));
+      log.push(String(w.cut()));
+    }, 10_000));
+    expect(r).toEqual({ s: expect.closeTo(0.5, 0) });
+    expect(log).toEqual(["opened", "the browser closed while it was opening a page", "true"]);
   });
 
   it("within: the result, or the stand-in once time is up; no timer stays", async () => {

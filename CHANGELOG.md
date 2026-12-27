@@ -49,12 +49,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- `check` survives a browser that closes or crashes: it opens a new one and measures the pages that were in it again, alone. Only a page that takes the
-  browser down every time fails.
-- **`check` always ends.** A page caught in a script that never ends, or an Impeccable engine that got stuck, used to leave the run waiting forever with
-  nothing printed. A page that gives no answer for 60 s is now closed and fails `render` ("the page gave no answer"), after a second try alone when other
-  pages were measured beside it; those keep their results. The engine gets stuck about once in 65 runs, right after it opens its browser: it is stopped after
-  30 s, together with that browser, and asked again, up to three times.
+- `check` survives a browser that closes or crashes: it opens a new one and measures the pages that were in it again, alone, also when that happens under the
+  last page of a run or in a later pass over a page. Only a page that takes the browser down every time fails. An error in the gate itself costs a page one
+  more try instead of the verdict.
+- **`check` always ends.** A page caught in a script that never ends, a browser killed while it opens a page, or an Impeccable engine that got stuck used to
+  leave the run waiting forever with nothing printed. A page that gives no answer for 60 s is now closed and fails `render` ("the page gave no answer"), after a
+  second try alone when other pages were measured beside it; those keep their results. The engine gets stuck about once in 65 runs, right after it opens its
+  browser: it is stopped after 30 s and asked again, up to three times. The browser of a stopped engine and its 20 MB profile go too, also when the run
+  ends early (Ctrl+C).
 - A state that ends by itself (a toast, a confirm that expires) is held while it is measured: timers of a second or more still pending when the steps are
   done are dropped. On a busy machine `nha-minh #xin-mo-khoa` failed contrast in the middle of its own six-second cancel, and a toast that had
   already gone read "ok". One load still lets the timers run for up to 3 s: what they throw is a hard `errors`, and a note names the state when the page
@@ -62,6 +64,7 @@ All notable changes to this project are documented here. The format follows
 - `lang` no longer fails a French or Portuguese page, nor an English one with a few Vietnamese addresses, as "Vietnamese text". It looks for letters only
   Vietnamese has, in the accented texts and in the lowercase words. Prices ("199.000đ"), code and lines made of names ("iPhone 17 Pro Max") do not count, a
   label repeated under every product counts once, and text typed with combining marks is read as it looks.
+- `focus`: a button that fills a card or the screen is not covered by the text on its middle, as long as its ring shows on all four sides.
 - `text-covered` sees a box outside a web component that covers text inside it, and leaves out text that its own scroll box has scrolled out of view.
 - `contrast-px` also measures text under a see-through link or button that covers a whole card or screen. `axe` leaves such text open, so near-black text on
   black used to pass.
@@ -81,8 +84,8 @@ All notable changes to this project are documented here. The format follows
 - A button half under the field of a stuck bar no longer fails `axe` `target-size` (hard): scrolling clears it. One that stays covered wherever a person
   can scroll still fails.
 - **Blocks on a wide foldable held like a book**: `trinh-tu` puts the steps on one half and the current step on the other, `bieu-do` gives each half a column
-  of cards. Twenty controls used to sit on the crease. The chart of `thanh-ben` stays at the newest hour when the phone turns, and `nha-minh` lets its top
-  bar go on screens up to 512 px high.
+  of cards. Twenty controls used to sit on the crease. The chart of `thanh-ben` stays at the newest hour when the phone turns or the window is dragged to
+  another size, and `nha-minh` lets its top bar go on screens up to 512 px high.
 - `kinh` with a color theme, more contrast and the reduce-transparency switch: menus keep the strong border. It was as faint as 1.4:1.
 - `gio-hang` with `data-dk-xa` and the reader's text at 200%: the total moves below the items. It used to cover their names, squeezed to 0 px.
 - `image-density`: an address with a comma in `srcset`; a state limited to widths other than the default ones; backgrounds at `100%` and the poster of a

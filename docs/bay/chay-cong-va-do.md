@@ -14,6 +14,6 @@
   - Hơn mười nhánh có trình duyệt chạy cùng lúc làm Windows tạo tiến trình chậm gấp 20 lần (`cmd /c exit` 0,35 s thay vì 0,02 s) trong khi CPU chỉ 25%: test đỏ giả, cổng một trang mất ba phút. Đo bằng chính phép này trước khi kết luận cổng treo; dùng CI Linux làm máy kiểm.
 - **Nhiều trình duyệt cùng lúc (26/12/2026):**
   - Một trình duyệt chỉ dùng một lõi cho tiến trình chính của nó, nên quá bốn trang một trình duyệt là các trang chờ nhau. Trên 24 lõi, 12 trang chia ba trình duyệt là điểm tốt nhất; 24 trang chậm hơn 12.
-  - Trình duyệt sập giữa lượt: lỗi của trang (`net::ERR_ABORTED`, "Target closed") tới **trước** sự kiện ngắt kết nối, nên đừng tin `isConnected()` ngay lúc đó. Mở thử một context cũng chưa đủ (27/12/2026): trình duyệt đang tắt vẫn mở được thêm một lúc, và test đỏ 3 trên 24 lượt khi máy bận. Nay lời lỗi nói trang bị cắt ngang là đo lại một mình, có ghi chú, khỏi cần biết trình duyệt còn sống hay không; lời khác mới mở thử.
+  - Trình duyệt sập giữa lượt: lỗi của trang (`net::ERR_ABORTED`, "Target closed") tới **trước** sự kiện ngắt kết nối, nên đừng tin `isConnected()` ngay lúc đó. Mở thử một context cũng chưa đủ (27/12/2026): trình duyệt đang tắt vẫn mở được thêm một lúc, và test đỏ 3 trên 24 lượt khi máy bận. Nay `w.cut()` hỏi chính trang đó, và mỗi lần đo lại dùng một trình duyệt mới (28/12/2026).
   - Bước thao tác hết giờ khi đo chung cũng được thử lại một mình; sáu hướng của một khối hỏng cùng một bước thì chỉ thử lại một.
   - Muốn dựng lại cảnh sập: CDP `Browser.crash` (`test/check-crash.test.ts`).

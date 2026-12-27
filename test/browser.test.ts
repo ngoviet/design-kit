@@ -57,6 +57,16 @@ describe("browserPool", () => {
     expect(started.map((b) => b.closed)).toEqual([0, 1, 1]);
   });
 
+  it("closes only the browsers its own page has used: the pages of the others go on (27/12/2026)", async () => {
+    const [main, spare] = [fake("main"), fake("spare")];
+    const pool = browserPool(asBrowser(main), 8, async () => asBrowser(spare));
+    await contextOf(pool.of(0));
+    const held = pool.of(4);
+    await contextOf(held);
+    await held.close();
+    expect([main.closed, spare.closed]).toEqual([0, 1]);
+  });
+
   it("falls back to the first browser when another one does not start", async () => {
     const main = fake("main");
     const pool = browserPool(asBrowser(main), 8, async () => Promise.reject(new Error("out of memory")));
