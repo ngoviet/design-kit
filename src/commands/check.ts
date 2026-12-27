@@ -1245,7 +1245,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   if (!Number.isInteger(touchMin) || touchMin < 0 || touchMin > 200) fail("--touch must be a whole number of px from 0 to 200", "VALIDATION_ERROR");
   let schemes = listFlag(p, "schemes") ?? ["light", "dark"];
   if (schemes.some((s) => s !== "light" && s !== "dark")) fail("--schemes: light and/or dark", "VALIDATION_ERROR");
-  const queries = listFlag(p, "query") ?? [""];
+  // "?dk=dem" như chép từ thanh địa chỉ: để nguyên thì thành "??dk=dem", trang không nhận ra và lượt đo là trang mặc định.
+  const queries = (listFlag(p, "query") ?? [""]).map((q) => q.replace(/^\?/, ""));
   const focusStops = Number(p.str("focus") ?? 15);
   if (!Number.isInteger(focusStops) || focusStops < 0) fail("--focus must be a whole number", "VALIDATION_ERROR");
   if (!/^[1-8]$/.test(p.str("jobs") ?? "3")) fail("--jobs must be 1 to 8", "VALIDATION_ERROR");

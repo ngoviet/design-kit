@@ -33,6 +33,14 @@ describe("pause and reveal: cases from the independent review", () => {
   }, 120_000);
 });
 
+describe("--query", () => {
+  it("copied from the address bar with its question mark opens the same page as without it (26/12/2026)", async () => {
+    const { out } = await run(["check", "test/fixtures/o-an.html", ...FAST, "--full", "--query", "?mo=1"]);
+    expect(out).toContain("o-an.html?mo=1");
+    expect(out).not.toContain("??");
+  }, 60_000);
+});
+
 describe("waivers (N8)", () => {
   const f = (gate: "hard" | "soft", check: string, where: string) => ({ gate, check, where });
   const reports = () => [
