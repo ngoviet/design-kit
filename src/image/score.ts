@@ -259,7 +259,9 @@ export function scoreImage(m: Measures): Scored {
     const own16 = !!m.frames?.includes(16);
     const l16 = n > 16 && !m.appIcon && !own16 ? lossAt(m, 16)?.share : undefined;
     if (own16 && n > 16) notes.push(`the file holds ${m.frames!.join(", ")} px frames; only the largest was measured: look at the 16 px one yourself`);
-    dim("small", 0.5 * lossCredit(ln, 0.3) + 0.5 * lossCredit(l16 ?? ln, 0.5), `outline in detail finer than 1 px: ${pct(ln ?? 0)} at ${n} px${l16 !== undefined ? `, ${pct(l16)} at 16 px` : ""} (Lucide: 99% under 1%); stroke or shape thickness ${r1(m.stroke ?? 0)} px at ${n} px`);
+    // Ảnh điểm nhỏ hơn bốn lần cỡ gốc thì không đo được: không chấm, như logo ở trên. Từng được 100 điểm và ghi "0%".
+    if (ln === undefined && l16 === undefined) notes.push(`small: outline in detail finer than 1 px: not measured at ${n} px (the file is only ${Math.min(m.nw, m.nh)} px across)`);
+    else dim("small", 0.5 * lossCredit(ln ?? l16, 0.3) + 0.5 * lossCredit(l16 ?? ln, 0.5), `outline in detail finer than 1 px: ${ln === undefined ? "not measured" : pct(ln)} at ${n} px${l16 !== undefined ? `, ${pct(l16)} at 16 px` : ""} (Lucide: 99% under 1%); stroke or shape thickness ${r1(m.stroke ?? 0)} px at ${n} px`);
     if ((ln ?? 0) >= 0.5) hard("small-size", `${pct(ln!)} of the outline is detail finer than 1 px at the icon's own size (${n} px): it renders as grey fuzz. Strokes ≥ 1 px at ${n} px (Material: 2 px at 24)`);
     else if ((ln ?? 0) >= 0.05) soft("small-size", `${pct(ln!)} of the outline is detail finer than 1 px at ${n} px (stroke ${r1(m.stroke ?? 0)} px; Lucide icons: 99% under 1%): thin parts turn grey`);
     else if ((l16 ?? 0) >= 0.15) soft("small-size", `${pct(l16!)} of the outline is detail finer than 1 px at 16 px${(m.stroke ?? 0) < 3 ? ` (stroke ${r1(((m.stroke ?? 0) * 16) / n)} px there)` : ""}: draw a 16 px variant, or thicken strokes and widen gaps`);

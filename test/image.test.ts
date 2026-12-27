@@ -202,6 +202,11 @@ describe("scoreImage", () => {
     expect(s.score).toBe(100);
     expect(s.findings).toEqual([]);
   });
+  it("an icon too small to be measured gets no score for thin strokes, not a full one (26/12/2026: a 180 px app icon read 0% at 48 px)", () => {
+    const s = scoreImage(base({ format: "png", vector: false, nw: 180, nh: 180, native: 48, appIcon: true }));
+    expect(s.dims.map((d) => d.id)).not.toContain("small");
+    expect(s.notes).toContain("small: outline in detail finer than 1 px: not measured at 48 px (the file is only 180 px across)");
+  });
   it("script in an SVG is hard and caps the score at 49", () => {
     const s = scoreImage(base({ svg: { ...base({}).svg!, scripts: 1, handlers: ["onload"] } }));
     expect(s.findings.find((f) => f.check === "svg-unsafe")?.gate).toBe("hard");
