@@ -1704,7 +1704,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         for (const z of given) {
           const at = `light/${z.w}x${z.h}`;
           extras.push(extra(["tv-text", "tv-safe", "tv-nav"], at, async () => {
-            for (const h of await tvPass(tvBrowser, url, z, r.deps)) add(r, "soft", h.check, h.where, h.detail, at);
+            for (const h of await tvPass(tvBrowser, url, z, r.deps, (n) => void (r.notes.includes(n) || r.notes.push(n)))) add(r, "soft", h.check, h.where, h.detail, at);
           }));
         }
         const z = given.at(-1)!;

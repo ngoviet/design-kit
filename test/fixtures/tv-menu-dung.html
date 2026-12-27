@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>TV: phím Xuống mở menu, nhưng nút bên cạnh vẫn dẫn được xuống dòng kế</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 6vh 6vw; font: 400 1.5rem/1.5 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+h1 { font-size: 2rem; margin: 0 0 1rem; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 0; }
+li b { width: 8em; font-weight: 400; }
+.neo { position: relative; }
+button { font: inherit; padding: 0.25rem 1rem; border: 2px solid #555; border-radius: 0.5rem; background: #eee; color: #1a1a1a; }
+/* Mở ra sát bên phải nút, đè lên nút "Xem": menu còn mở thì phím phải rơi vào menu. */
+[role="menu"] { position: absolute; left: 100%; top: 0; z-index: 2; display: grid; width: 12em; gap: 0.25rem; padding: 0.5rem; background: #fff; border: 2px solid #555; }
+[role="menu"][hidden] { display: none; }
+:focus-visible { outline: 4px solid #1d4ed8; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thiết bị trong nhà</h1>
+  <p><button type="button" id="lam-moi">Làm mới</button></p>
+  <ul>
+    <li><b>Camera cổng</b><span class="neo"><button type="button" id="cam" aria-haspopup="menu" aria-expanded="false" aria-label="Thao tác với Camera cổng">Thao tác</button></span><button type="button" id="cam-xem" aria-label="Xem Camera cổng">Xem</button></li>
+    <li><b>TV phòng khách</b><span class="neo"><button type="button" id="tv" aria-haspopup="menu" aria-expanded="false" aria-label="Thao tác với TV phòng khách">Thao tác</button></span><button type="button" id="tv-xem" aria-label="Xem TV phòng khách">Xem</button></li>
+  </ul>
+</main>
+<script>
+// Menu theo ARIA APG: Xuống trên nút thì mở, mũi tên đi trong menu và quay vòng, Esc đóng. Trái, phải bị giữ lại (dành cho menu con).
+for (const nut of document.querySelectorAll('[aria-haspopup="menu"]')) {
+  const m = document.createElement("div");
+  m.setAttribute("role", "menu");
+  m.setAttribute("aria-label", nut.getAttribute("aria-label"));
+  m.hidden = true;
+  m.innerHTML = '<button type="button" role="menuitem" tabindex="-1">Đổi tên</button><button type="button" role="menuitem" tabindex="-1">Khởi động lại</button>';
+  nut.after(m);
+  const muc = [...m.children];
+  const dat = (mo) => { m.hidden = !mo; nut.setAttribute("aria-expanded", String(mo)); (mo ? muc[0] : nut).focus(); };
+  nut.addEventListener("click", () => dat(m.hidden));
+  nut.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); dat(true); } });
+  m.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") dat(false);
+    if (!e.key.startsWith("Arrow")) return;
+    e.preventDefault();
+    const buoc = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (buoc) muc[(muc.indexOf(document.activeElement) + buoc + muc.length) % muc.length].focus();
+  });
+}
+</script>
+</body>
+</html>
