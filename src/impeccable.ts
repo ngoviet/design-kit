@@ -1,7 +1,6 @@
 import { type ChildProcess, type ChildProcessByStdio, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { readdir, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Readable } from "node:stream";
@@ -142,11 +141,89 @@ export const ENGINE_MS: readonly number[] = [30_000, 60_000, 120_000];
 /** Engine đã thoát: đợi ngần này cho phần chữ còn trong ống. */
 const DRAIN_MS = 2_000;
 
-/** Hồ sơ trình duyệt mà engine bị tắt không kịp xoá: 20 MB mỗi lần. Trình duyệt vừa bị giết còn giữ tệp một lúc. */
-async function dropProfile(pid: number): Promise<void> {
-  for (const d of await readdir(tmpdir()).catch(() => [])) {
-    if (d.startsWith(`impeccable_dev_chrome_profile-${pid}-`)) await rm(join(tmpdir(), d), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => undefined);
+/**
+ * Dọn những gì engine bị tắt bỏ lại: hồ sơ trình duyệt (20 MB mỗi lần), và trên Windows cả chính trình duyệt đó. Engine chết rồi thì chỉ còn hồ sơ dẫn tới nó, vì địa
+ * chỉ gỡ lỗi nằm trong đó. `taskkill /T` thì sót những cái vừa mở: 17 trên 240 lần tắt lúc máy bận (27/12/2026).
+ *
+ * Chạy trong một tiến trình node riêng (`sweepUp`): chỉ dùng tham số và biến có sẵn của node.
+ */
+async function sweep(fs: typeof import("node:fs/promises"), tmp: string, at: number, engines: number[]): Promise<void> {
+  const sleep = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms));
+  /** Hỏi lại nửa giây một lần, nhiều nhất năm phút: máy quá tải thì có trình duyệt hai phút rưỡi sau khi mở mới ghi địa chỉ. */
+  const until = async (done: () => Promise<boolean> | boolean): Promise<boolean> => {
+    for (const end = Date.now() + 300_000; Date.now() < end; await sleep(500)) if (await done()) return true;
+    return false;
+  };
+  /** Nhờ trình duyệt ở địa chỉ này tự đóng. Trả về mã tiến trình của nó. */
+  const close = (url: string): Promise<number | undefined> =>
+    new Promise((ok) => {
+      const ws = new WebSocket(url);
+      setTimeout(ok, 60_000);
+      ws.addEventListener("error", () => ok(undefined)); // không còn ai ở đó
+      ws.addEventListener("open", () => ws.send('{"id":1,"method":"SystemInfo.getProcessInfo"}'));
+      ws.addEventListener("message", (m) => {
+        const { result } = JSON.parse(String(m.data)) as { result?: { processInfo?: Array<{ type: string; id: number }> } };
+        if (!result?.processInfo) return;
+        ws.send('{"id":2,"method":"Browser.close"}');
+        ok(result.processInfo.find((p) => p.type === "browser")?.id);
+      });
+    });
+  const signal = (pid: number, name: "SIGKILL" | 0): boolean => {
+    try {
+      return process.kill(pid, name);
+    } catch {
+      return false; // tắt rồi
+    }
+  };
+  const clean = async (dir: string): Promise<void> => {
+    let url: string | undefined;
+    // Trình duyệt vừa mở thì chưa ghi địa chỉ. Xoá hồ sơ lúc này là mất luôn đường tìm ra nó.
+    await until(async () => {
+      const [, port, path] = /^(\d+)\s+(\/\S+)/.exec(await fs.readFile(`${dir}/DevToolsActivePort`, "utf8").catch(() => "")) ?? [];
+      if (path) url = `ws://127.0.0.1:${port}${path}`;
+      return !!path || process.platform !== "win32";
+    });
+    // Đợi nó tắt hẳn rồi mới xoá, không thì nó ghi thêm tệp. Đừng giết thẳng: Windows giữ tệp của nó thêm từ sáu giây tới hơn nửa phút.
+    const browser = url && (await close(url));
+    if (browser && !(await until(() => !signal(browser, 0)))) signal(browser, "SIGKILL");
+    // Đừng dùng `maxRetries` của `rm`: nó thử lại ở từng tầng thư mục, gặp tệp đang bị giữ thì mất nhiều phút.
+    await until(() => fs.rm(dir, { recursive: true, force: true }).then(() => true, () => false));
+  };
+  // Nhìn hai lần: engine chết đúng lúc đang tạo hồ sơ thì thư mục hiện ra sau.
+  for (const wait of [0, 10_000]) {
+    await sleep(wait);
+    // impeccable_dev_chrome_profile-<mã tiến trình của engine>-<lúc tạo, nano giây>-0. Tạo sau lúc tắt là của một engine khác, mang lại đúng mã đó.
+    const left = (await fs.readdir(tmp)).filter((d) => {
+      const [name, pid, ns] = d.split("-");
+      return name === "impeccable_dev_chrome_profile" && engines.includes(Number(pid)) && Number(ns) / 1e6 <= at;
+    });
+    await Promise.all(left.map((d) => clean(`${tmp}/${d}`)));
   }
+}
+
+/**
+ * Giao việc dọn cho một tiến trình node khác: cổng khỏi đợi, mà cổng thoát rồi thì nó vẫn làm nốt. Phải `detached`, không thì trên Windows nó tắt theo cổng; và
+ * đứng ở thư mục khác, không thì nó giữ thư mục người dùng đang làm việc.
+ */
+function sweepUp(engines: number[]): void {
+  const args = [tmpdir(), Date.now() + 100, engines].map((a) => JSON.stringify(a)).join(", ");
+  const code = `import("node:fs/promises").then((fs) => (${sweep.toString()})(fs, ${args})).finally(() => process.exit())`;
+  // NODE_OPTIONS là của cổng: `--inspect-brk` thì tiến trình này đứng đợi mãi.
+  spawn(process.execPath, ["-e", code], { cwd: tmpdir(), detached: true, windowsHide: true, stdio: "ignore", env: { ...process.env, NODE_OPTIONS: "" } })
+    .on("error", () => undefined)
+    .unref();
+}
+
+/** Giết engine, và ngoài Windows thì cả nhóm tiến trình của nó, gồm trình duyệt. Trả về mã tiến trình để dọn tiếp. */
+function kill(child: ChildProcess): number[] {
+  if (child.pid === undefined) return [];
+  try {
+    if (process.platform === "win32") child.kill();
+    else process.kill(-child.pid, "SIGKILL"); // engine được mở với `detached`
+  } catch {
+    /* cả nhóm đã tắt */
+  }
+  return [child.pid];
 }
 
 /** Tắt engine cùng trình duyệt nó mở. Chỉ giết engine thì trình duyệt ở lại, và vẫn giữ ống ra của nó. */
@@ -154,25 +231,12 @@ function stopEngine(child: ChildProcess): void {
   child.stdout?.destroy();
   child.stderr?.destroy();
   child.unref();
-  const { pid } = child;
-  if (pid === undefined) return;
-  if (process.platform === "win32") {
-    // Engine đã thoát thì mã tiến trình của nó có thể đã thuộc về chương trình khác.
-    if (child.exitCode !== null || child.signalCode !== null) return;
-    spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }).on("error", () => child.kill()).on("exit", () => void dropProfile(pid));
-    return;
-  }
-  try {
-    process.kill(-pid, "SIGKILL"); // cả nhóm tiến trình: engine được mở với `detached`
-  } catch {
-    /* cả nhóm đã tắt */
-  }
-  void dropProfile(pid);
+  sweepUp(kill(child));
 }
 
 /** Engine đang chạy. Nhóm riêng thì Ctrl+C ở terminal không tới nó: cổng thoát thì tắt giúp. */
 const running = new Set<ChildProcess>();
-const stopAll = (): void => running.forEach(stopEngine);
+const stopAll = (): void => sweepUp([...running].flatMap(kill));
 
 export interface EngineResult {
   findings?: ImpFinding[];

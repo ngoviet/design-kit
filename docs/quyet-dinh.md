@@ -573,6 +573,10 @@ Tiến trình chính của Edge chỉ dùng một lõi, nên mở thêm trang tr
   mở trang là 45; trên bốn nhân hạ xuống 6 giây cũng không cắt nhầm trang nào trong 103 trang của hướng Nét.
   Thử rồi bỏ: cho engine quét lần lượt từng khổ thay vì ba khổ một lúc. Nó vẫn kẹt như vậy (8 trên 480 lượt so với 5 trên 360), mà 42 trang mất 126 giây thay vì 121 trên 24 nhân,
   238 thay vì 187 trên bốn nhân.
+  Trang rất lớn không phải trang im (28/12/2026): giữ hạn 60 giây và chia phép đo lâu nhất thành quãng, thay vì nâng hạn. Nâng hạn thì trang treo thật cũng phải đợi lâu hơn, mà trang lớn
+  hơn nữa vẫn bị cắt nhầm.
+- **Engine bị tắt thì dọn bằng một tiến trình riêng** (28/12/2026). `taskkill /T` sót 17 trên 240 lần lúc máy bận, mỗi lần bỏ lại một Chrome và 20 MB; dọn ngay trong cổng thì mất việc khi
+  cổng thoát (có lần còn 30 trình duyệt, 64 thư mục). Nay hai lượt 96 lần tắt với máy bận hết 24 nhân, và sáu lần cho cổng thoát khi 12 engine đang chạy: không sót cái nào.
 - **Trang tiếng Việt nhận bằng chữ nào, không bằng có dấu hay không** (`lang`, 27/12/2026): từ ba đoạn có dấu, rồi hoặc một phần tư số đoạn có dấu khác nhau mang chữ chỉ tiếng Việt có
   (`ơ`, `ư`, Ạ–ỹ) cùng 45% số từ có dấu, hoặc một phần tư số từ viết thường khác nhau mang chữ đó. Không tính giá tiền, mã nguồn, dòng chỉ có tên riêng; nhãn lặp tính một lần. Đo trên
   21 khối và 28 trang thật (12 trang Việt, 16 trang tiếng khác viết về Việt Nam hay nước họ): đúng hết, trừ tiếng Yoruba và Igbo, như 0.6.1. Từ viết thường tách rõ nhất: tiếng khác nhiều
