@@ -345,6 +345,14 @@ describe("plugin hook: what counts as a check, and blocking once (22/12/2026)", 
     expect(stop(d, L, s)).toBe("");
   });
 
+  it("a page already staged with git add still counts, a deleted one does not (26/12/2026)", () => {
+    const d = repo("a.html", "bo.html");
+    put(join(d, "a.html"), "<p>mới</p>");
+    for (const a of [["add", "a.html"], ["rm", "-q", "bo.html"]]) expect(spawnSync("git", a, { cwd: d }).status).toBe(0);
+    const reason = stop(d, [user("sửa trang bằng lệnh", T)]);
+    expect(reason).toContain("a.html");
+    expect(reason).not.toContain("bo.html");
+  });
   it("H2, H6: a page only git sees is named once until a check covers it, and not as this session's edit", () => {
     const d = repo("a.html");
     const s = sid();
