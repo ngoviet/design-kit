@@ -79,6 +79,26 @@ describe("browserPool", () => {
   });
 });
 
+it("asks for a browser that is not installed once, for one that did not start every time (28/12/2026)", async () => {
+  // Mỗi lần hỏi kênh không có trên máy, Playwright để lại hai thư mục rỗng trong thư mục tạm, mà cổng mở nhiều trình duyệt.
+  const { chromium } = await import("playwright-core");
+  const asked: string[] = [];
+  const launch = vi.spyOn(chromium, "launch").mockImplementation(async (o) => {
+    asked.push(o?.channel ?? "playwright");
+    if (o?.channel === "msedge") throw new Error("browserType.launch: Chromium distribution 'msedge' is not found at /opt/microsoft/msedge/msedge");
+    if (o?.channel === "chrome") throw new Error("browserType.launch: Target page, context or browser has been closed");
+    return { on: () => undefined, close: async () => undefined } as unknown as Browser;
+  });
+  try {
+    vi.resetModules(); // bản mới của browser.ts: sổ kênh thiếu không lẫn sang test khác
+    const { launchBrowser: open } = await import("../src/browser.js");
+    for (let i = 0; i < 2; i++) await open({});
+  } finally {
+    launch.mockRestore();
+  }
+  expect(asked).toEqual(["msedge", "chrome", "playwright", "chrome", "playwright"]);
+});
+
 // Cổng thấy trình duyệt tắt thì mở cái khác rồi đo lại. Playwright gặp SIGTERM, SIGHUP chỉ đóng trình duyệt chứ không thoát, nên `kill` từng không dừng được cổng.
 describe("a run that is told to stop", () => {
   const dir = join(root, ".design-kit", "test", "dung-cong");
