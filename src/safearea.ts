@@ -39,7 +39,9 @@ export async function safeInsetPass(ctx: BrowserContext, page: Page, width: numb
       [SIDEWAYS, height, width, " held sideways"],
     ] as const) {
       await page.setViewportSize({ width: w, height: h });
-      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: ins.top, right: ins.right, bottom: ins.bottom, left: ins.left } });
+      // Kèm mức lớn nhất: bỏ trống thì env(safe-area-max-inset-*) (Chrome 135) về 0 và trang chừa đúng theo nó bị báo.
+      const max = { topMax: ins.top, rightMax: ins.right, bottomMax: ins.bottom, leftMax: ins.left };
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: ins.top, right: ins.right, bottom: ins.bottom, left: ins.left, ...max } });
       const edges: Edges = { ...ins, frac: false, ok: "data-safe-ok" };
       // Đầu trang, rồi cuộn một màn: thanh dính chỉ dính sau khi cuộn.
       for (const y of [0, h]) {

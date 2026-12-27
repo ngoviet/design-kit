@@ -27,7 +27,7 @@ import { TV_ARGS, tvPass } from "../tv.js";
 import { hoverOnlyPass } from "../hover.js";
 import { glassPass } from "../glass.js";
 import { coversNotch, safeInsetPass } from "../safearea.js";
-import { foldPass } from "../fold.js";
+import { FOLD_SIZES, foldAt, foldPass } from "../fold.js";
 import { probeCss, probePaste } from "../csscheck.js";
 import { stressPass } from "../stress.js";
 import { probeBreakpoints, sweepAround } from "../breakpoints.js";
@@ -68,7 +68,7 @@ flags[29]:
   --waivers <file.json>: soft findings reviewed as fine, each with a reason (default .design-kit/waivers.json when it exists); listed under "waived", never hidden; --no-waivers ignores the file
   --no-waivers: show every finding, ignoring the waivers file
   --no-cache: measure every page again (and refresh the cache); by default a local page whose every loaded file is unchanged since its last check (same flags, same design-kit, axe, Impeccable and browser) reuses that result, and the output says how many
-  --sweep: also check horizontal overflow, text painted over, stuck bars (and line length from 1536px) at ${SWEEP_SIZES.length} more sizes from 320 to 7680 px wide (4K, 5K and 8K at 100% scaling, 4K on its side, a 1080x1920 kiosk, 5120x1440), with 320x256 (WCAG reflow), 360x400 (a flip phone's cover screen), 568x320 (a small phone on its side), 640x360 (a 1280x720 screen zoomed to 200%) and 844x390, and one pixel to each side of the page's own @media breakpoints, on the open page; about 0.3 s per size
+  --sweep: also check horizontal overflow, text painted over, stuck bars (and line length from 1536px) at ${SWEEP_SIZES.length} more sizes from 320 to 7680 px wide (4K, 5K and 8K at 100% scaling, 4K on its side, a 1080x1920 kiosk, 5120x1440), with 320x256 (WCAG reflow), 360x400 (a flip phone's cover screen), 568x320 (a small phone on its side), 640x360 (a 1280x720 screen zoomed to 200%), 844x390, 669x867 and 951x585 (a wide foldable), 960x480 and 1024x600 (wall panels), and one pixel to each side of the page's own @media breakpoints, on the open page; about 0.3 s per size
   --fresh: load the page again for every width and color scheme (default: load once, resize and switch scheme in place, verified against one fresh load per page and redone fresh when the layout differs)
   --recheck <id,id>: measure again only the pages, states and sizes of these findings (ids from the last run of the same pages) and say which are fixed
   --limit <n>: findings to show (default 25)
@@ -592,7 +592,7 @@ async function movedTo(e: unknown, moved: () => Moved | undefined): Promise<Move
 }
 
 /** Một phép đo phụ hỏng (CDP, trang tự điều hướng) thì ghi chỗ chưa đo, không làm hỏng cả lượt kiểm. `at`: lần vẽ, như cột `renders`. */
-async function optional(r: PageReport, checks: CheckId | CheckId[], at: string, fn: () => Promise<void>): Promise<void> {
+async function optional(r: PageReport, checks: CheckId | CheckId[], at: string | string[], fn: () => Promise<void>): Promise<void> {
   const list = [checks].flat();
   try {
     await fn();
@@ -600,7 +600,7 @@ async function optional(r: PageReport, checks: CheckId | CheckId[], at: string, 
   } catch (e) {
     // Trang vừa tự chuyển đi: đo lại cả trang (runJob). Chuyển muộn thì phần đã đo vẫn là của trang này, chỉ phần còn lại chưa đo.
     if (r.moved && r.moved.after <= EARLY_MOVE_MS) throw e;
-    gap(r, list.map((c) => [c, at]), r.moved ? `the page went to ${shortUrl(r.moved.to)} by itself` : (e as Error).message.split("\n")[0]!);
+    gap(r, list.flatMap((c) => [at].flat().map((a): [CheckId, string] => [c, a])), r.moved ? `the page went to ${shortUrl(r.moved.to)} by itself` : (e as Error).message.split("\n")[0]!);
   }
 }
 
@@ -1662,7 +1662,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       if (r.off) return;
       if (!lost && !r.seen.size) lost = [...r.findings.values()].some((f) => f.check === "steps") ? "its steps could not be done at any size" : "the page shows nothing";
       // Các lượt nạp phụ, mỗi lượt một ngữ cảnh riêng: nợ những phép đo nào ở lần vẽ nào, và cách chạy.
-      const extra = (checks: CheckId[], at: string, fn: () => Promise<void>): Extra => ({ owed: checks.map((c) => [c, at]), run: () => optional(r, checks, at, fn) });
+      const extra = (checks: CheckId[], at: string | string[], fn: () => Promise<void>): Extra => ({ owed: checks.flatMap((c) => [at].flat().map((a): [CheckId, string] => [c, a])), run: () => optional(r, checks, at, fn) });
       const extras: Extra[] = touch.map((t) => ({ owed: touchOwed(t), run: () => touchPass(browser, url, t, state?.do, r) }));
       if (!state && !p.bool("no-density")) {
         // Mật độ 2 và 1,25: mỗi mật độ một lần nạp; trạng thái sau thao tác thì tính từ srcset trong measureRender.
@@ -1676,9 +1676,9 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           }));
         }
       }
-      // Máy gập mở nửa chừng (hồ sơ devices): hai lần nạp, nếp dọc rồi nếp ngang.
+      // Máy gập mở nửa chừng (hồ sơ devices): mỗi khổ gập một lần nạp.
       if (!state && wantFold) {
-        extras.push(extra(["fold"], "fold/750x832", async () => {
+        extras.push(extra(["fold"], FOLD_SIZES.map(foldAt), async () => {
           const f = await foldPass(browser, url, r.deps);
           for (const h of f.findings) add(r, "soft", "fold", h.where, h.detail, h.at);
           if (f.lines) r.foldLines = f.lines;

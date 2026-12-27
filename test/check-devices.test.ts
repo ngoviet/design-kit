@@ -25,11 +25,11 @@ describe("sizes", () => {
     expect(SWEEP_SIZES).toContainEqual({ w: 640, h: 360 });
     expect(SWEEP_SIZES).toContainEqual({ w: 844, h: 390 });
     // Khổ phổ biến còn sót (StatCounter 11/2026) và hai đầu: WCAG 320×256, màn ngoài máy gập vỏ sò, kiosk dọc, 32:9
-    for (const s of ["375x667", "360x400", "800x1280", "1440x900", "1470x956", "1920x1200", "1080x1920", "320x256", "5120x1440", "500x495"]) {
+    for (const s of ["375x667", "360x400", "800x1280", "1440x900", "1470x956", "1920x1200", "1080x1920", "320x256", "5120x1440", "500x495", "669x867", "951x585", "960x480", "1024x600"]) {
       expect(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).toContain(s);
     }
-    expect(SWEEP_SIZES).toHaveLength(32);
-    expect(new Set(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).size).toBe(32);
+    expect(SWEEP_SIZES).toHaveLength(36);
+    expect(new Set(SWEEP_SIZES.map((z) => `${z.w}x${z.h}`)).size).toBe(36);
     expect([...SWEEP_SIZES].sort((x, y) => x.w - y.w || x.h - y.h)).toEqual(SWEEP_SIZES);
   });
   it("Impeccable scans a width at one height whether or not it is the widest of the run (14/12/2026)", () => {
@@ -71,7 +71,7 @@ describe("sizes", () => {
     const d = await run(["check", "test/fixtures/mo-dan.html", "--no-impeccable", "--no-shots", "--no-standalone", "--no-copy", "--no-cache", "--schemes", "light"]);
     expect(d.out).toContain("light × 320/390/1280 px via");
     const p = await check("mo-dan", "--profile", "devices");
-    expect(p).toMatch(/light × 320x568\/390\/480x320\/768x1024\/1280x720\/1920x1080 px \+ 30 swept sizes via/);
+    expect(p).toMatch(/light × 320x568\/390\/480x320\/768x1024\/1280x720\/1920x1080 px \+ 34 swept sizes via/);
     expect(p).toContain("pass: 1 pages");
   }, 120_000);
 });
@@ -141,6 +141,8 @@ describe("safe-inset", () => {
 
   it("passes env(safe-area-inset-*) padding and data-safe-ok; without a phone width the CSS guess stays", async () => {
     expect(rows(await check("tai-tho-dung", "--viewports", "390,1280x720"), "safe-inset")).toEqual([]);
+    // env(safe-area-max-inset-*): CDP để 0 khi chỉ giả lập phần chừa hiện tại, nên trang viết đúng từng bị báo (26/12/2026).
+    expect(rows(await check("tai-tho-toi-da-dung", "--viewports", "390"), "safe-inset")).toEqual([]);
     const wide = await check("tai-tho-sai", "--viewports", "1280x720");
     expect(wide).toMatch(/safe-inset,soft,skipped/);
     expect(rows(wide, "css").join("\n")).toMatch(/safe-area: viewport-fit=cover lets this top bar slide under/);
