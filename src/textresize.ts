@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core";
-import { type ProbeHit, probeCovered, probePage, settleAnimations } from "./probe.js";
+import { newHits, textLost, type TextLost } from "./lost.js";
+import { type ProbeHit, settleAnimations } from "./probe.js";
 import { type NetWatch, settleAfterChange } from "./settle.js";
 
 /**
@@ -174,15 +175,6 @@ export function probeFontUnit(): ProbeHit[] {
   return out;
 }
 
-interface Lost {
-  clip: Set<string>;
-  covered: Set<string>;
-}
-const lostOf = async (page: Page): Promise<{ clip: ProbeHit[]; covered: ProbeHit[] }> => ({
-  clip: (await page.evaluate(probePage)).textClip,
-  covered: await page.evaluate(probeCovered),
-});
-const keys = (l: { clip: ProbeHit[]; covered: ProbeHit[] }): Lost => ({ clip: new Set(l.clip.map((h) => h.where)), covered: new Set(l.covered.map((h) => h.where)) });
 const CAP = 4;
 
 /**
@@ -212,10 +204,10 @@ function finishAnimations(): void {
 }
 
 /** Giữ các phát hiện mới (không có trước khi đổi). */
-function fresh(check: "text-zoom" | "text-spacing", before: Lost, after: { clip: ProbeHit[]; covered: ProbeHit[] }, why: string): ResizeFinding[] {
+function fresh(check: "text-zoom" | "text-spacing", before: TextLost, after: TextLost, why: string): ResizeFinding[] {
   const list = [
-    ...after.clip.filter((h) => !before.clip.has(h.where)).map((h) => ({ where: h.where, detail: `text cut off ${why}: ${h.value}` })),
-    ...after.covered.filter((h) => !before.covered.has(h.where)).map((h) => ({ where: h.where, detail: `text ${why} is ${h.value}` })),
+    ...newHits(after.clip, before.clip, (h) => h.where).map((h) => ({ where: h.where, detail: `text cut off ${why}: ${h.value}` })),
+    ...newHits(after.covered, before.covered, (h) => h.where).map((h) => ({ where: h.where, detail: `text ${why} is ${h.value}` })),
   ];
   const shown: ResizeFinding[] = list.slice(0, CAP).map((x) => ({ check, ...x }));
   if (list.length > CAP) shown.push({ check, where: `+${list.length - CAP} more`, detail: `more text lost ${why}` });
@@ -227,11 +219,11 @@ function fresh(check: "text-zoom" | "text-spacing", before: Lost, after: { clip:
  * ResizeObserver có thể đã phản ứng.
  */
 export async function spacingPass(page: Page, net: NetWatch): Promise<ResizeFinding[]> {
-  const before = keys(await lostOf(page));
+  const before = await textLost(page);
   try {
     await page.evaluate(toggleSpacing, true);
     await settleText(page, net);
-    return fresh("text-spacing", before, await lostOf(page), "when a reader spaces it out (WCAG 1.4.12)");
+    return fresh("text-spacing", before, await textLost(page), "when a reader spaces it out (WCAG 1.4.12)");
   } finally {
     await page.evaluate(toggleSpacing, false);
     await settleText(page, net);
@@ -247,7 +239,7 @@ export async function zoomPass(page: Page, net: NetWatch, lossOnly = false): Pro
   const set = (standard: number, fixed: number): Promise<unknown> => cdp.send("Page.setFontSizes", { fontSizes: { standard, fixed } });
   const out: ResizeFinding[] = [];
   await page.evaluate(rememberText);
-  const before = keys(await lostOf(page));
+  const before = await textLost(page);
   const base = await page.evaluate(pageOverflow);
   const scale = await page.evaluate(textScaleState);
   try {
@@ -275,7 +267,7 @@ export async function zoomPass(page: Page, net: NetWatch, lossOnly = false): Pro
     if (rows.length > 3) out.push({ check: "text-zoom", where: `+${rows.length - 3} more`, detail: "more text that does not follow the reader's font size" });
     const o = await page.evaluate(pageOverflow);
     if (o.s > o.c + 1 && base.s <= base.c + 1) out.push({ check: "text-zoom", where: "page", detail: `page is ${o.s}px wide in a ${o.c}px screen with the reader's font size at 200%` });
-    out.push(...fresh("text-zoom", before, await lostOf(page), "with the reader's font size at 200%"));
+    out.push(...fresh("text-zoom", before, await textLost(page), "with the reader's font size at 200%"));
   } finally {
     await set(16, 13).catch(() => undefined);
     await cdp.detach().catch(() => undefined);

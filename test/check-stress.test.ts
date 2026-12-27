@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AROUND_CAP, probeBreakpoints, sweepAround } from "../src/breakpoints.js";
 import { launchBrowser, startServer, urlFor } from "../src/browser.js";
 import { measurePixelText, pixelContrastPass, PX_BLOCKS } from "../src/pixelcontrast.js";
+import { newHits } from "../src/lost.js";
 import { settleAnimations } from "../src/probe.js";
 import { type NetWatch, settlePage, watchNetwork } from "../src/settle.js";
 import { bigger, FILLER, LONG_WORD, longer, LONGER_BY, pickText, stressPass } from "../src/stress.js";
@@ -406,5 +407,15 @@ describe("contrast-px", () => {
         await close(o);
       }
     }
+  });
+});
+
+describe("text lost after a change", () => {
+  it("counts labels, so a second box with the same label is still news (26/12/2026)", () => {
+    const hit = (where: string) => ({ where, value: "" });
+    const names = (after: string[], before: string[]): string[] => newHits(after.map(hit), before.map(hit), (h) => h.where).map((h) => h.where);
+    expect(names(["p.gia", "p.gia"], ["p.gia"])).toEqual(["p.gia"]);
+    expect(names(["p.gia"], ["p.gia", "p.gia"])).toEqual([]);
+    expect(names(["p.ten", "p.gia"], ["p.gia"])).toEqual(["p.ten"]);
   });
 });
