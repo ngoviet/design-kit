@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
 ### Added
 
 - **Design philosophies that decide something** (`skills/design-kit/reference/philosophies.md`): honest choice and error-proofing always, then one lead
