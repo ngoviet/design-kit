@@ -114,15 +114,54 @@
   --shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-2: 0 16px 40px -14px oklch(0 0 0 / 0.75);
 }
+/* ---- màu cho trình duyệt cũ (chưa có oklch(), color-mix()): sinh bằng node scripts/sinh-tuong-phan.mjs, không sửa tay ---- */
+@supports not (color: oklch(0 0 0)) {
+  [data-dk="kinh"] {
+    --card-border: var(--border); --card-shadow: 0 1px 2px rgba(21, 35, 47, 0.05), 0 12px 28px -20px rgba(21, 35, 47, 0.3);
+    --pop-bg: var(--surface); --bar-bg: var(--surface);
+    --pop-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 0 0 1px rgba(15, 23, 31, 0.12), 0 24px 56px -20px rgba(15, 23, 31, 0.45);
+    --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 0 0 1px rgba(15, 23, 31, 0.12), 0 12px 32px -14px rgba(15, 23, 31, 0.35);
+    --pop-text-2: var(--text); --pop-accent-text: var(--accent-text); --scrim: rgba(21, 35, 47, 0.32); --bg: #f0f5f9; --surface: #fefeff;
+    --surface-2: #e4ecf3; --border: #d0d9e0; --border-strong: #6f7c86; --text: #131d25; --text-2: #44505b; --accent: #0b6aae;
+    --accent-text: #015e9d; --on-accent: #fafcfe; --accent-soft: #d6edfe; --ok: #12673c; --ok-soft: #d9f5e1; --warn: #7f4e13;
+    --warn-soft: #ffeed3; --bad: #ae2732; --bad-soft: #fee9e7; --info: #32579c; --info-soft: #e3edff; --focus: #0b67a9;
+    --shadow-1: 0 1px 2px rgba(21, 35, 47, 0.08); --shadow-2: 0 14px 36px -14px rgba(21, 35, 47, 0.32);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="kinh"]:not([data-theme="light"]) {
+      --card-border: var(--border); --pop-bg: var(--surface); --bar-bg: var(--surface);
+      --pop-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.35), 0 24px 56px -18px rgba(0, 0, 0, 0.75);
+      --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.35), 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+      --scrim: rgba(0, 2, 5, 0.5); --bg: #0a1119; --surface: #151f29; --surface-2: #1f2b38; --border: #323e4c; --border-strong: #738292;
+      --text: #eaeff3; --text-2: #b4c0c8; --accent: #77c8fb; --accent-text: #87cffe; --on-accent: #061523; --accent-soft: #173349; --ok: #71dca2;
+      --ok-soft: #163524; --warn: #f4c471; --warn-soft: #3e2d12; --bad: #fe9e9b; --bad-soft: #4a2323; --info: #a1bdfa; --info-soft: #23304b;
+      --focus: #77c8fb; --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 16px 40px -14px rgba(0, 0, 0, 0.75);
+    }
+  }
+  [data-dk="kinh"][data-theme="dark"] {
+    --card-border: var(--border); --pop-bg: var(--surface); --bar-bg: var(--surface);
+    --pop-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.35), 0 24px 56px -18px rgba(0, 0, 0, 0.75);
+    --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.35), 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+    --scrim: rgba(0, 2, 5, 0.5); --bg: #0a1119; --surface: #151f29; --surface-2: #1f2b38; --border: #323e4c; --border-strong: #738292;
+    --text: #eaeff3; --text-2: #b4c0c8; --accent: #77c8fb; --accent-text: #87cffe; --on-accent: #061523; --accent-soft: #173349; --ok: #71dca2;
+    --ok-soft: #163524; --warn: #f4c471; --warn-soft: #3e2d12; --bad: #fe9e9b; --bad-soft: #4a2323; --info: #a1bdfa; --info-soft: #23304b;
+    --focus: #77c8fb; --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 16px 40px -14px rgba(0, 0, 0, 0.75);
+  }
+}
+/* ---- hết màu cho trình duyệt cũ ---- */
 /* Mặt đặc khi: máy xin bớt trong suốt (chỉ Chrome, Edge nhận), xin tương phản cao, màu ép buộc, người dùng bật "Giảm trong suốt" của app
-   (data-trong-suot="tat" trên <html>, khối chon-mau), hoặc trình duyệt không có backdrop-filter. */
+   (data-trong-suot="tat" trên <html>, khối chon-mau), hoặc trình duyệt không có backdrop-filter hay color-mix(). Bộ chọn lặp [data-dk] để
+   mạnh hơn hai khối tối ở trên: thiếu thì ở bản tối kính vẫn mờ (26/12/2026). */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  [data-dk="kinh"] { --pop-bg: var(--surface); --bar-bg: var(--surface); --pop-blur: none; --bar-blur: none; --pop-border: var(--border); --bar-border: var(--border); }
+  [data-dk="kinh"][data-dk][data-dk] { --pop-bg: var(--surface); --bar-bg: var(--surface); --pop-blur: none; --bar-blur: none; --pop-border: var(--border); --bar-border: var(--border); }
 }
 [data-dk="kinh"][data-trong-suot="tat"][data-trong-suot] { --pop-bg: var(--surface); --bar-bg: var(--surface); --pop-blur: none; --bar-blur: none; --pop-border: var(--border); --bar-border: var(--border); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  [data-dk="kinh"] { --pop-bg: var(--surface); --bar-bg: var(--surface); }
+@supports (not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))) or (not (color: color-mix(in oklab, red, red))) {
+  [data-dk="kinh"][data-dk][data-dk] { --pop-bg: var(--surface); --bar-bg: var(--surface); --pop-blur: none; --bar-blur: none; --pop-border: var(--border); --bar-border: var(--border); }
 }
+/* Khối tương phản cao bên dưới đặt viền lớp nổi đậm lên, nhưng bộ chọn lặp ở trên mạnh hơn nó: đặt lại ở đây. Thiếu thì trang dùng bộ màu riêng
+   (data-chu-de) còn viền menu 1,5:1 đúng lúc người dùng xin rõ hơn (27/12/2026). */
+@media (prefers-contrast: more) { [data-dk="kinh"][data-dk][data-dk] { --pop-border: var(--border-strong); } }
 
 /* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
 @media (prefers-contrast: more) {

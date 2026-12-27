@@ -64,7 +64,7 @@
   --bar-bg: var(--surface); --bar-border: var(--border); --bar-shadow: none; --bar-blur: none;
   /* Chữ phụ và chữ màu nhấn khi nằm trên lớp nổi, thanh: hướng Kính kéo chúng gần màu chữ chính, vì phía sau có thể là ảnh bất kỳ. */
   --pop-text-2: var(--text-2); --pop-accent-text: var(--accent-text);
-  --scrim: oklch(0.15 0.01 250 / 0.55);
+  --scrim: rgba(8, 12, 15, 0.55);
   --page-image: none;            /* lớp vẽ trên --bg của trang: lớp sáng của Kính */
 
   --btn-weight: 600; --btn-shadow: none; --btn-shadow-hover: var(--btn-shadow);

@@ -33,6 +33,25 @@
   --toi-nen-trang: linear-gradient(160deg, var(--surface-2) 0%, var(--bg) 42%, var(--bg-edge) 100%);
 }
 [data-mau="neon"] { --m-nen: #f3fafc; --m-mat: #ffffff; --m-vien: #46617a; --m-chu: #0b1f33; --m-nhan: #067a95; --m-ok: #057a44; --m-info: #1d5fc4; --toi-m-nen: oklch(0.181 0.036 266); --toi-m-mat: oklch(0.213 0.046 264); --toi-m-vien: oklch(0.600 0.050 262); --toi-m-chu: oklch(0.944 0.015 257); --toi-m-nhan: oklch(0.797 0.133 212); --toi-m-ok: oklch(0.780 0.170 150); --toi-m-info: oklch(0.780 0.105 258); }
+/* ---- màu cho trình duyệt cũ (chưa có oklch(), color-mix()): sinh bằng node scripts/sinh-themes.mjs, không sửa tay ---- */
+@supports not (color: oklch(0 0 0)) {
+  [data-dk]:is([data-chu-de="neon"], [data-chu-de="flexoki"], [data-chu-de="gomlam"], [data-chu-de="rosepine"], [data-chu-de="sanchoi"], [data-chu-de="sonmai"], [data-chu-de="hoian"], [data-chu-de="kanagawa"], [data-chu-de="everforest"], [data-chu-de="rochu"], [data-chu-de="catppuccin"], [data-chu-de="muctau"], [data-chu-de="sen"], [data-chu-de="saigon"], [data-chu-de="halong"], [data-chu-de="dracula"], [data-chu-de="timhue"], [data-chu-de="luachin"], [data-chu-de="dongho"], [data-chu-de="tet"]) {
+    --shadow-1: 0 1px 2px rgba(57, 42, 30, 0.1); --shadow-2: 0 10px 28px -12px rgba(57, 42, 30, 0.28);
+    --toi-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45); --toi-shadow-2: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+  }
+  [data-dk][data-chu-de="neon"] {
+    --toi-bg-edge: #060a14; --toi-bg: #0a1122; --toi-surface: #0e182e; --toi-surface-2: #142443; --toi-border: #263454;
+    --toi-border-strong: #70819f; --toi-text: #e6edf7; --toi-text-2: #a3b8d8; --toi-focus: #48d9f3; --toi-accent: #26d3ee;
+    --toi-accent-text: #48d9f3; --toi-on-accent: #060a14; --toi-accent-soft: #02313b; --toi-ok: #56d57b; --toi-ok-soft: #103219;
+    --toi-warn: #f8ac3d; --toi-warn-soft: #402804; --toi-bad: #faa29f; --toi-bad-soft: #44211e; --toi-info: #8db9fa; --toi-info-soft: #1b2b47;
+    --toi-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45); --toi-shadow-2: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+  }
+  [data-mau="neon"] {
+    --toi-m-nen: #0a1122; --toi-m-mat: #0e182e; --toi-m-vien: #70819f; --toi-m-chu: #e6edf7; --toi-m-nhan: #26d3ee; --toi-m-ok: #56d57b;
+    --toi-m-info: #8db9fa;
+  }
+}
+/* ---- hết màu cho trình duyệt cũ ---- */
 
 /* ── Giấy và mực (flexoki) · Flexoki, Steph Ango, MIT ── */
 [data-dk][data-chu-de="flexoki"] {

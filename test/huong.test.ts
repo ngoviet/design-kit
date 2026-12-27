@@ -42,6 +42,34 @@ describe("directions", () => {
     }
     expect(low).toEqual([]);
   });
+  // Hướng Kính từng kéo viền menu về mức nhạt khi trang có bộ màu riêng: luật mặt đặc của nó mạnh hơn khối tương phản cao.
+  it("prefers-contrast: more draws floating layers with the strong border, in every direction and theme (27/12/2026)", async () => {
+    const themes = (JSON.parse(readFileSync(join(root, "data", "themes.json"), "utf8")) as Array<{ id: string }>).map((t) => t.id);
+    expect(themes.length).toBe(20);
+    const { browser } = await launchBrowser(process.env);
+    const s = await startServer(root);
+    try {
+      const page = await (await browser.newContext({ contrast: "more" })).newPage();
+      await page.goto(`${s.origin}/blocks/html/chon-mau.html`);
+      const weak = await page.evaluate(({ dirs, ids }) => {
+        const el = document.documentElement, box = document.body.appendChild(document.createElement("div"));
+        const paint = (v: string): string => { box.style.color = `var(${v})`; return getComputedStyle(box).color; };
+        const out: string[] = [];
+        for (const d of dirs) for (const id of ["", ...ids]) for (const m of ["light", "dark"]) for (const solid of ["", "tat"]) {
+          el.dataset["dk"] = d;
+          el.dataset["theme"] = m;
+          if (id) el.dataset["chuDe"] = id; else delete el.dataset["chuDe"];
+          if (solid) el.dataset["trongSuot"] = solid; else delete el.dataset["trongSuot"];
+          if (paint("--pop-border") !== paint("--border-strong")) out.push(`${d} ${id} ${m} ${solid}`);
+        }
+        return out;
+      }, { dirs: HUONG, ids: themes });
+      expect(weak).toEqual([]);
+    } finally {
+      await browser.close();
+      s.server.close();
+    }
+  });
   it("a part of the page can wear another direction: shape, type and glass come with it", async () => {
     const { browser } = await launchBrowser(process.env);
     const s = await startServer(root);
