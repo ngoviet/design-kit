@@ -79,8 +79,8 @@ All notable changes to this project are documented here. The format follows
 - A button half under the field of a stuck bar no longer fails `axe` `target-size` (hard): scrolling clears it. One that stays covered wherever a person
   can scroll still fails.
 - **Blocks on a wide foldable held like a book**: `trinh-tu` puts the steps on one half and the current step on the other, `bieu-do` gives each half a column
-  of cards. Twenty controls used to sit on the crease. The chart of `thanh-ben` stays at the newest hour when the phone turns, and `nha-minh` lets its top
-  bar go on screens up to 512 px high.
+  of cards. Twenty controls used to sit on the crease. The chart of `thanh-ben` stays at the newest hour when the phone turns or the window is dragged to
+  another size, and `nha-minh` lets its top bar go on screens up to 512 px high.
 - `kinh` with a color theme, more contrast and the reduce-transparency switch: menus keep the strong border. It was as faint as 1.4:1.
 - `gio-hang` with `data-dk-xa` and the reader's text at 200%: the total moves below the items. It used to cover their names, squeezed to 0 px.
 - `image-density`: an address with a comma in `srcset`; a state limited to widths other than the default ones; backgrounds at `100%` and the poster of a

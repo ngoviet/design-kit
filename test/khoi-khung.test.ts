@@ -115,19 +115,39 @@ describe("thanh-ben: the drawer", () => {
 });
 
 describe("thanh-ben: the chart", () => {
+  const older = (page: Page): Promise<number> => page.evaluate(() => { const b = document.getElementById("bieu-do")!; return Math.round(b.scrollWidth - b.clientWidth - b.scrollLeft); });
+  const frames = (page: Page): Promise<unknown> => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
   it("stays at the newest hour when the window changes size, unless the reader went back to an older one (27/12/2026)", async () => {
     await open("thanh-ben.html", [1280, 800], async (page) => {
-      const older = (): Promise<number> => page.evaluate(() => { const b = document.getElementById("bieu-do")!; return Math.round(b.scrollWidth - b.clientWidth - b.scrollLeft); });
-      const frames = (): Promise<unknown> => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
-      expect(await older()).toBe(0);
+      await frames(page);   // lần bám đầu tiên nằm trong khung hình đầu, máy chậm thì chưa kịp vẽ
+      await expect.poll(() => older(page)).toBe(0);
       await page.setViewportSize({ width: 390, height: 844 });
-      await frames();
-      expect(await older()).toBe(0);
+      await frames(page);
+      await expect.poll(() => older(page)).toBe(0);
       await page.evaluate(() => document.getElementById("bieu-do")!.scrollTo({ left: 100, behavior: "instant" }));
-      await frames();
+      await frames(page);
       await page.setViewportSize({ width: 844, height: 390 });
-      await frames();
+      await frames(page);
       expect(await page.evaluate(() => Math.round(document.getElementById("bieu-do")!.scrollLeft))).toBe(100);
+    });
+  });
+  // Dựng đúng thứ tự của một cú kéo cửa sổ trong một lượt lệnh: sự kiện cuộn còn treo thì khổ đã đổi. Không nhờ máy nhanh hay chậm.
+  it("stays there while the window is still being dragged, narrower or wider (27/12/2026)", async () => {
+    await open("thanh-ben.html", [1280, 800], async (page) => {
+      const drag = (width: number, pad: number): Promise<void> => page.evaluate(([width, pad]) => {
+        const b = document.getElementById("bieu-do")!;
+        for (const left of [0, b.scrollWidth]) b.scrollTo({ left, behavior: "instant" });
+        b.style.maxWidth = `${width}px`;
+        b.style.paddingInlineStart = `${parseFloat(getComputedStyle(b).paddingInlineStart) + pad}px`;
+      }, [width, pad] as const);
+      await frames(page);
+      // Bước hai như lúc kéo rộng qua mốc 60rem: lề trong đổi cùng bề rộng, nên bề dài cuộn cũng đổi.
+      for (const [width, pad] of [[600, 0], [640, 100]] as const) {
+        await drag(width, pad);
+        await frames(page);
+        expect(await page.evaluate(() => document.getElementById("bieu-do")!.clientWidth)).toBe(width);
+        await expect.poll(() => older(page)).toBe(0);
+      }
     });
   });
 });

@@ -159,10 +159,11 @@
   <!-- KHỐI KẾT THÚC: thanh-ben -->
   <script>
     // Trang mẫu: biểu đồ mở ở giờ mới nhất, giờ cũ nằm bên trái. Xoay máy hay kéo cửa sổ vẫn giữ ở đó, trừ khi người xem đã cuộn về giờ cũ.
+    // Đang kéo hẹp thì sự kiện cuộn của khung hình trước tới lúc khổ đã đổi, trông như người xem vừa cuộn đi: khổ chưa xử lý xong thì bỏ qua nó.
     const bd = document.getElementById("bieu-do");
-    let moiNhat = true;
-    bd.addEventListener("scroll", () => { moiNhat = bd.scrollLeft + bd.clientWidth >= bd.scrollWidth - 2; }, { passive: true });
-    new ResizeObserver(() => { if (moiNhat) bd.scrollLeft = bd.scrollWidth; }).observe(bd);
+    let moiNhat = true, rong = 0;
+    bd.addEventListener("scroll", () => { if (bd.clientWidth === rong) moiNhat = bd.scrollLeft + rong >= bd.scrollWidth - 2; }, { passive: true });
+    new ResizeObserver(() => { rong = bd.clientWidth; if (moiNhat) bd.scrollLeft = bd.scrollWidth; }).observe(bd);
   </script>
 </body>
 </html>
