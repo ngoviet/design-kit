@@ -1,5 +1,7 @@
 // Hồi quy (soát 25/11/2026): phép đo trong trang gọi thẳng trên trang nhỏ, cộng vài lỗi của mau, impeccable, home, textresize.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
@@ -8,6 +10,7 @@ import { launchBrowser, startServer } from "../src/browser.js";
 import { main } from "../src/cli.js";
 import { engineBrowserLine } from "../src/commands/setup.js";
 import { dkCache, ENGINE_VERSION, findImpeccable, runImpeccable } from "../src/impeccable.js";
+import { probeImageDensity, unread } from "../src/density.js";
 import { probeCovered, probeFocus, probePage, probeStandalone, STANDALONE_TOKENS } from "../src/probe.js";
 import { runStandalone } from "../src/standalone.js";
 import { probeFontUnit } from "../src/textresize.js";
@@ -426,6 +429,73 @@ describe("Impeccable engine", () => {
     writeFileSync(f, "@echo []");
     expect((await runImpeccable(f, "http://127.0.0.1/", "1280x800")).error).toMatch(/spawn/);
   });
+});
+
+describe("image-density: srcset (26/12/2026)", () => {
+  it("reads an address with a comma in it the way a browser does", async () => {
+    const png = readFileSync(join(__dirname, "fixtures", "mat-do", "anh-390.png"));
+    const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    try {
+      await p.route("http://anh.test/**", (r) => (r.request().url().endsWith("/") ? r.fulfill({ contentType: "text/html", body: '<!doctype html><img id="a" width="390" height="220" src="anh,w_390.png" srcset="anh,w_390.png 1x, anh,w_391.png 2x">' }) : /\/anh,w_39[01]\.png$/.test(r.request().url()) ? r.fulfill({ contentType: "image/png", body: png }) : r.fulfill({ status: 404 })));
+      await p.goto("http://anh.test/");
+      // Tệp cho mật độ 2 cũng chỉ rộng 390 px: mờ. Tách địa chỉ ở dấu phẩy thì đọc phải tệp không có và ảnh bị bỏ qua.
+      expect((await p.evaluate(probeImageDensity, 2)).hits.map((h) => h.where)).toEqual(["img#a"]);
+    } finally {
+      await p.close();
+    }
+  });
+});
+
+describe("image-density: a slow server (27/12/2026)", () => {
+  it("does not hide the last files: six are read at a time, each with its own 3 seconds", async () => {
+    // Bản cho mật độ 2 chỉ được xin lúc đo, mỗi tệp mất nửa giây: xin cả 48 cùng lúc thì trình duyệt xếp hàng sáu kết nối và mười hai tệp cuối hết giờ.
+    const png = readFileSync(join(__dirname, "fixtures", "mat-do", "anh-390.png"));
+    const srv = createServer((q, s) => {
+      if (q.url === "/") return void s.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html>${Array.from({ length: 48 }, (_, i) => `<img width="390" height="220" src="a.png?${i}" srcset="a.png?${i} 1x, b.png?${i} 2x">`).join("")}`);
+      setTimeout(() => s.writeHead(200, { "content-type": "image/png" }).end(png), q.url!.startsWith("/b") ? 500 : 0);
+    });
+    await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
+    const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    try {
+      await p.goto(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/`);
+      expect((await p.evaluate(probeImageDensity, 2)).hits).toHaveLength(48);
+    } finally {
+      await p.close();
+      srv.closeAllConnections();
+      srv.close();
+    }
+  }, 60_000);
+});
+
+describe("image-density: how large a picture is drawn (27/12/2026)", () => {
+  const png = readFileSync(join(__dirname, "fixtures", "mat-do", "anh-390.png"));
+  const read = async (html: string): Promise<Awaited<ReturnType<typeof probeImageDensity>>> => {
+    const p = await browser.newPage({ viewport: { width: 200, height: 110 } });
+    try {
+      await p.route("http://anh.test/**", (r) => (r.request().url().endsWith("/") ? r.fulfill({ contentType: "text/html", body: `<!doctype html><style>body{margin:0}</style>${html}` }) : r.fulfill({ contentType: "image/png", body: png })));
+      await p.goto("http://anh.test/");
+      return await p.evaluate(probeImageDensity, 2);
+    } finally {
+      await p.close();
+    }
+  };
+  it("a fixed background fills the screen, not its tall element; a photo turned 90 degrees keeps its own sides", async () => {
+    // Tệp 390×220. Đo theo phần tử cao 3000 px, hay theo hộp bao của ảnh đã xoay, thì cả hai bị báo mờ oan.
+    expect((await read('<div style="height:3000px;background:url(a.png) center/cover fixed"></div><div style="rotate:90deg"><img src="b.png" style="width:240px;height:60px"></div><img src="c.png" style="width:240px;height:60px;transform:rotate(-90deg)">')).hits).toEqual([]);
+    expect((await read('<img id="a" src="b.png" style="width:300px;height:75px;transform:rotate(90deg)">')).hits.map((h) => h.where)).toEqual(["img#a"]);
+  });
+  it("a background at 100% width and the poster of a video count too", async () => {
+    const { hits } = await read('<div id="n" style="width:400px;height:150px;background:url(a.png) center/100% no-repeat"></div><video id="v" poster="p.png" style="width:400px;height:226px"></video><div style="width:250px;height:141px;background:url(b.png) center/100% auto no-repeat"></div>');
+    expect(hits.map((h) => h.where).sort()).toEqual(["div#n (background)", "video#v (poster)"]);
+  });
+  it("one file drawn a hundred times is read once; files beyond the eightieth are counted, not dropped", async () => {
+    const anh = (n: number, src: (i: number) => string): string => Array.from({ length: n }, (_, i) => `<img src="${src(i)}" width="390" height="220">`).join("");
+    const same = await read(anh(100, () => "a.png"));
+    expect([same.hits.length, same.left]).toEqual([100, 0]);
+    const many = await read(anh(93, (i) => `a.png?${i}`));
+    expect([many.hits.length, many.left]).toEqual([80, 13]);
+    expect(unread(many)).toBe("13 more image file(s), drawn smaller than the 80 read");
+  }, 60_000);
 });
 
 describe("home", () => {

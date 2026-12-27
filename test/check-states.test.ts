@@ -60,6 +60,22 @@ describe("wired into check: states, modes, service worker", () => {
   }, 120_000);
 });
 
+describe("a state that exists at some widths only", () => {
+  const QUIET = ["--no-hover", "--focus", "0", "--touch", "0"];
+  it("is opened at those widths; without a limit it is opened at every width", async () => {
+    const { out } = await run(["check", "test/fixtures/trang-thai-hep.html", "test/fixtures/trang-thai-moi-kho.html", ...BASE, ...QUIET, "--no-density", "--viewports", "390,1280"]);
+    expect(rows(out, "steps")).toEqual([]);
+    // Đối chứng: bỏ giới hạn thì nút menu, chỉ có ở khổ hẹp, không bấm được ở 1280.
+    const all = await check("trang-thai-hep", ...QUIET, "--no-density", "--viewports", "390,1280", "--steps", JSON.stringify([{ name: "menu", do: [{ click: "#nut-menu" }] }]));
+    expect(rows(all, "steps").join("\n")).toMatch(/click #nut-menu failed[^\n]*light\/1280/);
+  }, 120_000);
+  it("has its blurry images worked out at a width it has (26/12/2026: only 320 meant never, and the table said ok)", async () => {
+    const [state] = JSON.parse(readFileSync(join(root, "test/fixtures/mat-do-buoc.steps.json"), "utf8")) as StepState[];
+    const out = await check("mat-do-buoc", ...QUIET, "--viewports", "320,390,1280", "--steps", JSON.stringify([{ ...state, viewports: [320] }]));
+    expect(rows(out, "image-density").join("\n")).toMatch(/#xem,image-density,img#nho,"blurry at 2x:[^\n]*light\/320/);
+  }, 120_000);
+});
+
 describe("a state that ends by itself", () => {
   it("is held while it is measured: a request that expires after a second is still there when axe reads the page (26/12/2026)", async () => {
     const out = await check("trang-thai-tu-het", "--viewports", "390", "--focus", "0", "--touch", "0", "--no-hover", "--no-density", "--steps", JSON.stringify([{ name: "xin", do: [{ click: "#mo" }] }]));

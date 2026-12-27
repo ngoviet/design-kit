@@ -22,7 +22,7 @@ import { probeLangParts } from "../langparts.js";
 import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
 import { fontUnitWhy, probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
 import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeyboard.js";
-import { DENSITY_SIZES, densityPass, probeImageDensity } from "../density.js";
+import { DENSITY_SIZES, densityPass, probeImageDensity, unread } from "../density.js";
 import { TV_ARGS, tvPass } from "../tv.js";
 import { hoverOnlyPass } from "../hover.js";
 import { glassPass } from "../glass.js";
@@ -915,7 +915,9 @@ async function measureRender(
   const ds = at.actions && at.first ? opts.densityState?.find((d) => d.w === vw) : undefined;
   if (ds) {
     await optional(r, "image-density", render, async () => {
-      for (const h of (await page.evaluate(probeImageDensity, ds.dpr)).slice(0, 8)) add(r, "soft", "image-density", h.where, h.detail, render);
+      const d = await page.evaluate(probeImageDensity, ds.dpr);
+      for (const h of d.hits.slice(0, 8)) add(r, "soft", "image-density", h.where, h.detail, render);
+      if (unread(d)) gap(r, [["image-density", render]], unread(d));
     });
   }
   // Mở như pane của app Claude (data: URL, không máy chủ) rồi so với bản http vừa đo: một lần mỗi tệp.
@@ -1613,14 +1615,15 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       }
       // Ảnh đánh số của lượt trước: trang đã hết phát hiện thì không được để ảnh cũ nằm lại.
       if (shotsDir) for (const f of readdirSync(shotsDir)) if (/^marked-.*\.png$/.test(f)) rmSync(join(shotsDir, f), { force: true });
+      // Trạng thái sau thao tác: ảnh mờ tính từ srcset ở khổ điện thoại (mật độ 2) và khổ rộng nhất (1,25).
+      // Trạng thái chỉ hiện ở vài khổ thì lấy trong các khổ đó: `"viewports": [320]` từng không được đo mà bảng vẫn ghi ok.
+      const own = viewports.filter((w) => !state?.viewports || state.viewports.includes(w));
+      const handset = phone && own.includes(phone.w) ? phone.w : Math.max(0, ...own.filter((w) => w <= PHONE_MAX));
+      const broad = Math.max(0, ...own);
+      const densityState = state && !p.bool("no-density") ? [...(handset ? [{ w: handset, dpr: 2 }] : []), ...(broad > PHONE_MAX ? [{ w: broad, dpr: 1.25 }] : [])] : [];
       // Impeccable tự mở trang theo URL, không phát lại được thao tác: chỉ chạy ở trạng thái đầu. Khổ rộng nhất, 390 và
       // 320 (khổ hẹp nhất là nơi bố cục gãy trước: ở 320 nó bắt được ô số tràn 39px của khối hero, 15/11/2026).
       // Mỗi bề rộng một lần, chiều cao chỉ theo bề rộng (`impViewports`): --recheck ở 390 quét đúng 390x844 như lượt đủ.
-      const widestVp = Math.max(...viewports);
-      // Trạng thái sau thao tác: ảnh mờ tính từ srcset ở khổ điện thoại (mật độ 2) và khổ rộng nhất (1,25).
-      const densityState = state && !p.bool("no-density")
-        ? [...(phone ? [{ w: phone.w, dpr: 2 }] : []), ...(widestVp > PHONE_MAX ? [{ w: widestVp, dpr: 1.25 }] : [])]
-        : [];
       // Màn trên 2560 thì Impeccable phải thấy đúng chiều cao, không thì luật phóng theo màn không chạy.
       const impWidths = impViewports(viewports, heights);
       const imp = impBin && !state
@@ -1668,7 +1671,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           extras.push(extra(["image-density", "overflow"], at, async () => {
             const d = await densityPass(browser, url, z, r.deps);
             if (d.overflow) add(r, "hard", "overflow", `${z.w}px`, `${d.overflow} at ${z.dpr}x`, at);
-            for (const h of d.images) add(r, "soft", "image-density", h.where, h.detail, at);
+            for (const h of d.hits) add(r, "soft", "image-density", h.where, h.detail, at);
+            if (unread(d)) gap(r, [["image-density", at]], unread(d));
           }));
         }
       }
