@@ -29,6 +29,39 @@ export const INSTALLED_LAUNCH = { args: ["--disable-gpu-compositing"] };
 
 export type Engine = "chromium" | "webkit";
 
+/** Tín hiệu bảo dừng, và mã thoát theo lệ của shell (128 cộng số hiệu). Cổng tự nghe, không để Playwright nghe: xem `stop`. */
+const STOPS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 } as const;
+const OWN_STOPS = { handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false };
+/** Đợi ngần này cho các trình duyệt tự đóng, để chúng kịp xoá hồ sơ trong thư mục tạm. Quá hạn thì Playwright giết chúng lúc cổng thoát. */
+const STOP_MS = 5_000;
+/** Các lần mở trình duyệt chưa đóng, kể cả cái đang mở dở. */
+const opened = new Set<Promise<{ browser: Browser; via: string }>>();
+/** undefined: chưa nghe tín hiệu nào; true: đã được bảo dừng. */
+let stopping: boolean | undefined;
+
+/**
+ * Ctrl+C, `kill`, đóng cửa sổ dòng lệnh. Playwright gặp SIGTERM, SIGHUP thì chỉ đóng trình duyệt chứ không thoát, mà cổng thấy trình duyệt tắt thì mở cái khác
+ * đo lại: `kill` từng không dừng được cổng (28/12/2026).
+ */
+function stop(code: number): void {
+  if (stopping) process.exit(code); // bảo lần nữa: thôi đợi
+  stopping = true;
+  const closed = [...opened].map((o) => o.then(({ browser }) => browser.close()).catch(() => undefined));
+  void Promise.race([Promise.all(closed), new Promise((ok) => setTimeout(ok, STOP_MS))]).then(() => process.exit(code));
+}
+
+/** Mở một trình duyệt. Mọi lệnh đều mở qua đây, để lúc được bảo dừng thì đóng đủ và không mở thêm cái nào. */
+export async function launchBrowser(env: Record<string, string | undefined>, engine: Engine = "chromium", args: string[] = []): Promise<{ browser: Browser; via: string }> {
+  if (stopping) return new Promise(() => undefined);
+  if (stopping === undefined) for (const [name, code] of Object.entries(STOPS)) process.on(name as NodeJS.Signals, () => stop(code));
+  stopping = false;
+  const o = start(env, engine, args);
+  opened.add(o);
+  const gone = (): void => void opened.delete(o);
+  void o.then(({ browser }) => browser.on("disconnected", gone), gone);
+  return o;
+}
+
 /**
  * `webkit` (tuỳ chọn, chủ duyệt 24/11/2026): bản WebKit của Playwright, gần Safari hơn Chromium nhưng trên Windows không phải
  * Safari iOS thật. Không tự tải: thiếu thì báo lệnh cài.
@@ -36,13 +69,13 @@ export type Engine = "chromium" | "webkit";
 /**
  * `args`: cờ dòng lệnh thêm cho Chromium (hồ sơ TV: không con trỏ, đi bằng phím mũi tên). WebKit bỏ qua.
  */
-export async function launchBrowser(env: Record<string, string | undefined>, engine: Engine = "chromium", args: string[] = []): Promise<{ browser: Browser; via: string }> {
+async function start(env: Record<string, string | undefined>, engine: Engine, args: string[]): Promise<{ browser: Browser; via: string }> {
   // Playwright đợi `document.fonts.ready` trước mỗi ảnh chụp, không có hạn: cổng đã tự đợi font (src/settle.ts), và font treo thì ảnh cũng treo.
   process.env["PW_TEST_SCREENSHOT_NO_FONTS_READY"] ??= "1";
   const { chromium, webkit } = await import("playwright-core");
   if (engine === "webkit") {
     try {
-      return { browser: await webkit.launch(), via: "webkit (playwright)" };
+      return { browser: await webkit.launch(OWN_STOPS), via: "webkit (playwright)" };
     } catch (e) {
       fail(`webkit did not start: ${(e as Error).message.split("\n")[0]}`, "BROWSER_MISSING", ["Run `npx playwright install webkit` once (about 100 MB), or drop --engine webkit"]);
     }
@@ -50,12 +83,12 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
   const exe = env["DK_BROWSER"];
   if (exe) {
     if (!existsSync(exe)) fail(`DK_BROWSER does not exist: ${exe}`, "BROWSER_MISSING", ["Unset DK_BROWSER or point it at chrome.exe / msedge.exe"]);
-    return { browser: await chromium.launch({ executablePath: exe, args: [...INSTALLED_LAUNCH.args, ...args] }), via: exe };
+    return { browser: await chromium.launch({ ...OWN_STOPS, executablePath: exe, args: [...INSTALLED_LAUNCH.args, ...args] }), via: exe };
   }
   const errors: string[] = [];
   for (const channel of CHANNELS) {
     try {
-      return { browser: await chromium.launch({ channel, args: [...INSTALLED_LAUNCH.args, ...args] }), via: channel };
+      return { browser: await chromium.launch({ ...OWN_STOPS, channel, args: [...INSTALLED_LAUNCH.args, ...args] }), via: channel };
     } catch (e) {
       errors.push(`${channel}: ${(e as Error).message.split("\n")[0]}`);
     }
@@ -63,7 +96,7 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
   // Đường lùi cho máy không có Edge/Chrome (container Linux của CI, máy chủ): Chromium do Playwright tải,
   // đúng phiên bản playwright-core (image mcr.microsoft.com/playwright đã có sẵn).
   try {
-    return { browser: await chromium.launch({ ...FALLBACK_LAUNCH, args: [...FALLBACK_LAUNCH.args, ...args] }), via: "chromium (playwright)" };
+    return { browser: await chromium.launch({ ...OWN_STOPS, ...FALLBACK_LAUNCH, args: [...FALLBACK_LAUNCH.args, ...args] }), via: "chromium (playwright)" };
   } catch (e) {
     errors.push(`chromium: ${(e as Error).message.split("\n")[0]}`);
   }

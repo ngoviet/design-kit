@@ -1,6 +1,9 @@
+import { spawn } from "node:child_process";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { build } from "tsup";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { browserPool, FALLBACK_LAUNCH, launchBrowser, startServer } from "../src/browser.js";
 
 const root = join(__dirname, "..");
@@ -74,6 +77,58 @@ describe("browserPool", () => {
     await pool.close();
     expect(main.closed).toBeGreaterThan(0);
   });
+});
+
+// Cổng thấy trình duyệt tắt thì mở cái khác rồi đo lại. Playwright gặp SIGTERM, SIGHUP chỉ đóng trình duyệt chứ không thoát, nên `kill` từng không dừng được cổng.
+describe("a run that is told to stop", () => {
+  const dir = join(root, ".design-kit", "test", "dung-cong");
+  beforeAll(async () => {
+    await build({ config: false, entry: { browser: join(root, "src", "browser.ts") }, outDir: dir, format: "esm", platform: "node", silent: true });
+    writeFileSync(join(dir, "cong.js"), `import { readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { launchBrowser } from "./browser.js";
+const [, , name, scene] = process.argv;
+// Windows: tín hiệu gửi từ ngoài vào là giết luôn. Ctrl+C và đóng cửa sổ thì Node phát sự kiện như thế này.
+const stop = () => (process.platform === "win32" ? process.emit(name, name) : process.kill(process.pid, name));
+const first = launchBrowser(process.env);
+if (scene === "opening") {
+  // Playwright tạo hồ sơ rồi mới mở trình duyệt: hồ sơ vừa hiện ra là nó đang mở dở.
+  const at = setInterval(() => readdirSync(tmpdir()).length && (clearInterval(at), setTimeout(stop, 30)), 5);
+} else {
+  const { browser } = await first;
+  browser.on("disconnected", () => launchBrowser(process.env).then(() => console.log("opened another")));
+  if (scene !== "open") browser.close = () => new Promise(() => undefined);
+  stop();
+  if (scene === "twice") setTimeout(stop, 500);
+}
+setInterval(() => undefined, 1_000);`);
+  });
+  // Trình duyệt bị giết thẳng thì Windows còn giữ tệp của nó hơn nửa phút.
+  afterAll(() => vi.waitFor(() => rmSync(dir, { recursive: true, force: true }), { timeout: 80_000, interval: 500 }), 90_000);
+
+  const run = async (name: string, scene: string): Promise<{ code: number | string; out: string; ms: number; left: string[] }> => {
+    const temp = join(dir, `${name}-${scene}`); // thư mục tạm riêng: biết được hồ sơ trình duyệt nào còn lại
+    mkdirSync(temp, { recursive: true });
+    const t0 = Date.now();
+    const child = spawn(process.execPath, [join(dir, "cong.js"), name, scene], { env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp } });
+    let out = "";
+    for (const s of [child.stdout, child.stderr]) s.setEncoding("utf8").on("data", (d: string) => (out += d));
+    const late = setTimeout(() => child.kill("SIGKILL"), 40_000);
+    const code = await new Promise<number | string>((ok) => child.on("exit", (c, sig) => ok(c ?? String(sig))));
+    clearTimeout(late);
+    return { code, out, ms: Date.now() - t0, left: readdirSync(temp).filter((d) => d.startsWith("playwright_chromiumdev_profile-")) };
+  };
+
+  it.each([["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]] as const)("%s closes its browsers, opens no other and exits with %i", async (name, code) => {
+    for (const scene of ["open", "opening"]) expect([scene, await run(name, scene)]).toEqual([scene, { code, out: "", ms: expect.any(Number), left: [] }]);
+  }, 100_000);
+
+  it("does not wait long for a browser that does not close, and not at all when asked twice", async () => {
+    const once = await run("SIGINT", "stuck");
+    const twice = await run("SIGINT", "twice");
+    expect([once.code, twice.code]).toEqual([130, 130]);
+    expect(once.ms - twice.ms).toBeGreaterThan(3_000);
+  }, 100_000);
 });
 
 describe("launchBrowser", () => {

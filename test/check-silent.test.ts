@@ -96,7 +96,7 @@ const STICKS: Record<Mode, string> = { exits: "false", hangs: "true", once: "fir
 
 /**
  * Engine giả là chính node, nạp tệp này qua NODE_OPTIONS. Lúc nó kẹt hay bỏ quên thì có một trình duyệt thật giữ ống ra của nó, như engine thật. Mỗi lần gọi ghi
- * một dòng: mã tiến trình của nó, và của trình duyệt đó. `detached`: trên Windows con của node tắt theo node, còn trình duyệt của engine thật thì không.
+ * một dòng: mã tiến trình của nó, và của trình duyệt đó; xong việc thì cả hai phải tắt, và hồ sơ phải mất. `detached`: trên Windows con của node tắt theo node, còn trình duyệt của engine thật thì không.
  */
 async function withFake<T>(mode: Mode, fn: (pids: () => number[][], log: string) => Promise<T>): Promise<T> {
   const d = own(`engine-ket-${mode}`);
@@ -133,7 +133,9 @@ async function withFake<T>(mode: Mode, fn: (pids: () => number[][], log: string)
   const prev = Object.keys(env).map((k) => [k, process.env[k]] as const);
   Object.assign(process.env, env);
   try {
-    return await fn(pids, log);
+    const r = await fn(pids, log);
+    await gone(pids().flat());
+    return r;
   } finally {
     for (const [k, v] of prev) if (v === undefined) delete process.env[k];
     else process.env[k] = v;
@@ -151,7 +153,6 @@ describe("a page stuck in a script that never ends", () => {
       expect(out).toMatch(/the page gave no answer while 3 pages were measured at once, so it was measured again alone/);
       expect(mock.browsers).toBe(2); // một cho cả lượt, một cho lần đo lại
       expect(pids()).toHaveLength(4); // hai trang lành một lần, /ket hai lần
-      await gone(pids().flat());
     });
   }, 180_000);
 
@@ -192,11 +193,10 @@ describe("an Impeccable engine that gets stuck", () => {
   const ask = (limits: number[], stop?: AbortSignal): ReturnType<typeof runImpeccable> => runImpeccable(process.execPath, "http://127.0.0.1/", "1280x800", undefined, stop, limits);
 
   it("takes the answer of an engine that ended although its browser still holds the pipe, and closes that browser", async () => {
-    await withFake("exits", async (pids) => {
+    await withFake("exits", async () => {
       const t0 = Date.now();
       expect(await ask([30_000])).toEqual({ findings: [] });
       expect(Date.now() - t0).toBeLessThan(15_000);
-      await gone(pids().flat());
     });
   }, 120_000);
 
@@ -204,7 +204,6 @@ describe("an Impeccable engine that gets stuck", () => {
     await withFake("hangs", async (pids) => {
       expect(await ask([3_000, 4_000])).toEqual({ error: "no answer in 4 s", late: true });
       expect(pids()).toHaveLength(2);
-      await gone(pids().flat());
     });
   }, 120_000);
 
@@ -235,7 +234,7 @@ describe("an Impeccable engine that gets stuck", () => {
     const d = own("engine-ket-thoat");
     await build({ config: false, entry: { impeccable: join(root, "src", "impeccable.ts") }, outDir: d, format: "esm", platform: "node", silent: true });
     await withFake("hangs", async (pids, log) => {
-      // Playwright bắt Ctrl+C rồi gọi process.exit(130).
+      // `launchBrowser` bắt Ctrl+C, đóng trình duyệt của cổng rồi gọi process.exit(130).
       writeFileSync(join(d, "cong.js"), `import { readFileSync } from "node:fs";
 import { runImpeccable } from "./impeccable.js";
 void runImpeccable(process.execPath, "http://127.0.0.1/", "1280x800");
@@ -243,7 +242,6 @@ setInterval(() => readFileSync(${JSON.stringify(log)}, "utf8") && process.exit(1
       const code = await new Promise((ok) => spawn(process.execPath, [join(d, "cong.js")], { stdio: "ignore" }).on("exit", ok));
       expect(code).toBe(130);
       expect(pids()).toEqual([[expect.any(Number), expect.any(Number)]]);
-      await gone(pids().flat());
     });
   }, 120_000);
 

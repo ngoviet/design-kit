@@ -8,7 +8,7 @@
 - **Phép đo mới (24/11/2026):**
   - `net::ERR_ADDRESS_IN_USE` ở một trạng thái là Windows hết cổng tạm, không phải lỗi trang: chạy lại (bản cũ cũng trượt chập chờn một lượt trên hai).
   - Đừng so thời gian của hai lượt đo cách xa nhau: máy bận làm cùng một bản từ 139 s thành 205 s. Chạy xen kẽ cũ, mới, cũ, mới.
-  - Máy trông rảnh cũng chưa chắc như nhau (27/12/2026): cùng bản 0.6.1, cùng lệnh, cùng một đêm, CPU trước khi chạy đều dưới 16%, mà 444, 401, rồi 298, 297 s, trưa cùng ngày 205, 208 s. Mỗi bản ít nhất
+  - Máy trông rảnh cũng chưa chắc như nhau (27/12/2026): cùng bản 0.6.1, cùng lệnh, cùng một đêm, CPU trước khi chạy đều dưới 16%, mà 444, 401, rồi 298, 297 s, trưa cùng ngày 205, 208 s, đêm sau 272, 272 s. Mỗi bản ít nhất
     hai lượt xen kẽ. Thử cách mở trình duyệt thì bỏ lượt đầu: nó luôn chậm nhất (mở một tab 385 ms, các lượt sau 171–189 ms) và dễ bị đổ oan cho bản chạy trước.
 - **Đợt 4 (22/12/2026):**
   - Hơn mười nhánh có trình duyệt chạy cùng lúc làm Windows tạo tiến trình chậm gấp 20 lần (`cmd /c exit` 0,35 s thay vì 0,02 s) trong khi CPU chỉ 25%: test đỏ giả, cổng một trang mất ba phút. Đo bằng chính phép này trước khi kết luận cổng treo; dùng CI Linux làm máy kiểm.
