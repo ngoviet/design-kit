@@ -565,6 +565,12 @@ Tiến trình chính của Edge chỉ dùng một lõi, nên mở thêm trang tr
   nạp mà không còn trên trang đã đo. Nay lệch là đo lại từng khổ trên trang nạp mới, như 0.6.1; riêng lượt quét có trang của nó (`sweepAlone`), chưa phép đo nào đụng tới, miễn là
   trang đó quét xong vẫn giống một trang nạp cùng lúc. Bề rộng trang đo ở lần nạp đầu, trước mọi thứ có cuộn; bốn phép còn lại ở lần nạp thứ hai, hỏng thì có ghi chú. Không đóng băng
   đồng hồ: `page.clock` đổi cách trang chạy. Còn sót: trạng thái chỉ do script đặt theo `innerWidth` lúc nạp ở một dải khổ giữa, `--fresh` mới thấy (0.6.1 cũng vậy).
+- **Cổng luôn có hồi kết** (27/12/2026). Một việc của cổng trên CI đứng im 39 phút rồi bị cắt; cùng mã đó chạy lại thì xong sau mười phút. Dựng lại được hai chỗ đợi mãi: engine
+  Impeccable quá hạn bị giết mà trình duyệt của nó còn giữ ống ra, và trang mắc trong một script chạy mãi. Nhật ký CI không cho biết là chỗ nào; nghiêng về engine, vì các khối của kit
+  không có script chạy mãi còn engine thì tự kẹt 13 trên 840 lượt. Nay trang im 60 giây thì bỏ, đo lại một mình một lần; engine có ba lần chạy, hạn 30, 60 rồi 120 giây. 60 giây vì hạn
+  mở trang là 45; trên bốn nhân hạ xuống 6 giây cũng không cắt nhầm trang nào trong 103 trang của hướng Nét.
+  Thử rồi bỏ: cho engine quét lần lượt từng khổ thay vì ba khổ một lúc. Nó vẫn kẹt như vậy (8 trên 480 lượt so với 5 trên 360), mà 42 trang mất 126 giây thay vì 121 trên 24 nhân,
+  238 thay vì 187 trên bốn nhân.
 - **Trang tiếng Việt nhận bằng chữ nào, không bằng có dấu hay không** (`lang`, 27/12/2026): từ ba đoạn có dấu, rồi hoặc một phần tư số đoạn có dấu khác nhau mang chữ chỉ tiếng Việt có
   (`ơ`, `ư`, Ạ–ỹ) cùng 45% số từ có dấu, hoặc một phần tư số từ viết thường khác nhau mang chữ đó. Không tính giá tiền, mã nguồn, dòng chỉ có tên riêng; nhãn lặp tính một lần. Đo trên
   21 khối và 28 trang thật (12 trang Việt, 16 trang tiếng khác viết về Việt Nam hay nước họ): đúng hết, trừ tiếng Yoruba và Igbo, như 0.6.1. Từ viết thường tách rõ nhất: tiếng khác nhiều

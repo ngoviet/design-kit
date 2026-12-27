@@ -49,6 +49,10 @@ All notable changes to this project are documented here. The format follows
 
 - `check` survives a browser that closes or crashes: it opens a new one and measures the pages that were in it again, alone. Only a page that takes the
   browser down every time fails.
+- **`check` always ends.** A page caught in a script that never ends, or an Impeccable engine that got stuck, used to leave the run waiting forever with
+  nothing printed. A page that gives no answer for 60 s is now closed and fails `render` ("the page gave no answer"), after a second try alone when other
+  pages were measured beside it; those keep their results. The engine gets stuck about once in 65 runs, right after it opens its browser: it is stopped after
+  30 s, together with that browser, and asked again, up to three times.
 - A state that ends by itself (a toast, a confirm that expires) is held while it is measured: timers of a second or more still pending when the steps are
   done are dropped. On a busy machine `nha-minh #xin-mo-khoa` failed contrast in the middle of its own six-second cancel, and a toast that had
   already gone read "ok". One load still lets the timers run for up to 3 s: what they throw is a hard `errors`, and a note names the state when the page

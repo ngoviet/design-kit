@@ -1,7 +1,8 @@
-import { type ChildProcessByStdio, spawn } from "node:child_process";
+import { type ChildProcess, type ChildProcessByStdio, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { readdir, rm } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Readable } from "node:stream";
 import type { Browser } from "playwright-core";
@@ -133,25 +134,106 @@ export async function acrossModal(browser: Browser, url: string, viewport: strin
 }
 
 /**
+ * Hạn của lần chạy đầu và hai lần chạy lại. Cứ khoảng 65 lần thì một lần engine kẹt ngay sau khi nối với trình duyệt nó vừa mở, chưa tới lúc mở trang, có khi hơn
+ * ba phút mới xong (27/12/2026: 13 trên 840 lượt): tắt đi chạy lại nhanh hơn. Bình thường nó xong trong bốn giây, nhưng mười hai cái trên bốn nhân thì có cái cần
+ * 54 giây, nên lần sau đợi lâu hơn lần trước.
+ */
+export const ENGINE_MS: readonly number[] = [30_000, 60_000, 120_000];
+/** Engine đã thoát: đợi ngần này cho phần chữ còn trong ống. */
+const DRAIN_MS = 2_000;
+
+/** Hồ sơ trình duyệt mà engine bị tắt không kịp xoá: 20 MB mỗi lần. Trình duyệt vừa bị giết còn giữ tệp một lúc. */
+async function dropProfile(pid: number): Promise<void> {
+  for (const d of await readdir(tmpdir()).catch(() => [])) {
+    if (d.startsWith(`impeccable_dev_chrome_profile-${pid}-`)) await rm(join(tmpdir(), d), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => undefined);
+  }
+}
+
+/** Tắt engine cùng trình duyệt nó mở. Chỉ giết engine thì trình duyệt ở lại, và vẫn giữ ống ra của nó. */
+function stopEngine(child: ChildProcess): void {
+  child.stdout?.destroy();
+  child.stderr?.destroy();
+  child.unref();
+  const { pid } = child;
+  if (pid === undefined) return;
+  if (process.platform === "win32") {
+    // Engine đã thoát thì mã tiến trình của nó có thể đã thuộc về chương trình khác.
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }).on("error", () => child.kill()).on("exit", () => void dropProfile(pid));
+    return;
+  }
+  try {
+    process.kill(-pid, "SIGKILL"); // cả nhóm tiến trình: engine được mở với `detached`
+  } catch {
+    /* cả nhóm đã tắt */
+  }
+  void dropProfile(pid);
+}
+
+/** Engine đang chạy. Nhóm riêng thì Ctrl+C ở terminal không tới nó: cổng thoát thì tắt giúp. */
+const running = new Set<ChildProcess>();
+const stopAll = (): void => running.forEach(stopEngine);
+
+export interface EngineResult {
+  findings?: ImpFinding[];
+  error?: string;
+  /** Quá hạn nên bị tắt. */
+  late?: boolean;
+}
+
+/**
  * `detect --json --viewport WxH <url>`. Engine exit 2 = có phát hiện (không phải lỗi); exit 1 = không quét được. Mã lạ (hỏng giữa
  * chừng, bị giết) kèm `[]` không phải trang sạch.
- * Trả undefined khi engine lỗi (ghi lý do vào `error`). `extraEnv`: biến thêm vào môi trường của tiến trình này.
+ * Trả undefined khi engine lỗi (ghi lý do vào `error`). `extraEnv`: biến thêm vào môi trường của tiến trình này. `stop`: thôi, tắt engine ngay.
  */
-export function runImpeccable(bin: string, url: string, viewport: string, extraEnv?: Record<string, string>): Promise<{ findings?: ImpFinding[]; error?: string }> {
-  return new Promise((done) => {
+export async function runImpeccable(bin: string, url: string, viewport: string, extraEnv?: Record<string, string>, stop?: AbortSignal, limits = ENGINE_MS): Promise<EngineResult> {
+  let r: EngineResult = {};
+  for (const ms of limits) {
+    r = await runOnce(bin, url, viewport, extraEnv, stop, ms);
+    if (!r.late) break;
+  }
+  return r;
+}
+
+/**
+ * Luôn có hồi kết. Trình duyệt của engine thừa hưởng ống ra của nó, nên `close` chỉ tới khi cả hai đã tắt: hạn chờ của `spawn` giết mỗi engine, và cổng từng đợi
+ * `close` mãi (27/12/2026).
+ */
+function runOnce(bin: string, url: string, viewport: string, extraEnv: Record<string, string> | undefined, stop: AbortSignal | undefined, ms: number): Promise<EngineResult> {
+  return new Promise((resolve) => {
+    if (stop?.aborted) return resolve({ error: "stopped" });
     let child: ChildProcessByStdio<null, Readable, Readable>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const halt = (): void => {
+      stopEngine(child);
+      done({ error: "stopped" });
+    };
+    const done = (r: EngineResult): void => {
+      clearTimeout(timer);
+      stop?.removeEventListener("abort", halt);
+      running.delete(child);
+      if (!running.size) process.off("exit", stopAll);
+      resolve(r);
+    };
     try {
-      child = spawn(bin, ["detect", "--json", "--viewport", viewport, url], { windowsHide: true, timeout: 240_000, stdio: ["ignore", "pipe", "pipe"], ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}) });
+      child = spawn(bin, ["detect", "--json", "--viewport", viewport, url], { windowsHide: true, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"], ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}) });
     } catch (e) {
       // IMPECCABLE_BIN trỏ vào .cmd, .bat: Node ném EINVAL ngay chứ không phát `error`, và cả lượt đo từng dừng theo.
-      return done({ error: `${(e as Error).message}: ${bin}` });
+      return resolve({ error: `${(e as Error).message}: ${bin}` });
     }
+    if (!running.size) process.on("exit", stopAll);
+    running.add(child);
+    stop?.addEventListener("abort", halt);
+    timer = setTimeout(() => {
+      stopEngine(child);
+      done({ error: `no answer in ${ms / 1000} s`, late: true });
+    }, ms);
     let out = "";
     let err = "";
     child.stdout.setEncoding("utf8").on("data", (d: string) => (out += d));
     child.stderr.setEncoding("utf8").on("data", (d: string) => (err += d));
     child.on("error", (e) => done({ error: e.message }));
-    child.on("close", (code) => {
+    const report = (code: number | null): void => {
       try {
         const parsed = JSON.parse(out) as ImpFinding[];
         if (code !== 0 && code !== 2 && parsed.length === 0) return done({ error: (err.trim().split("\n").pop() || (code === 1 ? "scan failed" : `exit ${code} with no findings`)).slice(0, 200) });
@@ -159,6 +241,15 @@ export function runImpeccable(bin: string, url: string, viewport: string, extraE
       } catch {
         done({ error: `exit ${code}: ${(err.trim().split("\n").pop() || "no JSON").slice(0, 200)}` });
       }
+    };
+    child.on("close", report);
+    child.on("exit", (code) => {
+      if (!running.has(child)) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        stopEngine(child);
+        report(code);
+      }, DRAIN_MS);
     });
   });
 }

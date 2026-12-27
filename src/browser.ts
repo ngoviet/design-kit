@@ -101,7 +101,7 @@ function onDemand(start: () => Promise<Browser>, first?: Browser): Lazy {
   };
 }
 
-/** Browser chỉ có hai hàm mà cổng dùng. `isConnected`: mọi trình duyệt mà tay cầm này đã mở trang trong đó đều còn sống. */
+/** Browser chỉ có ba hàm mà cổng dùng. `isConnected`: mọi trình duyệt mà tay cầm này đã mở trang trong đó đều còn sống; `close` tắt đúng những cái đó. */
 function handle(get: Lazy["get"]): Browser {
   const used = new Set<Browser>();
   return {
@@ -111,7 +111,8 @@ function handle(get: Lazy["get"]): Browser {
       return b.newContext(o);
     },
     isConnected: () => [...used].every((b) => b.isConnected()),
-  } as Pick<Browser, "newContext" | "isConnected"> as Browser;
+    close: async () => void (await Promise.all([...used].map((b) => b.close()))),
+  } as Pick<Browser, "newContext" | "isConnected" | "close"> as Browser;
 }
 
 /**

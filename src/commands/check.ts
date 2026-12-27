@@ -41,6 +41,7 @@ import { applyWaivers, loadWaivers, pageOf, WAIVER_MAX_PER_PAGE } from "../waive
 import { cacheKey, depPath, entryValid, fileSha, readEntry, sha, writeEntry } from "../cache.js";
 import { VERSION } from "../version.js";
 import { fileURLToPath } from "node:url";
+import { SilentError, untilSilent, type Watch, within } from "../silent.js";
 import { runStandalone } from "../standalone.js";
 import { shootPage } from "../shot.js";
 import { type ActionWatch, loadSteps, parseSteps, runActions, STEPS_FORMAT, type StepAction, type StepState } from "../steps.js";
@@ -1605,8 +1606,9 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     if (plan && !jobs.length) {
       fail(`--recheck: not measured by this command: ${plan.items.map((i) => `${i.page}${i.state ? ` #${i.state}` : ""}`).join(", ")}`, "VALIDATION_ERROR", ["The state is gone from the steps file, or --no-steps / --steps hides it: run the same command without --recheck"]);
     }
-    const runJob = async (job: Job, browser: Browser): Promise<void> => {
+    const runJob = async (job: Job, w: Watch, shared: Browser): Promise<void> => {
       const { url, label, r, shotsDir, state, standalone, touch, served } = job;
+      const browser = w.over(shared);
       // Bộ đệm (N7): trang cục bộ không đổi kể từ lần đo trước thì dùng lại kết quả. Khoá gồm mọi thứ quyết định kết quả
       // trừ nội dung tệp; nội dung các tệp mà trang đã nạp được băm trong mục và phải còn nguyên.
       const key = cacheDir && served
@@ -1634,7 +1636,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       // Màn trên 2560 thì Impeccable phải thấy đúng chiều cao, không thì luật phóng theo màn không chạy.
       const impWidths = impViewports(viewports, heights);
       const imp = impBin && !state
-        ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp, impEnv) })))
+        ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp, impEnv, w.stop) })))
         : Promise.resolve([]);
       let lost: string | undefined;
       const pageOpts: PageOpts = { viewports, heights, schemes, focusStops, axeSource, fresh: p.bool("fresh"), safeMeasured: touch.some((x) => x.safe), ...(sweep.length ? { sweep, sweepFrom } : {}), ...(copy ? { copy } : {}), ...(shotsDir ? { shotsDir } : {}), ...(state ? { state } : {}), ...(densityState.length ? { densityState } : {}), ...(standalone ? { standalone } : {}) };
@@ -1644,7 +1646,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         } catch (e) {
           // Một trang không mở được thì chỉ trang đó trượt; các trang khác vẫn đo. Lỗi nào cũng chờ Impeccable xong, để không
           // còn tiến trình con chạy sau khi trình duyệt đã đóng.
-          await imp;
+          await w.aside(imp);
           let moved = e instanceof PageMovedError ? e.moved : await movedTo(e, () => r.moved);
           // Không thấy sự kiện nào thì chính trang này vừa nạp lại.
           if (!moved && leftPage(e)) moved = { to: url, after: 1 };
@@ -1701,23 +1703,24 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       }
       // TV: mỗi khổ một lần nạp trong trình duyệt TV; trạng thái sau thao tác thì không (như mật độ).
       if (!state && tvBrowser && wantTv) {
+        const tvHere = w.over(tvBrowser);
         for (const z of given) {
           const at = `light/${z.w}x${z.h}`;
           extras.push(extra(["tv-text", "tv-safe", "tv-nav"], at, async () => {
-            for (const h of await tvPass(tvBrowser, url, z, r.deps, (n) => void (r.notes.includes(n) || r.notes.push(n)))) add(r, "soft", h.check, h.where, h.detail, at);
+            for (const h of await tvPass(tvHere, url, z, r.deps, (n) => void (r.notes.includes(n) || r.notes.push(n)))) add(r, "soft", h.check, h.where, h.detail, at);
           }));
         }
         const z = given.at(-1)!;
         const at = `light/${z.w}x${z.h}`;
         extras.push(extra(["tv-engine"], at, async () => {
-          for (const h of await oldEnginePass(tvBrowser, url, z, r.deps)) add(r, "soft", "tv-engine", h.where, h.detail, at);
+          for (const h of await oldEnginePass(tvHere, url, z, r.deps)) add(r, "soft", "tv-engine", h.where, h.detail, at);
         }));
       }
       // Lượt chính không có gì để đo (trắng, không mở được): mỗi lượt phụ cũng sẽ đợi hết giờ trên cùng màn trắng đó. Ghi nợ rồi thôi.
       if (lost) gap(r, extras.flatMap((x) => x.owed), "", `nothing else was measured: ${lost}`);
       else for (const x of extras) await x.run();
       // Trang không đứng yên thì engine cũng đo một trang nào đó khác dưới tên này.
-      const impRes = lost === "the page did not stay" ? [] : await imp;
+      const impRes = lost === "the page did not stay" ? [] : await w.aside(imp);
       if (lost === "the page did not stay" && impWidths.length && impBin && !state) r.gaps.push({ check: "impeccable" });
       // Lỗi ở mọi khổ: trang này chưa được Impeccable đo (đến 14/12/2026 bảng vẫn ghi "ok", trên CI chưa luật nào từng chạy).
       // Một ghi chú gộp cho cả lượt thay cho ghi chú từng khổ. Lỗi ở vài khổ: trang đã đo, nhưng khổ đó là chỗ hổng (phát
@@ -1739,7 +1742,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       if (shotsDir) r.notes.push(`screenshots: ${relative(rt.cwd, shotsDir).replace(/\\/g, "/")} (${r.shots})`);
       // Không đệm khi kết quả có thể là tạm: Impeccable hỏng, mạng bận, phép đo phụ không chạy được, hay có lỗi cứng
       // `errors`/`render` (tài nguyên ngoài máy không tải được lúc này; trang tự sửa xong thì lần sau phải đo lại).
-      const transient = r.gaps.length > 0 || r.notes.some((n) => n.startsWith("network still busy"))
+      const transient = w.stop.aborted || r.gaps.length > 0 || r.notes.some((n) => n.startsWith("network still busy"))
         || stepsTimedOut(r) || [...r.findings.values()].some((f) => f.gate === "hard" && (f.check === "errors" || f.check === "render"));
       if (key && served && !transient && !r.noCache) {
         // Mỗi URL một nội dung trong cả lượt đo: nhận hai nội dung khác nhau (tệp sửa giữa chừng) hay không đọc được thì
@@ -1747,7 +1750,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         const deps: Array<{ path: string; sha: string }> = [];
         let consistent = true;
         for (const [u, list] of r.deps) {
-          const got = new Set(await Promise.all(list));
+          // Mọi ngữ cảnh của trang đã đóng nên băm nào cũng phải xong rồi: cái còn treo là không đọc được.
+          const got = new Set(await within(Promise.all(list), 2_000, ["unreadable"]));
           const path = depPath(u, served.origin, served.root);
           if (!path) continue;
           if (got.size !== 1 || got.has("unreadable")) consistent = false;
@@ -1762,12 +1766,22 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     // Lỗi bất ngờ ở một trang chỉ mất trang đó (22/12/2026: trước đây mất cả lượt, kể cả trang đã đo xong). Trang nào cũng hỏng thì là lỗi
     // của lệnh: ném lỗi đầu tiên.
     const crashed = new Map<Job, unknown>();
+    /** Trang thôi trả lời giữa chừng. */
+    const silent = new Set<Job>();
     const measure = async (job: Job, browser: Browser): Promise<void> => {
       loadFailed.delete(job);
       crashed.delete(job);
+      silent.delete(job);
       try {
-        await runJob(job, browser);
+        await untilSilent((w) => runJob(job, w, browser));
       } catch (e) {
+        if (e instanceof SilentError) {
+          silent.add(job);
+          loadFailed.delete(job);
+          job.r = newReport(job.label); // lượt bỏ dở có thể còn ghi vào sổ cũ
+          add(job.r, "hard", "render", "page", `the page gave ${e.message}, so it was not checked: look for a script that never ends`, "load");
+          return;
+        }
         crashed.set(job, e);
         wipe(job.r);
         add(job.r, "hard", "render", "page", `not checked, the gate failed on this page: ${(e as Error).message.split("\n")[0]!.slice(0, 200)}`, "load");
@@ -1776,6 +1790,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     const workers = Math.min(jobsN, jobs.length);
     const late = new Map<string, Job[]>();
     const orphans: Job[] = [];
+    const mute: Job[] = [];
     await Promise.all(
       Array.from({ length: workers }, async (_, worker) => {
         while (next < jobs.length) {
@@ -1785,7 +1800,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           // Trình duyệt sập giữa lúc đo thì mọi trang đang mở trong nó hỏng theo, và lời lỗi có khi chỉ là net::ERR_ABORTED: hỏi thẳng nó. Trang hỏng
           // thì thử mở một ngữ cảnh, vì lỗi của trang tới trước tin trình duyệt đã tắt.
           const opens = async (): Promise<boolean> => browser.newContext().then((c) => c.close()).then(() => true, () => false);
-          if (((loadFailed.has(job) || crashed.has(job)) && !(await opens())) || !browser.isConnected()) orphans.push(job);
+          if (silent.has(job)) mute.push(job);
+          else if (((loadFailed.has(job) || crashed.has(job)) && !(await opens())) || !browser.isConnected()) orphans.push(job);
           else if (workers > 1 && stepsTimedOut(job.r)) late.set(lateKey(job.r, job.state?.name), [...(late.get(lateKey(job.r, job.state?.name)) ?? []), job]);
         }
       }),
@@ -1797,6 +1813,11 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     };
     // Mỗi trang một lần: chính trang làm sập trình duyệt thì sập lần nữa và giữ lỗi cứng.
     for (const job of orphans) await alone(job, "the browser closed or crashed while this page was open, so it");
+    // Im có thể chỉ vì máy quá bận. Đo riêng mà vẫn im thì lỗi ở trang, và mỗi lần thử tốn vài phút: khỏi thử những trang sau.
+    for (const job of workers > 1 ? mute : []) {
+      await alone(job, `the page gave no answer while ${workers} pages were measured at once, so it`);
+      if (silent.has(job)) break;
+    }
     // Thao tác hết giờ trong lúc nhiều trang cùng đo có thể chỉ là máy bận (26/12/2026: tro-chuyen #dong-y trượt một lần với 12 trang cùng lúc,
     // chạy riêng thì đạt 4/4): đo lại từng cái khi không còn gì khác chạy. Cùng một bước hỏng ở nhiều trang thì thử một trang trước, vẫn hỏng
     // là bộ chọn sai: mỗi lần đo lại một bước sai tốn hàng chục giây.

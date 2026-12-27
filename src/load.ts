@@ -3,6 +3,7 @@ import { sha } from "./cache.js";
 import { installHold } from "./hold.js";
 import { installVitals, probeVisible } from "./probe.js";
 import { fontsReady, LATE_MS, leftPage, MOVES_MAX, type NetWatch, settlePage, watchNetwork } from "./settle.js";
+import { within } from "./silent.js";
 
 /**
  * Nạp trang. Mọi lần mở trang có đo đều đi qua đây hay `openPage` của check.ts, để không lần nào quên ba điều từng làm cổng nói sai:
@@ -202,12 +203,8 @@ export async function withPage<T>(browser: Browser, url: string, options: Browse
     docs = watchDocs(page);
     const bodies = watchDeps(page, deps);
     // Còn yêu cầu mở (luồng sự kiện) thì thân của nó không bao giờ xong: khỏi đợi, trang đó vốn không đệm được.
-    // Xong sớm thì gỡ hẹn giờ: để lại nó giữ tiến trình thêm tới 2 giây sau lần nạp phụ cuối.
     hashed = async () => {
-      if (net.inflight()) return;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      await Promise.race([bodies(), new Promise<void>((ok) => (timer = setTimeout(ok, 2_000)))]);
-      clearTimeout(timer);
+      if (!net.inflight()) await within(bodies(), 2_000, undefined);
     };
     const errs: string[] = [];
     page.on("pageerror", (e) => errs.push(uncaught(e)));
