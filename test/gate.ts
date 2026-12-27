@@ -28,10 +28,17 @@ export const check = async (page: string, ...extra: string[]): Promise<string> =
 /** Dòng phát hiện của một phép đo. Một trang: cột check đứng thứ hai; nhiều trang hay trạng thái: có thêm cột page ở giữa. */
 export const rows = (out: string, id: string): string[] => out.split("\n").filter((l) => new RegExp(`^\\s+(hard|soft),(?:[^,]*\\.html[^,]*,)?${id},`).test(l));
 
-/** Nhiều trang trong một lượt (nhanh hơn mỗi trang một lượt). Trả hàm lấy các dòng của một phép đo trên một trang, dấu nháy đã gỡ thoát. */
+/**
+ * Nhiều trang trong một lượt (nhanh hơn mỗi trang một lượt). Trả hàm lấy các dòng của một phép đo trên một trang, dấu nháy đã gỡ thoát.
+ * Một trang thì đầu ra không có cột tên trang (27/12/2026: lọc theo tên khi đó luôn ra rỗng, "không phát hiện nào" không bao giờ đỏ).
+ */
 export const checkMany = async (pages: string[], ...extra: string[]): Promise<{ out: string; of: (page: string, id: string) => string[] }> => {
   const { out } = await run(["check", ...pages.map((p) => `test/fixtures/${p}.html`), ...BASE, "--jobs", "4", ...extra]);
-  return { out, of: (page, id) => rows(out, id).filter((l) => l.includes(`/${page}.html`)).map((l) => l.replace(/\\"/g, '"')) };
+  const of = (page: string, id: string): string[] => {
+    if (!pages.includes(page)) throw new Error(`${page} was not checked: ${pages.join(", ")}`);
+    return rows(out, id).filter((l) => pages.length === 1 || l.includes(`/${page}.html`)).map((l) => l.replace(/\\"/g, '"'));
+  };
+  return { out, of };
 };
 
 /** Như `rows`, của một trang trong lượt nhiều trang. `state`: trạng thái sau thao tác. */

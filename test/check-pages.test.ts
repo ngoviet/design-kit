@@ -1,5 +1,6 @@
 // Cổng trên trang thật, phần hai: hiệu ứng tự chạy, chữ hiện dần, phóng to khi chạm ô, thẻ viewport, vòng focus, form dài, miễn trừ.
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseSteps } from "../src/steps.js";
@@ -39,6 +40,67 @@ describe("--query", () => {
     expect(out).toContain("o-an.html?mo=1");
     expect(out).not.toContain("??");
   }, 60_000);
+});
+
+describe("--jobs", () => {
+  it("six pages at once, over two browsers, read the same as one after another (26/12/2026)", async () => {
+    const pages = ["tot", "loi", "cat-chu", "trong", "co-gian", "buoc"].map((n) => `test/fixtures/${n}.html`);
+    const O = ["--no-impeccable", "--no-shots", "--no-standalone", "--no-cache", "--no-density", "--no-hover", "--viewports", "390", "--schemes", "light", "--full"];
+    const table = async (jobs: string): Promise<string[]> => (await run(["check", ...pages, ...O, "--jobs", jobs])).out.split("\n").filter((l) => /^(?:status| {2}(?:hard|soft|test\/fixtures))/.test(l));
+    const one = await table("1");
+    expect(one.length).toBeGreaterThan(pages.length);
+    expect(await table("6")).toEqual(one);
+  }, 240_000);
+  it("a step that timed out while pages were measured together is tried again alone; one that never works still fails (26/12/2026)", async () => {
+    // Nút thứ hai chỉ hiện từ lượt bấm thứ `from`: lượt đầu luôn hết 5 giây, như máy đang bận.
+    const state = async (from: number, jobs: string): Promise<string> => {
+      let hits = 0;
+      const server = createServer((req, res) => {
+        if (req.url === "/bam") return void res.writeHead(200, { "content-type": "text/plain" }).end(++hits >= from ? "co" : "chua");
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Máy bận</title><style>body{margin:0;padding:24px;font:16px/1.6 system-ui;color:#111;background:#fff}button{font:inherit;min-height:44px;min-width:44px}</style></head><body><main><h1>Máy bận</h1><button type="button" id="mo">Mở danh sách</button><div id="cho"></div></main><script>document.getElementById("mo").onclick=async()=>{if(await (await fetch("/bam")).text()==="co")document.getElementById("cho").innerHTML="<button type=button id=chon>Chọn phòng khách</button>"}</script></body></html>');
+      });
+      await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+      try {
+        const steps = JSON.stringify([{ name: "chon", do: [{ click: "#mo" }, { click: "#chon" }] }]);
+        return (await run(["check", `http://127.0.0.1:${(server.address() as { port: number }).port}/`, ...FAST, "--no-cache", "--no-standalone", "--no-hover", "--no-density", "--touch", "0", "--full", "--steps", steps, "--jobs", jobs])).out;
+      } finally {
+        server.closeAllConnections();
+        server.close();
+      }
+    };
+    const again = "a step timed out while 2 pages were measured at once, so this state was measured again alone";
+    const busy = await state(2, "2");
+    expect(busy).toMatch(/^status: "?pass: 2 pages/m);
+    expect(busy).toContain(again);
+    const broken = await state(Infinity, "2");
+    expect(broken).toMatch(/^status: "?fail: 1 of 2 pages/m);
+    expect(broken).toContain(again);
+    // Một trang mỗi lúc thì hết giờ là hết giờ.
+    const alone = await state(2, "1");
+    expect(alone).toMatch(/^status: "?fail: 1 of 2 pages/m);
+    expect(alone).not.toContain("measured again alone");
+  }, 180_000);
+  it("the same step broken on several pages is tried again on one of them, not on all (26/12/2026)", async () => {
+    let clicks = 0;
+    const server = createServer((req, res) => {
+      if (req.url === "/bam") clicks++;
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hỏng</title><style>body{margin:0;padding:24px;font:16px/1.6 system-ui;color:#111;background:#fff}button{font:inherit;min-height:44px;min-width:44px}</style></head><body><main><h1>Hỏng</h1><button type="button" id="mo" onclick="fetch(\'/bam\')">Mở</button></main></body></html>');
+    });
+    await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+    try {
+      const at = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+      const steps = JSON.stringify([{ name: "mo", do: [{ click: "#mo" }, { click: "#khong-co" }] }]);
+      const { out } = await run(["check", `${at}/a`, `${at}/b`, `${at}/c`, ...FAST, "--no-cache", "--no-standalone", "--no-hover", "--no-density", "--touch", "0", "--full", "--steps", steps, "--jobs", "3"]);
+      expect(out).toMatch(/^status: "?fail: 3 of 6 pages/m);
+      expect(clicks).toBe(4);
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  }, 120_000);
+  it("takes 1 to 16", async () => {
+    for (const n of ["0", "17", "ba"]) expect((await run(["check", "test/fixtures/tot.html", "--jobs", n])).out, n).toContain("--jobs must be 1 to 16");
+  });
 });
 
 describe("waivers (N8)", () => {

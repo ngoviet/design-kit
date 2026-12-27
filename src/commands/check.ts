@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import { type FlagSpec, listFlag, parseCommandArgs } from "../args.js";
-import { chromiumForTools, type Engine, launchBrowser, lazyBrowser, serveRoot, startServer, urlFor } from "../browser.js";
+import { browserPool, chromiumForTools, type Engine, launchBrowser, lazyBrowser, serveRoot, startServer, urlFor } from "../browser.js";
 import { fail } from "../errors.js";
 import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, ONLY, resultCell, settleGaps, statusGaps } from "../checks.js";
 import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../copy.js";
@@ -62,7 +62,7 @@ flags[29]:
   --no-hover: skip the load in a browser with no pointer or hover (hover-only: a control that appears only while the pointer is over its container, which phones, TVs and headsets never see)
   --focus <n>: Tab stops to inspect (default 15)
   --strict: exit 1 when any page has a hard failure
-  --jobs <n>: pages checked at once (default 3, max 8)
+  --jobs <n>: pages checked at once (default 3, max 16); a browser of its own for every 4, so 12 suits a machine with 16 cores or more
   --waivers <file.json>: soft findings reviewed as fine, each with a reason (default .design-kit/waivers.json when it exists); listed under "waived", never hidden; --no-waivers ignores the file
   --no-waivers: show every finding, ignoring the waivers file
   --no-cache: measure every page again (and refresh the cache); by default a local page whose every loaded file is unchanged since its last check (same flags, same design-kit, axe, Impeccable and browser) reuses that result, and the output says how many
@@ -158,6 +158,14 @@ function wipe(r: PageReport): void {
   Object.assign(r, { ...newReport(r.target), deps: r.deps });
   delete r.moved;
 }
+
+/** Có thao tác hết giờ: trang chậm, bộ chọn sai, hay máy đang bận. */
+const timedOut = (f: { gate: Gate; check: string; detail: string }): boolean => f.gate === "hard" && f.check === "steps" && /timeout|exceeded/i.test(f.detail);
+const stepsTimedOut = (r: PageReport): boolean => [...r.findings.values()].some(timedOut);
+/** Đo lại nhiều nhất chừng này trạng thái hết giờ. */
+const LATE_MAX = 8;
+/** Trạng thái và bước hỏng: cùng khoá ở nhiều trang (sáu hướng của một khối) là cùng một nguyên nhân. */
+const lateKey = (r: PageReport, state: string | undefined): string => `${state}|${[...r.findings.values()].find(timedOut)?.detail.split(" failed:")[0]}`;
 
 /** Khổ tối đa còn tính là điện thoại (phép đo input-zoom, viewport). */
 const PHONE_MAX = 480;
@@ -1249,7 +1257,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const queries = (listFlag(p, "query") ?? [""]).map((q) => q.replace(/^\?/, ""));
   const focusStops = Number(p.str("focus") ?? 15);
   if (!Number.isInteger(focusStops) || focusStops < 0) fail("--focus must be a whole number", "VALIDATION_ERROR");
-  if (!/^[1-8]$/.test(p.str("jobs") ?? "3")) fail("--jobs must be 1 to 8", "VALIDATION_ERROR");
+  if (!/^(?:[1-9]|1[0-6])$/.test(p.str("jobs") ?? "3")) fail("--jobs must be 1 to 16", "VALIDATION_ERROR");
+  const jobsN = Number(p.str("jobs") ?? 3);
   const limit = p.global.full ? Infinity : (p.global.limit ?? 25);
   const COLUMNS = ["gate", "page", "check", "where", "detail", "id", "renders"];
   if (p.global.fields?.some((f) => !COLUMNS.includes(f))) fail(`--fields: columns are ${COLUMNS.join(", ")}`, "VALIDATION_ERROR");
@@ -1313,7 +1322,14 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     const rest = (o: string): string => o.replace(/^sweep \w+, /, "");
     if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine, --fresh and --no-density as that run"]);
   }
-  const { browser, via } = await launchBrowser(rt.env, engine);
+  const { browser: main, via } = await launchBrowser(rt.env, engine);
+  const pool = browserPool(main, jobsN, async () => {
+    const more = await launchBrowser(rt.env, engine);
+    if (more.via === via) return more.browser;
+    // Lần đầu mở được Edge mà lần này rơi xuống Chromium: hai trình duyệt trong một lượt thì các trang không so được với nhau.
+    await more.browser.close();
+    throw new Error(`another browser: ${more.via}`);
+  });
   // Engine Impeccable tự mở trình duyệt riêng: chưa ai chọn cho nó thì dùng trình duyệt của cổng (CI chỉ có Chromium của Playwright).
   const impEnv = impBin ? engineBrowserEnv(rt.env, await chromiumForTools(rt.env, via)) : undefined;
   const impBrowser = impEnv?.["IMPECCABLE_BROWSER"] ?? ENGINE_BROWSER_VARS.map((k) => rt.env[k]).find(Boolean) ?? "auto";
@@ -1326,7 +1342,6 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const servers = new Map<string, { origin: string; close: () => void }>();
   // Trang mà engine Impeccable lỗi ở mọi khổ (kèm lỗi đầu tiên), gộp thành một ghi chú cho cả lượt.
   const impFailed: Array<{ page: string; error: string }> = [];
-  const jobsN = Number(p.str("jobs") ?? 3);
   // Bước 1: danh sách việc (máy chủ tĩnh dựng tuần tự). Bước 2: chạy song song có giới hạn, giữ thứ tự kết quả.
   interface Job {
     url: string;
@@ -1354,7 +1369,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const cacheDir: string | undefined = resolve(rt.cwd, ".design-kit", "cache");
   const readCache = !p.bool("no-cache");
   const runPrint = {
-    v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? [fileSha(impBin) ?? impBin, impBrowser] : null, browser: browser.version(),
+    v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? [fileSha(impBin) ?? impBin, impBrowser] : null, browser: main.version(),
     engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover, fold: wantFold,
   };
   let cachedN = 0;
@@ -1407,7 +1422,8 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     if (plan && !jobs.length) {
       fail(`--recheck: not measured by this command: ${plan.items.map((i) => `${i.page}${i.state ? ` #${i.state}` : ""}`).join(", ")}`, "VALIDATION_ERROR", ["The state is gone from the steps file, or --no-steps / --steps hides it: run the same command without --recheck"]);
     }
-    const runJob = async ({ url, label, r, shotsDir, state, standalone, touch, served }: Job): Promise<void> => {
+    const runJob = async (job: Job, browser: Browser): Promise<void> => {
+      const { url, label, r, shotsDir, state, standalone, touch, served } = job;
       // Bộ đệm (N7): trang cục bộ không đổi kể từ lần đo trước thì dùng lại kết quả. Khoá gồm mọi thứ quyết định kết quả
       // trừ nội dung tệp; nội dung các tệp mà trang đã nạp được băm trong mục và phải còn nguyên.
       const key = cacheDir && served
@@ -1453,7 +1469,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
             moved = r.moved ?? { to: url, after: 1 };
           }
           if (e instanceof PageLoadError) {
-            loadFailed.push(e.message);
+            loadFailed.set(job, e.message);
             add(r, "hard", "render", "page", `page did not load: ${e.message.slice(label.length + 2, label.length + 202)}`, "load");
             lost = "the page did not load";
           } else if (moved) {
@@ -1537,7 +1553,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       // Không đệm khi kết quả có thể là tạm: Impeccable hỏng, mạng bận, phép đo phụ không chạy được, hay có lỗi cứng
       // `errors`/`render` (tài nguyên ngoài máy không tải được lúc này; trang tự sửa xong thì lần sau phải đo lại).
       const transient = r.gaps.length > 0 || r.notes.some((n) => n.startsWith("network still busy"))
-        || [...r.findings.values()].some((f) => f.gate === "hard" && (f.check === "errors" || f.check === "render" || (f.check === "steps" && /timeout|exceeded/i.test(f.detail))));
+        || stepsTimedOut(r) || [...r.findings.values()].some((f) => f.gate === "hard" && (f.check === "errors" || f.check === "render"));
       if (key && served && !transient && !r.noCache) {
         // Mỗi URL một nội dung trong cả lượt đo: nhận hai nội dung khác nhau (tệp sửa giữa chừng) hay không đọc được thì
         // không đệm.
@@ -1554,30 +1570,65 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         if (consistent) writeEntry(cacheDir!, key, deps, shots, saveReport(r));
       }
     };
-    const loadFailed: string[] = [];
+    const loadFailed = new Map<Job, string>();
     let next = 0;
     // Lỗi bất ngờ ở một trang chỉ mất trang đó (22/12/2026: trước đây mất cả lượt, kể cả trang đã đo xong). Trang nào cũng hỏng thì là lỗi
     // của lệnh: ném lỗi đầu tiên.
-    const crashed: unknown[] = [];
+    const crashed = new Map<Job, unknown>();
+    const measure = async (job: Job, browser: Browser): Promise<void> => {
+      loadFailed.delete(job);
+      crashed.delete(job);
+      try {
+        await runJob(job, browser);
+      } catch (e) {
+        crashed.set(job, e);
+        wipe(job.r);
+        add(job.r, "hard", "render", "page", `not checked, the gate failed on this page: ${(e as Error).message.split("\n")[0]!.slice(0, 200)}`, "load");
+      }
+    };
+    const workers = Math.min(jobsN, jobs.length);
+    const late = new Map<string, Job[]>();
+    const orphans: Job[] = [];
     await Promise.all(
-      Array.from({ length: Math.min(jobsN, jobs.length) }, async () => {
+      Array.from({ length: workers }, async (_, worker) => {
         while (next < jobs.length) {
           const job = jobs[next++]!;
-          try {
-            await runJob(job);
-          } catch (e) {
-            crashed.push(e);
-            wipe(job.r);
-            add(job.r, "hard", "render", "page", `not checked, the gate failed on this page: ${(e as Error).message.split("\n")[0]!.slice(0, 200)}`, "load");
-          }
+          const browser = pool.of(worker);
+          await measure(job, browser);
+          // Trình duyệt sập giữa lúc đo thì mọi trang đang mở trong nó hỏng theo, và lời lỗi có khi chỉ là net::ERR_ABORTED: hỏi thẳng nó. Trang hỏng
+          // thì thử mở một ngữ cảnh, vì lỗi của trang tới trước tin trình duyệt đã tắt.
+          const opens = async (): Promise<boolean> => browser.newContext().then((c) => c.close()).then(() => true, () => false);
+          if (((loadFailed.has(job) || crashed.has(job)) && !(await opens())) || !browser.isConnected()) orphans.push(job);
+          else if (workers > 1 && stepsTimedOut(job.r)) late.set(lateKey(job.r, job.state?.name), [...(late.get(lateKey(job.r, job.state?.name)) ?? []), job]);
         }
       }),
     );
-    if (crashed.length === jobs.length) throw crashed[0];
+    const alone = async (job: Job, why: string): Promise<void> => {
+      wipe(job.r);
+      await measure(job, pool.of(0));
+      job.r.notes.push(`${why} was measured again alone`);
+    };
+    // Mỗi trang một lần: chính trang làm sập trình duyệt thì sập lần nữa và giữ lỗi cứng.
+    for (const job of orphans) await alone(job, "the browser closed or crashed while this page was open, so it");
+    // Thao tác hết giờ trong lúc nhiều trang cùng đo có thể chỉ là máy bận (26/12/2026: tro-chuyen #dong-y trượt một lần với 12 trang cùng lúc,
+    // chạy riêng thì đạt 4/4): đo lại từng cái khi không còn gì khác chạy. Cùng một bước hỏng ở nhiều trang thì thử một trang trước, vẫn hỏng
+    // là bộ chọn sai: mỗi lần đo lại một bước sai tốn hàng chục giây.
+    let tries = LATE_MAX;
+    for (const group of late.values()) {
+      for (const job of group) {
+        if (tries-- <= 0) {
+          job.r.notes.push(`a step timed out while ${workers} pages were measured at once; ${LATE_MAX} states were measured again alone and this one was not: check it with --jobs 1`);
+          continue;
+        }
+        await alone(job, `a step timed out while ${workers} pages were measured at once, so this state`);
+        if (stepsTimedOut(job.r)) break;
+      }
+    }
+    if (crashed.size === jobs.length) throw [...crashed.values()][0];
     // Không trang nào mở được (máy chủ dev chưa chạy, sai URL): lỗi của lệnh, không phải phán quyết về giao diện.
-    if (loadFailed.length === jobs.length) fail(loadFailed[0]!, "LOAD_FAILED", ["Check the URL or that the dev server is running"]);
+    if (loadFailed.size === jobs.length) fail([...loadFailed.values()][0]!, "LOAD_FAILED", ["Check the URL or that the dev server is running"]);
   } finally {
-    await browser.close();
+    await pool.close();
     await tv?.close();
     for (const s of servers.values()) s.close();
   }
