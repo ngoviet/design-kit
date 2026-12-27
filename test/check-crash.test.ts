@@ -25,6 +25,9 @@ const crash = async (b: Browser): Promise<void> => void (await (await b.newBrows
 /** Bị tắt: các trang đóng trước, tiến trình thoát sau một lúc. */
 const quit = (b: Browser): Promise<void> => b.close();
 
+/** Đang tắt dở: các trang đã đóng, tiến trình còn nhận lệnh. Máy bận thì trình duyệt ở trạng thái này đủ lâu để cổng tưởng nó còn sống. */
+const closing = async (b: Browser): Promise<void> => void (await Promise.all(b.contexts().map((c) => c.close())));
+
 /** Năm trang, hai trang mỗi lúc; `/sap` làm mất trình duyệt đang mở nó trong `times` lần đầu. */
 async function gate(times: number, end: (b: Browser) => Promise<void>): Promise<{ out: string }> {
   let left = times;
@@ -49,6 +52,12 @@ describe("a browser that dies during the run", () => {
     expect(out).toMatch(/^status: "?pass: 5 pages/m);
     expect(out).toMatch(/the browser closed or crashed while this page was open, so it was measured again alone \[on \d pages: [^\]]*\/sap/);
     expect(opened).toHaveLength(2);
+  }, 120_000);
+  it("a page cut off by a browser that still answers is measured again too", async () => {
+    const { out } = await gate(1, closing);
+    expect(out).toMatch(/^status: "?pass: 5 pages/m);
+    expect(out).toMatch(/the page was cut off while it was open, so it was measured again alone \[on \d pages: [^\]]*\/sap/);
+    expect(opened).toHaveLength(1);
   }, 120_000);
   it("fails only the page that takes it down every time", async () => {
     const { out } = await gate(Infinity, crash);

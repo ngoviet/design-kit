@@ -184,6 +184,8 @@ function mergeReport(r: PageReport, d: PageReport): void {
   for (const at of d.seen) r.seen.add(at);
 }
 
+/** Lời lỗi khi trang bị đóng ngang: thường là trình duyệt đang tắt, không phải lỗi của trang. */
+const CUT = /ERR_ABORTED|has been closed|was detached/;
 /** Có thao tác hết giờ: trang chậm, bộ chọn sai, hay máy đang bận. */
 const timedOut = (f: { gate: Gate; check: string; detail: string }): boolean => f.gate === "hard" && f.check === "steps" && /timeout|exceeded/i.test(f.detail);
 const stepsTimedOut = (r: PageReport): boolean => [...r.findings.values()].some(timedOut);
@@ -1789,7 +1791,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     };
     const workers = Math.min(jobsN, jobs.length);
     const late = new Map<string, Job[]>();
-    const orphans: Job[] = [];
+    const orphans: Array<[Job, Browser]> = [];
     const mute: Job[] = [];
     await Promise.all(
       Array.from({ length: workers }, async (_, worker) => {
@@ -1797,11 +1799,12 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           const job = jobs[next++]!;
           const browser = pool.of(worker);
           await measure(job, browser);
-          // Trình duyệt sập giữa lúc đo thì mọi trang đang mở trong nó hỏng theo, và lời lỗi có khi chỉ là net::ERR_ABORTED: hỏi thẳng nó. Trang hỏng
-          // thì thử mở một ngữ cảnh, vì lỗi của trang tới trước tin trình duyệt đã tắt.
+          // Trình duyệt sập giữa lúc đo thì mọi trang đang mở trong nó hỏng theo, và lỗi của trang tới trước tin trình duyệt đã tắt. Lời lỗi nói trang bị cắt
+          // ngang là đủ; lời khác thì thử mở một ngữ cảnh. Chỉ thử thôi thì chưa đủ: trình duyệt đang tắt vẫn mở được thêm một lúc (27/12/2026).
+          const why = loadFailed.get(job) ?? (crashed.get(job) as Error | undefined)?.message;
           const opens = async (): Promise<boolean> => browser.newContext().then((c) => c.close()).then(() => true, () => false);
           if (silent.has(job)) mute.push(job);
-          else if (((loadFailed.has(job) || crashed.has(job)) && !(await opens())) || !browser.isConnected()) orphans.push(job);
+          else if ((why !== undefined && (CUT.test(why) || !(await opens()))) || !browser.isConnected()) orphans.push([job, browser]);
           else if (workers > 1 && stepsTimedOut(job.r)) late.set(lateKey(job.r, job.state?.name), [...(late.get(lateKey(job.r, job.state?.name)) ?? []), job]);
         }
       }),
@@ -1812,7 +1815,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       job.r.notes.push(`${why} was measured again alone`);
     };
     // Mỗi trang một lần: chính trang làm sập trình duyệt thì sập lần nữa và giữ lỗi cứng.
-    for (const job of orphans) await alone(job, "the browser closed or crashed while this page was open, so it");
+    for (const [job, browser] of orphans) await alone(job, browser.isConnected() ? "the page was cut off while it was open, so it" : "the browser closed or crashed while this page was open, so it");
     // Im có thể chỉ vì máy quá bận. Đo riêng mà vẫn im thì lỗi ở trang, và mỗi lần thử tốn vài phút: khỏi thử những trang sau.
     for (const job of workers > 1 ? mute : []) {
       await alone(job, `the page gave no answer while ${workers} pages were measured at once, so it`);
