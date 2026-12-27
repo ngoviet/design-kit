@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Browser } from "playwright-core";
 import { markVietnameseText, probeStandalone, probeVisible, STANDALONE_TOKENS, type StandaloneProbe } from "./probe.js";
-import { LATE_MS, twoFrames } from "./settle.js";
+import { fontsReady, LATE_MS, twoFrames } from "./settle.js";
 
 /**
  * Trang mở thẳng từ tệp, không qua máy chủ. Trình duyệt trong app Claude đổi `file:///…/trang.html` thành
@@ -82,7 +82,7 @@ export async function runStandalone(
       findings.push({ where: "data: URL", detail: `does not open as a data: URL: ${(e as Error).message.split("\n")[0]}` });
       return { findings, notes };
     }
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await fontsReady(page);
     // Trang data: không có máy chủ để gọi: hai khung hình là đủ cho bố cục, không cần chờ cố định.
     await twoFrames(page);
     let visB = await page.evaluate(probeVisible);
