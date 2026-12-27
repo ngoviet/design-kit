@@ -33,6 +33,8 @@ async function around(name: string, act: (page: Page) => Promise<unknown>): Prom
   try {
     await page.addInitScript(installVitals);
     await page.goto(`${server.origin}/test/fixtures/${name}.html`, { waitUntil: "load" });
+    // Trình duyệt vừa mở, máy bận: trang tải xong rồi mà hơn 400 ms sau mới vẽ lần đầu (28/12/2026: 20 trên 72 lần).
+    await page.waitForFunction(() => (window as unknown as { __dk: Vitals }).__dk.lcp > 0);
     await page.waitForTimeout(400);
     const before = await vitals(page);
     await act(page);
