@@ -3,7 +3,8 @@ import { stopVitals } from "./probe.js";
 
 /**
  * Phép đo `contrast-px` (mềm, 24/11/2026): tương phản của chữ nằm trên ảnh, gradient, hoạ tiết, video, canvas. Ở đó axe không
- * biết màu nền nên trả "incomplete" và cổng coi như đạt.
+ * biết màu nền nên trả "incomplete" và cổng coi như đạt. Chữ nằm dưới một tấm trong suốt cũng vậy (liên kết phủ cả thẻ, nút phủ cả màn):
+ * mắt nhìn xuyên qua, còn axe thấy có phần tử ở trên thì bỏ ngỏ, và chữ gần như đen trên nền đen từng qua cổng (27/12/2026).
  *
  * Đo trên điểm ảnh thật: chụp vùng chữ hai lần, một lần chữ trong suốt (còn lại đúng nền), một lần chữ tô một màu chắc chắn khác
  * nền (biết điểm nào thuộc nét). Không dùng ảnh "chữ màu thật" để tìm nét: chữ trắng trên mảng trắng thì hai ảnh giống hệt nhau,
@@ -144,15 +145,23 @@ function collectPixelText(cap: number): { found: number; taken: number } {
   const shown = (el: Element): boolean => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
   // Lớp có thể nằm sau chữ mà không phải tổ tiên của nó.
   const layers: Array<{ el: Element; r: DOMRect; rank: number }> = [];
+  // Tấm trong suốt có thể phủ lên chữ. Nó nằm trên hay dưới thì không cần biết: nằm dưới là axe đã đo, đo lại ra cùng kết quả. Tấm không nhận
+  // chuột (hộp chứa thông báo phủ cả màn) thì axe nhìn xuyên qua được. Đang mở hộp thoại thì chữ bên ngoài hộp không ai đọc.
+  const lids: Array<{ el: Element; r: DOMRect }> = [];
+  const modal = Array.from(document.querySelectorAll(":modal")).at(-1);
   for (const el of all) {
     const media = /^(IMG|VIDEO|CANVAS)$/.test(el.tagName);
     const rank = media ? 3 : info(el).rank;
-    if (!rank || (!media && !/^(absolute|fixed)$/.test(getComputedStyle(el).position)) || !shown(el)) continue;
+    const cs = getComputedStyle(el);
+    if ((!media && !/^(absolute|fixed)$/.test(cs.position)) || !shown(el)) continue;
     const r = el.getBoundingClientRect();
-    if (r.width >= 24 && r.height >= 24) layers.push({ el, r, rank });
+    if (r.width < 24 || r.height < 24) continue;
+    if (rank) layers.push({ el, r, rank });
+    else if (cs.pointerEvents !== "none" && rgba(cs.backgroundColor)[3] < 0.05) lids.push({ el, r });
   }
   const range = document.createRange();
   const found: Array<Cand & { rank: number; key: string }> = [];
+  const underLid = new Set<string>();
   for (const el of all) {
     if (el.closest("svg, script, style, noscript, template, textarea, select, option, [aria-hidden=true], [inert]") || el.closest(":disabled, [aria-disabled=true]")) continue;
     const nodes = Array.from(el.childNodes).filter((n): n is Text => n.nodeType === 3 && /[\p{L}\p{N}]/u.test((n as Text).data));
@@ -164,12 +173,14 @@ function collectPixelText(cap: number): { found: number; taken: number } {
     let opacity = 1;
     let bad = fill[3] < 0.05;
     let wall: Element | null = null;
+    let behind = "";
     for (let a: Element | null = el; a && !bad; a = up(a)) {
       const i = info(a);
       bad = i.bad || a.hasAttribute("data-contrast-ok");
       opacity *= i.opacity;
       if (wall) continue;
       rank = Math.max(rank, i.rank);
+      behind += getComputedStyle(a).backgroundColor;
       if (i.opaque) wall = a;
     }
     if (bad || opacity < 0.1) continue;
@@ -179,13 +190,21 @@ function collectPixelText(cap: number): { found: number; taken: number } {
       rects.push(...Array.from(range.getClientRects()).filter((q) => q.width >= 4 && q.height >= 4));
     }
     if (!rects.length) continue;
+    const under = (r: DOMRect): boolean => rects.some((q) => q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top);
     for (const l of layers) {
       if (l.rank <= rank || inside(el, l.el) || inside(l.el, el) || !inside(wall, l.el)) continue;
-      if (rects.some((q) => q.left < l.r.right && q.right > l.r.left && q.top < l.r.bottom && q.bottom > l.r.top)) rank = l.rank;
+      if (under(l.r)) rank = l.rank;
     }
-    if (!rank) continue;
     const size = parseFloat(cs.fontSize);
     const need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
+    if (!rank) {
+      if ((modal && !inside(modal, el)) || !lids.some((l) => under(l.r) && !inside(el, l.el) && !inside(l.el, el))) continue;
+      // Nền trơn: cùng màu chữ, cùng các lớp nền thì cùng tương phản, nên lưới trăm thẻ chỉ tốn vài khối.
+      const same = `${fill.join()}|${opacity}|${need}|${behind}|${cs.textShadow}`;
+      if (underLid.has(same)) continue;
+      underLid.add(same);
+      rank = 0.5;
+    }
     found.push({ el, nodes, fill, opacity, size, need, shade: cs.textShadow !== "none", where: label(el), done: false, rects: [], rank, key: `${fill.join()}|${size}|${need}|${wall ? label(wall) : ""}|${rank}` });
   }
   // Ảnh trước gradient. Cùng kiểu chữ thì lấy khối đầu và khối cuối (hai đầu của gradient) trước, rồi mới tới phần giữa.
@@ -476,6 +495,6 @@ export async function pixelContrastPass(page: Page, left?: (n: number, of: numbe
     .map((t) => ({
       check: "contrast-px" as const,
       where: t.where,
-      detail: `text ${t.fg} over ${t.bg} is ${t.ratio.toFixed(2)}:1 at its worst part${t.shade ? ", its shadow included" : ""}, want ${t.need}:1: put a scrim or a solid panel behind it, or change the image or gradient there`,
+      detail: `text ${t.fg} over ${t.bg} is ${t.ratio.toFixed(2)}:1 at its worst part${t.shade ? ", its shadow included" : ""}, want ${t.need}:1: change the text color or what is behind it (a scrim or a solid panel over an image or gradient)`,
     }));
 }

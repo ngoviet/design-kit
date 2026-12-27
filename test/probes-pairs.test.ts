@@ -118,4 +118,22 @@ describe("contrast-px", () => {
     await on("nhiều", (p) => pixelContrastPass(p, note), 1280, many);
     expect(left).toEqual([[5, PX_BLOCKS + 5]]);
   });
+
+  it("measures text under a see-through link that covers the whole card, which axe leaves open (27/12/2026)", async () => {
+    const bad = await on("duoi-tam-trong-sai", (p) => pixelContrastPass(p));
+    expect(bad.map((x) => x.where)).toEqual(['p.gia "Còn 12 ổ"']);
+    expect(text(bad)).toContain("text #9a9a9a over #ffffff is 2.8");
+    expect(text(await on("duoi-tam-trong-dung", (p) => pixelContrastPass(p)))).toBe("");
+    // Ba thẻ cùng kiểu: mỗi màu chữ trên mỗi nền đo một khối (tên bánh, mô tả, số còn). Chữ ngoài thẻ thì axe đo được, không lặp lại.
+    expect((await on("duoi-tam-trong-dung", (p) => measurePixelText(p))).map((x) => x.where)).toEqual(['h2 "Bánh mì bơ tỏi"', 'p "Nướng lúc sáu giờ sáng."', 'p.gia "Còn 12 ổ"']);
+  });
+
+  it("text behind an open dialog is not measured, the text of the dialog is", async () => {
+    const page = (mau: string): string => `<main style="background:#fff"><p style="color:#bbb">Chữ nhạt nằm khuất phía dưới</p></main><dialog style="position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#000;color:${mau}"><p>Mười giờ kém năm</p><button style="position:absolute;inset:0;width:100%;height:100%;background:none;border:0" aria-label="Mở lại"></button></dialog><script>document.querySelector("dialog").showModal();</script>`;
+    expect((await on("tối", (p) => pixelContrastPass(p), 1280, page("#3a3a3a"))).map((x) => x.where)).toEqual(['p "Mười giờ kém năm"']);
+    expect(await on("rõ", (p) => measurePixelText(p), 1280, page("#808080"))).toHaveLength(1);
+    // Hộp nhỏ: chữ của trang còn thấy qua lớp mờ, nhưng lúc này không ai đọc nó, và trạng thái chưa mở hộp đã đo.
+    const nho = readFileSync(join(root, "test/fixtures/duoi-tam-trong-sai.html"), "utf8").replace("</body>", '<dialog style="top:auto"><p>Đã thêm vào giỏ</p></dialog><script>document.querySelector("dialog").showModal();</script></body>');
+    expect(await on("hộp nhỏ", (p) => pixelContrastPass(p), 1280, nho)).toEqual([]);
+  });
 });

@@ -25,6 +25,7 @@ describe("Impeccable that cannot scan is not measured, not ok (14/12/2026)", () 
   const w = vp.split("x")[0];
   if (e.FAKE_IMP_FAIL && url.includes(e.FAKE_IMP_FAIL) && (!e.FAKE_IMP_VP || e.FAKE_IMP_VP === w)) { console.log("[]"); console.error(${JSON.stringify(NO_CHROME)}); process.exit(1); }
   if (e.FAKE_IMP_FIND && url.includes(e.FAKE_IMP_FIND) && e.FAKE_IMP_FIND_VP === w) { console.log(JSON.stringify([{ antipattern: "straggler", category: "quality", severity: "advisory", snippet: "chữ lẻ" }])); process.exit(2); }
+  if (e.FAKE_IMP_SAY) { console.log(e.FAKE_IMP_SAY); process.exit(2); }
   console.log("[]");
   process.exit(0);
 }`);
@@ -133,6 +134,24 @@ describe("Impeccable that cannot scan is not measured, not ok (14/12/2026)", () 
     expect(res).toEqual({ findings: [] });
     expect(JSON.parse(readFileSync(log, "utf8"))).toEqual({ vp: "390x844", url: "http://127.0.0.1:9/a.html", browser: "/opt/chromium/chrome" });
   });
+
+  it("a headline in an open full-screen dialog does not collide with the card hidden below it (27/12/2026)", async () => {
+    // Engine so hộp với hộp, không biết lớp trên cùng. Chỉ bỏ khi chữ ở trong hộp thoại còn thẻ ở ngoài: va nhau ngay trong hộp, hay trên trang không mở hộp, thì vẫn là lỗi chặn.
+    mkdirSync(d, { recursive: true });
+    const trang = (mo: string): string => `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trang thử</title></head><body><main><h1>Trang thử</h1><section class="the noi">Thẻ của trang</section></main><dialog aria-label="Phủ kín" style="inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0"><h2>Chào buổi sáng, cả nhà</h2><section class="the trong">Thẻ của hộp thoại</section></dialog><script>${mo}</script></body></html>`;
+    writeFileSync(join(d, "hop-mo.html"), trang('document.querySelector("dialog").showModal();'));
+    writeFileSync(join(d, "hop-dong.html"), trang(""));
+    const say = (chu: string, the: string): string => JSON.stringify([{ antipattern: "text-occlusion", category: "quality", severity: "warning", snippet: `h2 "${chu}" overhangs ${the} by 40px — the headline and the card collide` }]);
+    const lines = async (page: string, chu: string, the: string): Promise<number> => {
+      const out = await withFake({ FAKE_IMP_SAY: say(chu, the) }, () => gate([`.design-kit/test/imp-loi/${page}.html`], ["--no-cache", "--viewports", "390"]));
+      expect(row(out), out.slice(0, 300)).toBeDefined();   // cổng có chạy tới cuối
+      return out.split("\n").filter((l) => /^ {2}hard,.*text-occlusion/.test(l)).length;
+    };
+    expect(await lines("hop-mo", "Chào buổi sáng, cả…", "section.the.noi")).toBe(0);
+    expect(await lines("hop-mo", "Chào buổi sáng, cả nhà", "section.the.trong")).toBe(1);
+    expect(await lines("hop-mo", "Trang thử", "section.the.noi")).toBe(1);
+    expect(await lines("hop-dong", "Chào buổi sáng, cả nhà", "section.the.noi")).toBe(1);
+  }, 120_000);
 
   it("the engine gets the gate's browser only when nobody chose one for it", async () => {
     expect(engineBrowserEnv({}, "/c/chrome")).toEqual({ IMPECCABLE_BROWSER: "/c/chrome" });

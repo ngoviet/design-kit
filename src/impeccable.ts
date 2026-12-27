@@ -4,6 +4,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, wri
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Readable } from "node:stream";
+import type { Browser } from "playwright-core";
 import { fail } from "./errors.js";
 
 /**
@@ -102,6 +103,33 @@ export const ENGINE_BROWSER_VARS = ["IMPECCABLE_BROWSER", "PUPPETEER_EXECUTABLE_
  */
 export function engineBrowserEnv(env: Record<string, string | undefined>, chromium: string | undefined): Record<string, string> | undefined {
   return chromium && !ENGINE_BROWSER_VARS.some((k) => env[k]) ? { IMPECCABLE_BROWSER: chromium } : undefined;
+}
+
+/**
+ * `text-occlusion` so hộp với hộp mà không biết lớp trên cùng: đồng hồ của một hộp thoại phủ kín màn bị báo là đè lên thẻ nằm khuất dưới nó, và
+ * đó là lỗi chặn (27/12/2026). Đúng khi chữ nằm trong hộp thoại modal đang mở còn vật nó đụng thì không. Không đọc ra hai bên: giữ phát hiện.
+ */
+export async function acrossModal(browser: Browser, url: string, viewport: string, snippet: string): Promise<boolean> {
+  const m = /"([^"]+)" (?:overhangs|covered by) (\S+)/.exec(snippet);
+  if (!m) return false;
+  const [width, height] = viewport.split("x").map(Number) as [number, number];
+  const ctx = await browser.newContext({ viewport: { width, height } });
+  try {
+    const page = await ctx.newPage();
+    await page.goto(url, { waitUntil: "load", timeout: 15_000 });
+    return await page.evaluate(([text, other]) => {
+      const top = Array.from(document.querySelectorAll(":modal")).at(-1);
+      if (!top) return false;
+      const flat = (e: Element): string => (e.textContent || "").replace(/\s+/g, " ").trim();
+      const label = (e: Element): string => [e.tagName.toLowerCase(), ...e.classList].join(".");
+      const within = [top, ...top.querySelectorAll("*")];
+      return flat(top).includes(text!.replace(/…$/, "")) && !within.some((e) => label(e) === other);
+    }, [m[1]!, m[2]!]);
+  } catch {
+    return false;
+  } finally {
+    await ctx.close().catch(() => undefined);
+  }
 }
 
 /**
