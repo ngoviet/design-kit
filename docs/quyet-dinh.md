@@ -502,7 +502,9 @@ Tiến trình chính của Edge chỉ dùng một lõi, nên mở thêm trang tr
   179 s. Đo lại trên bản đã sửa xong, trưa cùng ngày: 205 và 208 s so với 118 và 118 s, cùng 26 phát hiện. Con số tuyệt đối đổi theo máy: đêm đó 0.6.1 từng mất 401 và 444 s. 12 trang cùng lúc dùng tới 71 tiến trình Edge, 5,8 GB bộ nhớ.
 - Chọn bốn trang một trình duyệt, `--jobs` tối đa 16: thêm nữa không nhanh hơn mà tốn bộ nhớ. Mặc định vẫn 3: máy yếu và máy đang làm việc khác không được chậm đi vì cổng.
 - **Đo lại một mình** trang có bước hết giờ và trang mất vì trình duyệt sập. Đo chung làm máy bận, mà máy bận từng biến bước chạy được thành lỗi cứng. Giới hạn tám
-  trang, và sáu hướng của một khối cùng hỏng một bước chỉ thử lại một: không thì một tệp steps sai làm lượt đo dài gấp đôi.
+  trang, và sáu hướng của một khối cùng hỏng một bước chỉ thử lại một: không thì một tệp steps sai làm lượt đo dài gấp đôi. Trang im cũng vậy: tám trang, và địa chỉ khác của một tệp
+  đã im khi đo riêng thì thôi. Mỗi lần đo lại mở một trình duyệt mới (28/12/2026): lượt chỉ có một hai trang mà trình duyệt tắt giữa chừng thì từng trượt cả tám lần thử, vì trang gặp
+  lại đúng trình duyệt đang tắt.
 - **Trạng thái tự hết hạn được giữ yên lúc đo** (`hold.ts`, 27/12/2026): bỏ hẹn giờ từ một giây còn chờ khi trạng thái đã sẵn sàng. Không chọn đồng hồ giả của Playwright: nó thay cả
   `Date`, `requestAnimationFrame` và `performance`, nên trang chạy khác lúc người dùng mở.
 - **Thử rồi bỏ:** đọc băm từ đầu phản hồi thay cho thân tệp. Lưu lượng CDP giảm, thời gian không đổi.
@@ -565,9 +567,9 @@ Tiến trình chính của Edge chỉ dùng một lõi, nên mở thêm trang tr
   nạp mà không còn trên trang đã đo. Nay lệch là đo lại từng khổ trên trang nạp mới, như 0.6.1; riêng lượt quét có trang của nó (`sweepAlone`), chưa phép đo nào đụng tới, miễn là
   trang đó quét xong vẫn giống một trang nạp cùng lúc. Bề rộng trang đo ở lần nạp đầu, trước mọi thứ có cuộn; bốn phép còn lại ở lần nạp thứ hai, hỏng thì có ghi chú. Không đóng băng
   đồng hồ: `page.clock` đổi cách trang chạy. Còn sót: trạng thái chỉ do script đặt theo `innerWidth` lúc nạp ở một dải khổ giữa, `--fresh` mới thấy (0.6.1 cũng vậy).
-- **Cổng luôn có hồi kết** (27/12/2026). Một việc của cổng trên CI đứng im 39 phút rồi bị cắt; cùng mã đó chạy lại thì xong sau mười phút. Dựng lại được hai chỗ đợi mãi: engine
-  Impeccable quá hạn bị giết mà trình duyệt của nó còn giữ ống ra, và trang mắc trong một script chạy mãi. Nhật ký CI không cho biết là chỗ nào; nghiêng về engine, vì các khối của kit
-  không có script chạy mãi còn engine thì tự kẹt 13 trên 840 lượt. Nay trang im 60 giây thì bỏ, đo lại một mình một lần; engine có ba lần chạy, hạn 30, 60 rồi 120 giây. 60 giây vì hạn
+- **Cổng luôn có hồi kết** (27/12/2026). Một việc của cổng trên CI đứng im 39 phút rồi bị cắt; cùng mã đó chạy lại thì xong sau mười phút. Dựng lại được ba chỗ đợi mãi: engine
+  Impeccable quá hạn bị giết mà trình duyệt của nó còn giữ ống ra, trang mắc trong một script chạy mãi, và trình duyệt chết đúng lúc đang mở trang (`newPage` của Playwright). Nhật ký CI
+  không cho biết là chỗ nào; không phải chỗ thứ hai, vì các khối của kit không có script chạy mãi. Engine thì tự kẹt 13 trên 840 lượt. Nay trang im 60 giây thì bỏ, đo lại một mình một lần; engine có ba lần chạy, hạn 30, 60 rồi 120 giây. 60 giây vì hạn
   mở trang là 45; trên bốn nhân hạ xuống 6 giây cũng không cắt nhầm trang nào trong 103 trang của hướng Nét.
   Thử rồi bỏ: cho engine quét lần lượt từng khổ thay vì ba khổ một lúc. Nó vẫn kẹt như vậy (8 trên 480 lượt so với 5 trên 360), mà 42 trang mất 126 giây thay vì 121 trên 24 nhân,
   238 thay vì 187 trên bốn nhân.
