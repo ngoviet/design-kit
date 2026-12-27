@@ -892,6 +892,17 @@ describe("DESIGN.md", () => {
   });
 });
 
+describe("font license", () => {
+  it("ships the full text and the copyright line of every self-hosted family (OFL, condition 2)", () => {
+    const ofl = readFileSync(join(root, "tokens", "fonts", "OFL.txt"), "utf8");
+    const css = readFileSync(join(root, "tokens", "fonts-local.css"), "utf8");
+    const families = [...new Set([...css.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]!))];
+    expect(families).toHaveLength(8);
+    for (const f of families) expect(ofl).toMatch(new RegExp(`^${f}\\n  Copyright .+`, "m"));
+    for (const part of ["PREAMBLE", "PERMISSION & CONDITIONS", "TERMINATION", "DISCLAIMER"]) expect(ofl).toContain(part);
+  });
+});
+
 describe("font download script", () => {
   // Chạy bản chép của script trong thư mục tạm (nó ghi theo chỗ nó nằm), với fetch giả: không đụng tokens/fonts thật, không cần mạng.
   const FACE = (n: number) => `/* latin */\n@font-face { font-family: 'Phong ${n}'; font-style: normal; font-weight: 400; src: url(https://f.invalid/${n}.woff2) format('woff2'); }\n`;
@@ -912,6 +923,7 @@ describe("font download script", () => {
   it("replaces the folder once every file has arrived", () => {
     const r = go(`${CSS_OK} return ${WOFF};`);
     expect(r.out).toContain("2 tệp woff2");
+    expect(r.out).toContain("OFL.txt chưa có dòng bản quyền của: Phong 1, Phong 2");
     expect(r).toMatchObject({ code: 0, files: ["OFL.txt", "phong-1-normal-400-latin.woff2", "phong-2-normal-400-latin.woff2"], tokens: ["fonts", "fonts-local.css"] });
     expect(r.css).toContain("url(fonts/phong-2-normal-400-latin.woff2)");
   });
