@@ -279,6 +279,19 @@ describe("focus inside two shadow roots", () => {
   });
 });
 
+describe("a focused button with something on top of it", () => {
+  // Nút phủ cả màn, đồng hồ của màn chờ nằm trên nó và mỗi phút đổi chỗ: phút nào nó ở ngay giữa thì từng bị báo (28/12/2026).
+  const obscured = (top: string): Promise<boolean> => on("button{position:absolute;inset:40px}div{position:absolute;background:#fff}", `<button aria-label="Mở lại"></button><div style="${top}">14:05</div>`, async (p) => {
+    await p.keyboard.press("Tab");
+    return (await p.evaluate(probeFocus))!.obscured;
+  });
+  it("is covered when its ring is hidden somewhere, not when the ring shows all around", async () => {
+    expect(await obscured("left:40%;top:40%;width:20%;height:20%")).toBe(false);
+    for (const side of ["inset:0", "left:0;top:0;width:100%;height:60%", "left:0;bottom:0;width:100%;height:60%", "left:0;top:0;width:60%;height:100%", "right:0;top:0;width:60%;height:100%", "left:40%;top:0;width:20%;height:60%", "left:40%;bottom:0;width:20%;height:60%", "left:0;top:40%;width:60%;height:20%", "right:0;top:40%;width:60%;height:20%"])
+      expect([side, await obscured(side)]).toEqual([side, true]);
+  });
+});
+
 describe("text-covered: alpha of any color function", () => {
   const covered = (bg: string): Promise<number> => on(".s{display:grid;max-width:400px}.s>*{grid-area:1/1}.v{background:" + bg + "}", '<div class="s"><p>Chữ nằm dưới một lớp phủ.</p><div class="v"></div></div>', async (p) => (await coveredHits(p)).length);
   it("a see-through veil is not a cover, an opaque one is", async () => {

@@ -1131,13 +1131,19 @@ export function probeFocus(): { where: string; indicator: boolean; thin: boolean
   const tr = target.getBoundingClientRect();
   let obscured = hidden;
   if (!hidden && tr.top >= 0 && tr.bottom <= innerHeight) {
-    const hit = document.elementFromPoint(tr.left + tr.width / 2, tr.top + tr.height / 2);
     // Trúng chính nó, con của nó, hoặc host chứa nó ⇒ không bị che.
     const mine = (n: Element): boolean => n === el || el.contains(n) || n.contains(el) || n === target || target.contains(n) || n.contains(target);
-    // document.elementFromPoint chỉ trả host ngoài cùng: đi ngược qua mọi tầng shadow (thẻ Lit, HA lồng nhau).
-    let host: Element | null = el;
-    while (host && host !== hit) host = (host.getRootNode() as ShadowRoot).host ?? null;
-    obscured = !!hit && !mine(hit) && host !== hit;
+    const covered = (x: number, y: number): boolean => {
+      const hit = document.elementFromPoint(x, y);
+      // document.elementFromPoint chỉ trả host ngoài cùng: đi ngược qua mọi tầng shadow (thẻ Lit, HA lồng nhau).
+      let host: Element | null = el;
+      while (host && host !== hit) host = (host.getRootNode() as ShadowRoot).host ?? null;
+      return !!hit && !mine(hit) && host !== hit;
+    };
+    const [x, y] = [tr.left + tr.width / 2, tr.top + tr.height / 2];
+    // Thẻ hay màn bấm được cả mảng thì chữ nằm trên nút, ngay giữa nó, còn vòng focus quanh nút vẫn thấy trọn (màn chờ của nha-minh, 28/12/2026: báo hay
+    // không tuỳ phút, vì đồng hồ đổi chỗ).
+    obscured = covered(x, y) && (covered(x, tr.top + 2) || covered(x, tr.bottom - 2) || covered(tr.left + 2, y) || covered(tr.right - 2, y));
   }
   // Hình người dùng thấy: hình thay thế nếu ô thật trong suốt (viền mặc định của ô thật cũng vô hình), không thì chính nó.
   const seen = proxies.length ? proxies.map((p) => getComputedStyle(p)) : [cs];

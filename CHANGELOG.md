@@ -60,6 +60,7 @@ All notable changes to this project are documented here. The format follows
 - `lang` no longer fails a French or Portuguese page, nor an English one with a few Vietnamese addresses, as "Vietnamese text". It looks for letters only
   Vietnamese has, in the accented texts and in the lowercase words. Prices ("199.000đ"), code and lines made of names ("iPhone 17 Pro Max") do not count, a
   label repeated under every product counts once, and text typed with combining marks is read as it looks.
+- `focus`: a button that fills a card or the screen is not covered by the text on its middle, as long as its ring shows on all four sides.
 - `text-covered` sees a box outside a web component that covers text inside it, and leaves out text that its own scroll box has scrolled out of view.
 - `contrast-px` also measures text under a see-through link or button that covers a whole card or screen. `axe` leaves such text open, so near-black text on
   black used to pass.
