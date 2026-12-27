@@ -60,7 +60,7 @@
   .note p { margin: 0; }
   .note strong { color: var(--info); }
   .toc nav { font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); }
-  @media (min-width: 64rem) { .toc nav { position: sticky; top: var(--sp-6); } }
+  @media (min-width: 64rem) { .toc nav { position: sticky; top: max(var(--sp-6), var(--dk-xa-top, 0px)); } }
   .toc summary { font-weight: 600; min-height: var(--hit); padding-block: var(--sp-2); cursor: pointer; }
   .toc details[open] summary { margin-bottom: var(--sp-1); }
   .toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-1); }
@@ -153,7 +153,7 @@
       const tinh = () => {
         cho = 0;
         const el = document.scrollingElement, het = el.scrollTop + innerHeight >= el.scrollHeight - 2 && el.scrollTop > 0;
-        const i = vuaBam >= 0 ? vuaBam : het ? h.length - 1 : h.findLastIndex((x) => x.getBoundingClientRect().top <= innerHeight / 3);
+        const i = vuaBam >= 0 ? vuaBam : het ? h.length - 1 : h.reduce((m, x, k) => (x.getBoundingClientRect().top <= innerHeight / 3 ? k : m), -1);
         lk.forEach((a, n) => { if (n === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
       };
       const hen = () => { cho ||= requestAnimationFrame(tinh); };

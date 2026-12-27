@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="text-scale" content="scale">
 <meta name="color-scheme" content="light dark">
-<title>Khối: khung trò chuyện với trợ lý</title>
+<title>Khối: khung trò chuyện với trợ lý AI</title>
 <script>(()=>{const q=new URLSearchParams(location.search),d=document.documentElement,k=q.get("dk"),t=q.get("theme");if(k&&/^[a-z]{2,12}$/.test(k))d.dataset.dk=k;if(t==="light"||t==="dark")d.dataset.theme=t;if(q.has("xa"))d.dataset.dkXa="";})();</script>
 <link rel="stylesheet" href="../../tokens/fonts-local.css">
 <link rel="stylesheet" href="../../tokens/core.css">
@@ -114,10 +114,11 @@
 </head>
 <body>
   <!-- KHỐI BẮT ĐẦU: tro-chuyen (cần thẻ viewport có interactive-widget=resizes-content như ở đầu tệp) -->
+  <!-- Nói bằng chữ rằng đây là AI, trước câu đầu tiên và suốt cuộc trò chuyện (tên, ô gõ): Luật Trí tuệ nhân tạo 134/2025/QH15, Điều 11. Biểu tượng không tính. -->
   <main class="chat" id="tro-chuyen">
     <div class="khung trong" id="khung">
       <header>
-        <h1>Trợ lý Mạng nhà</h1>
+        <h1>Trợ lý AI Mạng nhà</h1>
         <p>Đọc được nhật ký 7 ngày của bộ định tuyến. Muốn đổi cài đặt nào cũng hỏi bạn trước.</p>
       </header>
       <ul class="viec-mau surface" id="viec-mau" aria-label="Việc hỏi được ngay">
@@ -139,8 +140,8 @@
         <button class="btn btn-secondary btn-sm" type="button" id="xuong-cuoi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Xuống cuối</button>
       </div>
       <form id="khung-go">
-        <label class="sr-only" for="cau">Câu hỏi cho trợ lý</label>
-        <textarea class="input" id="cau" rows="1" placeholder="Hỏi về mạng nhà" enterkeyhint="send" autocomplete="off"></textarea>
+        <label class="sr-only" for="cau">Câu hỏi cho trợ lý AI</label>
+        <textarea class="input" id="cau" rows="1" placeholder="Hỏi AI về mạng nhà" enterkeyhint="send" autocomplete="off"></textarea>
         <button class="btn btn-primary" type="submit" id="gui" aria-disabled="true">
           <span class="bt" id="bt-gui"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Gửi</span>
           <span class="bt" id="bt-dung" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Dừng</span>
@@ -270,7 +271,7 @@
       if (!chu || luot) return;
       $("viec-mau").hidden = true; khung.classList.remove("trong");
       const minh = themTin("tin-minh", "Bạn hỏi"); minh.append(tao("p", "", chu));
-      const no = themTin("tin-no", "Trợ lý trả lời");
+      const no = themTin("tin-no", "Trợ lý AI trả lời");
       const loi = tao("div", "loi"); no.append(loi);
       cuoc.append(minh, no);
       dinh = true;

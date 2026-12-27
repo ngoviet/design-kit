@@ -114,6 +114,24 @@ describe("thanh-ben: the drawer", () => {
   });
 });
 
+describe("thanh-ben: the chart", () => {
+  it("stays at the newest hour when the window changes size, unless the reader went back to an older one (27/12/2026)", async () => {
+    await open("thanh-ben.html", [1280, 800], async (page) => {
+      const older = (): Promise<number> => page.evaluate(() => { const b = document.getElementById("bieu-do")!; return Math.round(b.scrollWidth - b.clientWidth - b.scrollLeft); });
+      const frames = (): Promise<unknown> => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      expect(await older()).toBe(0);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await frames();
+      expect(await older()).toBe(0);
+      await page.evaluate(() => document.getElementById("bieu-do")!.scrollTo({ left: 100, behavior: "instant" }));
+      await frames();
+      await page.setViewportSize({ width: 844, height: 390 });
+      await frames();
+      expect(await page.evaluate(() => Math.round(document.getElementById("bieu-do")!.scrollLeft))).toBe(100);
+    });
+  });
+});
+
 describe("hop-thoai: the answer", () => {
   const rows = (page: Page) => page.$$eval("#ds li strong", (l) => l.map((e) => e.textContent));
   it("deletes only on the delete button: Escape after an earlier deletion keeps the row (returnValue)", async () => {

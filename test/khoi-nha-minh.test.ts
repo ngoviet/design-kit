@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchBrowser, startServer } from "../src/browser.js";
+import { probeSticky, stickyFinding } from "../src/sizes.js";
 
 const HUONG = ["dem", "giay", "dam", "kinh", "net", "vui"];
 let browser: Browser;
@@ -218,6 +219,12 @@ describe("nha-minh: devices say only what they confirmed", () => {
 });
 
 describe("nha-minh: small screens", () => {
+  it("on a screen 495px high the two bars do not stay stuck together: they took 31% of it (27/12/2026)", async () => {
+    await mo("", async (page) => {
+      expect(stickyFinding(await page.evaluate(probeSticky), 500, 495)).toBeUndefined();
+    }, { viewport: { width: 500, height: 495 } });
+  });
+
   it("fits 240x320 without horizontal scroll in all six directions", async () => {
     const rong: string[] = [];
     for (const dk of HUONG) await mo(`?dk=${dk}`, async (page) => {

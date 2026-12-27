@@ -59,6 +59,15 @@ describe("gio-hang: quantities and the total", () => {
       expect(await page.locator("[aria-live], [role=status], [role=alert]").count()).toBe(1);
     });
   });
+  it("shows tax, shipping, delivery dates and ways to pay before the order button, and repeats the same dates after it", async () => {
+    // Luật Thương mại điện tử 122/2025/QH15, Điều 12 khoản 1: những thứ người mua phải thấy trước khi đặt.
+    await open("thuong", async (page) => {
+      const rows = await page.locator(".bang-tien > div:not([hidden])").evaluateAll((ds) => ds.map((d) => [d.querySelector("dt")!.textContent!.trim(), d.querySelector("dd")!.textContent!.trim()]));
+      expect(rows.map((r) => r[0])).toEqual([expect.stringMatching(/^Tiền hàng, \d+ món$/), "Phí giao toàn quốc", "Thuế GTGT", "Dự kiến giao"]);
+      expect(rows.at(-1)![1]).toMatch(/^.+, \d\d\/\d\d đến .+, \d\d\/\d\d$/);
+      expect(await page.locator("input[name=tra]").count()).toBeGreaterThan(1);
+    });
+  });
   it("several quick presses are read as one sentence, and the buttons carry the item's name", async () => {
     await open("thuong", async (page, doc) => {
       const them = page.getByRole("button", { name: "Thêm một Bộ ấm trà men lam" });
@@ -230,6 +239,31 @@ describe("gio-hang: placing the order", () => {
       expect(await page.inputValue("#nha")).toBe("");
     });
   });
+});
+
+// `@media` đo rem theo cỡ chữ của trình duyệt, còn data-dk-xa phóng thêm cỡ chữ gốc: chữ 200% trên TV từng ép tên món còn 0 px, nằm dưới thẻ tính tiền.
+it("in far-viewing mode the total sits beside the items; with the reader's text at 200% it moves below them (27/12/2026)", async () => {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    const at = async (px: number): Promise<{ name: number; beside: boolean; below: boolean }> => {
+      await cdp.send("Page.setFontSizes", { fontSizes: { standard: px, fixed: Math.round(px * 0.8125) } });
+      await page.goto(`${server.origin}/blocks/html/gio-hang.html?dk=dem&xa`);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      return page.evaluate(() => {
+        const box = (s: string): DOMRect => document.querySelector(s)!.getBoundingClientRect();
+        const name = box(".mon h3"), total = box(".ben");
+        return { name: Math.round(name.width), beside: total.left >= name.right, below: total.top >= box(".trai").bottom };
+      });
+    };
+    const usual = await at(16);
+    expect(usual).toMatchObject({ beside: true, below: false });
+    const large = await at(32);
+    expect(large.name).toBeGreaterThan(usual.name);
+    expect(large.below).toBe(true);
+  } finally {
+    await page.close();
+  }
 });
 
 it("gio-hang fits 240x320 without horizontal scroll in all six directions", async () => {

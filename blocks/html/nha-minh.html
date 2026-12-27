@@ -24,24 +24,24 @@
      .surface đặc. Hướng khác Kính thì ba mặt ấy tự thành mặt phẳng.
      Màu trong tranh là màu của tranh (như một tấm ảnh), không phải màu giao diện, nên viết thẳng ở đây và chỉ ở đây. */
   .canh {
-    --c-troi: oklch(0.79 0.075 236); --c-chan: oklch(0.95 0.04 88); --c-nang: oklch(0.98 0.05 95);
-    --c-n1: oklch(0.80 0.045 225); --c-n2: oklch(0.70 0.06 205); --c-n3: oklch(0.58 0.075 165);
-    --c-r1: oklch(0.80 0.125 100); --c-r2: oklch(0.73 0.13 112); --c-r3: oklch(0.64 0.12 130); --c-bo: oklch(0.93 0.07 102);
-    --c-san: oklch(0.42 0.05 60); --c-den: oklch(0.55 0.06 70);
+    --c-troi: #8bc3e5; --c-chan: #faeed1; --c-nang: #fff9d3;
+    --c-n1: #a0c4d4; --c-n2: #71aab0; --c-n3: #4c896f;
+    --c-r1: #d0bf59; --c-r2: #aaaf44; --c-r3: #749a48; --c-bo: #f1eab4;
+    --c-san: #614731; --c-den: #886c4a;
   }
   @media (prefers-color-scheme: dark) {
     html:not([data-theme="light"]) .canh {
-      --c-troi: oklch(0.20 0.045 255); --c-chan: oklch(0.46 0.06 225); --c-nang: oklch(0.93 0.035 95);
-      --c-n1: oklch(0.37 0.045 235); --c-n2: oklch(0.30 0.042 240); --c-n3: oklch(0.245 0.036 235);
-      --c-r1: oklch(0.36 0.05 225); --c-r2: oklch(0.30 0.045 230); --c-r3: oklch(0.255 0.04 232); --c-bo: oklch(0.50 0.06 215);
-      --c-san: oklch(0.15 0.02 250); --c-den: oklch(0.84 0.14 78);
+      --c-troi: #07162a; --c-chan: #2f5f71; --c-nang: #efe8ce;
+      --c-n1: #274454; --c-n2: #193141; --c-n3: #0d232f;
+      --c-r1: #1c4351; --c-r2: #123240; --c-r3: #0b2633; --c-bo: #376c79;
+      --c-san: #050c13; --c-den: #fcbe54;
     }
   }
   html[data-theme="dark"] .canh {
-    --c-troi: oklch(0.20 0.045 255); --c-chan: oklch(0.46 0.06 225); --c-nang: oklch(0.93 0.035 95);
-    --c-n1: oklch(0.37 0.045 235); --c-n2: oklch(0.30 0.042 240); --c-n3: oklch(0.245 0.036 235);
-    --c-r1: oklch(0.36 0.05 225); --c-r2: oklch(0.30 0.045 230); --c-r3: oklch(0.255 0.04 232); --c-bo: oklch(0.50 0.06 215);
-    --c-san: oklch(0.15 0.02 250); --c-den: oklch(0.84 0.14 78);
+    --c-troi: #07162a; --c-chan: #2f5f71; --c-nang: #efe8ce;
+    --c-n1: #274454; --c-n2: #193141; --c-n3: #0d232f;
+    --c-r1: #1c4351; --c-r2: #123240; --c-r3: #0b2633; --c-bo: #376c79;
+    --c-san: #050c13; --c-den: #fcbe54;
   }
   .canh .troi-tren { stop-color: var(--c-troi); } .canh .troi-chan { stop-color: var(--c-chan); }
   .canh .n1 { fill: var(--c-n1); } .canh .n2 { fill: var(--c-n2); } .canh .n3 { fill: var(--c-n3); } .canh .nang { fill: var(--c-nang); }
@@ -183,7 +183,7 @@
   @media (max-width: 22rem) { .phat p { display: none; } }
   @media (max-width: 19.99rem) { .nha-dau { flex-wrap: wrap; padding-inline: var(--sp-3); } .nha-dau > div { flex: 1 1 8rem; } .phat .bia { display: none; } .nha .the { padding-inline: var(--sp-3); } .nha .cua { padding-inline: 0; } .tb-them { padding-inline-start: 0; } }
   /* Màn thấp (điện thoại cầm ngang): thanh đầu cuộn theo trang, trình phát còn một dòng. */
-  @media (max-height: 30rem) { .nha-tren { position: static; } .phat { padding-block: var(--sp-1); } .phat p, .phat .bia { display: none; } html { scroll-padding: 1rem 0 5rem; } }
+  @media (max-height: 32rem) { .nha-tren { position: static; } .phat { padding-block: var(--sp-1); } .phat p, .phat .bia { display: none; } html { scroll-padding: 1rem 0 5rem; } }
   @media (horizontal-viewport-segments: 2) { .nha { max-width: env(viewport-segment-width 0 0); margin: 0; } .nha-luoi, .nha-cot:last-child { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
@@ -389,7 +389,7 @@
       <svg class="bia canh" viewBox="0 0 48 48" aria-hidden="true"><path class="n3" d="M0 0h48v48H0z"/><circle class="nang" cx="32" cy="15" r="6"/><path class="n2" d="M0 30c10-10 18-9 26-2s14 4 22-1v21H0z"/><path class="r1" d="M0 38c12-6 20-4 28 0s14 2 20 0v10H0z"/></svg>
       <div><h2 id="bai-ten">Mưa trên mái ngói</h2><p><span class="nha-loa">Loa phòng khách, </span>còn 2 phút 34 giây</p></div>
       <button class="btn btn-ghost truoc" type="button" aria-label="Về bài trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
-      <button class="btn btn-primary" type="button" id="phat" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      <button class="btn btn-secondary" type="button" id="phat" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
       <button class="btn btn-ghost" type="button" aria-label="Sang bài kế"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z"/></svg></button>
     </section>
   </div>

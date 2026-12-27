@@ -46,6 +46,12 @@
   .anh .nhat { fill: color-mix(in oklab, var(--mau) 35%, var(--men)); }
   .anh .ve { fill: none; stroke: var(--ve); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
   .anh .bong { fill: var(--net); opacity: 0.16; }
+  @supports not (color: color-mix(in oklab, red, red)) {
+    .anh { --net: var(--border-strong); --canh: var(--border-strong); background: var(--surface-2); }
+    .anh .nhat { fill: var(--mau); fill-opacity: 0.35; }
+    [data-theme="dark"] .anh { --men: var(--text); --net: var(--bg); --ve: var(--mau); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .anh { --men: var(--text); --net: var(--bg); --ve: var(--mau); } }
+  }
   .chu { min-width: 0; }
   .chu h3 { font: 600 1.0625rem/var(--lh-snug) var(--font-ui, var(--font-body)); overflow-wrap: anywhere; }
   .chu p { margin: var(--sp-1) 0 0; font: 400 var(--fs-sm)/1.5 var(--font-ui, var(--font-body)); color: var(--text-2); }
@@ -118,8 +124,11 @@
   @media (max-width: 59.99rem) and (max-height: 30rem) { html { scroll-padding-bottom: 0; } .chot { position: static; } }
   @media (max-width: 19.99rem) { .chot { grid-template-columns: minmax(0, 1fr); } }
   @media (min-width: 60rem) {
-    .luoi { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: var(--sp-7); align-items: start; margin-top: var(--sp-6); }
-    .ben { display: grid; gap: var(--sp-4); position: sticky; top: var(--sp-5); padding: var(--sp-5); }
+    /* Hai cột bằng flex-wrap: @media đo rem theo cỡ chữ của trình duyệt, còn data-dk-xa phóng thêm cỡ chữ gốc. Người dùng phóng chữ 200% trên TV
+       thì 60rem ở đây chỉ còn 34rem thật; thiếu chỗ thì thẻ tính tiền tự xuống dưới, thay vì ép tên món còn 0 px. */
+    .luoi { flex-flow: row wrap; align-items: flex-start; gap: var(--sp-7); margin-top: var(--sp-6); }
+    .trai { flex: 1 1 26rem; }
+    .ben { flex: 0 0 23rem; max-width: 100%; display: grid; gap: var(--sp-4); position: sticky; top: var(--sp-5); padding: var(--sp-5); }
     .chot { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); padding-top: var(--sp-4); border-top: var(--bw) solid var(--border-strong); }
     .chot p { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); }
     .chot b { font-size: var(--fs-lg); }
@@ -155,6 +164,7 @@
   .thu legend { float: left; width: 100%; padding: 0; color: var(--text-2); }
   .thu label { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); margin-right: var(--sp-5); }
   .thu input { width: 1.25rem; height: 1.25rem; margin: 0; }
+  @media (horizontal-viewport-segments: 2) { .thu { max-width: env(viewport-segment-width 0 0); margin: 0; } }
 </style>
 </head>
 <body>
@@ -218,10 +228,14 @@
                 <p class="error-text" id="ma-loi" hidden></p>
               </form>
             </details>
-            <dl class="bang-tien" data-assumed="giá, phí giao, mức giảm mẫu">
+            <!-- Trước nút Đặt hàng phải thấy: món và số lượng, cách và hạn giao, khuyến mại, tiền hàng, thuế, phí giao, cách trả; và sửa được
+                 (Luật Thương mại điện tử 122/2025/QH15, Điều 12, từ 01/07/2026). -->
+            <dl class="bang-tien" data-assumed="giá, thuế, phí giao, hạn giao, mức giảm mẫu">
               <div><dt id="ten-hang">Tiền hàng</dt><dd id="t-hang"></dd></div>
               <div id="dong-giam" hidden><dt><span id="ten-giam"></span><button class="btn btn-ghost btn-sm" type="button" id="go-ma">Gỡ mã</button></dt><dd id="t-giam"></dd></div>
               <div><dt>Phí giao toàn quốc</dt><dd id="t-giao"></dd></div>
+              <div><dt>Thuế GTGT</dt><dd>Đã gồm trong giá</dd></div>
+              <div><dt>Dự kiến giao</dt><dd id="t-ngay"></dd></div>
             </dl>
           </section>
           <div class="chot">
@@ -309,6 +323,7 @@
       const giao = so ? PHI : 0, giam = Math.min(MA_GIAM[maGiam] ?? 0, hang);
       return { hang, so, giao, giam, tong: hang + giao - giam };
     };
+    const hanGiao = () => [2, 4].map((n) => dinhDang.thu(dinhDang.sauNgay(n))).join(" đến ");
     const cauTong = () => { const t = tinhTien(); return `${t.so} món, tổng ${dinhDang.tien(t.tong)}`; };
     // Bấm + năm lần liền thì đọc một câu, sau khi đã ngừng bấm.
     const bao = (chu) => { clearTimeout(henTin); henTin = setTimeout(() => { el("tin").textContent = chu; }, 500); };
@@ -356,6 +371,7 @@
       el("ten-hang").textContent = `Tiền hàng, ${t.so} món`;
       el("t-hang").textContent = dinhDang.tien(t.hang);
       el("t-giao").textContent = dinhDang.tien(t.giao);
+      el("t-ngay").textContent = hanGiao();
       el("t-tong").textContent = dinhDang.tien(t.tong);
       el("dong-giam").hidden = !maGiam;
       el("ten-giam").textContent = `Mã ${maGiam}`;
@@ -508,11 +524,10 @@
     function xong(d) {
       try { sessionStorage.removeItem(KHOA); } catch { /* bỏ qua */ }
       clearTimeout(henTin);
-      const ngay = [2, 4].map((n) => dinhDang.thu(dinhDang.sauNgay(n)));
       el("viec-toi").textContent = d.tra === "qr" ? "Chuyển khoản xong, cửa hàng đóng gói và gọi trước khi giao." : `Người giao gọi ${d.sdt} trước khi tới.${d.tra === "cod" ? ` Bạn trả ${dinhDang.tien(d.tong)} lúc nhận.` : ""}`;
       el("chuyen-khoan").hidden = d.tra !== "qr";
       el("ck-tien").textContent = dinhDang.tien(d.tong);
-      const hang = [["Món", d.mon.map((m) => `${m.ten} × ${m.sl}`).join(", ")], ["Tổng gồm phí giao", dinhDang.tien(d.tong)], ["Cách trả", CACH[d.tra]], ["Giao tới", `${d.ten}, ${d.sdt}. ${d.nha}, ${d.phuong}, ${d.tinh}`], ["Dự kiến giao", `${ngay[0]} đến ${ngay[1]}`]];
+      const hang = [["Món", d.mon.map((m) => `${m.ten} × ${m.sl}`).join(", ")], ["Tổng gồm phí giao", dinhDang.tien(d.tong)], ["Cách trả", CACH[d.tra]], ["Giao tới", `${d.ten}, ${d.sdt}. ${d.nha}, ${d.phuong}, ${d.tinh}`], ["Dự kiến giao", hanGiao()]];
       if (d.dan) hang.push(["Dặn người giao", d.dan]);
       el("chi-tiet").replaceChildren(...hang.map(([k, v]) => {
         const div = document.createElement("div");

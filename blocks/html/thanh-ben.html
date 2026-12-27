@@ -19,14 +19,14 @@
 <style>
 
   /* ---- Khối: khung ứng dụng (thanh bên cố định ở màn rộng, ngăn kéo <dialog> ở màn hẹp) ---- */
-  .shell { --ben: 0rem; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .shell { --ben: 0rem; min-height: calc(100dvh - var(--dk-xa-top, 0px) - var(--dk-xa-bottom, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); }
   /* Màn rộng: thanh bên và phần chính chung một ô lưới, phần chính chừa lề bằng bề rộng thanh. Nhờ vậy một dải .tran (tràn mép) chạy tiếp
      dưới thanh bên: hướng có thanh kính thì thấy nội dung mờ phía sau, hướng thanh đặc thì trông như dải bắt đầu từ mép thanh. */
   .side { display: none; }
   @media (min-width: 60rem) {
     .shell { --ben: 16rem; }
     .side, .main { grid-area: 1 / 1; }
-    .side { display: block; justify-self: start; width: var(--ben); position: sticky; top: 0; z-index: 3; height: 100dvh; overflow-y: auto; padding: var(--sp-4) var(--sp-3); border-right-width: var(--bw); }
+    .side { display: block; justify-self: start; width: var(--ben); position: sticky; top: var(--dk-xa-top, 0); z-index: 3; height: calc(100dvh - var(--dk-xa-top, 0px) - var(--dk-xa-bottom, 0px)); overflow-y: auto; padding: var(--sp-4) var(--sp-3); border-right-width: var(--bw); }
   }
   .main { min-width: 0; padding-left: var(--ben); }
   .brand { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-4); font: 700 var(--fs-base)/1.2 var(--font-display); }
@@ -62,9 +62,12 @@
   .content .ghi { color: var(--text-2); margin-bottom: var(--sp-4); }
   .tran { margin-inline: calc(-1 * var(--ben) - var(--sp-4)) calc(-1 * var(--sp-4)); padding-inline: calc(var(--ben) + var(--sp-4)) var(--sp-4); overflow-x: auto; scrollbar-width: thin; }
   @media (min-width: 60rem) { .tran { margin-inline: calc(-1 * var(--ben) - var(--sp-6)) 0; padding-inline: calc(var(--ben) + var(--sp-6)) 0; } }
+  /* TV: dải dừng ở mép thanh bên. Chui xuống dưới thanh thì phím phải của remote không tìm ra nó. */
+  [data-dk-xa] .tran { --ben: 0rem; }
   .tran:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
   .cot { display: grid; grid-auto-flow: column; grid-auto-columns: 1.125rem; align-items: end; gap: 0.3125rem; width: max-content; height: 12rem; padding-block: var(--sp-2); }
   .cot i { height: calc(var(--h) * 1%); border-radius: var(--r-sm) var(--r-sm) 0 0; background: color-mix(in oklab, var(--accent-border, var(--accent)) 50%, var(--surface)); }
+  @supports not (color: color-mix(in oklab, red, red)) { .cot i { background: var(--border-strong); } }
   .cot i.dinh { background: var(--accent-border, var(--accent)); }
   @media (forced-colors: active) { .cot i { background: CanvasText; forced-color-adjust: none; } }
   .ds { list-style: none; margin: 0; padding: var(--sp-2) var(--sp-5); }
@@ -155,8 +158,11 @@
   </script>
   <!-- KHỐI KẾT THÚC: thanh-ben -->
   <script>
-    // Trang mẫu: biểu đồ mở ở giờ mới nhất, giờ cũ nằm bên trái.
-    const bd = document.getElementById("bieu-do"); bd.scrollLeft = bd.scrollWidth;
+    // Trang mẫu: biểu đồ mở ở giờ mới nhất, giờ cũ nằm bên trái. Xoay máy hay kéo cửa sổ vẫn giữ ở đó, trừ khi người xem đã cuộn về giờ cũ.
+    const bd = document.getElementById("bieu-do");
+    let moiNhat = true;
+    bd.addEventListener("scroll", () => { moiNhat = bd.scrollLeft + bd.clientWidth >= bd.scrollWidth - 2; }, { passive: true });
+    new ResizeObserver(() => { if (moiNhat) bd.scrollLeft = bd.scrollWidth; }).observe(bd);
   </script>
 </body>
 </html>

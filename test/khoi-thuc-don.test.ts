@@ -54,6 +54,18 @@ describe("thuc-don: the command menu (role=menu)", () => {
       }
     });
   });
+  it("on a TV (data-dk-xa) the arrows walk past the button to the next row; only OK opens the menu", async () => {
+    await open(async (page) => {
+      await page.evaluate(() => document.documentElement.setAttribute("data-dk-xa", ""));
+      await page.focus("#cam");
+      for (const key of ["ArrowDown", "ArrowUp"]) {
+        await page.keyboard.press(key);
+        expect([key, await page.getAttribute("#cam", "aria-expanded")]).toEqual([key, "false"]);
+      }
+      await openMenu(page);
+      expect(await active(page)).toBe("Đổi tên");
+    });
+  });
   it("arrows wrap, Home and End jump, a disabled item is reachable but does nothing", async () => {
     await open(async (page) => {
       await openMenu(page);

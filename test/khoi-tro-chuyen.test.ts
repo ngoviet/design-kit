@@ -40,6 +40,19 @@ const answer = (page: Page): Promise<string> => page.evaluate(() => [...document
 const asked = (page: Page): Promise<number> => page.locator(".tin-minh").count();
 const Q_SLOW = "Vì sao tối nay mạng chậm?";
 
+describe("tro-chuyen: says it is an AI", () => {
+  it("in words, before the first message and while talking: the title, the text box and each answer", async () => {
+    // Luật Trí tuệ nhân tạo 134/2025/QH15, Điều 11 khoản 1.
+    await open("?nhanh=1", async (page) => {
+      expect(await page.locator("h1").textContent()).toMatch(/\bAI\b/);
+      expect(await page.locator("#cau").getAttribute("placeholder")).toMatch(/\bAI\b/);
+      await ask(page, Q_SLOW);
+      await idle(page);
+      expect(await page.locator(".tin-no").first().textContent()).toMatch(/\bAI\b/);
+    });
+  });
+});
+
 describe("tro-chuyen: what a screen reader hears", () => {
   it("only gets whole sentences, each added once; nothing outside the hidden tail is removed or rewritten", async () => {
     await open("?nhanh=1", async (page) => {

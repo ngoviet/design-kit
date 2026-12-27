@@ -1,6 +1,7 @@
-// Mức sàn của kit là Chromium 111 (TV đời 2024). Cổng chạy trên trình duyệt mới nên không thấy lỗi chỉ có ở bản cũ; ở đây đọc cây CSS của từng khối
+// Mức sàn của kit là Chromium 108 (TV Samsung và LG đời 2024). Cổng chạy trên trình duyệt mới nên không thấy lỗi chỉ có ở bản cũ; ở đây đọc cây CSS của từng khối
 // và bắt những cách viết đã biết là hỏng ở đó (22/12/2026): hàm mới đặt trong biến CSS ngoài @supports (biến vẫn được nhận, rồi hỏng ở nơi dùng: nền
-// thành trong suốt, mất cả transition), CSS lồng nhau (111 nuốt luôn khai báo đứng sau), popover đang đóng mà vẫn hiện.
+// thành trong suốt, mất cả transition), CSS lồng nhau (108 nuốt luôn khai báo đứng sau), popover đang đóng mà vẫn hiện. Màu oklch(), color-mix() trong
+// biến có khối định nghĩa lại riêng, đo bằng hành vi ở check-tv-engine.test.ts.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
@@ -20,7 +21,7 @@ afterAll(async () => {
 });
 
 const scan = (): string[] => {
-  const NEW = /(light-dark|contrast-color|linear|sibling-index|sibling-count|calc-size|random|if)\(|\b(oklch|oklab|rgb|hsl|color|lch|lab)\(from /;
+  const NEW = /(?<![\w-])(light-dark|contrast-color|linear|sibling-index|sibling-count|calc-size|random|if|sin|cos|tan|asin|acos|atan2?|pow|sqrt|hypot|log|exp|round|mod|rem|abs|sign)\(|\b(oklch|oklab|rgb|hsl|color|lch|lab)\(from /;
   const out = new Set<string>();
   const walk = (rules: CSSRuleList, guarded: boolean): void => {
     for (const r of Array.from(rules)) {
@@ -35,7 +36,7 @@ const scan = (): string[] => {
   return [...out];
 };
 
-describe("CSS that Chromium 111 can live with", () => {
+describe("CSS that Chromium 108 can live with", () => {
   it("in every HTML block, tokens included", async () => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const bad: string[] = [];
