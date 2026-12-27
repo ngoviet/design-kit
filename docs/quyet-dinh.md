@@ -499,7 +499,8 @@ Tiến trình chính của Edge chỉ dùng một lõi, nên mở thêm trang tr
   107 s. Phát hiện trùng nhau ở cả ba phép so. Không chọn `--disable-gpu` (265 s, WebGL mất card), cũng không chọn `--in-process-gpu` (mở tab nhanh tương đương, nhưng lỗi của
   card làm sập luôn trình duyệt). Hình khác ở viền răng cưa, vạch mảnh dịch một điểm ảnh; CI vốn không có card nên đã vẽ như vậy.
 - So hai bản, chạy xen kẽ lúc máy rảnh (27/12/2026, CPU 4–7% trước mỗi lượt), hướng Đêm: 0.6.1 với `--jobs 8` (mức cao nhất của nó) 298 và 297 s, bản này với `--jobs 12` 181 và
-  179 s. Đo lại trên bản đã sửa xong, trưa cùng ngày: 205 và 208 s so với 118 và 118 s, cùng 26 phát hiện. Con số tuyệt đối đổi theo máy: đêm đó 0.6.1 từng mất 401 và 444 s. 12 trang cùng lúc dùng tới 71 tiến trình Edge, 5,8 GB bộ nhớ.
+  179 s. Đo lại trên bản đã sửa xong, trưa cùng ngày: 205 và 208 s so với 118 và 118 s, cùng 26 phát hiện. Đêm 28/12, trên bản sắp phát hành (112 trang): 272 và 272 s
+  so với 166, 164 và 165 s; bản lúc trưa cũng 165 s, nên phần chống treo không làm chậm. Con số tuyệt đối đổi theo máy: đêm đó 0.6.1 từng mất 401 và 444 s. 12 trang cùng lúc dùng tới 71 tiến trình Edge, 5,8 GB bộ nhớ.
 - Chọn bốn trang một trình duyệt, `--jobs` tối đa 16: thêm nữa không nhanh hơn mà tốn bộ nhớ. Mặc định vẫn 3: máy yếu và máy đang làm việc khác không được chậm đi vì cổng.
 - **Đo lại một mình** trang có bước hết giờ và trang mất vì trình duyệt sập. Đo chung làm máy bận, mà máy bận từng biến bước chạy được thành lỗi cứng. Giới hạn tám
   trang, và sáu hướng của một khối cùng hỏng một bước chỉ thử lại một: không thì một tệp steps sai làm lượt đo dài gấp đôi. Trang im cũng vậy: tám trang, và địa chỉ khác của một tệp

@@ -35,8 +35,8 @@ All notable changes to this project are documented here. The format follows
   24-core machine: 165 s with `--jobs 12` in one browser, 121 s in three. The default is still 3 pages at once; `--jobs` takes 1 to 16.
 - **An installed Edge or Chrome puts pages together on the CPU** (`--disable-gpu-compositing`): every new tab used to set up its own path through the
   graphics card. The same 111 pages with the same findings: 182–209 s instead of 229–256 s. Screenshots differ along the edges of curves and thin lines;
-  WebGL still uses the card. With both changes those 111 pages take 118 s with `--jobs 12`, where 0.6.1 at its fastest
-  (`--jobs 8`) takes 206 s on the same machine.
+  WebGL still uses the card. With both changes a run takes about 40% less time than 0.6.1 at its fastest (`--jobs 12` against
+  `--jobs 8`, same machine): 118 s against 206 s at noon, 165 s against 272 s on a slower night.
 - **The floor is Chromium 108, not 111** (2024 Samsung and LG TVs run 108). Tokens, themes, `doi-mau` output and blocks carry plain colors for
   browsers without `oklch()`; on those the fills used to turn transparent. The React blocks still need 111, as Tailwind v4 does.
 - A step that timed out while pages were measured together is tried again alone before it counts as a failure; the same broken step on several pages is
