@@ -141,16 +141,20 @@ describe("Impeccable that cannot scan is not measured, not ok (14/12/2026)", () 
     const trang = (mo: string): string => `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trang thử</title></head><body><main><h1>Trang thử</h1><section class="the noi">Thẻ của trang</section></main><dialog aria-label="Phủ kín" style="inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0"><h2>Chào buổi sáng, cả nhà</h2><section class="the trong">Thẻ của hộp thoại</section></dialog><script>${mo}</script></body></html>`;
     writeFileSync(join(d, "hop-mo.html"), trang('document.querySelector("dialog").showModal();'));
     writeFileSync(join(d, "hop-dong.html"), trang(""));
-    const say = (chu: string, the: string): string => JSON.stringify([{ antipattern: "text-occlusion", category: "quality", severity: "warning", snippet: `h2 "${chu}" overhangs ${the} by 40px — the headline and the card collide` }]);
-    const lines = async (page: string, chu: string, the: string): Promise<number> => {
-      const out = await withFake({ FAKE_IMP_SAY: say(chu, the) }, () => gate([`.design-kit/test/imp-loi/${page}.html`], ["--no-cache", "--viewports", "390"]));
+    const lines = async (page: string, selector: string | undefined, chu: string, the: string): Promise<number> => {
+      const say = JSON.stringify([{ antipattern: "text-occlusion", category: "quality", severity: "warning", selector, snippet: `${selector} "${chu}" overhangs ${the} by 40px — the headline and the card collide` }]);
+      const out = await withFake({ FAKE_IMP_SAY: say }, () => gate([`.design-kit/test/imp-loi/${page}.html`], ["--no-cache", "--viewports", "390"]));
       expect(row(out), out.slice(0, 300)).toBeDefined();   // cổng có chạy tới cuối
       return out.split("\n").filter((l) => /^ {2}hard,.*text-occlusion/.test(l)).length;
     };
-    expect(await lines("hop-mo", "Chào buổi sáng, cả…", "section.the.noi")).toBe(0);
-    expect(await lines("hop-mo", "Chào buổi sáng, cả nhà", "section.the.trong")).toBe(1);
-    expect(await lines("hop-mo", "Trang thử", "section.the.noi")).toBe(1);
-    expect(await lines("hop-dong", "Chào buổi sáng, cả nhà", "section.the.noi")).toBe(1);
+    expect(await lines("hop-mo", "h2", "Chào buổi sáng, cả nhà", "section.the.noi")).toBe(0);
+    expect(await lines("hop-mo", "h2", "Chào buổi sáng, cả nhà", "section.the.trong")).toBe(1);
+    expect(await lines("hop-mo", "h1", "Trang thử", "section.the.noi")).toBe(1);
+    expect(await lines("hop-dong", "h2", "Chào buổi sáng, cả nhà", "section.the.noi")).toBe(1);
+    // Trang được mở lại sau engine: đồng hồ đã sang phút thì vẫn là chữ đó, còn tiêu đề của trang trùng chữ với hộp thoại thì không (28/12/2026).
+    expect(await lines("hop-mo", "h2", "Chào buổi trưa, cả nhà", "section.the.noi")).toBe(0);
+    expect(await lines("hop-mo", "h1", "Chào buổi sáng, cả nhà", "section.the.noi")).toBe(1);
+    expect(await lines("hop-mo", undefined, "Chào buổi sáng, cả nhà", "section.the.noi")).toBe(1);
   }, 120_000);
 
   it("the engine gets the gate's browser only when nobody chose one for it", async () => {

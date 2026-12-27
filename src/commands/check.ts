@@ -1743,7 +1743,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       for (const { vp, res } of impRes) {
         if (res.error && !impAll) r.notes.push(`impeccable ${vp}: ${res.error}`);
         for (const f of res.findings ?? []) {
-          if (f.antipattern === "text-occlusion" && await acrossModal(browser, url, vp, f.snippet ?? "")) continue;
+          if (f.antipattern === "text-occlusion" && await acrossModal(browser, url, vp, f)) continue;
           add(r, impGate(f), "impeccable", f.antipattern, (f.snippet ?? f.name ?? "").slice(0, 200), `light/${vp.split("x")[0]}`);
         }
       }
