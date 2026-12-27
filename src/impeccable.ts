@@ -1,8 +1,9 @@
-import { spawn } from "node:child_process";
+import { type ChildProcessByStdio, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import type { Readable } from "node:stream";
 import { fail } from "./errors.js";
 
 /**
@@ -110,7 +111,13 @@ export function engineBrowserEnv(env: Record<string, string | undefined>, chromi
  */
 export function runImpeccable(bin: string, url: string, viewport: string, extraEnv?: Record<string, string>): Promise<{ findings?: ImpFinding[]; error?: string }> {
   return new Promise((done) => {
-    const child = spawn(bin, ["detect", "--json", "--viewport", viewport, url], { windowsHide: true, timeout: 240_000, stdio: ["ignore", "pipe", "pipe"], ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}) });
+    let child: ChildProcessByStdio<null, Readable, Readable>;
+    try {
+      child = spawn(bin, ["detect", "--json", "--viewport", viewport, url], { windowsHide: true, timeout: 240_000, stdio: ["ignore", "pipe", "pipe"], ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}) });
+    } catch (e) {
+      // IMPECCABLE_BIN trỏ vào .cmd, .bat: Node ném EINVAL ngay chứ không phát `error`, và cả lượt đo từng dừng theo.
+      return done({ error: `${(e as Error).message}: ${bin}` });
+    }
     let out = "";
     let err = "";
     child.stdout.setEncoding("utf8").on("data", (d: string) => (out += d));

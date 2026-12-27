@@ -420,6 +420,12 @@ describe("Impeccable engine", () => {
     expect(odd.findings).toBeUndefined();
     expect(odd.error).toMatch(/exit 101/);
   });
+  it("an engine that cannot even be started is an error of the engine, not of the run (26/12/2026)", async () => {
+    // Node ném lỗi ngay khi mở một .cmd (Windows, EINVAL); ở Linux thì báo qua sự kiện `error` (EACCES).
+    const f = join(tmp, "engine.cmd");
+    writeFileSync(f, "@echo []");
+    expect((await runImpeccable(f, "http://127.0.0.1/", "1280x800")).error).toMatch(/spawn/);
+  });
 });
 
 describe("home", () => {
