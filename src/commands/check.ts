@@ -7,6 +7,7 @@ import { AXE_TAGS, loadAxe } from "../axe.js";
 import { browserPool, chromiumForTools, type Engine, launchBrowser, lazyBrowser, serveRoot, startServer, urlFor } from "../browser.js";
 import { fail } from "../errors.js";
 import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, ONLY, resultCell, settleGaps, statusGaps } from "../checks.js";
+import { primaryFinding, probeConsent, probeLabelGap, probePrimaries } from "../choices.js";
 import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../copy.js";
 import { holdState, installHold, runTimers, type View, viewWatch } from "../hold.js";
 import { ENGINE_BROWSER_VARS, engineBrowserEnv, findImpeccable, runImpeccable } from "../impeccable.js";
@@ -828,6 +829,11 @@ async function measureRender(
     const vh = vhOf(opts, vw);
     await screenScale(page, r, vw, vh, render);
     for (const d of await page.evaluate(probeDialogFit)) add(r, "soft", "dialog-fit", d.where, `${d.detail} (${vw}x${vh})`, render);
+    for (const g of (await page.evaluate(probeLabelGap)).slice(0, 4)) add(r, "soft", "label-gap", g.where, g.detail, render);
+    const many = primaryFinding(await page.evaluate(probePrimaries));
+    if (many) add(r, "soft", "primary-count", "page", many, render);
+    // Lựa chọn đã lưu và lựa chọn vừa bấm không phải mặc định: chỉ hỏi lúc trang vừa mở.
+    if (at.widest && !at.actions) for (const c of await page.evaluate(probeConsent)) add(r, "soft", "consent-default", c.where, c.detail, render);
   }
   if (p.visibleFields > 12) add(r, "soft", "long-form", "page", `${p.visibleFields} fields on one screen: split into named steps or tuck advanced options away`, render);
   // Ô gõ chữ có chữ nhỏ: chỉ điện thoại phóng to khi chạm (iOS), nên chỉ đo ở khổ điện thoại.
