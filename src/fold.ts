@@ -26,7 +26,12 @@ export interface FoldSize {
 export const FOLD_SIZES: FoldSize[] = [
   { w: 750, h: 832, orientation: "vertical", at: 375, how: "open like a book" },
   { w: 832, h: 750, orientation: "horizontal", at: 375, how: "half folded on a table" },
+  // Máy gập bề ngang (26/12/2026): màn trong iPhone Duo cầm ngang, Galaxy Z Fold8 cùng dáng. Safari 27.1 chưa cho trang biết nếp (cờ thử
+  // nghiệm), Chrome thì có; nút nằm trên nếp khó chạm ở cả hai.
+  { w: 951, h: 585, orientation: "vertical", at: 475, how: "wider than tall, open like a book" },
 ];
+/** Lần vẽ của một khổ gập, như cột `renders`. */
+export const foldAt = (f: FoldSize): string => `fold/${f.w}x${f.h}`;
 
 export interface FoldResult {
   findings: Array<{ where: string; detail: string; at: string }>;
@@ -151,7 +156,7 @@ export async function foldPass(browser: Browser, url: string, deps: DepBook): Pr
         out.findings.push({
           where: c.where,
           detail: `sits across the fold of a ${f.w}x${f.h} foldable ${f.how} (${c.a}px on one side, ${c.b}px on the other): a tap on the crease is unreliable and the label breaks in two; keep it on one side, or lay out two panes with @media (${f.orientation === "vertical" ? "horizontal" : "vertical"}-viewport-segments: 2) and env(viewport-segment-${f.orientation === "vertical" ? "right" : "bottom"} 0 0)`,
-          at: `fold/${f.w}x${f.h}`,
+          at: foldAt(f),
         });
       }
     });

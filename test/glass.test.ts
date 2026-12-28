@@ -45,6 +45,14 @@ describe("glass", () => {
     await page.setContent(trang(""));
     expect((await nested()).join()).toContain("div#menu");
   });
+  it("text handed to a slot of a glass web component is text on that glass (26/12/2026)", async () => {
+    // Mỗi trang một tên thẻ: `setContent` giữ sổ web component của trang trước.
+    const trang = (ten: string, kinh: string) => `<!doctype html><html lang="vi"><body style="margin:0;background:#12324a"><${ten}><b>Phòng khách</b> đang bật</${ten}><script>customElements.define("${ten}", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = "<style>.k{display:block;padding:12px;color:#fff;${kinh}}</style><div class=k><slot></slot></div>"; } });</script></body></html>`;
+    await page.setContent(trang("kinh-trong", "backdrop-filter:blur(8px);background:rgb(255 255 255/.08)"));
+    expect((await glassPass(page)).map((f) => f.where)).toEqual([expect.stringMatching(/^div\.k "(Phòng khách|đang bật)"$/)]);
+    await page.setContent(trang("kinh-toi", "backdrop-filter:brightness(.5) blur(8px);background:rgb(0 0 0/.6)"));
+    expect(await glassPass(page)).toEqual([]);
+  });
   // Chữ chính, chữ phụ, chữ màu nhấn trên .bar và .pop: màu của chính hướng rồi từng bộ màu, sáng và tối.
   it("the Kính direction holds 4.5:1 on its bar and pop with its own colors and with every theme", async () => {
     const themes = ["", ...(JSON.parse(readFileSync(join(root, "data", "themes.json"), "utf8")) as Array<{ id: string }>).map((t) => t.id)];

@@ -67,6 +67,13 @@
   .bd .cham { fill: var(--s); stroke: var(--surface); stroke-width: 0.125rem; }
   .bd .cot { fill: var(--s); }
   .bd .cot.dang { fill: color-mix(in oklab, var(--s), var(--text) 30%); }
+  @supports not (color: color-mix(in oklab, red, red)) {
+    .bd { --s-2: var(--info); --s-3: var(--warn); --s-4: var(--ok); --s-5: var(--bad); }
+    .bd .cot.dang { fill: var(--text); }
+    /* Không pha được màu thì làm nhạt nét: ở Giấy và Kính --info gần trùng màu nhấn, để nguyên là hai đường một màu. */
+    .bd .duong:is(.s2, .s3) { stroke-opacity: 0.7; }
+    .bd .cham:is(.s2, .s3) { fill-opacity: 0.7; }
+  }
   .bd .moc { stroke: var(--text-2); stroke-width: 0.09375rem; stroke-dasharray: 0.375rem 0.25rem; fill: none; }
   .bd .chi { stroke: var(--border-strong); stroke-width: var(--bw); }
   .bd .ria { stroke: var(--text-2); stroke-width: var(--bw); }
@@ -134,6 +141,16 @@
 
   .luoi-bd { display: grid; gap: var(--sp-4); grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 56rem) { .luoi-bd { grid-template-columns: repeat(6, minmax(0, 1fr)); } .luoi-bd > * { grid-column: span 3; } .luoi-bd > .bd-rong { grid-column: 1 / -1; } .luoi-bd > .bd-ba { grid-column: span 2; } }
+  /* Máy gập mở như sách: mỗi nửa màn một cột thẻ, khe giữa ôm trọn nếp; tiêu đề và nút chọn khoảng ngày ở nửa đầu. */
+  @media (horizontal-viewport-segments: 2) {
+    body .demo { max-width: none; }
+    .demo > :not(.luoi-bd) { max-width: calc(env(viewport-segment-right 0 0) - 2 * var(--sp-4)); }
+    .luoi-bd {
+      grid-template-columns: calc(env(viewport-segment-right 0 0) - 2 * var(--sp-4)) calc(env(viewport-segment-width 1 0) - 2 * var(--sp-4));
+      column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 2 * var(--sp-4));
+    }
+    .luoi-bd > *, .luoi-bd > .bd-rong, .luoi-bd > .bd-ba { grid-column: auto; }
+  }
 </style>
 </head>
 <body>

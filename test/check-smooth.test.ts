@@ -37,7 +37,7 @@ it("this browser really scrolls smoothly, else the cases below prove nothing", a
 });
 
 it("image-density loads the lazy images of a page with scroll-behavior: smooth", async () => {
-  expect((await densityPass(browser, url("anh-luoi-muot-sai"), DENSITY_SIZES[0]!, new Map())).images).toHaveLength(4);
+  expect((await densityPass(browser, url("anh-luoi-muot-sai"), DENSITY_SIZES[0]!, new Map())).hits).toHaveLength(4);
 }, 60_000);
 
 it("virtual-keyboard measures the field after the scroll, not in the middle of it, and gives the page its scrolling back", async () => {

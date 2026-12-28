@@ -12,7 +12,8 @@ import { join, resolve, sep } from "node:path";
  */
 export interface CacheEntry<R> {
   deps: Array<{ path: string; sha: string }>;
-  shots: string[];
+  /** Ảnh mà báo cáo nói tới, kèm giờ ghi. */
+  shots: Array<{ path: string; at: number }>;
   report: R;
 }
 
@@ -57,7 +58,7 @@ export function readEntry<R>(dir: string, key: string): CacheEntry<R> | undefine
     const e = JSON.parse(readFileSync(f, "utf8")) as { deps?: unknown; shots?: unknown; report?: Record<string, unknown> | null } | null;
     // JSON hợp lệ mà sai hình (tệp sửa tay, ghi dở rồi nối): coi như không có, không làm đổ cả lượt kiểm (25/11/2026).
     const ok = Array.isArray(e?.deps) && (e.deps as Array<Partial<{ path: unknown; sha: unknown }> | null>).every((d) => typeof d?.path === "string" && typeof d.sha === "string")
-      && Array.isArray(e.shots) && e.shots.every((s) => typeof s === "string")
+      && Array.isArray(e.shots) && (e.shots as Array<Partial<{ path: unknown; at: unknown }> | null>).every((s) => typeof s?.path === "string" && typeof s.at === "number")
       && ["findings", "notes", "assumed"].every((k) => Array.isArray(e.report?.[k]));
     return ok ? (e as unknown as CacheEntry<R>) : undefined;
   } catch {
@@ -65,14 +66,24 @@ export function readEntry<R>(dir: string, key: string): CacheEntry<R> | undefine
   }
 }
 
+/** Giờ ghi của tệp; không có thì undefined. */
+const writtenAt = (path: string): number | undefined => {
+  try {
+    return statSync(path).mtimeMs;
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * Mục còn dùng được: mọi tệp phụ thuộc còn đúng băm của nội dung trang đã nhận, tệp trang từng nhận 404 ("missing")
- * vẫn chưa có, mọi ảnh chụp đã ghi còn đó.
+ * vẫn chưa có, mọi ảnh chụp đã ghi còn đó và chưa bị lượt khác (cờ khác, cùng tên ảnh) ghi đè: báo cáo cũ cạnh ảnh đánh số của lượt sau thì số
+ * và chỗ không khớp nhau.
  */
 export function entryValid(e: CacheEntry<unknown>): boolean {
   return e.deps.length > 0
     && e.deps.every((d) => (d.sha === "missing" ? fileSha(d.path) === undefined : fileSha(d.path) === d.sha))
-    && e.shots.every((s) => existsSync(s));
+    && e.shots.every((s) => writtenAt(s.path) === s.at);
 }
 
 /**
@@ -84,5 +95,9 @@ export function writeEntry<R>(dir: string, key: string, deps: Array<{ path: stri
   const list = [...new Map(deps.map((d) => [d.path, d])).values()];
   if (!list.some((d) => d.sha !== "missing")) return;
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, `${key}.json`), JSON.stringify({ deps: list, shots, report }));
+  const pictures = shots.flatMap((path) => {
+    const at = writtenAt(path);
+    return at === undefined ? [] : [{ path, at }];
+  });
+  writeFileSync(join(dir, `${key}.json`), JSON.stringify({ deps: list, shots: pictures, report }));
 }

@@ -102,7 +102,7 @@ Contents:
 - **`[hidden]` loses to `display:grid/flex`** set by a class: hidden panels show anyway. `_base.css` has
   `[hidden]{display:none!important}`; keep it when you write your own CSS.
 - **A state shown only after the page's own timer** (a fake "sending…" for 900 ms) needs a `wait` in the steps file:
-  the gate waits for the network to go quiet, not for timers.
+  the gate waits for the network to go quiet, not for timers. A note names the states where the page went on by itself.
 
 ## 6. Pages opened in the Claude app's browser pane
 
@@ -154,7 +154,12 @@ Contents:
 
 ## 10. New platform features and older browsers
 
-The kit's floor is Chromium 111 (TVs of 2024). A page there must work and look right without the new feature.
+The kit's floor is Chromium 108 (Samsung and LG TVs of 2024; the React blocks need 111, Tailwind v4 asks for it). A page there must work and look right
+without the new feature. `--profile tv` measures the colors (`tv-engine`).
+
+- **`oklch()`, `color-mix()`, `lab()`, gradients `in oklab` need Chromium 111, nested rules 112, `image-set()` 113, `light-dark()` 123.** In a custom property they turn fills transparent on a 2024 TV: the kit's own
+  smart home block was black text on black there. A plain line above does not help. Redefine the variables with plain colors right after the last rule that uses
+  those functions: `@supports not (color: oklch(0 0 0)) { :root { --bg: #0b1322; } }`. The kit's tokens and `doi-mau` output carry that block already.
 
 - **Never put a new function in a custom property without `@supports`.** An old browser drops an unknown *property*, but it keeps an unknown
   *variable* and fails where it is used: `--bg: light-dark(…)` makes the background transparent and the fallback line above it is lost too;

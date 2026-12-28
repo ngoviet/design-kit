@@ -1,8 +1,8 @@
 // Bộ đệm (N7): dùng lại kết quả của trang không đổi, và không bao giờ dùng lại khi một tệp nó nạp đã đổi.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readEntry, writeEntry } from "../src/cache.js";
+import { entryValid, readEntry, sha, writeEntry } from "../src/cache.js";
 import { FAST, root, run } from "./gate.js";
 
 describe("cache (N7)", () => {
@@ -92,11 +92,24 @@ describe("cache: files only the phone and touch renders load (25/11/2026)", () =
     const d = join(root, ".design-kit", "test", "dem-hinh");
     mkdirSync(d, { recursive: true });
     const ok = { deps: [{ path: "a", sha: "b" }], shots: [], report: { findings: [], notes: [], shots: 0, assumed: [] } };
-    for (const bad of [{}, null, [], 3, { ...ok, deps: {} }, { ...ok, deps: [null] }, { ...ok, deps: [{ path: 1, sha: "x" }] }, { ...ok, shots: "a" }, { ...ok, shots: [1] }, { ...ok, report: null }, { ...ok, report: {} }, { ...ok, report: { ...ok.report, notes: "x" } }]) {
+    for (const bad of [{}, null, [], 3, { ...ok, deps: {} }, { ...ok, deps: [null] }, { ...ok, deps: [{ path: 1, sha: "x" }] }, { ...ok, shots: "a" }, { ...ok, shots: [1] }, { ...ok, shots: ["a.png"] }, { ...ok, report: null }, { ...ok, report: {} }, { ...ok, report: { ...ok.report, notes: "x" } }]) {
       writeFileSync(join(d, "k.json"), JSON.stringify(bad));
       expect(readEntry(d, "k"), JSON.stringify(bad)).toBeUndefined();
     }
     writeEntry(d, "k", ok.deps, ok.shots, ok.report);
     expect(readEntry(d, "k")).toEqual(ok);
+  });
+  it("an entry whose screenshots another run has written over is measured again (26/12/2026)", () => {
+    const d = join(root, ".design-kit", "test", "dem-anh");
+    rmSync(d, { recursive: true, force: true });
+    mkdirSync(d, { recursive: true });
+    const [page, shot] = [join(d, "a.html"), join(d, "marked-light-390.png")];
+    writeFileSync(page, "<p>x</p>");
+    writeFileSync(shot, "1");
+    writeEntry(d, "k", [{ path: page, sha: sha(readFileSync(page)) }], [shot], { findings: [], notes: [], assumed: [] });
+    const again = (): boolean => entryValid(readEntry(d, "k")!);
+    expect(again()).toBe(true);
+    utimesSync(shot, new Date(), new Date(Date.now() + 5000));
+    expect(again()).toBe(false);
   });
 });

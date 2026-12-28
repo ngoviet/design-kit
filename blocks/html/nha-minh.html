@@ -24,24 +24,24 @@
      .surface đặc. Hướng khác Kính thì ba mặt ấy tự thành mặt phẳng.
      Màu trong tranh là màu của tranh (như một tấm ảnh), không phải màu giao diện, nên viết thẳng ở đây và chỉ ở đây. */
   .canh {
-    --c-troi: oklch(0.79 0.075 236); --c-chan: oklch(0.95 0.04 88); --c-nang: oklch(0.98 0.05 95);
-    --c-n1: oklch(0.80 0.045 225); --c-n2: oklch(0.70 0.06 205); --c-n3: oklch(0.58 0.075 165);
-    --c-r1: oklch(0.80 0.125 100); --c-r2: oklch(0.73 0.13 112); --c-r3: oklch(0.64 0.12 130); --c-bo: oklch(0.93 0.07 102);
-    --c-san: oklch(0.42 0.05 60); --c-den: oklch(0.55 0.06 70);
+    --c-troi: #8bc3e5; --c-chan: #faeed1; --c-nang: #fff9d3;
+    --c-n1: #a0c4d4; --c-n2: #71aab0; --c-n3: #4c896f;
+    --c-r1: #d0bf59; --c-r2: #aaaf44; --c-r3: #749a48; --c-bo: #f1eab4;
+    --c-san: #614731; --c-den: #886c4a;
   }
   @media (prefers-color-scheme: dark) {
     html:not([data-theme="light"]) .canh {
-      --c-troi: oklch(0.20 0.045 255); --c-chan: oklch(0.46 0.06 225); --c-nang: oklch(0.93 0.035 95);
-      --c-n1: oklch(0.37 0.045 235); --c-n2: oklch(0.30 0.042 240); --c-n3: oklch(0.245 0.036 235);
-      --c-r1: oklch(0.36 0.05 225); --c-r2: oklch(0.30 0.045 230); --c-r3: oklch(0.255 0.04 232); --c-bo: oklch(0.50 0.06 215);
-      --c-san: oklch(0.15 0.02 250); --c-den: oklch(0.84 0.14 78);
+      --c-troi: #07162a; --c-chan: #2f5f71; --c-nang: #efe8ce;
+      --c-n1: #274454; --c-n2: #193141; --c-n3: #0d232f;
+      --c-r1: #1c4351; --c-r2: #123240; --c-r3: #0b2633; --c-bo: #376c79;
+      --c-san: #050c13; --c-den: #fcbe54;
     }
   }
   html[data-theme="dark"] .canh {
-    --c-troi: oklch(0.20 0.045 255); --c-chan: oklch(0.46 0.06 225); --c-nang: oklch(0.93 0.035 95);
-    --c-n1: oklch(0.37 0.045 235); --c-n2: oklch(0.30 0.042 240); --c-n3: oklch(0.245 0.036 235);
-    --c-r1: oklch(0.36 0.05 225); --c-r2: oklch(0.30 0.045 230); --c-r3: oklch(0.255 0.04 232); --c-bo: oklch(0.50 0.06 215);
-    --c-san: oklch(0.15 0.02 250); --c-den: oklch(0.84 0.14 78);
+    --c-troi: #07162a; --c-chan: #2f5f71; --c-nang: #efe8ce;
+    --c-n1: #274454; --c-n2: #193141; --c-n3: #0d232f;
+    --c-r1: #1c4351; --c-r2: #123240; --c-r3: #0b2633; --c-bo: #376c79;
+    --c-san: #050c13; --c-den: #fcbe54;
   }
   .canh .troi-tren { stop-color: var(--c-troi); } .canh .troi-chan { stop-color: var(--c-chan); }
   .canh .n1 { fill: var(--c-n1); } .canh .n2 { fill: var(--c-n2); } .canh .n3 { fill: var(--c-n3); } .canh .nang { fill: var(--c-nang); }
@@ -183,8 +183,34 @@
   @media (max-width: 22rem) { .phat p { display: none; } }
   @media (max-width: 19.99rem) { .nha-dau { flex-wrap: wrap; padding-inline: var(--sp-3); } .nha-dau > div { flex: 1 1 8rem; } .phat .bia { display: none; } .nha .the { padding-inline: var(--sp-3); } .nha .cua { padding-inline: 0; } .tb-them { padding-inline-start: 0; } }
   /* Màn thấp (điện thoại cầm ngang): thanh đầu cuộn theo trang, trình phát còn một dòng. */
-  @media (max-height: 30rem) { .nha-tren { position: static; } .phat { padding-block: var(--sp-1); } .phat p, .phat .bia { display: none; } html { scroll-padding: 1rem 0 5rem; } }
+  @media (max-height: 32rem) { .nha-tren { position: static; } .phat { padding-block: var(--sp-1); } .phat p, .phat .bia { display: none; } html { scroll-padding: 1rem 0 5rem; } }
   @media (horizontal-viewport-segments: 2) { .nha { max-width: env(viewport-segment-width 0 0); margin: 0; } .nha-luoi, .nha-cot:last-child { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---- Màn chờ, cho máy treo tường mở cả ngày ----
+     Nền đen, đồng hồ mờ đổi chỗ mỗi phút để màn OLED không in hình. Màu viết thẳng: màn này cố ý không theo sáng, tối, bộ màu hay màu ép buộc
+     của máy, vì nửa đêm không ai muốn một màn trắng. Cửa đang mở hay khoá không trả lời thì dòng cuối sáng lên, không để màn đen giấu mất. */
+  .man-cho { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; touch-action: none; cursor: none; color-scheme: dark; background: #000; color: #808080; forced-color-adjust: none; font-family: var(--font-ui, var(--font-body)); animation: man-cho-vao 0.6s; }
+  .man-cho::backdrop { background: none; }
+  .man-cho.day { opacity: 0; animation: none; transition: opacity 0.15s; }
+  @keyframes man-cho-vao { from { opacity: 0; } }
+  /* Hiệu ứng lặp ở trang bên dưới phải dừng: bị phủ kín rồi nó vẫn bắt máy vẽ 60 khung mỗi giây cả đêm. Còn lại không cần giấu gì:
+     đo thì phủ kín là máy đã thôi vẽ, còn content-visibility: hidden lại làm máy bận hơn. */
+  .dang-cho .nha * { animation-play-state: paused !important; }
+  /* Chạm chỗ nào của màn cũng thức (mã nghe ở cả hộp); nút này cho bàn phím và trình đọc màn hình. Nó nằm dưới chữ: đè lên chữ thì máy đo tương phản bỏ qua chữ đó. */
+  .man-cho-mo { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: inherit; }
+  .man-cho-mo:focus-visible { outline: var(--focus-w) solid; }   /* chỉ khi có người bấm Tab */
+  /* Focus vào vùng này lúc mở, để trình đọc màn hình đọc giờ và tình trạng cửa. Không vẽ vòng: khung sáng đứng đó cả đêm. */
+  .man-cho-vung { position: absolute; outline: none; inset: max(var(--sp-5), env(safe-area-inset-top, 0rem)) max(var(--sp-5), env(safe-area-inset-right, 0rem)) max(var(--sp-5), env(safe-area-inset-bottom, 0rem)) max(var(--sp-5), env(safe-area-inset-left, 0rem)); }
+  [data-dk-xa] .man-cho-vung { inset: var(--dk-xa-top) var(--dk-xa-side) var(--dk-xa-bottom); }
+  @media (horizontal-viewport-segments: 2) { .man-cho-vung { right: auto; width: calc(env(viewport-segment-width 0 0) - 2 * var(--sp-5)); } }
+  /* --x, --y từ 0 tới 1: 0 là sát mép đầu, 1 là sát mép cuối, nên cụm đồng hồ không bao giờ ra ngoài vùng. */
+  .man-cho-cum { position: absolute; z-index: 1; left: calc(var(--x, 0.5) * 100%); top: calc(var(--y, 0.5) * 100%); transform: translate(calc(var(--x, 0.5) * -100%), calc(var(--y, 0.5) * -100%)); width: max-content; max-width: 100%; }
+  .man-cho-cum p { margin: 0; font-size: var(--fs-md); line-height: 1.5; overflow-wrap: anywhere; }
+  .man-cho-cum .man-cho-gio { font-size: min(clamp(4.5rem, 2rem + 15vmin, 13rem), 28vw); line-height: 1.1; font-weight: 400; }
+  .man-cho-tt svg { display: none; width: 1.5rem; height: 1.5rem; margin-inline-end: var(--sp-2); vertical-align: -0.3em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .man-cho-tt.gap { color: #ffb84d; font-weight: 600; }
+  .man-cho-tt.gap svg { display: inline-block; }
+  @media (prefers-contrast: more) { .man-cho { color: #c4c4c4; } }
 </style>
 </head>
 <body>
@@ -245,6 +271,7 @@
           </ul>
         </nav>
         <button type="button" role="switch" aria-checked="false" id="trong-suot" hidden>Giảm trong suốt <span class="gat" aria-hidden="true"><i></i></span></button>
+        <button type="button" id="bat-cho">Bật màn hình chờ</button>
       </div>
     </header>
 
@@ -389,10 +416,22 @@
       <svg class="bia canh" viewBox="0 0 48 48" aria-hidden="true"><path class="n3" d="M0 0h48v48H0z"/><circle class="nang" cx="32" cy="15" r="6"/><path class="n2" d="M0 30c10-10 18-9 26-2s14 4 22-1v21H0z"/><path class="r1" d="M0 38c12-6 20-4 28 0s14 2 20 0v10H0z"/></svg>
       <div><h2 id="bai-ten">Mưa trên mái ngói</h2><p><span class="nha-loa">Loa phòng khách, </span>còn 2 phút 34 giây</p></div>
       <button class="btn btn-ghost truoc" type="button" aria-label="Về bài trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
-      <button class="btn btn-primary" type="button" id="phat" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      <button class="btn btn-secondary" type="button" id="phat" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
       <button class="btn btn-ghost" type="button" aria-label="Sang bài kế"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z"/></svg></button>
     </section>
   </div>
+
+  <!-- Màn chờ. Mở trang bằng ?cho=5 thì năm phút không ai chạm là nó hiện, ?cho=ngay thì hiện luôn. Không ghi gì thì chỉ nút trong bảng nhanh mở nó. -->
+  <dialog class="man-cho" id="man-cho" aria-label="Màn hình chờ">
+    <div class="man-cho-vung" tabindex="-1" autofocus>
+      <div class="man-cho-cum">
+        <p class="man-cho-gio"><time></time></p>
+        <p class="man-cho-ngay"></p>
+        <p class="man-cho-tt"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mo"/></svg><span role="status"></span></p>
+      </div>
+      <button class="man-cho-mo" type="button" aria-label="Mở lại bảng điều khiển"></button>
+    </div>
+  </dialog>
 
   <script>
     // ---- Thay guiLenh() bằng lời gọi thật tới nhà (Home Assistant, MQTT…): trả Promise, xong khi THIẾT BỊ báo lại, lỗi khi quá hạn. ----
@@ -463,7 +502,8 @@
       const bat = $$('.tb[data-loai="den"]').filter(dangBat), khoa = $(".khoa").dataset.khoaTt;
       const cua = khoa === "loi" ? "chưa rõ cửa đã khoá chưa" : khoa === "mo" || khoa === "dang-khoa" ? "cửa đang mở khoá" : "cửa đã khoá";
       const cau = `${bat.length ? `${bat.length} đèn bật` : "Đèn tắt hết"}, ${cua}`;
-      if ($("#tom-tat").textContent !== cau) $("#tom-tat").textContent = cau;
+      for (const e of [$("#tom-tat"), $(".man-cho-tt span")]) if (e.textContent !== cau) e.textContent = cau;
+      $(".man-cho-tt").classList.toggle("gap", cua !== "cửa đã khoá");
       const phong = new Set(bat.map((t) => t.closest("section").id)).size, nut = $("#tat-het");
       $("#ca-nha-tt").textContent = bat.length ? `${bat.length} đèn đang bật ở ${phong} phòng` : daTat.length ? `Đã tắt ${daTat.length} đèn` : "Đèn đã tắt hết";
       nut.textContent = bat.length ? (bat.length > 1 ? `Tắt cả ${bat.length} đèn` : "Tắt đèn còn lại") : "Bật lại như cũ";
@@ -528,7 +568,12 @@
 
     // Bảng nhanh: chọn phòng thì đóng. Công tắc "Giảm trong suốt" chỉ hiện khi hướng đang dùng có kính.
     const bang = $("#bang-nhanh"), ts = $("#trong-suot");
-    bang.addEventListener("click", (e) => { if (e.target.closest("a")) { if (bang.hidePopover) bang.hidePopover(); else $("[popovertarget]").click(); } });
+    bang.addEventListener("click", (e) => {
+      const muc = e.target.closest("a, #bat-cho");
+      if (!muc) return;
+      if (bang.hidePopover) bang.hidePopover(); else $("[popovertarget]").click();
+      if (muc.id === "bat-cho") moManCho();
+    });
     // Tab ra khỏi bảng thì đóng: để mở, nó che mất nút đang có focus ở điện thoại.
     bang.addEventListener("focusout", (e) => { if (e.relatedTarget && !bang.contains(e.relatedTarget) && !e.relatedTarget.matches("[popovertarget]")) { if (bang.hidePopover) bang.hidePopover(); else bang.classList.remove("mo"); } });
     ts.hidden = getComputedStyle($(".nha-dau")).backdropFilter === "none";
@@ -537,6 +582,70 @@
       ts.setAttribute("aria-checked", String(bat));
       if (bat) document.documentElement.dataset.trongSuot = "tat"; else delete document.documentElement.dataset.trongSuot;
     });
+
+    // Màn chờ. Dùng thật thì ghi thẳng số phút vào CHO, khỏi cần địa chỉ. Chuông cửa reo thì gọi dongManCho().
+    const CHO = new URLSearchParams(location.search).get("cho"), CHO_MS = (Number(CHO) > 0 ? Math.max(0.2, Number(CHO)) : 5) * 60000;
+    const manCho = $("#man-cho"), nay = () => performance.now();   // không dùng giờ trong ngày: máy chỉnh lại đồng hồ thì màn chờ trễ theo
+    let chamCuoi = nay(), moLuc = 0, nhaTay = 0, chuot = null, henCho = 0, henGio = 0, henDong = 0;
+    function xetCho() {
+      clearTimeout(henCho);
+      const con = chamCuoi + CHO_MS - nay();
+      if (con > 0) henCho = setTimeout(xetCho, con); else moManCho();
+    }
+    /** Đặt lại đồng hồ đúng lúc sang phút, và đổi chỗ luôn: dãy R2 rải đều khắp màn mà hai phút liền nhau không bao giờ gần nhau. */
+    function datGio() {
+      const d = new Date(), phut = Math.floor(d / 60000), cum = $(".man-cho-cum"), gio = $("time", cum);
+      gio.textContent = gio.dateTime = dinhDang.gio(d);
+      $(".man-cho-ngay").textContent = dinhDang.thu(d);
+      cum.style.setProperty("--x", String((phut * 0.7548776662) % 1));
+      cum.style.setProperty("--y", String((phut * 0.569840291) % 1));
+      henGio = setTimeout(datGio, 60000 - (d % 60000));
+    }
+    function moManCho() {
+      if (manCho.open) return;
+      clearTimeout(henCho); moLuc = nay(); nhaTay = 0; chuot = null;
+      datGio();
+      manCho.showModal();
+      document.documentElement.classList.add("dang-cho");   // có luồng camera thật thì cũng dừng nó ở đây, mở lại ở dongManCho
+    }
+    function dongManCho() {
+      clearTimeout(henDong); clearTimeout(henGio);
+      document.documentElement.classList.remove("dang-cho"); manCho.classList.remove("day");
+      if (manCho.open) manCho.close();
+      chamCuoi = nay();
+      if (CHO !== null) xetCho();
+    }
+    // Lần chạm đầu chỉ để đánh thức. Màn đen mờ đi ngay nhưng vẫn nằm trên cùng, hứng trọn lần chạm đó và cả cái chạm thứ hai của người quen gõ đúp:
+    // đóng ngay thì cú bấm rơi xuống đúng công tắc nằm dưới ngón tay. `ms`: chậm nhất bao lâu nữa thì đóng, kể cả khi không thấy nhấc tay.
+    function thucDay(ms) {
+      manCho.classList.add("day");
+      clearTimeout(henDong); henDong = setTimeout(dongManCho, ms);
+    }
+    const nha = () => { nhaTay ||= nay(); thucDay(Math.max(nhaTay + 400 - nay(), 100)); }, dangDay = () => manCho.classList.contains("day");
+    manCho.addEventListener("pointerdown", () => thucDay(5000));
+    // Phím cũng chỉ đánh thức, trừ Tab (đi vòng trong hộp như mọi hộp thoại) và phím tắt của trình duyệt. Giữ phím thì lần lặp đầu tới sau nửa giây;
+    // phím còn giữ từ lúc bấm nút mở màn chờ thì bỏ qua. Nghe ở cửa sổ: Tab thêm lần nữa là focus ra khỏi hộp, mà màn vẫn đen.
+    addEventListener("keydown", (e) => {
+      if (!manCho.open || /^(Tab|Shift)$/.test(e.key) || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault();
+      if (!e.repeat || dangDay()) thucDay(1500);
+    }, true);
+    addEventListener("keyup", () => { if (dangDay()) nha(); });
+    for (const k of ["pointerup", "pointercancel"]) manCho.addEventListener(k, () => { if (dangDay()) nha(); });
+    for (const k of ["click", "wheel"]) manCho.addEventListener(k, nha, { passive: true });
+    // Rê chuột cũng đánh thức, trừ 1,5 giây đầu: tay vừa bấm nút mở màn chờ xong thường còn rê thêm một chút.
+    manCho.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse" || dangDay()) return;
+      if (!chuot || nay() - moLuc < 1500) { chuot = [e.clientX, e.clientY]; return; }
+      if (Math.hypot(e.clientX - chuot[0], e.clientY - chuot[1]) > 10) nha();
+    });
+    manCho.addEventListener("cancel", (e) => { e.preventDefault(); nha(); });
+    // Nút Quay lại của máy đóng thẳng. `close` tới ở khung hình sau, có khi muộn tới lúc màn chờ đã hiện lại: đang mở thì đó là của lần trước.
+    manCho.addEventListener("close", () => { if (!manCho.open && document.documentElement.classList.contains("dang-cho")) dongManCho(); });
+    if (CHO !== null) {
+      for (const k of ["pointerdown", "pointermove", "keydown", "wheel"]) addEventListener(k, () => { chamCuoi = nay(); }, { capture: true, passive: true });
+      if (CHO === "ngay") moManCho(); else xetCho();
+    }
 
     $("#gio-anh").textContent = gioNay();
     $("[data-khoa-chu]").textContent = KHOA.khoa()[0];

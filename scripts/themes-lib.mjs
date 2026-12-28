@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ghiMauCu } from "./mau-cu-lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -389,7 +390,7 @@ export function buildAll(seeds) {
 
 // Cách ghi themes.css (22/12/2026): mỗi bộ MỘT khối, gồm token bản sáng và token bản tối dưới tên --toi-*; hai luật chung cuối tệp
 // (máy đang tối; ép data-theme="dark") đổi --x thành var(--toi-x). Trước đó bản tối chép hai lần ở mỗi bộ, cộng hai lần nữa cho
-// tương phản cao. light-dark() gọn hơn nhưng cần Chrome 123 (sàn của kit là 111) và chỉ nhận màu.
+// tương phản cao. light-dark() gọn hơn nhưng cần Chrome 123 (sàn của kit là 108) và chỉ nhận màu.
 const GROUPS = [
   ["bg-edge", "bg", "surface", "surface-2"],
   ["border", "border-strong", "text", "text-2", "focus"],
@@ -431,7 +432,7 @@ export function themesCss(seeds) {
   }).join("");
   const toDark = (pad) => `${pad}color-scheme: dark;\n` + GROUPS.map((g) => `${pad}${g.map((k) => `--${k}: var(--toi-${k});`).join(" ")}\n`).join("");
   const swatchDark = SWATCH.map(([n]) => `--${n}: var(--toi-${n});`).join(" ");
-  return `/* design-kit · bộ màu cho người dùng tự chọn. SINH bằng \`node scripts/sinh-themes.mjs\` từ data/themes.json; đừng sửa tay
+  return ghiMauCu(`/* design-kit · bộ màu cho người dùng tự chọn. SINH bằng \`node scripts/sinh-themes.mjs\` từ data/themes.json; đừng sửa tay
    (test/themes.test.ts so hai bên). Nạp SAU tokens/<hướng>.css. Chọn bằng <html data-dk="…" data-chu-de="<id>">; bỏ thuộc tính
    là màu của hướng. Sáng/tối theo máy, hoặc ép bằng data-theme="light|dark" như các hướng. Áp TRƯỚC lần vẽ đầu bằng script ngắn
    trong <head> (blocks/html/chon-mau.html). Nguồn và giấy phép bảng màu: tokens/NOTICE-themes.txt.
@@ -470,5 +471,5 @@ ${more && `
 /* ── Máy xin tương phản cao ── */
 @media (prefers-contrast: more) {
 ${more}}
-`}`;
+`}`, "node scripts/sinh-themes.mjs");
 }

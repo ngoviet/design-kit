@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core";
-import { type ProbeHit, probeCovered, probePage, settleAnimations } from "./probe.js";
+import { newHits, textLost, type TextLost } from "./lost.js";
+import { settleAnimations } from "./probe.js";
 import { type NetWatch, settleAfterChange } from "./settle.js";
 
 /**
@@ -447,27 +448,10 @@ const HOW: Record<StressKind, { when: string; fix: string }> = {
   number: { when: "with three more digits", fix: "let the box grow or wrap, or shorten the format (1,2 tỉ)" },
 };
 
-interface Lost {
-  clip: ProbeHit[];
-  covered: ProbeHit[];
+interface Lost extends TextLost {
   wide: { over: number; width: number; screen: number; culprit: string };
 }
-const lostOf = async (page: Page): Promise<Lost> => ({
-  clip: (await page.evaluate(probePage)).textClip,
-  covered: await page.evaluate(probeCovered),
-  wide: await page.evaluate(wideOf),
-});
-
-/** Phát hiện mới: mỗi nhãn gốc chỉ được trừ đúng số lần nó đã có trước khi kéo dài. */
-function fresh<T extends { was: string }>(after: T[], before: ProbeHit[]): T[] {
-  const left = new Map<string, number>();
-  for (const h of before) left.set(h.where, (left.get(h.where) ?? 0) + 1);
-  return after.filter((h) => {
-    const n = left.get(h.was) ?? 0;
-    if (n > 0) left.set(h.was, n - 1);
-    return n <= 0;
-  });
-}
+const lostOf = async (page: Page): Promise<Lost> => ({ ...(await textLost(page)), wide: await page.evaluate(wideOf) });
 
 /**
  * Ba lượt kéo dài ở khổ hiện tại. Gọi sau mọi phép đo khác của lần nạp (trước `text-spacing` hay sau đều được), ở trạng thái đầu;
@@ -503,13 +487,13 @@ export async function stressPass(page: Page, net: NetWatch): Promise<StressFindi
     if (lost.wide.over > 1 && before.wide.over <= 1) {
       rows.push({ where: lost.wide.culprit || "page", detail: `${when}: the page is ${lost.wide.width}px wide in ${lost.wide.screen}px; ${fix}` });
     }
-    for (const h of fresh(clip, before.clip)) {
+    for (const h of newHits(clip, before.clip, (x) => x.was)) {
       // Cắt bằng dấu ba chấm mà chữ đầy đủ đọc được ở nơi khác là chủ ý. Cắt thẳng thì không.
       if (h.full && /by (ellipsis|line-clamp)/.test(h.value)) continue;
       // Hộp cắt lớn (cả bảng) thì đoạn chữ nó đang hiện chỉ gây rối: nêu đúng ô và tên hộp cắt.
       rows.push(h.by ? { where: h.by, detail: `${when}: text cut off ${h.value.split(":")[0]} on ${h.was.split(' "')[0]}; ${fix}` } : { where: h.was, detail: `${when}: text cut off ${h.value}; ${fix}` });
     }
-    for (const h of fresh(covered, before.covered)) {
+    for (const h of newHits(covered, before.covered, (x) => x.was)) {
       // Chữ không đổi mà bị che chỉ là hệ quả của chữ dài đã báo ở trên.
       if (h.own || !rows.length) rows.push({ where: h.was, detail: `${when}: text ${h.value}; ${fix}` });
     }

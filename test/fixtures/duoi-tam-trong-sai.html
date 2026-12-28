@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thẻ bấm được cả tấm</title>
+<style>
+  body { margin: 0; padding: 32px; font: 400 17px/1.6 "Segoe UI", system-ui, sans-serif; background: #f4f4f2; color: #1c1c1c; }
+  ul { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  li { position: relative; padding: 20px; border: 1px solid #8a8a8a; border-radius: 10px; background: #fff; }
+  h2 { margin: 0; font-size: 21px; line-height: 1.3; }
+  p { margin: 4px 0 0; }
+  .gia { color: #9a9a9a; }
+  /* Liên kết trong suốt phủ cả thẻ, đứng sau chữ: axe không chấm được màu chữ nằm dưới nó. */
+  li a { position: absolute; inset: 0; border-radius: 10px; }
+  .thong-bao { position: fixed; inset: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Quầy bánh hôm nay</h1>
+  <ul>
+    <li><h2>Bánh mì bơ tỏi</h2><p>Nướng lúc sáu giờ sáng.</p><p class="gia">Còn 12 ổ</p><a href="#banh-mi" aria-label="Xem bánh mì bơ tỏi"></a></li>
+    <li><h2>Bánh su kem</h2><p>Kem trứng làm trong ngày.</p><p class="gia">Còn 30 cái</p><a href="#su-kem" aria-label="Xem bánh su kem"></a></li>
+    <li><h2>Bánh chuối nướng</h2><p>Chuối sứ chín cây.</p><p class="gia">Còn 8 phần</p><a href="#banh-chuoi" aria-label="Xem bánh chuối nướng"></a></li>
+  </ul>
+</main>
+<div class="thong-bao"></div>
+</body>
+</html>

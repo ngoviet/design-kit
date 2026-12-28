@@ -101,6 +101,7 @@
   .the h2 { font-size: var(--fs-md); letter-spacing: 0; line-height: var(--lh-snug); margin-bottom: var(--sp-1); }
   .cot { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: 0.1875rem; height: 11rem; margin-top: var(--sp-5); }
   .cot i { height: calc(var(--h) * 1%); min-height: 0.25rem; border-radius: var(--r-sm) var(--r-sm) 0 0; background: color-mix(in oklab, var(--accent-border, var(--accent)) 45%, var(--surface)); }
+  @supports not (color: color-mix(in oklab, red, red)) { .cot i { background: var(--border-strong); } }
   .cot i.dinh { background: var(--accent-border, var(--accent)); }
   @media (forced-colors: active) { .cot i { background: CanvasText; forced-color-adjust: none; } }
   .gio { display: flex; justify-content: space-between; margin-top: var(--sp-2); color: var(--text-2); font: 400 var(--fs-xs)/1.5 var(--font-mono); }

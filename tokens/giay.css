@@ -80,6 +80,30 @@
   --shadow-1: 0 1px 2px oklch(0 0 0 / 0.4);
   --shadow-2: 0 8px 24px -8px oklch(0 0 0 / 0.55);
 }
+/* ---- màu cho trình duyệt cũ (chưa có oklch(), color-mix()): sinh bằng node scripts/sinh-tuong-phan.mjs, không sửa tay ---- */
+@supports not (color: oklch(0 0 0)) {
+  [data-dk="giay"] {
+    --bg: #fbfcfd; --surface: #ffffff; --surface-2: #f1f4f6; --border: #d7dbde; --border-strong: #7b8186; --text: #14191c; --text-2: #4e5358;
+    --accent: #245bab; --accent-text: #1e55a4; --on-accent: #fafcfe; --accent-soft: #e8f1fe; --ok: #246e3a; --ok-soft: #e4f8e7; --warn: #8a5619;
+    --warn-soft: #fef2dd; --bad: #af3433; --bad-soft: #feedec; --info: #295ca5; --info-soft: #e8f1fe; --focus: #245bab;
+    --shadow-1: 0 1px 2px rgba(20, 25, 28, 0.07); --shadow-2: 0 6px 20px -8px rgba(20, 25, 28, 0.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="giay"]:not([data-theme="light"]) {
+      --bg: #111416; --surface: #181b1e; --surface-2: #212528; --border: #363b3f; --border-strong: #6f757a; --text: #e2e5e8; --text-2: #a8afb4;
+      --accent: #85b3f7; --accent-text: #92bdfb; --on-accent: #09121f; --accent-soft: #1b2c44; --ok: #7fd091; --ok-soft: #1a2e1e; --warn: #edbf71;
+      --warn-soft: #362913; --bad: #f7958d; --bad-soft: #3f2220; --info: #92bdfb; --info-soft: #1b2c44; --focus: #85b3f7;
+      --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 8px 24px -8px rgba(0, 0, 0, 0.55);
+    }
+  }
+  [data-dk="giay"][data-theme="dark"] {
+    --bg: #111416; --surface: #181b1e; --surface-2: #212528; --border: #363b3f; --border-strong: #6f757a; --text: #e2e5e8; --text-2: #a8afb4;
+    --accent: #85b3f7; --accent-text: #92bdfb; --on-accent: #09121f; --accent-soft: #1b2c44; --ok: #7fd091; --ok-soft: #1a2e1e; --warn: #edbf71;
+    --warn-soft: #362913; --bad: #f7958d; --bad-soft: #3f2220; --info: #92bdfb; --info-soft: #1b2c44; --focus: #85b3f7;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 8px 24px -8px rgba(0, 0, 0, 0.55);
+  }
+}
+/* ---- hết màu cho trình duyệt cũ ---- */
 
 /* ---- tương phản cao: sinh bằng node scripts/sinh-tuong-phan.mjs từ các màu ở trên, không sửa tay ---- */
 @media (prefers-contrast: more) {

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Chữ to nhất nằm dưới màn đầu</title>
+<style>
+  body { margin: 0; padding: 1rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+  /* Xa hơn 4000 px dưới màn: gần hơn thì Chromium đã vẽ sẵn lúc mở, và ảnh chụp không còn là lần vẽ đầu. */
+  #dau { min-height: 6000px; }
+  #cuoi { font-size: 2rem; line-height: 1.4; }
+  #gia { font-size: 3rem; line-height: 1.2; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <section id="dau"><h1>Bảng giá</h1><p id="gia"></p></section>
+  <p id="cuoi">Đoạn cuối trang, chữ to và dài hơn mọi thứ ở màn đầu. Người mở trang chưa cuộn xuống thì chưa thấy nó, nên nó không phải thứ lớn nhất họ chờ. Nó chỉ được vẽ khi có ai cuộn tới đây, hoặc khi cổng chụp ảnh cả trang. Nó chỉ được vẽ khi có ai cuộn tới đây, hoặc khi cổng chụp ảnh cả trang. Nó chỉ được vẽ khi có ai cuộn tới đây, hoặc khi cổng chụp ảnh cả trang.</p>
+</main>
+<script>
+  // Trang gọi mạng lặp lại gần ba giây rồi mới yên: ảnh của cổng chụp sau mốc 2,5 giây.
+  let lan = 0;
+  const hoi = setInterval(async () => {
+    const cuoi = ++lan > 27;
+    if (cuoi) clearInterval(hoi);
+    await fetch(`${location.pathname}?lan=${lan}`, { cache: "no-store" }).then((r) => r.text());
+  }, 100);
+</script>
+</body>
+</html>

@@ -190,9 +190,9 @@ describe("edgeWidth: blur (Marziliano 2002)", () => {
 });
 
 const base = (over: Partial<Measures>): Measures => ({
-  kind: "icon", format: "svg", bytes: 300, nw: 24, nh: 24, vector: true, inkMode: "alpha", visible: true, loss: [], compression: 0.02,
+  kind: "icon", format: "svg", bytes: 300, nw: 24, nh: 24, vector: true, inkMode: "alpha", visible: true, loss: [],
   colors: 1, swatches: [{ hex: "#000000", share: 1 }], blend: 0, mono: { pairs: [] }, colorfulness: 0, native: 24, stroke: 2,
-  svg: { stretch: false, elements: 3, paths: 2, commands: 10, textCount: 0, texts: [], rasters: 0, external: [], scripts: 0, handlers: [], jsLinks: 0, foreign: 0, colors: [], currentColor: true, strokeWidths: ["2"], title: false, longNumbers: 0, numbers: 20, animated: false, symbols: 0, darkMode: false, viewBox: "0 0 24 24" },
+  svg: { stretch: false, textCount: 0, texts: [], rasters: 0, external: [], scripts: 0, handlers: [], jsLinks: 0, foreign: 0, colors: [], currentColor: true, longNumbers: 0, numbers: 20, animated: false, symbols: 0, darkMode: false, viewBox: "0 0 24 24" },
   ...over,
 });
 
@@ -201,6 +201,11 @@ describe("scoreImage", () => {
     const s = scoreImage(base({ loss: [{ size: 24, ink: 0, gaps: 0, share: 0, lost: new Uint8Array(0) }], margins: { min: 0.083, left: 0.083, right: 0.083, top: 0.083, bottom: 0.083, fill: 0.83, dx: 0, dy: 0 }, pc: 150, pixelFit: { crisp: 80, blurry: 0, share: 0 } }));
     expect(s.score).toBe(100);
     expect(s.findings).toEqual([]);
+  });
+  it("an icon too small to be measured gets no score for thin strokes, not a full one (26/12/2026: a 180 px app icon read 0% at 48 px)", () => {
+    const s = scoreImage(base({ format: "png", vector: false, nw: 180, nh: 180, native: 48, appIcon: true }));
+    expect(s.dims.map((d) => d.id)).not.toContain("small");
+    expect(s.notes).toContain("small: outline in detail finer than 1 px: not measured at 48 px (the file is only 180 px across)");
   });
   it("script in an SVG is hard and caps the score at 49", () => {
     const s = scoreImage(base({ svg: { ...base({}).svg!, scripts: 1, handlers: ["onload"] } }));

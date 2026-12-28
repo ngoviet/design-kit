@@ -1,7 +1,9 @@
 import type { Browser, BrowserContext, BrowserContextOptions, Page, Request, Response } from "playwright-core";
 import { sha } from "./cache.js";
+import { installHold } from "./hold.js";
 import { installVitals, probeVisible } from "./probe.js";
 import { fontsReady, LATE_MS, leftPage, MOVES_MAX, type NetWatch, settlePage, watchNetwork } from "./settle.js";
+import { within } from "./silent.js";
 
 /**
  * Nạp trang. Mọi lần mở trang có đo đều đi qua đây hay `openPage` của check.ts, để không lần nào quên ba điều từng làm cổng nói sai:
@@ -189,9 +191,9 @@ export class BlankPageError extends Error {}
 
 /**
  * Một lần nạp phụ (điện thoại, mật độ điểm, máy gập, không hover, TV) trong ngữ cảnh riêng: ghi sổ phụ thuộc, đợi yên, đợi nội dung
- * đến muộn, chạy `measure`, rồi đóng. Trang trắng ở lần nạp này thì ném lỗi: đo trên màn trống thì phép nào cũng "đạt".
+ * đến muộn, chạy `measure`, rồi đóng. `prepare` chạy trước khi mở trang. Trang trắng ở lần nạp này thì ném lỗi: đo trên màn trống thì phép nào cũng "đạt".
  */
-export async function withPage<T>(browser: Browser, url: string, options: BrowserContextOptions, deps: DepBook, measure: (x: ExtraLoad) => Promise<T>): Promise<T> {
+export async function withPage<T>(browser: Browser, url: string, options: BrowserContextOptions, deps: DepBook, measure: (x: ExtraLoad) => Promise<T>, prepare?: (page: Page) => Promise<unknown>): Promise<T> {
   const ctx = await browser.newContext(options);
   let hashed = async (): Promise<void> => undefined;
   let docs: DocWatch | undefined;
@@ -201,11 +203,15 @@ export async function withPage<T>(browser: Browser, url: string, options: Browse
     docs = watchDocs(page);
     const bodies = watchDeps(page, deps);
     // Còn yêu cầu mở (luồng sự kiện) thì thân của nó không bao giờ xong: khỏi đợi, trang đó vốn không đệm được.
-    hashed = async () => (net.inflight() ? undefined : Promise.race([bodies(), new Promise<void>((ok) => setTimeout(ok, 2_000))]));
+    hashed = async () => {
+      if (!net.inflight()) await within(bodies(), 2_000, undefined);
+    };
     const errs: string[] = [];
     page.on("pageerror", (e) => errs.push(uncaught(e)));
     // Ghi các host của shadow root đóng: thiếu nó thì trang vẽ trong đó bị coi là trắng.
     await page.addInitScript(installVitals);
+    await installHold(page);
+    await prepare?.(page);
     const res = await openUrl(page, url);
     if (res && res.status() >= 400) throw new Error(`HTTP ${res.status()} in this load`);
     if ((await landed(page, net, docs, url)).late < 0) throw new BlankPageError("the page shows nothing in this load");

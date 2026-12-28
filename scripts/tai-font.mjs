@@ -50,10 +50,15 @@ for (const { subset, face, family, style, url } of faces) {
   out.push(`/* ${subset} */\n${face.replace(url, `fonts/${files.get(url)}`)}`);
 }
 
+// Giấy phép đòi mỗi bản chép kèm toàn văn và dòng bản quyền của từng họ font, nên OFL.txt viết tay và được giữ nguyên.
+const ofl = join(dir, "OFL.txt");
+const giayPhep = existsSync(ofl) ? readFileSync(ofl, "utf8") : "";
+
 // Tải đủ rồi mới thay thư mục: mạng lỗi giữa chừng thì bộ font đang có còn nguyên.
 rmSync(dir, { recursive: true, force: true });
 mkdirSync(dir, { recursive: true });
 for (const [name, buf] of data) writeFileSync(join(dir, name), buf);
+writeFileSync(ofl, giayPhep);
 
 const header = `/* design-kit · font tự host (thay cho tokens/fonts.css khi không muốn gọi Google Fonts: mạng nội bộ, card Home Assistant,
    trang chạy offline, riêng tư). Sinh bằng: node scripts/tai-font.mjs, không sửa tay.
@@ -63,11 +68,7 @@ const header = `/* design-kit · font tự host (thay cho tokens/fonts.css khi k
 const localCss = join(root, "tokens", "fonts-local.css");
 const duPhong = existsSync(localCss) ? layKhoi(readFileSync(localCss, "utf8")) : "";
 writeFileSync(localCss, header + out.join("\n") + "\n" + duPhong);
-writeFileSync(
-  join(dir, "OFL.txt"),
-  "Be Vietnam Pro, Literata, Bricolage Grotesque, Hanken Grotesk, IBM Plex Sans, Baloo 2, Nunito và JetBrains Mono được phát hành theo SIL Open Font License, Version 1.1.\n" +
-    "Toàn văn giấy phép: https://openfontlicense.org/open-font-license-official-text/\n" +
-    "Bản quyền thuộc tác giả của từng font (xem trang của font trên fonts.google.com). Tệp woff2 ở đây là bản tách bộ chữ latin và vietnamese do Google Fonts phục vụ, không chỉnh sửa.\n",
-);
 const kb = readdirSync(dir).filter((f) => f.endsWith(".woff2")).reduce((s, f) => s + statSync(join(dir, f)).size, 0) / 1024;
+const thieu = [...new Set(faces.map((f) => f.family))].filter((f) => !giayPhep.split("\n").includes(f));
 console.log(`status: "${files.size} tệp woff2, ${Math.round(kb)} KB, ${out.length} @font-face"\nfile: tokens/fonts-local.css`);
+if (thieu.length) console.log(`canh_bao: "tokens/fonts/OFL.txt chưa có dòng bản quyền của: ${thieu.join(", ")}. Chép từ https://github.com/google/fonts/tree/main/ofl"`);

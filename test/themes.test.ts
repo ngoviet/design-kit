@@ -408,8 +408,8 @@ describe("prefers-contrast: more", () => {
       // Cùng màu mà ghi cách khác (oklch, hex) không phải là khác.
       for (const m of ["light", "dark"]) for (const k of Object.keys(of(m).tokens)) if (of(m).more[k] !== of(m).tokens[k]) expect(lib.asHex(of(m).more[k]!)).not.toBe(lib.asHex(of(m).tokens[k]!));
     }
-    // 20 bộ hết 46 KB (39.993 byte cho 9 bộ ở cách ghi cũ; 20 bộ ghi kiểu cũ là 80.514).
-    expect(Buffer.byteLength(css)).toBeLessThan(48_000);
+    // 20 bộ hết 46 KB (39.993 byte cho 9 bộ ở cách ghi cũ; 20 bộ ghi kiểu cũ là 80.514), cộng 1,8 KB màu cho trình duyệt cũ (26/12/2026).
+    expect(Buffer.byteLength(css)).toBeLessThan(49_000);
   });
   it("the generator prints both levels for every mode", () => {
     const { out } = run("--kiem");

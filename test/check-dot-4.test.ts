@@ -3,7 +3,8 @@ import type { Browser, Page } from "playwright-core";
 import { launchBrowser, startServer } from "../src/browser.js";
 import { loadCopyRules, probeCopy } from "../src/copy.js";
 import { probeCss } from "../src/csscheck.js";
-import { probeCovered, probePage, probePause, settleAnimations } from "../src/probe.js";
+import { coveredHits } from "../src/lost.js";
+import { probePage, probePause, settleAnimations } from "../src/probe.js";
 import { check, root, rows as gateRows } from "./gate.js";
 
 // Các cặp trang của đợt 4 (22/12/2026): `-dung` từng bị báo nhầm hoặc là trang đối chứng, `-sai` phải bị báo. Gọi thẳng các hàm đo trong một trình
@@ -31,7 +32,7 @@ async function look(name: string, width = 1280): Promise<Record<string, string[]
   return {
     guide: line([...p.vagueNext, ...p.emptyDeadEnd]), "body-size": line(p.bodySmall), "body-lh": line(p.bodyTight), "text-min": line(p.textMin), "text-clip": line(p.textClip),
     font: line(p.fontFallback), "inner-scroll": line(p.innerScroll), "word-break": line(p.wordBreak),
-    copy: line((await page.evaluate(probeCopy, loadCopyRules())).copy), pause: line(await page.evaluate(probePause)), css: line(await page.evaluate(probeCss, [])), "text-covered": line(await page.evaluate(probeCovered)),
+    copy: line((await page.evaluate(probeCopy, loadCopyRules())).copy), pause: line(await page.evaluate(probePause)), css: line(await page.evaluate(probeCss, [])), "text-covered": line(await coveredHits(page)),
   };
 }
 const rows = async (name: string, check: string, width?: number): Promise<string[]> => (await look(name, width))[check]!;
@@ -93,6 +94,12 @@ describe("pairs measured at 1280", () => {
   it("text-covered: a see-through stretched link covers nothing, a painted one does", async () => {
     expect(await ids("lien-ket-phu-the-dung", "text-covered")).toEqual([]);
     expect(await ids("lien-ket-phu-the-sai", "text-covered")).toEqual(["ten", "ta"]);
+    // Vật che nằm trong shadow root của một web component, vỏ của nó không vẽ gì (26/12/2026).
+    expect(await ids("che-chu-bong-sai", "text-covered")).toEqual(["ten", "dong"]);
+  });
+  it("text-covered: lines scrolled out of their own box are under nothing; lines that spill, or show under the next card, are", async () => {
+    expect(await ids("cuon-rieng-dung", "text-covered")).toEqual([]);
+    expect(await ids("cuon-rieng-sai", "text-covered")).toEqual(["tran", "bi-de"]);
   });
   it("font: fonts that ship with a system are not web fonts", async () => {
     expect(await rows("phong-he-thong-dung", "font")).toEqual([]);
@@ -116,6 +123,7 @@ describe("pairs measured at 390", () => {
   it("text-min: a superscript, subscript or footnote number in readable text is not small text; a label hiding in <sup> is", async () => {
     expect(await rows("so-mu-dung", "text-min")).toEqual([]);
     expect(await rows("chi-so-tren-dung", "text-min")).toEqual([]);
+    expect(await rows("chi-so-tren-sai", "text-min")).toEqual([expect.stringMatching(/^span\.nho "mét vuông" \| 10\.5px/)]);
     expect((await ids("so-mu-sai", "text-min")).sort()).toEqual(["dai", "mot-minh", "nen", "nhan", "pinyin", "qua-nho", "trong-chu-nho"]);
   });
   it("text-min: HTML labels inside a diagram that shrinks with the screen", async () => {

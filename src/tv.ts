@@ -169,12 +169,13 @@ export function probeEdges(e: Edges): Array<{ where: string; side: string; px: n
   };
   // Phần còn thấy sau các hộp cắt (dải cuộn ngang, overflow: hidden): phim ngoài phần đang thấy của dải không sát mép màn.
   // `railL`, `railR`: nằm trong dải cuộn ngang còn kéo được, nên kéo dải là nó rời mép đó (phim kế ló ra ở mép phải là có ý).
-  const visible = (e: Element, r: DOMRect): { left: number; right: number; top: number; bottom: number; railL: boolean; railR: boolean } | null => {
+  // `text`: dòng chữ còn bị chính hộp chứa nó cắt (chữ sr-only trong hộp 1 px); hộp inline thì overflow không có tác dụng.
+  const visible = (e: Element, r: DOMRect, text: boolean): { left: number; right: number; top: number; bottom: number; railL: boolean; railR: boolean } | null => {
     let { left, right, top, bottom } = r;
     let [railL, railR] = [false, false];
-    for (let a = cb(e); a && a !== document.documentElement && a !== document.body; a = cb(a)) {
+    for (let a = text ? e : cb(e); a && a !== document.documentElement && a !== document.body; a = cb(a)) {
       const cs = getComputedStyle(a);
-      if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+      if (cs.display === "inline" || (cs.overflowX === "visible" && cs.overflowY === "visible")) continue;
       const c = a.getBoundingClientRect();
       if (cs.overflowX !== "visible") {
         const max = /auto|scroll/.test(cs.overflowX) ? a.scrollWidth - a.clientWidth : 0;
@@ -188,13 +189,13 @@ export function probeEdges(e: Edges): Array<{ where: string; side: string; px: n
     return { left, right, top, bottom, railL, railR };
   };
   const out = new Map<Element, { side: string; px: number }>();
-  const note = (e: Element, rects: DOMRect[]): void => {
+  const note = (e: Element, rects: DOMRect[], text = false): void => {
     const o = owner(e);
     if (out.has(o) || ok(o)) return;
     const fixed = pinned(o);
     for (const box of rects) {
       if (box.width <= 1 || box.height <= 1) continue;
-      const r = visible(e, box);
+      const r = visible(e, box, text);
       if (!r) continue;
       // Hẳn ngoài trang (ngăn kéo đóng, link "bỏ qua" chờ focus ở trên mép): giấu có chủ ý.
       if (r.right <= 0 || r.left >= W || r.bottom + scrollY <= 0) continue;
@@ -229,7 +230,7 @@ export function probeEdges(e: Edges): Array<{ where: string; side: string; px: n
       if (el.closest('[aria-hidden="true"]')) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
-      note(el, Array.from(range.getClientRects()));
+      note(el, Array.from(range.getClientRects()), true);
     }
   };
   walk(document);
@@ -237,7 +238,7 @@ export function probeEdges(e: Edges): Array<{ where: string; side: string; px: n
 }
 
 /** Điều khiển đi tới được bằng phím: đánh dấu, trả tên và loại. Chạy trong trang, hàm tự chứa. */
-function markNav(max: number): Array<{ where: string; kind: "text" | "number" | "list" | "range" | "other" }> {
+function markNav(max: number): { items: Array<{ where: string; kind: "text" | "number" | "list" | "range" | "other" }>; total: number } {
   const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
   const label = (e: Element): string => {
     const id = e.id ? `#${e.id}` : typeof e.className === "string" && e.className.trim() ? `.${e.className.trim().split(/\s+/)[0]}` : "";
@@ -266,13 +267,14 @@ function markNav(max: number): Array<{ where: string; kind: "text" | "number" | 
   walk(document);
   const kept = list.slice(0, max);
   (window as unknown as { __dkNav: Element[] }).__dkNav = kept;
-  return kept.map((e) => {
+  const items = kept.map((e) => {
     const t = e.tagName === "INPUT" ? ((e as HTMLInputElement).type || "text").toLowerCase() : "";
     const kind = t === "range" ? "range" : /^(number|date|time|month|week|datetime-local)$/.test(t) ? "number"
       : e.tagName === "SELECT" && ((e as HTMLSelectElement).multiple || (e as HTMLSelectElement).size > 1) ? "list"
       : e.tagName === "TEXTAREA" || (e as HTMLElement).isContentEditable || /^(|text|email|password|search|tel|url)$/.test(t) && e.tagName === "INPUT" ? "text" : "other";
-    return { where: label(e), kind };
+    return { where: label(e), kind } as const;
   });
+  return { items, total: list.length };
 }
 
 /**
@@ -310,6 +312,7 @@ function activeNav(): number {
  */
 const ALL = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"];
 const KEYS: Record<string, string[]> = { text: ALL, number: ["ArrowRight", "ArrowLeft"], list: ALL, range: [], other: ALL };
+const BACK: Record<string, string> = { ArrowDown: "ArrowUp", ArrowUp: "ArrowDown", ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" };
 
 /** Con trỏ chữ (hay dòng đang chọn) tới mép theo hướng phím, như người giữ phím: lần bấm kế mới đưa focus đi. Chạy trong trang. */
 function caretToEdge(key: string): void {
@@ -320,12 +323,14 @@ function caretToEdge(key: string): void {
   else getSelection()?.modify("move", end ? "forward" : "backward", "documentboundary");
 }
 
-async function navPass(page: Page): Promise<TvFinding[]> {
-  const items = await page.evaluate(markNav, MAX_NAV);
+async function navPass(page: Page, note: (text: string) => void): Promise<TvFinding[]> {
+  const { items, total } = await page.evaluate(markNav, MAX_NAV);
   if (items.length < 2) return [];
+  if (total > items.length) note(`tv-nav: the first ${items.length} of ${total} controls were tried with the arrow keys`);
   const seen = new Set([0]);
   const queue = [0];
-  while (queue.length) {
+  // Tới được mọi điều khiển rồi thì các phím còn lại không đổi được kết quả.
+  while (queue.length && seen.size < items.length) {
     const i = queue.shift()!;
     for (const key of KEYS[items[i]!.kind]!) {
       await page.evaluate(focusNav, i);
@@ -336,15 +341,26 @@ async function navPass(page: Page): Promise<TvFinding[]> {
       // vi bấm, hộp cuộn): bấm tiếp như người dùng, tới khi gặp điều khiển khác hay không còn gì đổi.
       let j = i;
       let still = 0;
+      let away = 0;
       for (let n = 0; n < 25; n++) {
         const before = await page.evaluate(scrollMark);
         await page.keyboard.press(key);
         j = await page.evaluate(activeNav);
-        if (j >= 0 && j !== i) break;
+        // Đi qua phần tử ngoài danh sách rồi về chỗ cũ: bộ thẻ quay vòng, hết một vòng là trang lại như lúc đầu.
+        if (j >= 0 && (j !== i || away)) break;
+        if (j < 0) away++;
         // Ô nhập: phím có thể chỉ di con trỏ chữ (textarea) hay sang phần kế (ngày, giờ), dấu vị trí không đổi.
         if ((await page.evaluate(scrollMark)) !== before) still = 0;
         else if (++still > (kind === "other" ? 0 : 3)) break;
       }
+      // Dừng ở phần tử ngoài danh sách: phím đã đổi thẻ (khung nội dung cũ bị giấu) hay mở menu. Trả trang về như cũ, không thì các bước sau đo
+      // một trang khác: đi ngược lại, còn kẹt (menu giữ mũi tên) thì Esc, như người xem bấm Back.
+      let home = j >= 0;
+      for (let n = 0; !home && n < away; n++) {
+        await page.keyboard.press(BACK[key]!);
+        home = (await page.evaluate(activeNav)) === i;
+      }
+      if (!home) await page.keyboard.press("Escape");
       if (j >= 0 && !seen.has(j)) {
         seen.add(j);
         queue.push(j);
@@ -359,8 +375,8 @@ async function navPass(page: Page): Promise<TvFinding[]> {
   }));
 }
 
-/** Một khổ TV: nạp trang trong trình duyệt TV, đo ba phép. */
-export function tvPass(browser: Browser, url: string, size: { w: number; h: number }, deps: DepBook): Promise<TvFinding[]> {
+/** Một khổ TV: nạp trang trong trình duyệt TV, đo ba phép. `note`: chỗ chưa đo hết. */
+export function tvPass(browser: Browser, url: string, size: { w: number; h: number }, deps: DepBook, note: (text: string) => void): Promise<TvFinding[]> {
   return withPage(browser, url, { viewport: { width: size.w, height: size.h }, colorScheme: "light", reducedMotion: "reduce" }, deps, async ({ page, net }) => {
     const out: TvFinding[] = [];
     await instantScroll(page);
@@ -390,7 +406,7 @@ export function tvPass(browser: Browser, url: string, size: { w: number; h: numb
       }
     }
     await page.evaluate(scrollScreens, 0);
-    out.push(...(await navPass(page)));
+    out.push(...(await navPass(page, note)));
     await settleAfterChange(page, net).catch(() => undefined);
     return out;
   });

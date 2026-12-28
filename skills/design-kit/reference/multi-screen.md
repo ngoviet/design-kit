@@ -14,7 +14,8 @@ of a real app on 24/11/2026 (13 screen sizes × 20 screens, about 230 renders).
 | 8K 7680×4320 | 7680×4320 | 6144×3456 | 5120×2880 | 3840×2160 |
 
 "4K" is usually 2560 or 1920 CSS px; a Full HD laptop is usually 1536×864 or 1280×720, so 720 px of height is the one to
-test. Phones lose the browser bars: an iPhone 15 shows about 393×659, an iPhone SE 375×553, a small Android 360×640.
+test. Phones lose the browser bars: an iPhone 15 shows about 393×659, an iPhone SE 375×553, a small Android 360×640, an iPhone
+Duo 382×580 closed, 669×867 open and 951×585 open on its side (as wide as a tablet, as low as a zoomed laptop).
 With the keyboard open about 420 px is left (150 px with the phone held sideways). By default (Chrome 108+, Firefox 133+,
 Safari) the keyboard only covers the page: a bar fixed to the bottom hides behind it and every field can be scrolled to.
 A page that asks for `interactive-widget=resizes-content` (a chat box that should ride above the keyboard) is resized
@@ -50,12 +51,12 @@ text size to `rem`, and leave the font-size of `html` and `:root` unset outside 
 Most phones draw 2 or 3 device pixels per CSS px, and many Windows laptops 1.25. `check` loads each page once more at
 390x844 ×2 and 1536x864 ×1.25 (`image-density`): an image needs a file at least 0.75 × that ratio × its drawn size (icons
 up to 64x64: the full ratio). Give photos `srcset` with `w` widths and a matching `sizes`, icons a file twice their size
-or SVG, cover backgrounds `image-set()`. A `sizes` smaller than the drawn width makes the browser pick a small file even
+or SVG, cover backgrounds `image-set()` after a plain `url()` line (2024 TVs do not know it). A `sizes` smaller than the drawn width makes the browser pick a small file even
 when `srcset` has a big one. Images that appear only after a tap (a state in `<page>.steps.json`) are worked out from
 `srcset` at 390 (2x) and the widest size (1.25x).
 
 ```bash
-design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 32 swept sizes to 8K
+design-kit check <page> --profile devices --strict     # 320x568 390x844 480x320 768x1024 1280x720 1920x1080 + 34 swept sizes to 8K
 design-kit check <page> --viewports 375x553,393x659 --strict   # your own sizes
 ```
 
@@ -67,44 +68,96 @@ The profile adds: overflow, text painted over and stuck bars at every swept size
 Viewport screenshots of the 4K-and-up and under-480-px-tall swept sizes land in `.design-kit/shots/`. The default
 320/390/1280 stays for the quick loop.
 
+### Narrow is not touch, Android is not a phone
+
+Split view is standard on the desktop (Chrome 145, Firefox 149): half of a 1536 px window is about 760 px, a pane can shrink to 200,
+a Chrome window to 500. Android runs apps in desktop windows down to 386×352, and a Googlebook says `Sec-CH-UA-Platform: "Android"`
+with `Sec-CH-UA-Mobile: ?0`. So width decides the layout only; `@media (pointer: coarse)` and `(hover: hover)` decide target size,
+hover help and shortcuts, and nothing reads the user agent.
+
+Pages opened inside another app (Zalo, Facebook) run in a WebView: never blur a field on `resize` (the keyboard resizes the page, the
+blur closes the keyboard, and so on), and expect non-zero `env(safe-area-inset-*)` there since WebView 144.
+
+### Wall panels: small, low, old, never switched off
+
+A tablet or panel on the wall is wide and low (960×480 and 1024×600 are in `--sweep`): at 1024 px wide the desktop layout switches on
+with only 600 px of height.
+
+- **Old engine.** The WebView stops with the Android version: Android 6 at Chromium 106, 7 at 119, 8 and 9 at 138; one never updated is
+  far older (61 on Android 8.1). Home Assistant still ships a build for Chrome 67. Ask which device it is, and run `tv-engine` (below) for
+  the colors.
+- **Keeping it awake** with `navigator.wakeLock` works only over HTTPS: a dashboard on plain `http://` in the home network has to leave
+  that to the kiosk app or the device settings.
+- **Burn-in on OLED.** Nothing bright stays in one place for hours: after a few minutes without a touch show a black view with a dim
+  clock that moves every minute. `nha-minh` with `?cho=5` does all of this:
+  - The first touch only wakes it. Fade the black layer at once but keep it on top until 0.4 s after the finger lifts; close it
+    right away and the tap lands on the switch underneath.
+  - Pause every looping animation below: one that is fully covered still draws 60 frames a second.
+  - What must not go unseen (an unlocked door, an alarm) stays on the black view, in color and with an icon.
+  - It never starts by itself on a phone or a desktop.
+
 ### TV: read from 3 m, driven by four arrows
+
+| Made in | Samsung | LG | Missing |
+| --- | --- | --- | --- |
+| 2023 | Chromium 94 | 94 | container queries, `:has()`, `dvh`, everything below |
+| 2024 | 108 | 108 | `oklch()`, `color-mix()`, popover, CSS nesting |
+| 2025 | 120 | 120 | anchor positioning, `light-dark()` |
+| 2026 | 130 | 132 | `corner-shape`, `if()` |
+
+`tv-engine` (in `--profile tv`) reads the page's colors the way Chromium 108 does and reports fills that turn transparent, text that drops
+below 3:1, shapes that turn black, field borders and focus rings that vanish. The kit's tokens carry the fallback; colors you add need one (`traps.md` §10). It sees colors
+only, also those lost to nested rules and `image-set()`: layout in a nested rule, a popover or a container query needs its own fallback, or a look on the set.
 
 A TV browser reports the same sizes as a desktop (Samsung and LG 1920×1080, Android TV 960×540 at density 2), so a
 page cannot tell it is on a TV. A page meant for one opts in with `data-dk-xa` on `<html>`:
 
 - The root text grows with the width from 1280: 24 px at 1920 (tvOS body text is 29 pt; LG webOS wants all text
   from 20 px, 1.04vw). The smallest size is `--fs-sm`: `--fs-xs` rises to it.
+- `rem` in `@media` follows the browser's text size, not this larger root: with text at 200% `min-width: 60rem` matches a page that has
+  34rem of room. Let a fixed column wrap (`flex-wrap`, `flex-basis` in `rem`) instead of `1fr 23rem`.
 - The body keeps `5vh 5vw` from each edge: a TV may crop up to 5% on every side. Sticky bars use
   `top: var(--dk-xa-top)`.
 - The focus ring is 4 px: with a remote the ring is the only cursor.
 - Every control is reachable with the arrows and OK: line controls up with their neighbours, let rails scroll
   (`overflow-x: auto`, not `hidden` with arrow buttons), reveal nothing only on hover.
+- No control keeps the arrows for itself: a menu button in a list opens with OK only (Arrow Down must reach the next row), a slider
+  becomes a few buttons, and a scrolling area does not run under a side bar, where Right cannot find it.
 
 ```bash
 design-kit check <page> --profile tv --strict   # 960x540 1280x720 1920x1080, no pointer, arrow keys
 ```
 
-`tv-nav` uses Chromium's own spatial navigation. TV browsers and app frameworks (LG Enact Spotlight, Samsung) have
-their own, so try the page on the set before shipping.
+`tv-nav` uses Chromium's own spatial navigation, which Fire TV's WebView (Vega) also has on by default. Samsung and LG app frameworks
+(Enact Spotlight) have their own, so try the page on the set before shipping.
 
 ### Foldables: two halves and a crease
 
-A foldable open like a book (Galaxy Z Fold7 inner screen: 750×832 CSS px) has a crease down the middle; stood on a
-table half folded, the crease runs across. Chrome 138+ tells the page: `@media (horizontal-viewport-segments: 2)` for
+Two shapes. Open like a book, a Galaxy Z Fold7 is 750×832 CSS px with a crease down the middle; stood on a table half folded, the
+crease runs across. The wide ones of 2026 (iPhone Duo, Galaxy Z Fold8) are 951×585 on their side: they get the desktop layout with less
+than 600 px of height, so check that the main action is not below the fold there. Safari on the iPhone Duo does not tell the page about
+the crease (behind a flag in 27.1), so nothing may depend on knowing it. Chrome 138+ does, only while half folded, one crease at most: `@media (horizontal-viewport-segments: 2)` for
 the book, `(vertical-viewport-segments: 2)` for the table, and `env(viewport-segment-width 0 0)`,
 `env(viewport-segment-right 0 0)`, `env(viewport-segment-left 1 0)` for where each half starts and ends.
 
-- Keep the reading column in the first half, or lay out two panes with the gap over the crease (the `hero` block: the
-  pitch on the left, the product view on the right). `_base.css` already narrows `.demo`, `.page`, `.flow`,
-  `.article-wrap` to the first half.
+- Keep the reading column in the first half, or lay out two panes with the gap over the crease (`hero`: the pitch on the left, the
+  product view on the right; `trinh-tu`: the steps, then the step in hand; `bieu-do`: a column of cards on each half). `_base.css`
+  already narrows `.demo`, `.page`, `.flow`, `.article-wrap` to the first half.
+- That narrowing alone is a trap on a wide foldable: `min-width` queries still see 951 px and squeeze two columns into 475. Give the
+  page both halves there.
 - No button or field across the crease: a tap there is unreliable and the label breaks in two. A field wider than half
   the screen counts only when its text or a half under 44 px sits on the crease.
 
 `--profile devices` runs `fold` (soft) at both postures; text across the book crease becomes a note naming the pages.
 
 Headsets (Quest, Vision Pro, Android XR) run the page in a window: Quest opens at 1280×670 and shrinks to 500×495
-(in `--sweep`), targets are aimed with the eyes or a ray, so give them 48–60 px, and Vision Pro and Android XR give the
-page no hover: `hover-only` reports a control that only hover reveals.
+(in `--sweep`), Android XR at 1024×720 and shrinks to 385×595. Targets are aimed with the eyes or a ray, so give them 48–60 px, and
+Vision Pro and Android XR give the page no hover: `hover-only` reports a control that only hover reveals. Vision Pro lights up only
+native controls, ARIA roles and elements with `cursor: pointer`. Glasses that show a page (Meta Ray-Ban Display: 600×600, arrow keys,
+black is see-through) need a page of their own.
+
+HDR photos and videos can outshine the text around them: `dynamic-range-limit: standard` on thumbnails and lists, `no-limit` in the
+viewer (Chrome 136, Safari 26).
 
 ## 2. Three layers, all needed
 
@@ -155,7 +208,9 @@ for a string caught 3 of 14; cutting the whole function out and running it in no
 ## Checklist
 
 - [ ] `--profile devices` passes, screenshots at 390, 480×320, 1280×720, 1920 and 3840×2160 opened
-- [ ] A page for TV: `data-dk-xa` on, `--profile tv` passes, the 1920×1080 screenshot opened
+- [ ] A page for TV or an old wall panel: `data-dk-xa` on, `--profile tv` passes, the 1920×1080 screenshot opened; nesting, popovers and container
+      queries have a fallback (`tv-engine` measures colors only)
+- [ ] A panel that stays on: idle view after a few minutes, no loop running, awake by the kiosk app when the page is on plain http
 - [ ] `fold` clean in `--profile devices`, and no note about text across the crease (or a reason)
 - [ ] Every main flow walked, first-time and returning, at the real scroll position
 - [ ] Findings labelled by certainty; what was not checked is written down

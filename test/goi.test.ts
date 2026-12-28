@@ -345,6 +345,14 @@ describe("plugin hook: what counts as a check, and blocking once (22/12/2026)", 
     expect(stop(d, L, s)).toBe("");
   });
 
+  it("a page already staged with git add still counts, a deleted one does not (26/12/2026)", () => {
+    const d = repo("a.html", "bo.html");
+    put(join(d, "a.html"), "<p>mới</p>");
+    for (const a of [["add", "a.html"], ["rm", "-q", "bo.html"]]) expect(spawnSync("git", a, { cwd: d }).status).toBe(0);
+    const reason = stop(d, [user("sửa trang bằng lệnh", T)]);
+    expect(reason).toContain("a.html");
+    expect(reason).not.toContain("bo.html");
+  });
   it("H2, H6: a page only git sees is named once until a check covers it, and not as this session's edit", () => {
     const d = repo("a.html");
     const s = sid();
@@ -890,6 +898,23 @@ describe("DESIGN.md", () => {
     const measure = /--measure:\s*([^;]+);/.exec(readFileSync(join(root, "tokens", "core.css"), "utf8"))![1];
     expect(giay.split(`\`var(--measure)\` (${measure})`)).toHaveLength(3);
   });
+  it("every philosophy in the skill has the four parts both READMEs promise (27/12/2026)", () => {
+    const md = readFileSync(join(root, "skills", "design-kit", "reference", "philosophies.md"), "utf8").replace(/\r\n/g, "\n");
+    const all = md.slice(md.indexOf("## Always"), md.indexOf("## Platforms")).split(/\n(?=\*\*)/).filter((p) => p.includes("*Decide:*"));
+    expect(all).toHaveLength(17);
+    expect(all.flatMap((p) => ["*Sign:*", "*Harms:*", "*Why:*"].filter((k) => !p.includes(k)).map((k) => `${p.slice(0, 30)} ${k}`))).toEqual([]);
+  });
+});
+
+describe("font license", () => {
+  it("ships the full text and the copyright line of every self-hosted family (OFL, condition 2)", () => {
+    const ofl = readFileSync(join(root, "tokens", "fonts", "OFL.txt"), "utf8");
+    const css = readFileSync(join(root, "tokens", "fonts-local.css"), "utf8");
+    const families = [...new Set([...css.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]!))];
+    expect(families).toHaveLength(8);
+    for (const f of families) expect(ofl).toMatch(new RegExp(`^${f}\\n  Copyright .+`, "m"));
+    for (const part of ["PREAMBLE", "PERMISSION & CONDITIONS", "TERMINATION", "DISCLAIMER"]) expect(ofl).toContain(part);
+  });
 });
 
 describe("font download script", () => {
@@ -912,6 +937,7 @@ describe("font download script", () => {
   it("replaces the folder once every file has arrived", () => {
     const r = go(`${CSS_OK} return ${WOFF};`);
     expect(r.out).toContain("2 tệp woff2");
+    expect(r.out).toContain("OFL.txt chưa có dòng bản quyền của: Phong 1, Phong 2");
     expect(r).toMatchObject({ code: 0, files: ["OFL.txt", "phong-1-normal-400-latin.woff2", "phong-2-normal-400-latin.woff2"], tokens: ["fonts", "fonts-local.css"] });
     expect(r.css).toContain("url(fonts/phong-2-normal-400-latin.woff2)");
   });

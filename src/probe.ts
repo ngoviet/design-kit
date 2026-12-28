@@ -11,10 +11,6 @@ export interface TypingField {
   where: string;
   /** Cỡ chữ đã hiển thị, px (đã nhân hệ số co của transform, scale, zoom). */
   size: number;
-  /** "textarea", "select", hoặc type của input ("text", "email", "search"…). */
-  type: string;
-  /** readonly: vẫn nhận focus khi chạm. */
-  readonly: boolean;
   /** disabled: không nhận focus. */
   disabled: boolean;
 }
@@ -103,6 +99,8 @@ export function probePage(): ProbeResult {
   const VI = /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i;
   const GENERIC = /^(system-ui|sans-serif|serif|monospace|ui-monospace|ui-sans-serif|ui-serif|cursive|fantasy|-apple-system|blinkmacsystemfont|segoe ui|arial|helvetica|georgia|times( new roman)?|consolas|courier( new)?|tahoma|verdana|helvetica neue|sf mono|sfmono-regular|sf pro( text| display| rounded)?|menlo|monaco|cascadia (code|mono)|lucida (console|grande)|liberation (sans|serif|mono)|dejavu sans( mono)?|segoe ui (variable( text| display| small)?|emoji|symbol)|palatino( linotype)?|book antiqua|iowan old style|charter|cambria|calibri|candara|constantia|avenir( next)?|optima|baskerville|garamond|trebuchet ms|gill sans|apple color emoji)$/i;
   // Font có sẵn trên macOS hay Windows đứng đầu danh sách (`"SF Mono", Menlo`) là chọn font của máy, không phải font web nạp hỏng.
+  // Các tên còn lại lấy theo danh sách của Windows 11 (learn.microsoft.com) và macOS (support.apple.com/120414), 27/12/2026.
+  const SHIPPED = /^(arial black|bahnschrift|(calibri|candara|corbel) light|comic sans ms|corbel|ebrima|franklin gothic medium|gabriola|gadugi|impact|ink free|javanese text|leelawadee ui|lucida sans unicode|malgun gothic|microsoft (himalaya|jhenghei( ui)?|new tai lue|phagspa|sans serif|tai le|yahei( ui)?|yi baiti)|mongolian baiti|ms (p|ui )?gothic|mv boli|myanmar text|nirmala ui|n?simsun|segoe (print|script|fluent icons|mdl2 assets|ui (light|semilight|semibold|black|historic))|sitka( (text|small|banner|display|heading|subheading))?|sylfaen|american typewriter|apple sd gothic neo|avenir next condensed|chalkboard|copperplate|didot|din (alternate|condensed)|futura|geneva|hiragino (sans|kaku gothic pron?|mincho pron?)|hoefler text|marker felt|noteworthy|papyrus|pingfang (hk|sc|tc)|rockwell)$/i;
   const canvas = document.createElement("canvas").getContext("2d");
   const seenFont = new Set<string>();
   const loaded = new Set(
@@ -110,7 +108,34 @@ export function probePage(): ProbeResult {
       .filter((f) => f.status === "loaded")
       .map((f) => f.family.replace(/["']/g, "").toLowerCase()),
   );
-  let viChars = 0;
+  // Đếm để biết trang có viết bằng tiếng Việt không (cách kết luận: cuối hàm). Chữ có dấu mà tiếng Pháp, Tây Ban Nha, Ý, Bồ Đào Nha không có: ơ, ư, ạ, ế…
+  const VI_ONLY = /[ơưẠ-ỹ]/i;
+  const PRICE = /\d[\d.,]*\s?đ(?!\p{L})/giu;
+  const SMALL = /^\p{Ll}{2,}$/u;
+  const [said, small] = [new Set<string>(), new Set<string>()];
+  let [viTexts, viOnly, words, viWords, smallVi] = [0, 0, 0, 0, 0];
+  const countVietnamese = (text: string): void => {
+    const t = text.normalize("NFC").replace(PRICE, " ");
+    const list = t.match(/\p{L}+/gu) ?? [];
+    const accented = list.filter((w) => VI.test(w)).length;
+    // Tên riêng, mã hàng ("iPhone 17 Pro Max", "256GB") không nói trang viết bằng tiếng gì.
+    if (!accented && !list.some((w) => SMALL.test(w))) return;
+    words += list.length;
+    viWords += accented;
+    // Địa chỉ thư, đường dẫn còn dấu chấm hay @ ở giữa nên không phải một từ.
+    for (const token of t.split(/[\s,;()"“”‘’…!?]+/)) {
+      const w = token.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
+      if (!SMALL.test(w) || small.has(w)) continue;
+      small.add(w);
+      if (VI_ONLY.test(w)) smallVi++;
+    }
+    if (!accented) return;
+    viTexts++;
+    const key = t.replace(/[\d\s.,]+/g, " ").trim().toLowerCase();
+    if (said.has(key)) return;
+    said.add(key);
+    if (VI_ONLY.test(key)) viOnly++;
+  };
   // Màu chữ chính: của body, và của từng lớp vỏ phủ gần hết trang (`<div class="min-h-screen text-zinc-100">`), đi từ body xuống. Chỉ so với body thì
   // đặt màu ở vỏ là mọi đoạn thành "chữ phụ" (22/12/2026).
   const mainColors = new Set([getComputedStyle(document.body).color]);
@@ -207,7 +232,7 @@ export function probePage(): ProbeResult {
     if (!text || el.closest("svg, foreignObject")?.tagName === "svg" || ["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(el.tagName)) continue;
     const cs = getComputedStyle(el);
     if (!visible(el, cs)) continue;
-    if (VI.test(text)) viChars++;
+    if (!el.closest("pre, code, kbd, samp")) countVietnamese(text);
     const fs = parseFloat(cs.fontSize);
     const k = shrink(el);
     const lhRaw = cs.lineHeight === "normal" ? fs * 1.2 : parseFloat(cs.lineHeight);
@@ -297,7 +322,7 @@ export function probePage(): ProbeResult {
     const key = first.toLowerCase();
     if (first && !seenFont.has(key)) {
       seenFont.add(key);
-      if (!GENERIC.test(first) && !loaded.has(key)) out.fontFallback.push({ where: label(el), value: first });
+      if (!GENERIC.test(first) && !SHIPPED.test(first) && !loaded.has(key)) out.fontFallback.push({ where: label(el), value: first });
     }
   }
   // Ô nhập đang hiện (bỏ hidden, nút, ô chọn trong nhóm radio tính một lần theo name).
@@ -315,12 +340,9 @@ export function probePage(): ProbeResult {
     if (inp.type === "radio") { if (radioNames.has(inp.name)) continue; radioNames.add(inp.name); }
     // Ô mở bàn phím hay bảng chọn khi chạm: bỏ ô tích, ô chọn, thanh trượt, ô màu, ô tệp.
     if (!proxied && !["range", "color", "file"].includes(inp.type)) {
-      const tag = el.tagName === "INPUT" ? inp.type : el.tagName.toLowerCase();
       out.typingFields.push({
         where: label(el),
         size: +(parseFloat(getComputedStyle(el).fontSize) * shrinkSeen(el)).toFixed(2),
-        type: tag,
-        readonly: inp.readOnly === true,
         disabled: inp.disabled === true,
       });
     }
@@ -700,7 +722,11 @@ export function probePage(): ProbeResult {
       break;
     }
   }
-  out.vietnamese = viChars >= 3;
+  // Trang tiếng Việt: từ ba đoạn có dấu, cộng một trong hai dấu hiệu (số đo trên 28 trang thật: docs/quyet-dinh.md, 27/12/2026):
+  // - một phần tư số đoạn có dấu khác nhau mang chữ chỉ tiếng Việt có, và 45% số từ có dấu;
+  // - một phần tư số từ viết thường khác nhau mang chữ đó: trang bán hàng đầy tên tiếng Anh vẫn có "giỏ", "trả góp".
+  // Đếm mọi dấu thì trang tiếng Pháp trượt cứng vì "chữ Việt mà lang=fr" (26/12/2026); chỉ đếm từ thì trang bán điện thoại lang=en lọt.
+  out.vietnamese = viTexts >= 3 && ((viOnly * 4 >= said.size && viWords * 100 >= words * 45) || (small.size >= 5 && smallVi * 4 >= small.size));
   return out;
 }
 
@@ -709,12 +735,18 @@ export function probePage(): ProbeResult {
  * vì chữ đủ cỡ, đủ tương phản, không tràn trang và không bị hộp cắt: khối hero của kit hiện "Camer" và "23/2" ở 320px
  * suốt từ 09/11 tới 15/11/2026 mà cổng không báo.
  *
- * Mỗi dòng chữ thử 9 điểm bằng `elementFromPoint` của chính cây chứa nó (document hoặc shadow root). Bỏ qua: lớp phủ
+ * Mỗi dòng chữ thử 9 điểm bằng `elementFromPoint`, đi xuyên shadow root mở. Bỏ qua: lớp phủ
  * có chủ ý (chữ hay vật che nằm trong phần tử fixed/sticky/absolute, dialog, popover), vật che không vẽ gì (liên kết phủ
  * trong suốt), điểm nằm ngoài hộp cắt của tổ tiên (đó là việc của text-clip), chữ có `pointer-events: none` (không
  * hit-test được). Trang được cuộn từng nửa màn rồi trả về chỗ cũ.
+ *
+ * Trang rất lớn thì lâu: mỗi lần hỏi một điểm, trình duyệt dò qua cả nghìn phần tử. Quá `ms` thì trả undefined, gọi tiếp với `more` để làm nốt (`coveredHits`):
+ * một lệnh dài cả phút thì cổng tưởng trang mắc trong một script chạy mãi (27/12/2026: trang 90.000 phần tử, 66 giây).
  */
-export function probeCovered(): ProbeHit[] {
+export function probeCovered({ more, ms }: { more: boolean; ms: number } = { more: false, ms: Infinity }): ProbeHit[] | undefined {
+  const w = window as unknown as { __dkCovered?: () => ProbeHit[] | undefined };
+  if (more && w.__dkCovered) return w.__dkCovered();
+  let from = performance.now();
   const de = document.documentElement;
   const all: Element[] = [];
   const walk = (root: Document | ShadowRoot): void => {
@@ -761,7 +793,8 @@ export function probeCovered(): ProbeHit[] {
   const paints = (el: Element): boolean =>
     /^(IMG|VIDEO|CANVAS|SVG|IFRAME|INPUT|SELECT|TEXTAREA|BUTTON)$/i.test(el.tagName) || [null, "::before", "::after"].some((p) => painted(el, p));
   const clippedAt = (el: Element, x: number, y: number): boolean => {
-    for (let a = up(el); a && a !== de; a = up(a)) {
+    // Từ chính nó: chữ nằm thẳng trong khung cuộn (`pre` của một nhật ký) cũng bị khung đó cắt (27/12/2026).
+    for (let a: Element | null = el; a && a !== de; a = up(a)) {
       const cs = getComputedStyle(a);
       if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
       const r = a.getBoundingClientRect();
@@ -785,29 +818,40 @@ export function probeCovered(): ProbeHit[] {
       }
     }
   }
-  // 2. Cuộn từng nửa màn; mỗi dòng thử một lần, lúc nó nằm trọn trong màn.
+  // 2. Cuộn từng nửa màn; mỗi dòng thử một lần, lúc nó nằm trọn trong màn. Xếp theo chiều dọc thì mỗi chỗ cuộn chỉ phải xét các dòng trong màn: xét lại mọi dòng thì
+  // trang 90.000 phần tử mất hơn một phút (27/12/2026).
+  const down = lines.map((_, i) => i).sort((a, b) => lines[a]!.top - lines[b]!.top);
+  const within = (from: number, to: number): number[] => {
+    let lo = 0;
+    for (let hi = down.length; lo < hi; ) {
+      const mid = (lo + hi) >> 1;
+      if (lines[down[mid]!]!.top < from) lo = mid + 1;
+      else hi = mid;
+    }
+    const got: number[] = [];
+    for (; lo < down.length && lines[down[lo]!]!.top <= to; lo++) if (lines[down[lo]!]!.top + lines[down[lo]!]!.height <= to) got.push(down[lo]!);
+    return got.sort((a, b) => a - b); // thứ tự trong trang: dòng đầu tiên bị che là dòng được báo
+  };
   const hits = new Map<Element, string>();
   const tried = new Set<number>();
-  const sx = scrollX;
-  const sy = scrollY;
   const docH = Math.max(de.scrollHeight, document.body ? document.body.scrollHeight : 0);
   const step = Math.max(120, Math.floor(innerHeight / 2));
-  for (let y0 = 0, guard = 0; guard < 400; y0 += step, guard++) {
+  const look = (y0: number): void => {
     window.scrollTo({ top: y0, left: 0, behavior: "instant" });
-    lines.forEach((ln, i) => {
-      if (tried.has(i)) return;
-      const top = ln.top - scrollY;
-      if (top < 0 || top + ln.height > innerHeight) return;
+    for (const i of within(scrollY, scrollY + innerHeight)) {
+      const ln = lines[i]!;
+      if (tried.has(i)) continue;
       tried.add(i);
-      if (hits.has(ln.el)) return;
-      const y = top + ln.height / 2;
+      if (hits.has(ln.el)) continue;
+      const y = ln.top - scrollY + ln.height / 2;
       const x0 = ln.left - scrollX;
       const pts: Array<[string, number]> = [["start", x0 + 2], ["end", x0 + ln.width - 2]];
       for (let k = 1; k <= 7; k++) pts.push(["middle", x0 + (ln.width * k) / 8]);
-      const root = ln.el.getRootNode() as Document | ShadowRoot;
       for (const [where, x] of pts) {
         if (x < 0 || x > innerWidth) continue;
-        const hit = root.elementFromPoint(x, y);
+        // Hỏi document rồi đi xuống từng shadow root: `elementFromPoint` của cây chứa chữ chỉ trả vỏ của web component che nó, mà vỏ thì không vẽ gì.
+        let hit = document.elementFromPoint(x, y);
+        for (let h = hit?.shadowRoot?.elementFromPoint(x, y); h && h !== hit; h = h.shadowRoot?.elementFromPoint(x, y)) hit = h;
         if (!hit || hit === ln.el || inside(ln.el, hit) || inside(hit, ln.el)) continue;
         if (overlay(hit) || !paints(hit) || clippedAt(ln.el, x, y)) continue;
         // Ngoài hộp của chính nó thì chỉ ::before, ::after phủ tới đây: phải tự có nền mới che (`stretched-link` của Bootstrap trên một nút có nền).
@@ -816,11 +860,24 @@ export function probeCovered(): ProbeHit[] {
         hits.set(ln.el, `covered by ${label(hit)} at its ${where}: the text spills out of its box under the next one`);
         break;
       }
-    });
-    if (scrollY + innerHeight >= docH - 1 || tried.size === lines.length) break;
-  }
-  window.scrollTo({ top: sy, left: sx, behavior: "instant" });
-  return Array.from(hits, ([el, value]) => ({ where: label(el), value }));
+    }
+  };
+  let screens = 0;
+  const go = (): ProbeHit[] | undefined => {
+    const [sx, sy] = [scrollX, scrollY];
+    for (;;) {
+      look(screens * step);
+      const done = ++screens === 400 || scrollY + innerHeight >= docH - 1 || tried.size === lines.length;
+      if (!done && performance.now() - from < ms) continue;
+      window.scrollTo({ top: sy, left: sx, behavior: "instant" });
+      return done ? Array.from(hits, ([el, value]) => ({ where: label(el), value })) : undefined;
+    }
+  };
+  w.__dkCovered = () => {
+    from = performance.now();
+    return go();
+  };
+  return go();
 }
 
 /**
@@ -1074,13 +1131,19 @@ export function probeFocus(): { where: string; indicator: boolean; thin: boolean
   const tr = target.getBoundingClientRect();
   let obscured = hidden;
   if (!hidden && tr.top >= 0 && tr.bottom <= innerHeight) {
-    const hit = document.elementFromPoint(tr.left + tr.width / 2, tr.top + tr.height / 2);
     // Trúng chính nó, con của nó, hoặc host chứa nó ⇒ không bị che.
     const mine = (n: Element): boolean => n === el || el.contains(n) || n.contains(el) || n === target || target.contains(n) || n.contains(target);
-    // document.elementFromPoint chỉ trả host ngoài cùng: đi ngược qua mọi tầng shadow (thẻ Lit, HA lồng nhau).
-    let host: Element | null = el;
-    while (host && host !== hit) host = (host.getRootNode() as ShadowRoot).host ?? null;
-    obscured = !!hit && !mine(hit) && host !== hit;
+    const covered = (x: number, y: number): boolean => {
+      const hit = document.elementFromPoint(x, y);
+      // document.elementFromPoint chỉ trả host ngoài cùng: đi ngược qua mọi tầng shadow (thẻ Lit, HA lồng nhau).
+      let host: Element | null = el;
+      while (host && host !== hit) host = (host.getRootNode() as ShadowRoot).host ?? null;
+      return !!hit && !mine(hit) && host !== hit;
+    };
+    const [x, y] = [tr.left + tr.width / 2, tr.top + tr.height / 2];
+    // Thẻ hay màn bấm được cả mảng thì chữ nằm trên nút, ngay giữa nó, còn vòng focus quanh nút vẫn thấy trọn (màn chờ của nha-minh, 28/12/2026: báo hay
+    // không tuỳ phút, vì đồng hồ đổi chỗ).
+    obscured = covered(x, y) && (covered(x, tr.top + 2) || covered(x, tr.bottom - 2) || covered(tr.left + 2, y) || covered(tr.right - 2, y));
   }
   // Hình người dùng thấy: hình thay thế nếu ô thật trong suốt (viền mặc định của ô thật cũng vô hình), không thì chính nó.
   const seen = proxies.length ? proxies.map((p) => getComputedStyle(p)) : [cs];
@@ -1092,6 +1155,9 @@ export function probeFocus(): { where: string; indicator: boolean; thin: boolean
   const changed = base ? base.changed(el, !hidden && !proxies.length) : false;
   return { where, indicator: hasRing(cs) || ownRing || proxies.some((p) => hasRing(getComputedStyle(p))), thin: seen.some((s) => outlined(s, 0.01)), shadowOnly: anyShadow && !anyOutline, obscured, hidden, changed };
 }
+
+/** Hiệu ứng vào trang có hồi kết được chờ tối đa ngần này trước khi đo. */
+export const ENTRANCE_MS = 1_500;
 
 /**
  * Chờ các hiệu ứng có hồi kết (mở mẹo, chuyển màu focus) chạy xong, tối đa `maxMs` (mặc định 600ms); bỏ qua hiệu ứng
@@ -1491,7 +1557,7 @@ export function probeMotion(): { running: number; samples: string[] } {
 
 /** Ghi LCP và CLS ngay từ đầu (addInitScript), cùng các host của shadow root đóng (probe không vào được). */
 export function installVitals(): void {
-  // `until`: cổng bắt đầu tự cuộn trang (revealByScroll), thứ vẽ ra từ đó không phải lần mở của người dùng.
+  // `until`: từ lúc cổng tự cuộn, chụp hay đổi chế độ (revealByScroll, stopVitals), thứ vẽ ra hay xê dịch không phải lần mở của người dùng.
   const w = window as unknown as { __dk: { lcp: number; cls: number; until?: number }; __dkClosed: WeakSet<Element> };
   const counts = (e: PerformanceEntry): boolean => e.startTime <= (w.__dk.until ?? Infinity);
   w.__dk = { lcp: 0, cls: 0 };
@@ -1514,6 +1580,15 @@ export function installVitals(): void {
   } catch {
     /* trình duyệt không hỗ trợ ⇒ để 0 */
   }
+}
+
+/**
+ * Thôi ghi LCP và CLS: gọi ngay trước lượt đầu tiên của cổng để trang vẽ lại giữa chừng (cuộn theo khung hình, đổi chế độ, chụp ảnh). Ảnh cả trang
+ * làm Chromium vẽ lần đầu chữ nằm xa dưới màn và tính nó là LCP (27/12/2026). Gọi muộn nhất có thể: thứ trang tự làm trong lúc cổng còn đọc vẫn tính.
+ */
+export function stopVitals(): void {
+  const w = window as unknown as { __dk?: { until?: number } };
+  if (w.__dk) w.__dk.until ??= performance.now();
 }
 
 /**
@@ -1571,7 +1646,7 @@ export function schemeReadOnce(): boolean {
  * chỗ (P7): dấu vân của trang đã đổi khổ phải trùng hệt dấu vân của một lần nạp mới ở cùng khổ.
  * Trả kèm `count` (số phần tử đã tính) và `sample` (vài dòng đầu) để ghi chú khi lệch.
  */
-export function probeFingerprint(): { hash: string; count: number; skipped: number; lines: string[] } {
+export function probeFingerprint(withLines?: boolean | void): { hash: string; count: number; skipped: number; lines?: string[] } {
   const lines: string[] = [];
   const sx = window.scrollX;
   const sy = window.scrollY;
@@ -1602,6 +1677,33 @@ export function probeFingerprint(): { hash: string; count: number; skipped: numb
     }
     return false;
   };
+  // Hộp cuộn bên trong đang cuộn tới đâu không phải bố cục: biểu đồ tự cuộn tới số mới nhất lúc nạp thì đổi khổ xong đứng ở chỗ khác
+  // (thanh-ben, 27/12/2026). Cộng lại quãng đã cuộn của các hộp chứa nó; phần tử fixed, absolute thoát khỏi hộp thì không.
+  const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
+  const page = document.scrollingElement;
+  let inner = false;
+  const look = (root: Document | ShadowRoot): void => {
+    for (const el of Array.from(root.querySelectorAll("*"))) {
+      if (el !== page && (el.scrollLeft || el.scrollTop)) inner = true;
+      if (el.shadowRoot) look(el.shadowRoot);
+    }
+  };
+  look(document);
+  const scrolled = (el: Element): [number, number] => {
+    let x = 0;
+    let y = 0;
+    let loose = false;
+    for (let c = el, p = up(c); p && p !== page; c = p, p = up(c)) {
+      const pos = getComputedStyle(c).position;
+      if (pos === "fixed") break;
+      if (pos === "absolute") loose = true;
+      if (loose && getComputedStyle(p).position !== "static") loose = false;
+      if (loose) continue;
+      x += p.scrollLeft;
+      y += p.scrollTop;
+    }
+    return [x, y];
+  };
   let skipped = 0;
   const walk = (root: Document | ShadowRoot): void => {
     for (const el of Array.from(root.querySelectorAll("*"))) {
@@ -1615,7 +1717,8 @@ export function probeFingerprint(): { hash: string; count: number; skipped: numb
         continue;
       }
       const tag = el.tagName.toLowerCase() + (el.id ? `#${el.id}` : "");
-      const box = `${Math.round(r.left + sx)},${Math.round(r.top + sy)} ${Math.round(r.width)}x${Math.round(r.height)} ${cs.fontSize}`;
+      const [dx, dy] = inner ? scrolled(el) : [0, 0];
+      const box = `${Math.round(r.left + sx + dx)},${Math.round(r.top + sy + dy)} ${Math.round(r.width)}x${Math.round(r.height)} ${cs.fontSize}`;
       lines.push(under(el, paint) ? `${tag} ${box}` : `${tag} ${box} ${cs.color} ${cs.backgroundColor} ${cs.opacity}`);
     }
   };
@@ -1627,7 +1730,8 @@ export function probeFingerprint(): { hash: string; count: number; skipped: numb
     h ^= all.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return { hash: h.toString(16), count: lines.length, skipped, lines };
+  // Danh sách dòng của trang lớn nặng hàng trăm KB: chỉ gửi về khi cần so từng dòng.
+  return { hash: h.toString(16), count: lines.length, skipped, ...(withLines ? { lines } : {}) };
 }
 
 /**

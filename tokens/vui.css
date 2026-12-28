@@ -82,6 +82,31 @@
   --shadow-1: 0 2px 0 oklch(0 0 0 / 0.25);
   --shadow-2: 0 18px 40px -14px oklch(0 0 0 / 0.65);
 }
+/* ---- màu cho trình duyệt cũ (chưa có oklch(), color-mix()): sinh bằng node scripts/sinh-tuong-phan.mjs, không sửa tay ---- */
+@supports not (color: oklch(0 0 0)) {
+  [data-dk="vui"] {
+    --btn-shadow: inset 0 -0.1875rem 0 rgba(0, 0, 0, 0.2); --bg: #fcf5fc; --surface: #ffffff; --surface-2: #f7e9f8; --border: #ead7eb;
+    --border-strong: #967797; --text: #2e1933; --text-2: #624a67; --accent: #be1d8c; --accent-text: #aa167d; --on-accent: #fffdfe;
+    --accent-soft: #fbe4f0; --ok: #037138; --ok-soft: #d3f8db; --warn: #8d5416; --warn-soft: #ffeed1; --bad: #bc272c; --bad-soft: #fde9e7;
+    --info: #1d60ad; --info-soft: #e2eeff; --focus: #6f3bb2; --shadow-1: 0 2px 0 rgba(46, 25, 51, 0.08);
+    --shadow-2: 0 16px 36px -14px rgba(46, 25, 51, 0.3);
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-dk="vui"]:not([data-theme="light"]) {
+      --bg: #1d1022; --surface: #2b1a32; --surface-2: #3a2544; --border: #4d3558; --border-strong: #a17da9; --text: #f9f0f9; --text-2: #d4bdd4;
+      --accent: #fb96d1; --accent-text: #fda9d8; --on-accent: #2c0d23; --accent-soft: #5b284c; --ok: #76e699; --ok-soft: #153c25; --warn: #fbcd68;
+      --warn-soft: #4a330f; --bad: #faa2a2; --bad-soft: #582629; --info: #9dccfd; --info-soft: #243554; --focus: #d6c2fe;
+      --shadow-1: 0 2px 0 rgba(0, 0, 0, 0.25); --shadow-2: 0 18px 40px -14px rgba(0, 0, 0, 0.65);
+    }
+  }
+  [data-dk="vui"][data-theme="dark"] {
+    --bg: #1d1022; --surface: #2b1a32; --surface-2: #3a2544; --border: #4d3558; --border-strong: #a17da9; --text: #f9f0f9; --text-2: #d4bdd4;
+    --accent: #fb96d1; --accent-text: #fda9d8; --on-accent: #2c0d23; --accent-soft: #5b284c; --ok: #76e699; --ok-soft: #153c25; --warn: #fbcd68;
+    --warn-soft: #4a330f; --bad: #faa2a2; --bad-soft: #582629; --info: #9dccfd; --info-soft: #243554; --focus: #d6c2fe;
+    --shadow-1: 0 2px 0 rgba(0, 0, 0, 0.25); --shadow-2: 0 18px 40px -14px rgba(0, 0, 0, 0.65);
+  }
+}
+/* ---- hết màu cho trình duyệt cũ ---- */
 /* Lò xo giảm chấn 0,6, độ cứng 800: vọt quá 9% rồi về trong 420ms (bộ số "fast spatial" của Material 3 Expressive, tự tính chuỗi linear()).
    Chỉ cho vị trí, cỡ, bo góc; màu và độ mờ không bao giờ nảy. Chỉ khi máy cho chuyển động. linear() nằm trong biến không tự lùi được nên
    đặt trong @supports; trình duyệt chưa có thì giữ easing ra bình thường của core.css. */

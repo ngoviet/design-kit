@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>Chữ tràn khỏi khung, và khung cuộn bị thẻ kế đè lên</title>
+<style>
+  body { margin: 0; padding: 1rem; font: 400 1rem/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+  pre { max-height: 8rem; margin: 0 0 .5rem; padding: .5rem; border: 1px solid #6b7480; }
+  /* Quên `overflow`: các dòng cuối tràn ra ngoài khung, thẻ kế có nền vẽ đè lên. */
+  #tran { overflow: visible; }
+  /* Có khung cuộn đúng, nhưng thẻ kế kéo lên che mất những dòng đang hiện. */
+  #bi-de { overflow: auto; }
+  .the { position: relative; background: #e8edf3; padding: 1rem; margin: 0 0 1rem; }
+  .len { margin-top: -4rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nhật ký</h1>
+  <pre id="tran"></pre>
+  <section class="the"><h2>Yêu cầu gần nhất</h2><p>Lúc 12:41, laptop kế toán hỏi giá vốn của ba mặt hàng.</p></section>
+  <pre id="bi-de" tabindex="0" aria-label="Nhật ký hôm qua"></pre>
+  <section class="the len"><h2>Ghi chú</h2><p>Nhật ký giữ bảy ngày.</p></section>
+</main>
+<script>
+  const dong = (n) => Array.from({ length: n }, (_, i) => `08:${String(i).padStart(2, "0")} mở kho, đọc ${i + 3} đơn hàng, không lỗi`).join("\n");
+  document.querySelector("#tran").textContent = dong(8);
+  document.querySelector("#bi-de").textContent = dong(40);
+</script>
+</body>
+</html>

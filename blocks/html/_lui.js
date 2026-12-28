@@ -1,4 +1,4 @@
-// design-kit · lối lùi cho trình duyệt cũ (sàn Chromium 111: TV đời 2024). Chỉ thêm khi trình duyệt chưa có: popovertarget (Chrome 114),
+// design-kit · lối lùi cho trình duyệt cũ (sàn Chromium 108: TV Samsung, LG đời 2024). Chỉ thêm khi trình duyệt chưa có: popovertarget (Chrome 114),
 // command/commandfor (135), dialog closedby (134). Bỏ được tệp này khi app chỉ chạy trên trình duyệt từ 2026.
 (() => {
   // Popover: lớp .mo thay cho :popover-open (CSS lùi ở _base.css). Esc và bấm ra ngoài thì đóng, focus về nút.

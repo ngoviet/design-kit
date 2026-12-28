@@ -95,6 +95,36 @@ describe("a page that navigates or reloads itself", () => {
     expect(out).not.toContain("the page went to");
   }, 120_000);
 
+  it("a timer that asks a slow server for the next view, or for another page, is waited for (27/12/2026)", async () => {
+    // Hẹn giờ đã chạy mà máy chủ chưa trả lời: hỏi trang ngay lúc đó thì màn vẫn là màn cũ, và cổng im lặng, có hay không tuỳ máy nhanh hay chậm.
+    const web = createServer((req, res) => {
+      const slow = /\/(?:kq|b\.html)/.test(req.url ?? "");
+      setTimeout(() => {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        if (/\/kq/.test(req.url ?? "")) return void res.end("Đã nhận đơn, xưởng gọi lại trong ngày.");
+        if (slow) return void res.end(html("<p>Trang chủ của xưởng.</p>"));
+        res.end(html(`<p id="cau" role="status">Kiểm tra lại đơn rồi gửi.</p><button id="gui" type="button">Gửi đơn</button> <button id="di" type="button">Về trang chủ</button><script>
+          const cau = document.getElementById("cau");
+          document.getElementById("gui").onclick = () => { cau.textContent = "Đang gửi đơn."; setTimeout(async () => { cau.textContent = await (await fetch("/kq")).text(); }, 1500); };
+          document.getElementById("di").onclick = () => { setTimeout(() => { location.href = "/b.html"; }, 1500); };
+        </script>`));
+      }, slow ? 900 : 0);
+    });
+    await new Promise<void>((ok) => web.listen(0, "127.0.0.1", ok));
+    try {
+      const url = `http://127.0.0.1:${(web.address() as AddressInfo).port}/a.html`;
+      const steps = [{ name: "gui", do: [{ click: "#gui" }] }, { name: "gui-xong", do: [{ click: "#gui" }, { wait: 2900 }] }, { name: "di", do: [{ click: "#di" }] }];
+      const { out } = await run(["check", url, ...QUIET, "--steps", JSON.stringify(steps)]);
+      const wait = Number(/a\.html #gui: a timer changed the page soon after these steps.*?wait\W+(\d+)/.exec(out)?.[1]);
+      // Từ 1500 trở lên là tới: hết `wait` cổng còn đợi mạng im.
+      expect(wait, out).toBeGreaterThanOrEqual(1600);
+      expect(out).toMatch(/a\.html #di: a timer opened \/b\.html soon after these steps, and that page was not measured/);
+      expect(out).not.toMatch(/#gui-xong: a timer/);
+    } finally {
+      web.close();
+    }
+  }, 120_000);
+
   it("a gate error on one page costs that page only", async () => {
     const d = own("hong-mot-trang");
     // Trang ghi đè hàm mà phép đo dùng: lỗi bất ngờ ở đúng một trang.
@@ -154,7 +184,7 @@ describe("--query on an address with a fragment", () => {
 describe("lazyBrowser", () => {
   it("starts once, on the first context, and not at all when nobody asks", async () => {
     let n = 0;
-    const fake = { newContext: async () => "ctx", close: async () => void n++ };
+    const fake = { newContext: async () => "ctx", close: async () => void n++, isConnected: () => true };
     const idle = lazyBrowser(async () => (n += 10, fake) as never);
     await idle.close();
     expect(n).toBe(0);

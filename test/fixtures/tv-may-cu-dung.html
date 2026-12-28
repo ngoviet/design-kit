@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phòng chiếu</title>
+<style>
+  @import url("tv-may-cu-nhap.css");
+  :root { color-scheme: dark; --nen: oklch(0.2 0.03 260); --chu: oklch(0.95 0.01 260); --nhan: oklch(0.8 0.12 90); --tren-nhan: oklch(0.2 0.03 90); --cot: color-mix(in oklab, var(--nhan) 60%, var(--nen)); }
+  @supports not (color: oklch(0 0 0)) { :root { --nen: #0b1322; --chu: #eaeef5; --nhan: #dcb94e; --tren-nhan: #1d1503; --cot: #92803f; } }
+  /* Nền phớt: mất nó vẫn đọc được, không phải lỗi. */
+  .ghi-chu { background: color-mix(in oklab, var(--chu) 6%, transparent); }
+  html { font-size: max(24px, 1.25vw); }
+  body { margin: 0; padding: 6vh 6vw; background: var(--nen); color: var(--chu); font: 1rem/1.6 system-ui, sans-serif; }
+  button { font: inherit; min-height: 2.5rem; padding: 0 1.25rem; border: 0; border-radius: 0.5rem; background: var(--nhan); color: var(--tren-nhan); }
+  svg { display: block; width: 12rem; height: 3rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Phim tối nay</h1>
+  <p class="ghi-chu">Chọn một phim rồi bấm OK trên điều khiển.</p>
+  <p class="the-phim">Tập 4: Bến sông đêm.</p>
+  <button type="button">Xem tiếp tập 4</button>
+  <the-phim></the-phim>
+  <p class="chen">Còn 38 phút.</p>
+  <svg viewBox="0 0 120 30" aria-hidden="true"><rect x="0" y="10" width="20" height="20" fill="var(--cot)"/><rect x="30" y="0" width="20" height="30" fill="var(--cot)"/></svg>
+</main>
+<script>
+  // Như Lit: stylesheet dựng bằng mã, gắn vào shadow root. CSSOM chỉ giữ khai báo thắng nên đọc lại từ cssText là mất dòng lùi.
+  const css = new CSSStyleSheet();
+  css.replaceSync(":host { display: block; margin-top: 1rem } p { margin: 0; padding: 1rem; background: #3b2a4a; background: oklch(0.32 0.06 310); color: #f6f0fb; color: oklch(0.96 0.02 310) }");
+  customElements.define("the-phim", class extends HTMLElement {
+    constructor() { super(); const r = this.attachShadow({ mode: "open" }); r.adoptedStyleSheets = [css]; r.innerHTML = "<p>Phim mới: Chợ nổi mùa nước lên.</p>"; }
+  });
+  // Như styled-components: thẻ style rỗng, luật chèn bằng insertRule.
+  const the = document.createElement("style");
+  document.head.append(the);
+  the.sheet.insertRule(".chen { background: #243b2c; background: oklch(0.33 0.05 155); color: #eef7f0; color: oklch(0.96 0.02 155); padding: 1rem }");
+</script>
+</body>
+</html>

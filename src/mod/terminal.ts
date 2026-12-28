@@ -2,7 +2,7 @@
 // Code) thành lưới ký tự ở đúng số cột, rồi đo: số hàng, dòng tràn, chữ bị cắt, tương phản, màu cứng.
 import stringWidth from "string-width";
 import { ANSI, ANSI16, contrast, isRawColor, loadThemes, mix, nearestThemeKey, resolveColor, type Resolved } from "./colors.js";
-import { describeNode, isNode, kids, textOf, walk, type Child, type DrawNode, type Scheme } from "./tree.js";
+import { isNode, kids, textOf, walk, type Child, type DrawNode, type Scheme } from "./tree.js";
 
 type H = (type: unknown, props: Record<string, unknown> | null, ...children: unknown[]) => unknown;
 interface InkKit {
@@ -390,8 +390,6 @@ export function droppedSvgs(desktop: DrawNode, terminal: DrawNode): DrawNode[] {
   pair(desktop, terminal);
   return out;
 }
-
-export const where = (component: string, n: DrawNode): string => describeNode(component, n);
 
 // ---- Lưới ANSI → HTML (ảnh chụp) ----
 

@@ -1,9 +1,6 @@
 import type { Page } from "playwright-core";
-import { fadedState, probeReveal, type ProbeHit, revealByScroll, settleAnimations } from "./probe.js";
+import { ENTRANCE_MS, fadedState, probeReveal, type ProbeHit, revealByScroll, settleAnimations } from "./probe.js";
 import { type NetWatch, settleAfterChange } from "./settle.js";
-
-/** Hiệu ứng vào trang chạy xong mới biết chữ nào còn chờ cuộn. */
-const ENTRANCE_MS = 1_500;
 
 /**
  * Chữ hiện dần khi cuộn: đưa trang về trạng thái người đọc thấy sau khi cuộn, trước mọi phép đo. Gọi sau MỌI lần nạp và mỗi lần đổi khổ, để
@@ -11,6 +8,7 @@ const ENTRANCE_MS = 1_500;
  */
 export async function showScrolled(page: Page, net: NetWatch): Promise<void> {
   if (!(await page.evaluate(revealByScroll, false))) return;
+  // Hiệu ứng vào trang chạy xong mới biết chữ nào còn chờ cuộn.
   await page.evaluate(settleAnimations, ENTRANCE_MS);
   // Cuộn qua làm ảnh lười tải chạy: đợi mạng im lại.
   if (await page.evaluate(revealByScroll, true)) await settleAfterChange(page, net);

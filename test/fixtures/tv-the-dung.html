@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="text-scale" content="scale">
+<title>TV: hai bộ thẻ, phím mũi tên đổi thẻ</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 6vh 6vw; font: 400 1.5rem/1.5 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+h1 { font-size: 2rem; margin: 0 0 1rem; }
+h2 { font-size: 1.5rem; margin: 1.5rem 0 0.5rem; }
+button { font: inherit; padding: 0.25rem 1rem; border: 2px solid #555; border-radius: 0.5rem; background: #eee; color: #1a1a1a; }
+[role="tab"][aria-selected="true"] { background: #1a1a1a; color: #fff; }
+[role="tabpanel"] { padding: 0.75rem 0; }
+.hinh { display: block; width: 100%; height: 80vh; background: #d8e4ee; }
+:focus-visible { outline: 4px solid #1d4ed8; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Camera cổng</h1>
+  <!-- Nút trên cùng: focus mất giữa chừng thì phím Xuống về đây, không tình cờ đi tiếp được xuống dưới. -->
+  <p><button type="button" id="xem">Xem trực tiếp</button></p>
+  <!-- Mũi tên phải ở thẻ cuối về thẻ đầu. -->
+  <div role="tablist" aria-label="Camera cổng" data-vong>
+    <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true">Kết nối</button>
+    <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Lưu lượng</button>
+    <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Cảnh báo</button>
+  </div>
+  <div role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0">Sóng yếu, nối qua Wi-Fi sân trước.</div>
+  <div role="tabpanel" id="p2" aria-labelledby="t2" tabindex="0" hidden>Hôm nay đẩy lên 9,6 GB.</div>
+  <div role="tabpanel" id="p3" aria-labelledby="t3" tabindex="0" hidden>Bốn lần chập chờn trong đêm qua.</div>
+  <!-- Cao gần một màn: phần sau nằm dưới mép, chỉ tới được khi đi tiếp từ khung nội dung của bộ thẻ. -->
+  <svg class="hinh" viewBox="0 0 16 9" aria-hidden="true"><path d="M0 9 5 3l4 4 3-3 4 5z" fill="#4a6b85"/></svg>
+  <h2>Máy in</h2>
+  <!-- Mũi tên phải ở thẻ cuối thì đứng yên. -->
+  <div role="tablist" aria-label="Máy in">
+    <button type="button" role="tab" id="t4" aria-controls="p4" aria-selected="true">Mực</button>
+    <button type="button" role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1">Giấy</button>
+  </div>
+  <div role="tabpanel" id="p4" aria-labelledby="t4" tabindex="0">Mực đen còn 40%.</div>
+  <div role="tabpanel" id="p5" aria-labelledby="t5" tabindex="0" hidden>Khay giấy đang trống.</div>
+  <p><button type="button" id="khoi-dong">Khởi động lại</button></p>
+</main>
+<script>
+for (const ds of document.querySelectorAll('[role="tablist"]')) {
+  const the = [...ds.children];
+  ds.addEventListener("keydown", (e) => {
+    const buoc = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!buoc) return;
+    e.preventDefault();
+    let i = the.indexOf(document.activeElement) + buoc;
+    i = "vong" in ds.dataset ? (i + the.length) % the.length : Math.min(the.length - 1, Math.max(0, i));
+    for (const t of the) {
+      const dung = t === the[i];
+      t.setAttribute("aria-selected", String(dung));
+      t.tabIndex = dung ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !dung;
+    }
+    the[i].focus();
+  });
+}
+</script>
+</body>
+</html>

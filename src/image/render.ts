@@ -66,16 +66,11 @@ export async function naturalSize(page: Page, src: string): Promise<{ nw: number
 
 export interface SvgFacts {
   parseError?: string;
-  root?: string;
   viewBox?: string;
   width?: string;
   height?: string;
   /** preserveAspectRatio="none": ảnh bị kéo méo khi khung khác tỉ lệ. */
   stretch: boolean;
-  elements: number;
-  paths: number;
-  /** Số lệnh vẽ trong mọi thuộc tính d (xấp xỉ số nút). */
-  commands: number;
   /** Số phần tử <text> và vài mẫu chữ. */
   textCount: number;
   texts: string[];
@@ -89,8 +84,6 @@ export interface SvgFacts {
   /** Màu tô cứng (fill/stroke/stop-color, thuộc tính và style), trừ none, currentColor, url(#…). */
   colors: string[];
   currentColor: boolean;
-  strokeWidths: string[];
-  title: boolean;
   /** Số thực có ≥ 4 chữ số thập phân / mọi số trong d và points: mã phình vì độ chính xác thừa. */
   longNumbers: number;
   numbers: number;
@@ -106,8 +99,8 @@ export interface SvgFacts {
 /** Trong trang: đọc mã SVG. */
 function pageSvgFacts(text: string): SvgFacts {
   const facts: SvgFacts = {
-    stretch: false, elements: 0, paths: 0, commands: 0, textCount: 0, texts: [], rasters: 0, external: [], scripts: 0, handlers: [], jsLinks: 0,
-    foreign: 0, colors: [], currentColor: false, strokeWidths: [], title: false, longNumbers: 0, numbers: 0, animated: false, symbols: 0, darkMode: false,
+    stretch: false, textCount: 0, texts: [], rasters: 0, external: [], scripts: 0, handlers: [], jsLinks: 0,
+    foreign: 0, colors: [], currentColor: false, longNumbers: 0, numbers: 0, animated: false, symbols: 0, darkMode: false,
   };
   const doc = new DOMParser().parseFromString(text, "image/svg+xml");
   const err = doc.querySelector("parsererror");
@@ -116,7 +109,6 @@ function pageSvgFacts(text: string): SvgFacts {
     return facts;
   }
   const root = doc.documentElement;
-  facts.root = root.localName;
   if (root.localName !== "svg") return facts;
   const attr = (k: string) => root.getAttribute(k) ?? undefined;
   const vb = attr("viewBox");
@@ -127,7 +119,6 @@ function pageSvgFacts(text: string): SvgFacts {
   if (h) facts.height = h;
   facts.stretch = /^\s*none\b/.test(attr("preserveAspectRatio") ?? "");
   const colors = new Set<string>();
-  const strokes = new Set<string>();
   const external = new Set<string>();
   const handlers = new Set<string>();
   const paint = (v: string | null | undefined) => {
@@ -142,16 +133,13 @@ function pageSvgFacts(text: string): SvgFacts {
     colors.add(s.toLowerCase());
   };
   const all = Array.from(root.querySelectorAll("*"));
-  facts.elements = all.length + 1;
   for (const el of [root, ...all]) {
     const tag = el.localName;
     // Trong clipPath, mask thì fill chỉ là vùng cắt, không ai thấy màu đó (Figma luôn xuất fill="white").
     const seen = !el.closest("clipPath, mask");
-    if (tag === "path") facts.paths++;
     if (tag === "symbol") facts.symbols++;
     if (tag === "script") facts.scripts++;
     if (tag === "foreignObject") facts.foreign++;
-    if (tag === "title" && el.parentElement === root) facts.title = true;
     if (/^(animate|animateTransform|animateMotion|set)$/.test(tag)) facts.animated = true;
     if (tag === "text") {
       facts.textCount++;
@@ -167,15 +155,12 @@ function pageSvgFacts(text: string): SvgFacts {
         else if (!/^\s*(#|data:)/i.test(val) && (tag === "image" || tag === "use" || tag === "feImage")) external.add(val.slice(0, 80));
       }
       if (seen && (name === "fill" || name === "stroke" || name === "stop-color" || name === "color")) paint(val);
-      if (name === "stroke-width") strokes.add(val.trim());
       if (name === "style") {
         if (seen) for (const m of val.matchAll(/(?:^|;)\s*(fill|stroke|stop-color)\s*:\s*([^;]+)/gi)) paint(m[2]);
         if (/animation/i.test(val)) facts.animated = true;
-        for (const m of val.matchAll(/(?:^|;)\s*stroke-width\s*:\s*([^;]+)/gi)) strokes.add(m[1]!.trim());
         for (const m of val.matchAll(/url\(\s*['"]?(https?:[^'")]+)/gi)) external.add(m[1]!.slice(0, 80));
       }
       if (name === "d" || name === "points") {
-        if (name === "d") facts.commands += (val.match(/[a-df-z]/gi) ?? []).length;
         const nums = val.match(/-?\d*\.\d+|-?\d+/g) ?? [];
         facts.numbers += nums.length;
         facts.longNumbers += nums.filter((x) => /\.\d{4,}/.test(x)).length;
@@ -191,7 +176,6 @@ function pageSvgFacts(text: string): SvgFacts {
     }
   }
   facts.colors = [...colors].slice(0, 12);
-  facts.strokeWidths = [...strokes].slice(0, 8);
   facts.external = [...external].slice(0, 6);
   facts.handlers = [...handlers].slice(0, 6);
   if (facts.animated) {

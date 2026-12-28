@@ -1,6 +1,6 @@
 # Many color themes, chosen by each person
 
-The owner's apps ship several themes and let each person pick one, with light, dark or follow-the-device (24/11/2026). Start
+Apps ship several themes and let each person pick one, with light, dark or follow-the-device (24/11/2026). Start
 from the twenty solved themes, or solve your own palette with the same solver. A theme changes colors; the direction
 (`data-dk`) keeps deciding shape, type and material.
 
@@ -24,7 +24,7 @@ Dễ đọc: `rochu` (AAA) `muctau` · Màu Việt: `gomlam` `sonmai` `hoian` `d
 - Only a few: `node <kit>/scripts/sinh-themes.mjs --chi rochu,sen,neon --ra themes.css` (three are 10 KB); delete the other cards.
 - `sen`, `halong`, `luachin` have a light accent (under 2:1 on white): dark button text, and every line, ring, progress bar or
   selected border uses `var(--accent-border, var(--accent))`.
-- `dracula`: accent and "ok" are the same green, so a status needs an icon or a word. Neon dark is the owner's fixed palette: do not re-solve it.
+- `dracula`: accent and "ok" are the same green, so a status needs an icon or a word. Neon dark is a fixed palette: do not re-solve it.
 - Headings keep the direction's face, except in themes with `"font": "chan"` (serif) or `"dam"` (display).
 
 ## Rules for the picker

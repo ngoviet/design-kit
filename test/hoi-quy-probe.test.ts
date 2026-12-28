@@ -1,5 +1,7 @@
 // Hồi quy (soát 25/11/2026): phép đo trong trang gọi thẳng trên trang nhỏ, cộng vài lỗi của mau, impeccable, home, textresize.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
@@ -8,7 +10,9 @@ import { launchBrowser, startServer } from "../src/browser.js";
 import { main } from "../src/cli.js";
 import { engineBrowserLine } from "../src/commands/setup.js";
 import { dkCache, ENGINE_VERSION, findImpeccable, runImpeccable } from "../src/impeccable.js";
-import { probeCovered, probeFocus, probePage, probeStandalone, STANDALONE_TOKENS } from "../src/probe.js";
+import { probeImageDensity, unread } from "../src/density.js";
+import { coveredHits } from "../src/lost.js";
+import { probeFocus, probePage, probeStandalone, STANDALONE_TOKENS } from "../src/probe.js";
 import { runStandalone } from "../src/standalone.js";
 import { probeFontUnit } from "../src/textresize.js";
 
@@ -40,6 +44,42 @@ async function run(argv: string[], env: Record<string, string | undefined> = pro
   process.exitCode = prev;
   return { out, code };
 }
+
+describe("Vietnamese text (26/12/2026)", () => {
+  const vi = (...lines: string[]): Promise<boolean> => on("", lines.map((l) => `<p>${l}</p>`).join(""), async (p) => (await p.evaluate(probePage)).vietnamese);
+
+  it("is told from the letters only Vietnamese has, not from any accent", async () => {
+    expect(await vi("Les élèves étaient à côté", "Déjà payé", "Où êtes-vous ?", "Très bien")).toBe(false);
+    expect(await vi("Avión y café", "Mañana será otro día", "¿Dónde está?")).toBe(false);
+    expect(await vi("Perché no? È già tardi", "Città e università", "Così è più facile")).toBe(false);
+    // Nhãn ngắn: vài nhãn chỉ có dấu mà tiếng khác cũng có ("Nhà", "Bàn").
+    expect(await vi("Nhà", "Bàn", "Đèn phòng khách đang bật", "Cài đặt", "Giá")).toBe(true);
+  });
+  it("counts a label once and prices never: a shop with a price and a sold count under every product is still Vietnamese (27/12/2026)", async () => {
+    const hang = ["Áo thun cổ tròn", "Quần jean ống rộng", "Váy hoa nhí", "Áo khoác gió", "Giày vải trắng", "Túi đeo chéo", "Mũ len", "Khăn choàng"];
+    expect(await vi("Hàng mới về", "Giao trong ngày ở nội thành", ...hang.flatMap((x, i) => [x, `${i + 1}99.000đ`, `${i + 2}50.000 đ`, `Đã bán ${i * 37 + 12}`]))).toBe(true);
+    expect(await vi("Iced tea 45.000đ", "Black coffee 25.000đ", "Lemon soda 29.000 đ", "Open daily until 9 pm")).toBe(false);
+  });
+  it("an English page with a few addresses in Vietnam is not a Vietnamese page (27/12/2026)", async () => {
+    expect(await vi("Three shops in Vietnam, open every day from eight in the morning", "12 Nguyễn Huệ, District 1", "45 Trần Phú, Hội An", "8 Lý Thường Kiệt, Hanoi", "Call before you come and we will keep a table for you by the window")).toBe(false);
+    // Thực đơn: cứ ba từ thì một từ có dấu, mà chữ viết thường của trang là tiếng Anh.
+    expect(await vi("Phở bò tái", "Rare beef noodle soup", "Bún chả Hà Nội", "Grilled pork with rice noodles", "Bánh xèo", "Crispy pancake with shrimp", "Cơm tấm sườn", "Broken rice with pork chop", "Open daily from ten until nine")).toBe(false);
+  });
+  it("combining marks, English product names and blocks of code do not hide a Vietnamese page (27/12/2026)", async () => {
+    expect(await vi(...["Quán mở cửa từ mười giờ sáng", "Cá lóc kho tộ, ăn kèm dưa giá", "Gọi trước để giữ bàn"].map((x) => x.normalize("NFD")))).toBe(true);
+    // Tên máy, cấu hình, giá: phần lớn chữ trên trang là của hãng.
+    const may = ["iPhone 17 Pro Max", "Samsung Galaxy S26 Ultra", "Xiaomi 16 Pro", "OPPO Find X9 Pro", "Google Pixel 11 Pro", "Honor Magic8 Pro"];
+    expect(await vi("Điện thoại chính hãng", "Giao trong hai giờ, bảo hành mười hai tháng.", ...may.flatMap((x, i) => [x, "OLED 120Hz, WiFi 7, USB-C", "Snapdragon 8 Elite Gen 5", `${i + 1}9.990.000đ`, "Trả góp 0%"]))).toBe(true);
+    // Nhãn viết hoa đầu từ, như nhiều tiệm hay làm: không có từ viết thường nào để đếm.
+    expect(await vi("Điện Thoại", "Phụ Kiện", "Giỏ Hàng", ...may.flatMap((x) => [x, "OLED 120Hz, WiFi 7, USB-C", "Trả Góp"]))).toBe(true);
+    // Tên phụ kiện là cả câu tiếng Anh, quá nửa số từ của trang; chữ của chính tiệm thì vẫn là tiếng Việt.
+    const phuKien = ["Slim case with ring stand for iPhone 17 Pro Max", "Fast wall charger with cable for Galaxy S26 Ultra", "Sport strap with steel buckle for Apple Watch", "Folding stand with fan for iPad Pro and MacBook Air", "Clear cover with pen slot for Galaxy Tab S11 Ultra", "Wireless mouse with silent click for Windows and Mac"];
+    const tiem = ["Phụ kiện chính hãng", "Giao trong hai giờ, đổi trả ở mọi cửa hàng", "Lọc theo giá", "Thêm vào giỏ", "Xem tất cả phụ kiện", "Hỏi thợ trước khi mua", "Đổi trả trong bảy ngày"];
+    expect(await vi(...tiem, ...phuKien.flatMap((x, i) => [x, `${i + 1}90.000đ`]))).toBe(true);
+    const ma = "<pre><code><span>npm init</span> <span>npm install express jsonwebtoken bcrypt dotenv nodemon</span> <span>const app require use json post async req res body user find compare hash sign token expires status send catch error next listen port console log route module exports process env secret</span></code></pre>";
+    expect(await vi("Dựng máy chủ nhỏ", "Tạo thư mục mới rồi cài các gói cần dùng.", ma, "Chạy thử rồi mở trình duyệt.")).toBe(true);
+  });
+});
 
 describe("text-min: text in an SVG", () => {
   const svg = (id: string, attrs: string, inner: string, wrap = ""): string => '<div style="' + wrap + '"><svg ' + attrs + ">" + inner.replace("<text", '<text id="' + id + '" x="10" y="50"') + "</svg></div>";
@@ -239,11 +279,37 @@ describe("focus inside two shadow roots", () => {
   });
 });
 
+describe("a focused button with something on top of it", () => {
+  // Nút phủ cả màn, đồng hồ của màn chờ nằm trên nó và mỗi phút đổi chỗ: phút nào nó ở ngay giữa thì từng bị báo (28/12/2026).
+  const obscured = (top: string): Promise<boolean> => on("button{position:absolute;inset:40px}div{position:absolute;background:#fff}", `<button aria-label="Mở lại"></button><div style="${top}">14:05</div>`, async (p) => {
+    await p.keyboard.press("Tab");
+    return (await p.evaluate(probeFocus))!.obscured;
+  });
+  it("is covered when its ring is hidden somewhere, not when the ring shows all around", async () => {
+    expect(await obscured("left:40%;top:40%;width:20%;height:20%")).toBe(false);
+    for (const side of ["inset:0", "left:0;top:0;width:100%;height:60%", "left:0;bottom:0;width:100%;height:60%", "left:0;top:0;width:60%;height:100%", "right:0;top:0;width:60%;height:100%", "left:40%;top:0;width:20%;height:60%", "left:40%;bottom:0;width:20%;height:60%", "left:0;top:40%;width:60%;height:20%", "right:0;top:40%;width:60%;height:20%"])
+      expect([side, await obscured(side)]).toEqual([side, true]);
+  });
+});
+
 describe("text-covered: alpha of any color function", () => {
-  const covered = (bg: string): Promise<number> => on(".s{display:grid;max-width:400px}.s>*{grid-area:1/1}.v{background:" + bg + "}", '<div class="s"><p>Chữ nằm dưới một lớp phủ.</p><div class="v"></div></div>', async (p) => (await p.evaluate(probeCovered)).length);
+  const covered = (bg: string): Promise<number> => on(".s{display:grid;max-width:400px}.s>*{grid-area:1/1}.v{background:" + bg + "}", '<div class="s"><p>Chữ nằm dưới một lớp phủ.</p><div class="v"></div></div>', async (p) => (await coveredHits(p)).length);
   it("a see-through veil is not a cover, an opaque one is", async () => {
     for (const bg of ["oklch(1 0 0 / 0)", "color(srgb 1 1 1 / 0.2)", "lab(100 0 0 / 10%)", "oklch(1 0 0 / none)", "rgb(255 255 255 / 0)", "transparent"]) expect([bg, await covered(bg)]).toEqual([bg, 0]);
     for (const bg of ["oklch(1 0 0)", "oklch(1 0 0 / 0.9)", "color(srgb 1 1 1)", "#fff"]) expect([bg, await covered(bg)]).toEqual([bg, 1]);
+  });
+  it("a page too long for one call is measured in parts: the same findings, and the page back where it was (27/12/2026)", async () => {
+    const part = (i: number): string => `<div class="s"><p>Chữ thứ ${i} nằm dưới một lớp phủ.</p><div class="v"></div></div><div style="height:900px"></div>`;
+    await on(".s{display:grid;max-width:400px}.s>*{grid-area:1/1}.v{background:#fff}", [1, 2, 3, 4].map(part).join(""), async (p) => {
+      await p.evaluate(() => scrollTo(0, 50));
+      const whole = await coveredHits(p);
+      expect(whole.map((h) => h.where)).toEqual([1, 2, 3, 4].map((i) => expect.stringContaining(`Chữ thứ ${i}`)));
+      let calls = 0;
+      const counted = { evaluate: (...a: Parameters<Page["evaluate"]>) => (calls++, p.evaluate(...a)) } as unknown as Page;
+      expect(await coveredHits(counted, 0)).toEqual(whole);
+      expect(calls).toBeGreaterThan(4);
+      expect(await p.evaluate(() => scrollY)).toBe(50);
+    });
   });
 });
 
@@ -384,6 +450,79 @@ describe("Impeccable engine", () => {
     expect(odd.findings).toBeUndefined();
     expect(odd.error).toMatch(/exit 101/);
   });
+  it("an engine that cannot even be started is an error of the engine, not of the run (26/12/2026)", async () => {
+    // Node ném lỗi ngay khi mở một .cmd (Windows, EINVAL); ở Linux thì báo qua sự kiện `error` (EACCES).
+    const f = join(tmp, "engine.cmd");
+    writeFileSync(f, "@echo []");
+    expect((await runImpeccable(f, "http://127.0.0.1/", "1280x800")).error).toMatch(/spawn/);
+  });
+});
+
+describe("image-density: srcset (26/12/2026)", () => {
+  it("reads an address with a comma in it the way a browser does", async () => {
+    const png = readFileSync(join(__dirname, "fixtures", "mat-do", "anh-390.png"));
+    const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    try {
+      await p.route("http://anh.test/**", (r) => (r.request().url().endsWith("/") ? r.fulfill({ contentType: "text/html", body: '<!doctype html><img id="a" width="390" height="220" src="anh,w_390.png" srcset="anh,w_390.png 1x, anh,w_391.png 2x">' }) : /\/anh,w_39[01]\.png$/.test(r.request().url()) ? r.fulfill({ contentType: "image/png", body: png }) : r.fulfill({ status: 404 })));
+      await p.goto("http://anh.test/");
+      // Tệp cho mật độ 2 cũng chỉ rộng 390 px: mờ. Tách địa chỉ ở dấu phẩy thì đọc phải tệp không có và ảnh bị bỏ qua.
+      expect((await p.evaluate(probeImageDensity, 2)).hits.map((h) => h.where)).toEqual(["img#a"]);
+    } finally {
+      await p.close();
+    }
+  });
+});
+
+describe("image-density: a slow server (27/12/2026)", () => {
+  it("does not hide the last files: six are read at a time, each with its own 3 seconds", async () => {
+    // Bản cho mật độ 2 chỉ được xin lúc đo, mỗi tệp mất nửa giây: xin cả 48 cùng lúc thì trình duyệt xếp hàng sáu kết nối và mười hai tệp cuối hết giờ.
+    const png = readFileSync(join(__dirname, "fixtures", "mat-do", "anh-390.png"));
+    const srv = createServer((q, s) => {
+      if (q.url === "/") return void s.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html>${Array.from({ length: 48 }, (_, i) => `<img width="390" height="220" src="a.png?${i}" srcset="a.png?${i} 1x, b.png?${i} 2x">`).join("")}`);
+      setTimeout(() => s.writeHead(200, { "content-type": "image/png" }).end(png), q.url!.startsWith("/b") ? 500 : 0);
+    });
+    await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
+    const p = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    try {
+      await p.goto(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/`);
+      expect((await p.evaluate(probeImageDensity, 2)).hits).toHaveLength(48);
+    } finally {
+      await p.close();
+      srv.closeAllConnections();
+      srv.close();
+    }
+  }, 60_000);
+});
+
+describe("image-density: how large a picture is drawn (27/12/2026)", () => {
+  const png = readFileSync(join(__dirname, "fixtures", "mat-do", "anh-390.png"));
+  const read = async (html: string): Promise<Awaited<ReturnType<typeof probeImageDensity>>> => {
+    const p = await browser.newPage({ viewport: { width: 200, height: 110 } });
+    try {
+      await p.route("http://anh.test/**", (r) => (r.request().url().endsWith("/") ? r.fulfill({ contentType: "text/html", body: `<!doctype html><style>body{margin:0}</style>${html}` }) : r.fulfill({ contentType: "image/png", body: png })));
+      await p.goto("http://anh.test/");
+      return await p.evaluate(probeImageDensity, 2);
+    } finally {
+      await p.close();
+    }
+  };
+  it("a fixed background fills the screen, not its tall element; a photo turned 90 degrees keeps its own sides", async () => {
+    // Tệp 390×220. Đo theo phần tử cao 3000 px, hay theo hộp bao của ảnh đã xoay, thì cả hai bị báo mờ oan.
+    expect((await read('<div style="height:3000px;background:url(a.png) center/cover fixed"></div><div style="rotate:90deg"><img src="b.png" style="width:240px;height:60px"></div><img src="c.png" style="width:240px;height:60px;transform:rotate(-90deg)">')).hits).toEqual([]);
+    expect((await read('<img id="a" src="b.png" style="width:300px;height:75px;transform:rotate(90deg)">')).hits.map((h) => h.where)).toEqual(["img#a"]);
+  });
+  it("a background at 100% width and the poster of a video count too", async () => {
+    const { hits } = await read('<div id="n" style="width:400px;height:150px;background:url(a.png) center/100% no-repeat"></div><video id="v" poster="p.png" style="width:400px;height:226px"></video><div style="width:250px;height:141px;background:url(b.png) center/100% auto no-repeat"></div>');
+    expect(hits.map((h) => h.where).sort()).toEqual(["div#n (background)", "video#v (poster)"]);
+  });
+  it("one file drawn a hundred times is read once; files beyond the eightieth are counted, not dropped", async () => {
+    const anh = (n: number, src: (i: number) => string): string => Array.from({ length: n }, (_, i) => `<img src="${src(i)}" width="390" height="220">`).join("");
+    const same = await read(anh(100, () => "a.png"));
+    expect([same.hits.length, same.left]).toEqual([100, 0]);
+    const many = await read(anh(93, (i) => `a.png?${i}`));
+    expect([many.hits.length, many.left]).toEqual([80, 13]);
+    expect(unread(many)).toBe("13 more image file(s), drawn smaller than the 80 read");
+  }, 60_000);
 });
 
 describe("home", () => {

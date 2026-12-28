@@ -56,6 +56,7 @@ if(q.has("xa"))h.dkXa="";ap();addEventListener("pageshow",e=>{if(e.persisted)ap(
   .tranh > i { width: 2.25rem; height: 2.25rem; top: 22%; right: 18%; background: var(--accent); }
   .tranh::before { inset: 58% -5% -70% 32%; background: color-mix(in oklab, var(--info) 45%, var(--surface)); }
   .tranh::after { inset: 50% 38% -66% -26%; background: color-mix(in oklab, var(--ok) 45%, var(--surface)); }
+  @supports not (color: color-mix(in oklab, red, red)) { .tranh::before { background: var(--info-soft); } .tranh::after { background: var(--ok-soft); } }
   .tranh .bar { position: relative; z-index: 1; flex: 1; min-width: 0; border-width: var(--bw); border-radius: var(--r-md); corner-shape: var(--corner); padding: var(--sp-1) var(--sp-3); color: var(--text); font: 600 var(--fs-xs)/1.6 var(--font-ui, var(--font-body)); }
 
   /* ---- Xem trước. `inert`: nút, ô nhập ở đây là mẫu, không ai phải Tab qua ---- */

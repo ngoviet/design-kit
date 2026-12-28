@@ -15,7 +15,7 @@ export const QUIET_CAP_MS = 10_000;
 
 /** Phần của Page mà bộ theo dõi cần: tách ra để test bằng EventEmitter, không cần trình duyệt. */
 interface RequestEvents {
-  on(event: "request" | "requestfinished" | "requestfailed", listener: (request: object) => void): unknown;
+  on(event: "request" | "requestfinished" | "requestfailed" | "close", listener: (request: object) => void): unknown;
 }
 
 export interface NetWatch {
@@ -67,6 +67,8 @@ export function watchNetwork(page: RequestEvents): NetWatch {
   };
   page.on("requestfinished", done);
   page.on("requestfailed", done);
+  // Trang đóng giữa chừng (nó tự chuyển đi, watchDocs đóng nó): yêu cầu dở không bao giờ báo xong, đợi nó là đợi hết QUIET_CAP_MS.
+  page.on("close", () => open.clear());
   return {
     inflight: () => open.size,
     pending,

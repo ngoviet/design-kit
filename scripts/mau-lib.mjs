@@ -38,11 +38,12 @@ const isColor = (v) => {
   }
 };
 
-/** Bỏ mọi khối @media (prefers-contrast: more) { … }, đếm ngoặc vì bên trong còn khối lồng. */
-export function boTuongPhan(css) {
+/** Bỏ các khối @media (prefers-contrast: more) { … } và @supports not (color: …) { … }, đếm ngoặc vì bên trong còn khối lồng. */
+export function boKhoiSinh(css) {
   let out = "";
   for (let i = 0; i < css.length; ) {
-    const j = css.indexOf("@media (prefers-contrast: more)", i);
+    const n = css.slice(i).search(/@media \(prefers-contrast: more\)|@supports not \(color:/);
+    const j = n < 0 ? -1 : i + n;
     if (j < 0) return out + css.slice(i);
     out += css.slice(i, j);
     let k = css.indexOf("{", j) + 1;
@@ -58,8 +59,9 @@ export function boTuongPhan(css) {
  * độ tối nhận được: hai khối tối là hai bản chép, sửa một bản quên bản kia là chuyện thường (22/12/2026).
  */
 export function modes(css, huong) {
-  // Khối tương phản cao (sinh-tuong-phan.mjs) dùng lại đúng các bộ chọn này: bỏ ra, không thì màu của nó đè lên màu thường khi đọc.
-  const bare = boTuongPhan(css.replace(/\/\*[\s\S]*?\*\//g, ""));
+  // Khối tương phản cao và khối cho trình duyệt cũ (sinh-tuong-phan.mjs) dùng lại đúng các bộ chọn này: bỏ ra, không thì màu của chúng đè lên
+  // màu thường khi đọc.
+  const bare = boKhoiSinh(css.replace(/\/\*[\s\S]*?\*\//g, ""));
   const dk = `\\[data-dk=["']?${huong}["']?\\]`;
   const read = (sel) => {
     const found = [...bare.matchAll(new RegExp(`${sel}\\s*\\{([^}]*)\\}`, "g"))];

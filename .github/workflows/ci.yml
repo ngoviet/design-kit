@@ -31,11 +31,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # `npm ci` chạy luôn script prepare (tsup) ⇒ có dist/bin/design-kit.js.
+      # `npm ci` chạy luôn script prepare (tsup) ⇒ có dist/bin/design-kit.js. Việc này không cần gói của blocks/react (thử trên bản clone sạch 26/12/2026).
       - name: install
-        run: |
-          npm ci --no-audit --no-fund
-          cd blocks/react && npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: tsc, eslint
         run: |

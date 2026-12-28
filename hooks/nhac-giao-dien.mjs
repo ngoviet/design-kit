@@ -472,11 +472,16 @@ function covers(cmd, file, cwd, mod, img) {
   return runs.some((r) => opensUrl(r) || r.fed || names(r, file, cwd));
 }
 
-/** Tệp git thấy đã đổi hoặc mới (chưa theo dõi, không bị .gitignore), đường dẫn tuyệt đối. Không phải repo git ⇒ rỗng. */
+/**
+ * Tệp git thấy đã đổi hoặc mới (chưa theo dõi, không bị .gitignore), kể cả đã `git add` mà chưa commit; đường dẫn tuyệt đối. Không phải repo git ⇒
+ * rỗng. `ls-files --modified` chỉ so cây làm việc với index: `git add` xong là tệp biến khỏi danh sách.
+ */
 function gitChanged(cwd) {
-  const r = spawnSync("git", ["ls-files", "--modified", "--others", "--exclude-standard", "-z"], { cwd, encoding: "utf8", timeout: Math.min(5000, Math.max(1, Math.trunc(LIMIT_MS - performance.now()))), windowsHide: true });
-  if (r.status !== 0 || typeof r.stdout !== "string") return [];
-  return [...new Set(r.stdout.split("\0").filter(Boolean))].map((f) => resolve(cwd, f));
+  const list = (...args) => {
+    const r = spawnSync("git", [...args, "-z"], { cwd, encoding: "utf8", timeout: Math.min(5000, Math.max(1, Math.trunc(LIMIT_MS - performance.now()))), windowsHide: true });
+    return r.status === 0 && typeof r.stdout === "string" ? r.stdout.split("\0").filter(Boolean) : [];
+  };
+  return [...new Set([...list("ls-files", "--modified", "--others", "--exclude-standard"), ...list("diff", "--name-only", "--cached", "--relative", "--diff-filter=d")])].map((f) => resolve(cwd, f));
 }
 
 /** Lần gọi `a` đứng sau `b`: theo giờ (transcript của subagent là tệp riêng), cùng giờ hay thiếu giờ thì theo thứ tự dòng. */

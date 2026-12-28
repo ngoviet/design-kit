@@ -216,6 +216,14 @@ Bo góc: nút tròn hẳn, ô nhập 14px, thẻ nhỏ 16px, thẻ lớn và h�
 
 Khối mẫu đã qua cổng nằm ở `blocks/html/` (HTML/CSS thuần) và `blocks/react/` (React + shadcn/ui). Mỗi vùng dữ liệu có đủ bốn trạng thái: rỗng, đang tải, lỗi (kèm cách khắc phục), không có quyền.
 
+## Triết lý
+
+Một triết lý dẫn, một triết lý giữ thăng bằng (cách chọn: `reference/philosophies.md` của skill). Dưới đây là gợi ý của hướng này; mỗi dòng ghi thêm **phần tử nào
+trên trang mang nó**. Không phần tử nào mang thì xoá dòng đó, đừng để lời hứa suông.
+
+- Dẫn: **Calm** (lúc yên thì không mảng nào rực). Phần tử mang nó: …
+- Giữ thăng bằng: **Seamful** (thiết bị chưa xác nhận thì nói là chưa). Phần tử mang nó: …
+
 ## Dấu riêng
 
 Token giúp trang đúng, không giúp trang này khác trang kia. Trước khi dựng, điền một câu: **dấu riêng của sản phẩm này là …** (một cách bày số liệu, một

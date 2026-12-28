@@ -5,6 +5,7 @@ import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Browser } from "playwright-core";
 import { type FlagSpec, listFlag, parseCommandArgs } from "../args.js";
+import { AXE_TAGS } from "../axe.js";
 import { launchBrowser } from "../browser.js";
 import { fail } from "../errors.js";
 import { probePage, settleAnimations } from "../probe.js";
@@ -13,10 +14,9 @@ import { claudeVersion, collectDrawings, inspectMod, type RunResult } from "../m
 import { fmtRatio, loadThemes, TERM_BG } from "../mod/colors.js";
 import { CELL_PX, DESK, desktopDoc, desktopHtml, desktopSlot } from "../mod/desktop.js";
 import { ASK_COLUMNS, ASK_ROWS, engineRules, type Gate } from "../mod/rules.js";
-import { droppedSvgs, loadInk, rawColors, renderTerm, termContrast, termShotHtml, textCuts, where, type TermRender } from "../mod/terminal.js";
+import { droppedSvgs, loadInk, rawColors, renderTerm, termContrast, termShotHtml, textCuts, type TermRender } from "../mod/terminal.js";
 import { describeNode, hashTree, isBlank, textOf, walk, widthRanges, type Drawing, type DrawNode, type Scheme, type Surface } from "../mod/tree.js";
 
-const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 /** axe như `check`, kèm HTML của phần tử để cột where nói được chữ nào (bộ chọn của trang sinh ra không có nghĩa). */
 async function axeNodes(page: import("playwright-core").Page, axeSource: string): Promise<Array<{ id: string; impact: string; nodes: Array<{ html: string; msg: string }> }>> {
   await page.addScriptTag({ content: axeSource });
@@ -286,7 +286,7 @@ export async function checkModCommand(args: string[], rt: Runtime): Promise<Reco
         o.cols.add(g.columns);
         overflowAt.set(g.component, o);
       }
-      for (const c of textCuts(g.tree, r)) add("soft", "text-cut", "terminal", where(g.component, c.node), c.shown ? `shows "${c.shown}" of "${c.text}"` : `"${c.text}" is not shown`, `${g.columns}`);
+      for (const c of textCuts(g.tree, r)) add("soft", "text-cut", "terminal", describeNode(g.component, c.node), c.shown ? `shows "${c.shown}" of "${c.text}"` : `"${c.text}" is not shown`, `${g.columns}`);
       if (g.component === "AbovePrompt" && g.maxRows !== undefined && r.rows > g.maxRows) add("soft", "rows", "terminal", "AbovePrompt", `${r.rows} rows, the band shows ${g.maxRows} and scrolls the rest`, `${g.columns}`);
       if (g.component === "AskUserQuestion" && g.columns === ASK_COLUMNS && r.rows > ASK_ROWS.terminal) add("hard", "ask-rows", "terminal", "AskUserQuestion", `${r.rows} rows at ${ASK_COLUMNS} columns, the dialog takes at most ${ASK_ROWS.terminal}`, `${g.columns}`);
       for (const d of g.drawings) {

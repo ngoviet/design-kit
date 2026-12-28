@@ -1,10 +1,10 @@
 // Lời của cổng phải đúng với điều nó làm (22/12/2026): luật axe tự hỏng, trang bỏ lại trong thư mục con, mã của tệp thiếu, miễn trừ chép từ cột
 // page, trợ giúp, và những trang từng làm cổng treo hay trắng mà không nói vì sao.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { resultCell, settleGaps, statusGaps } from "../src/checks.js";
+import { CHECKS, resultCell, settleGaps, statusGaps } from "../src/checks.js";
 import { CHECK_HELP } from "../src/commands/check.js";
 import { findingId, inGap } from "../src/report.js";
 import { SWEEP_SIZES } from "../src/sizes.js";
@@ -38,6 +38,16 @@ describe("an axe rule that crashes", () => {
     const count = { due: 2, whole: 0, part: 0, rules: 1 };
     expect(resultCell(0, 0, count)).toBe("some rules not measured on 1 of 2 pages, ok where measured");
     expect(statusGaps([{ check: "axe", gate: "hard", gaps: count }])).toBe(" (not measured: some axe rules on 1)");
+  });
+});
+
+describe("the help", () => {
+  it("names every attribute that marks an exception (27/12/2026)", () => {
+    const src = join(__dirname, "..", "src");
+    const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts"));
+    const known = new Set(files.flatMap((f) => [...readFileSync(join(src, f), "utf8").matchAll(/data-[a-z-]+-ok/g)].map((m) => m[0])));
+    expect(known.size).toBeGreaterThan(15);
+    expect([...known].filter((a) => !CHECK_HELP.includes(a)).sort()).toEqual([]);
   });
 });
 
@@ -93,6 +103,8 @@ describe("check --help", () => {
     expect(CHECK_HELP).toMatch(/^ {2}--fields /m);
     expect(CHECK_HELP).toContain(`at ${SWEEP_SIZES.length} more sizes`);
     expect(CHECK_HELP).not.toContain("every size gets every check");
+    // Skill chỉ người đọc sang đây để biết từng dòng của bảng `checks` nghĩa là gì, nên không mã nào được thiếu.
+    expect(CHECKS.map(([id]) => id).filter((id) => !new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(CHECK_HELP))).toEqual([]);
   });
 });
 

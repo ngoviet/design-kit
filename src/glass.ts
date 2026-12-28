@@ -94,16 +94,22 @@ function collectGlass(): GlassBox[] {
     const top = (e: Element): boolean => e.matches(":popover-open, dialog:modal");
     for (let e: Element = el, a = up(el); a && !top(e); e = a, a = up(a)) if (filterOf(a) !== "none") nested = true;
     const texts: GlassText[] = [];
-    const tw = (root: Node): void => {
-      for (const n of Array.from(root.childNodes)) {
+    // Con theo cây phẳng: slot thì lấy nút được đưa vào nó, không có mới lấy nội dung dự phòng.
+    const kids = (e: Element): Node[] => {
+      const given = e instanceof HTMLSlotElement ? e.assignedNodes() : [];
+      return given.length ? given : Array.from((e.shadowRoot ?? e).childNodes);
+    };
+    const tw = (from: Element): void => {
+      for (const n of kids(from)) {
         if (n.nodeType === 1) {
           const e = n as Element;
-          if (filterOf(e) !== "none" || !seen(e)) continue;
-          tw(e.shadowRoot ?? e);
+          // Slot không có hộp nên `checkVisibility` trả false; chữ trong nó thì vẫn hiện.
+          if (filterOf(e) !== "none" || (e.tagName !== "SLOT" && !seen(e))) continue;
+          tw(e);
           continue;
         }
         if (n.nodeType !== 3 || !n.textContent?.trim() || texts.length >= 60) continue;
-        const p = (n.parentElement ?? (n.getRootNode() as ShadowRoot).host) as Element;
+        const p = from;
         const cs = getComputedStyle(p);
         const layers: Array<[number, number, number, number]> = [];
         let skip = false;
@@ -119,7 +125,7 @@ function collectGlass(): GlassBox[] {
         texts.push({ text: n.textContent.trim().replace(/\s+/g, " ").slice(0, 28), color: rgba(cs.color), layers, large: px >= 24 || (px >= 18.66 && Number(cs.fontWeight) >= 700) });
       }
     };
-    tw(el.shadowRoot ?? el);
+    tw(el);
     out.push({ where: name(el), filter, nested, onScreen: r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, texts });
   }
   return out;

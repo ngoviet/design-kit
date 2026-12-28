@@ -5,8 +5,95 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Design philosophies that decide something** (`skills/design-kit/reference/philosophies.md`): honest choice and error-proofing always, then one lead
+  and one counterweight per product out of Rams, Gestalt, Norman, Tufte, Cooper, Raskin, Calm, Seamful, Slow, Swiss, emptiness, the AI as an
+  accountable delegate, attention on loan, one ink first, and familiar frame with one signature. Each has decisions, a sign to look for in the
+  screenshot, what it harms, and how strong its evidence is; the kit's own numbers are marked. It also lists five beliefs the sources do not support.
+  Every DESIGN.md has a "Triết lý" section that suggests two and asks which element carries each.
+- Soft check `label-gap`: a label stacked above its field but as near to the field before it (`data-label-ok`).
+- Soft check `primary-count`: more than two different filled buttons in the first screen or an open dialog (`data-primary-ok`).
+- Soft check `consent-default`: consent, advertising or data sharing already switched on when the page opens (`data-consent-ok`).
+- Soft check `tv-engine` (`--profile tv`): colors that disappear in the browser of a 2023–2024 TV, which does not know `oklch()`, `color-mix()` or `lab()`
+  (`data-tv-ok`). It reads the page's stylesheets and color attributes as that browser would and compares each element with itself, so it needs no old
+  browser: fills, text, shapes, layers drawn with `::before`, field borders, focus rings. What gets lost to `image-set()`, gradients mixed `in oklab` and
+  nested rules counts too.
+- **New screens**: `--sweep` also measures a wide foldable (669x867, 951x585) and wall panels (960x480, 1024x600), `fold` the wide foldable held
+  sideways, `safe-inset` the `safe-area-max-inset-*` values. `reference/multi-screen.md` covers in-app browsers, wall panels, TV engines by model year,
+  headsets, glasses and HDR.
+- **An idle screen for panels that stay on** in `nha-minh`: with `?cho=5` the screen goes black after five minutes without a touch and shows a dim clock that
+  moves every minute, so an OLED panel keeps no trace of it. The first touch, key or mouse move only wakes it and never presses what lies under the finger.
+  An unlocked door, or a lock that does not answer, stands out in amber there. "Bật màn hình chờ" in the quick panel starts it by hand.
+- `node scripts/thu-tv.mjs` puts six blocks on a real TV: it prints an address in the home network, the TV's browser opens each block, and the answers given
+  with the remote ("Được", "Hỏng") land in `.design-kit/thu-tv.jsonl` with the browser's version and what it lacks.
+- `tokens/fonts/OFL.txt`: the license and copyright lines of the eight self-hosted font families.
+
+### Changed
+
+- **`check` opens a browser for every 4 pages measured at once.** One browser keeps one core busy, so more pages in it only wait. 111 pages on a
+  24-core machine: 165 s with `--jobs 12` in one browser, 121 s in three. The default is still 3 pages at once; `--jobs` takes 1 to 16.
+- **An installed Edge or Chrome puts pages together on the CPU** (`--disable-gpu-compositing`): every new tab used to set up its own path through the
+  graphics card. The same 111 pages with the same findings: 182–209 s instead of 229–256 s. Screenshots differ along the edges of curves and thin lines;
+  WebGL still uses the card. With both changes a run takes about 40% less time than 0.6.1 at its fastest (`--jobs 12` against
+  `--jobs 8`, same machine): 118 s against 206 s at noon, 165 s against 272 s on a slower night.
+- **The floor is Chromium 108, not 111** (2024 Samsung and LG TVs run 108). Tokens, themes, `doi-mau` output and blocks carry plain colors for
+  browsers without `oklch()`; on those the fills used to turn transparent. The React blocks still need 111, as Tailwind v4 does.
+- A step that timed out while pages were measured together is tried again alone before it counts as a failure; the same broken step on several pages is
+  tried again once.
+- `tro-chuyen` says in words that it is an AI (Law 134/2025/QH15); `gio-hang` shows tax and the delivery date before the order button (Law
+  122/2025/QH15). `nha-minh`: the pause button is outlined, so the filled button is the one to press.
+- `SKILL.md` is about 7% shorter: the list of checks is in `check --help`, which now names every one, with the attribute that marks an exception.
+
 ### Fixed
 
+- `check` survives a browser that closes or crashes: it opens a new one and measures the pages that were in it again, alone, also when that happens under the
+  last page of a run or in a later pass over a page. Only a page that takes the browser down every time fails. An error in the gate itself costs a page one
+  more try instead of the verdict.
+- **`check` always ends.** A page caught in a script that never ends, a browser killed while it opens a page, or an Impeccable engine that got stuck used to
+  leave the run waiting forever with nothing printed. A page that gives no answer for 60 s is now closed and fails `render` ("the page gave no answer"), after a
+  second try alone when other pages were measured beside it; those keep their results. The engine gets stuck about once in 65 runs, right after it opens its
+  browser: it is stopped after 30 s and asked again, up to three times, and its browser and 20 MB profile go with it.
+- Ctrl+C, `kill` and a closed terminal end `check` within seconds (exit 130, 143, 129) and close every browser, the engine's too. `kill` used to go on for half a minute
+  and call every page failed; Ctrl+C could leave the engine's browser running.
+- A state that ends by itself (a toast, a confirm that expires) is held while it is measured: timers of a second or more still pending when the steps are
+  done are dropped. On a busy machine `nha-minh #xin-mo-khoa` failed contrast in the middle of its own six-second cancel, and a toast that had
+  already gone read "ok". One load still lets the timers run for up to 3 s: what they throw is a hard `errors`, and a note names the state when the page
+  went on to a view nobody measured ("sending…", then "sent", or a QR code), with the `wait` that reaches it, or opened another page.
+- `lang` no longer fails a French or Portuguese page, nor an English one with a few Vietnamese addresses, as "Vietnamese text". It looks for letters only
+  Vietnamese has, in the accented texts and in the lowercase words. Prices ("199.000đ"), code and lines made of names ("iPhone 17 Pro Max") do not count, a
+  label repeated under every product counts once, and text typed with combining marks is read as it looks.
+- `focus`: a button that fills a card or the screen is not covered by the text on its middle, as long as its ring shows on all four sides.
+- `text-covered` sees a box outside a web component that covers text inside it, and leaves out text that its own scroll box has scrolled out of view.
+- `contrast-px` also measures text under a see-through link or button that covers a whole card or screen. `axe` leaves such text open, so near-black text on
+  black used to pass.
+- `lcp` no longer counts the gate's own picture of the page: on a long page that picture draws text far below the first screen for the first time, and a
+  page that was ready after 0.1 s read 10.5 s.
+- The fonts Windows 11 and macOS ship (Bahnschrift, Hoefler Text, DIN…) are no longer reported as web fonts that did not load.
+- A headline inside an open dialog that fills the screen no longer fails `text-occlusion` (hard) for the card hidden below the dialog.
+- `virtual-keyboard`, `glass`: fields and text inside shadow roots and slots are measured. `tv-nav` says so when a page has more than 60 controls.
+- `tv-nav` puts a set of tabs back after trying its arrow keys: everything below the tabs used to be reported as out of reach. `tv-safe` and `safe-inset`
+  leave out text cut off by its own box, such as a caption for screen readers.
+- Blocks with `data-dk-xa`: the side bar of `thanh-ben` and the contents list of `bai-viet` stay out of the 5% a TV may crop, Right reaches the chart of
+  `thanh-ben`, and Arrow Down on a row's menu button in `thuc-don` goes to the next row instead of opening the menu.
+- **`--sweep` is no longer dropped on a page that shows the time** or scrolls a box to its newest item. The gate compares the resized page with a fresh
+  load; the minute had changed between the two, or the box stood elsewhere, so it called the layout different and skipped the in-between sizes. Every width
+  is still measured on a fresh load then, and the in-between sizes on a page of their own: the page width first, before anything scrolls, then the checks that
+  scroll. When scrolling changes the page, a note says which checks were not measured there. `thanh-ben` had lost its sweep on every run.
+- A button half under the field of a stuck bar no longer fails `axe` `target-size` (hard): scrolling clears it. One that stays covered wherever a person
+  can scroll still fails.
+- **Blocks on a wide foldable held like a book**: `trinh-tu` puts the steps on one half and the current step on the other, `bieu-do` gives each half a column
+  of cards. Twenty controls used to sit on the crease. The chart of `thanh-ben` stays at the newest hour when the phone turns or the window is dragged to
+  another size, and `nha-minh` lets its top bar go on screens up to 512 px high.
+- `kinh` with a color theme, more contrast and the reduce-transparency switch: menus keep the strong border. It was as faint as 1.4:1.
+- `gio-hang` with `data-dk-xa` and the reader's text at 200%: the total moves below the items. It used to cover their names, squeezed to 0 px.
+- `image-density`: an address with a comma in `srcset`; a state limited to widths other than the default ones; backgrounds at `100%` and the poster of a
+  video. A `fixed` background is measured against the screen it fills, a turned photo by its own sides. Each file is read once, six at a time, and a note says
+  how many did not answer within 3 s or came after the eightieth instead of leaving them out in silence.
+- `check-image`: an icon too small to be measured gets no score for thin strokes instead of a full one.
+- `--query "?a=b"`, copied from an address bar, opens the same page as `a=b`.
+- The cache no longer hands out screenshots that another run has written over. `inline --ra` into another folder rebases icon, manifest and preload links.
+- An Impeccable engine that cannot be started is reported as such instead of ending the run. The stop hook also counts pages already staged with `git add`.
 - `check` no longer dies on a page that is both very wide and very tall (one unwrapped line of 6,000 characters on a 24,000 px page). The full-page
   screenshot passed 2 GiB, the browser stopped, and the run ended with `code: UNKNOWN` and no results; the page now gets its hard `overflow`.
   A screenshot stops at 16,384 px a side, past which Chromium repeats the picture, and the overflowing part is cut at 67 megapixels, never narrower

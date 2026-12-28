@@ -5,7 +5,7 @@ export default defineConfig({
   entry: { "bin/design-kit": "src/bin.ts" },
   format: ["esm"],
   platform: "node",
-  target: "node20",
+  target: "node22",
   splitting: true,
   clean: true,
   sourcemap: false,

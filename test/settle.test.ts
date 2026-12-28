@@ -48,6 +48,16 @@ describe("watchNetwork: wait for the network to go quiet instead of a fixed paus
     await sleep(0);
   });
 
+  it("a page that closes with a request in flight leaves nothing to wait for (27/12/2026)", async () => {
+    const page = new EventEmitter();
+    const net = watchNetwork(page);
+    page.emit("request", { url: "trang-moi" });
+    setTimeout(() => page.emit("close", page), 60);
+    const r = await net.quiet(40, 2000);
+    expect(r.capped).toBe(false);
+    expect(r.waited).toBeLessThan(1000);
+  });
+
   it("waits the full cap for a stream once: the next load gives the same address two seconds", async () => {
     const req = (n: number) => ({ n, url: () => `http://127.0.0.1:1/luong?lan=${n}` });
     const load = async (n: number): Promise<{ waited: number; capped: boolean }> => {

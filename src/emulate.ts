@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
+import { loadAxe } from "./axe.js";
 import { installKeyLib, type KeyLib } from "./keyboard.js";
-import { probeVisible, settleAnimations } from "./probe.js";
+import { probeVisible, settleAnimations, stopVitals } from "./probe.js";
 import { twoFrames } from "./settle.js";
 import type { ActionWatch } from "./steps.js";
 
@@ -112,7 +113,7 @@ interface AxeNode {
  * thường: color-contrast-enhanced cho qua chữ dưới 4,5:1 vì coi đó là việc của color-contrast (đo trên axe 4.14, 24/11/2026).
  */
 async function enhanced(page: Page, axeSource: string): Promise<AxeNode[]> {
-  if (!(await page.evaluate(() => "axe" in window))) await page.evaluate(axeSource);
+  await loadAxe(page, axeSource);
   return page.evaluate(async () => {
     interface Data {
       contrastRatio?: number;
@@ -144,6 +145,7 @@ const CONTRAST_CAP = 4;
 export async function contrastMorePass(page: Page, axeSource: string): Promise<EmulateFinding[]> {
   const before = new Map(await page.evaluate(contrastMedia));
   if (!before.size) return [];
+  await page.evaluate(stopVitals);
   try {
     await page.emulateMedia({ contrast: "more" });
     await settleMode(page);

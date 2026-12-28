@@ -61,4 +61,4 @@ chuẩn readme-axi. Quyết định và lý do chi tiết: [`quyet-dinh.md`](quy
 
 - Repo lên GitHub (`ngoviet/design-kit`), PR #1 qua no-mistakes và Woodpecker CI, đã gộp.
 - Chuyển public, Woodpecker tắt, CI chuyển sang GitHub Actions, README viết lại theo readme-axi, phát hành 0.2.0.
-- Báo lỗi shadow DOM cho Impeccable: vẫn chờ chủ tự chạy lệnh trong `docs/bao-loi-impeccable-shadow-dom.md`.
+- Báo lỗi shadow DOM cho Impeccable: pbakaus/impeccable#1360, engine sửa từ 0.1.35.

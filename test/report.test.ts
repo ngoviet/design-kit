@@ -350,7 +350,7 @@ describe("in the page", () => {
   it("draws boxes and numbers below the fold, changes no layout, catches no clicks, and clears without a trace", async () => {
     await withPage(390, async (p) => {
       await p.setContent(PAGE);
-      const before = await p.evaluate(probeFingerprint);
+      const before = await p.evaluate(probeFingerprint, true);
       const html = await p.evaluate(() => document.documentElement.outerHTML);
       const size = (): Promise<number[]> => p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
       const s0 = await size();
@@ -359,8 +359,8 @@ describe("in the page", () => {
       const n = await p.evaluate(drawMarks, [{ n: 1, ...a!, hard: true }, { n: 2, ...b! }, { n: 3, x: 380, y: 10, w: 40, h: 4000 }, { n: 4, x: 0, y: 9000, w: 900, h: 20 }]);
       expect(n).toBe(4);
       expect(await size()).toEqual(s0);
-      const during = (await p.evaluate(probeFingerprint)).lines;
-      for (const l of before.lines) expect(during).toContain(l);
+      const during = (await p.evaluate(probeFingerprint, true)).lines;
+      for (const l of before.lines!) expect(during).toContain(l);
       expect(await pixel(p, a!.x - 2 < 0 ? 0 : a!.x - 2, a!.y + 10)).toEqual(HARD);
       expect(await pixel(p, b!.x + 60, b!.y + b!.h + 2)).toEqual(SOFT);
       // Khung vượt mép phải được kẹp vào trang, nên vẫn thấy đủ bốn cạnh.

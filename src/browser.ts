@@ -7,6 +7,8 @@ import { fail } from "./errors.js";
 
 /** Ưu tiên trình duyệt có sẵn trên máy (Playwright Python từng lệch phiên bản Chromium); Chromium của Playwright chỉ là đường lùi. */
 const CHANNELS = ["msedge", "chrome"] as const;
+/** Kênh không có trên máy, chỉ hỏi một lần: mỗi lần hỏi, Playwright để lại hai thư mục rỗng trong thư mục tạm, mà cổng mở nhiều trình duyệt. */
+const absent = new Set<string>();
 
 /**
  * Cách mở Chromium của Playwright (đường lùi). Mặc định `chromium.launch()` chạy headless shell, mà headless shell nắn chữ
@@ -19,7 +21,48 @@ const CHANNELS = ["msedge", "chrome"] as const;
  */
 export const FALLBACK_LAUNCH = { args: ["--font-render-hinting=none"] };
 
+/**
+ * Cách mở trình duyệt có sẵn trên máy: ghép hình trang bằng CPU. Mỗi tab mới bắt trình duyệt dựng lại đường ghép hình trên card
+ * đồ hoạ, mà cổng mở hàng nghìn tab ngắn. Đo 27/12/2026 (Edge 159, card Intel liền chip): mở một tab 171–189 ms còn 116 ms, cổng
+ * 111 trang hướng Đêm 229 và 256 s còn 182, 185, 209 s, cùng phát hiện. Hình chỉ khác ở viền răng cưa. `--disable-gpu` thì chậm
+ * hơn (265 s) và mất card cho WebGL. Lý do: docs/quyet-dinh.md (27/12/2026).
+ */
+export const INSTALLED_LAUNCH = { args: ["--disable-gpu-compositing"] };
+
 export type Engine = "chromium" | "webkit";
+
+/** Tín hiệu bảo dừng, và mã thoát theo lệ của shell (128 cộng số hiệu). Cổng tự nghe, không để Playwright nghe: xem `stop`. */
+const STOPS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 } as const;
+const OWN_STOPS = { handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false };
+/** Đợi ngần này cho các trình duyệt tự đóng, để chúng kịp xoá hồ sơ trong thư mục tạm. Quá hạn thì Playwright giết chúng lúc cổng thoát. */
+const STOP_MS = 5_000;
+/** Các lần mở trình duyệt chưa đóng, kể cả cái đang mở dở. */
+const opened = new Set<Promise<{ browser: Browser; via: string }>>();
+/** undefined: chưa nghe tín hiệu nào; true: đã được bảo dừng. */
+let stopping: boolean | undefined;
+
+/**
+ * Ctrl+C, `kill`, đóng cửa sổ dòng lệnh. Playwright gặp SIGTERM, SIGHUP thì chỉ đóng trình duyệt chứ không thoát, mà cổng thấy trình duyệt tắt thì mở cái khác
+ * đo lại: `kill` từng không dừng được cổng (28/12/2026).
+ */
+function stop(code: number): void {
+  if (stopping) process.exit(code); // bảo lần nữa: thôi đợi
+  stopping = true;
+  const closed = [...opened].map((o) => o.then(({ browser }) => browser.close()).catch(() => undefined));
+  void Promise.race([Promise.all(closed), new Promise((ok) => setTimeout(ok, STOP_MS))]).then(() => process.exit(code));
+}
+
+/** Mở một trình duyệt. Mọi lệnh đều mở qua đây, để lúc được bảo dừng thì đóng đủ và không mở thêm cái nào. */
+export async function launchBrowser(env: Record<string, string | undefined>, engine: Engine = "chromium", args: string[] = []): Promise<{ browser: Browser; via: string }> {
+  if (stopping) return new Promise(() => undefined);
+  if (stopping === undefined) for (const [name, code] of Object.entries(STOPS)) process.on(name as NodeJS.Signals, () => stop(code));
+  stopping = false;
+  const o = start(env, engine, args);
+  opened.add(o);
+  const gone = (): void => void opened.delete(o);
+  void o.then(({ browser }) => browser.on("disconnected", gone), gone);
+  return o;
+}
 
 /**
  * `webkit` (tuỳ chọn, chủ duyệt 24/11/2026): bản WebKit của Playwright, gần Safari hơn Chromium nhưng trên Windows không phải
@@ -28,13 +71,13 @@ export type Engine = "chromium" | "webkit";
 /**
  * `args`: cờ dòng lệnh thêm cho Chromium (hồ sơ TV: không con trỏ, đi bằng phím mũi tên). WebKit bỏ qua.
  */
-export async function launchBrowser(env: Record<string, string | undefined>, engine: Engine = "chromium", args: string[] = []): Promise<{ browser: Browser; via: string }> {
+async function start(env: Record<string, string | undefined>, engine: Engine, args: string[]): Promise<{ browser: Browser; via: string }> {
   // Playwright đợi `document.fonts.ready` trước mỗi ảnh chụp, không có hạn: cổng đã tự đợi font (src/settle.ts), và font treo thì ảnh cũng treo.
   process.env["PW_TEST_SCREENSHOT_NO_FONTS_READY"] ??= "1";
   const { chromium, webkit } = await import("playwright-core");
   if (engine === "webkit") {
     try {
-      return { browser: await webkit.launch(), via: "webkit (playwright)" };
+      return { browser: await webkit.launch(OWN_STOPS), via: "webkit (playwright)" };
     } catch (e) {
       fail(`webkit did not start: ${(e as Error).message.split("\n")[0]}`, "BROWSER_MISSING", ["Run `npx playwright install webkit` once (about 100 MB), or drop --engine webkit"]);
     }
@@ -42,20 +85,22 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
   const exe = env["DK_BROWSER"];
   if (exe) {
     if (!existsSync(exe)) fail(`DK_BROWSER does not exist: ${exe}`, "BROWSER_MISSING", ["Unset DK_BROWSER or point it at chrome.exe / msedge.exe"]);
-    return { browser: await chromium.launch({ executablePath: exe, args }), via: exe };
+    return { browser: await chromium.launch({ ...OWN_STOPS, executablePath: exe, args: [...INSTALLED_LAUNCH.args, ...args] }), via: exe };
   }
   const errors: string[] = [];
-  for (const channel of CHANNELS) {
+  for (const channel of CHANNELS.filter((c) => !absent.has(c))) {
     try {
-      return { browser: await chromium.launch({ channel, args }), via: channel };
+      return { browser: await chromium.launch({ ...OWN_STOPS, channel, args: [...INSTALLED_LAUNCH.args, ...args] }), via: channel };
     } catch (e) {
-      errors.push(`${channel}: ${(e as Error).message.split("\n")[0]}`);
+      const why = (e as Error).message.split("\n")[0]!;
+      if (/ is not (?:found|supported)/.test(why)) absent.add(channel);
+      errors.push(`${channel}: ${why}`);
     }
   }
   // Đường lùi cho máy không có Edge/Chrome (container Linux của CI, máy chủ): Chromium do Playwright tải,
   // đúng phiên bản playwright-core (image mcr.microsoft.com/playwright đã có sẵn).
   try {
-    return { browser: await chromium.launch({ ...FALLBACK_LAUNCH, args: [...FALLBACK_LAUNCH.args, ...args] }), via: "chromium (playwright)" };
+    return { browser: await chromium.launch({ ...OWN_STOPS, ...FALLBACK_LAUNCH, args: [...FALLBACK_LAUNCH.args, ...args] }), via: "chromium (playwright)" };
   } catch (e) {
     errors.push(`chromium: ${(e as Error).message.split("\n")[0]}`);
   }
@@ -64,17 +109,75 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
   ]);
 }
 
+interface Lazy {
+  get: () => Promise<Browser>;
+  close: () => Promise<void>;
+}
+
 /**
- * Trình duyệt chỉ mở khi có người xin ngữ cảnh đầu tiên: trình duyệt TV từng mở (khoảng nửa giây, sáu tới mười tiến trình) cả khi mọi trang
- * lấy từ bộ đệm. Đưa ra như một Browser mà chỉ có `newContext`, thứ duy nhất `withPage` dùng.
+ * Trình duyệt mở khi có người xin; `first`: cái đã mở sẵn. Nó sập giữa lượt thì lần xin sau mở cái mới: đưa cái đã chết ra nữa là mọi trang
+ * còn lại trong hàng hỏng theo.
  */
-export function lazyBrowser(start: () => Promise<Browser>): { browser: Browser; close: () => Promise<void> } {
-  let started: Promise<Browser> | undefined;
-  const get = (): Promise<Browser> => (started ??= start());
+function onDemand(start: () => Promise<Browser>, first?: Browser): Lazy {
+  let started = first && Promise.resolve(first);
   return {
-    browser: { newContext: async (o?: BrowserContextOptions) => (await get()).newContext(o) } as Pick<Browser, "newContext"> as Browser,
+    get: async () => {
+      const now = (started ??= start());
+      const b = await now.catch((e: unknown) => {
+        // Mở hỏng (máy đang hết bộ nhớ): lần xin sau thử lại, đừng giữ mãi lỗi này.
+        if (started === now) started = undefined;
+        throw e;
+      });
+      if (b.isConnected()) return b;
+      // Bốn luồng cùng thấy cái chết: chỉ luồng đầu mở lại, ba luồng kia dùng chung.
+      if (started === now) started = start();
+      return (started ??= start());
+    },
     // Mở hỏng thì lỗi đã nằm ở phép đo xin nó: không còn gì để đóng.
     close: async () => void (await started?.then((b) => b.close(), () => undefined)),
+  };
+}
+
+/** Browser chỉ có ba hàm mà cổng dùng. `isConnected`: mọi trình duyệt mà tay cầm này đã mở trang trong đó đều còn sống; `close` tắt đúng những cái đó. */
+function handle(get: Lazy["get"]): Browser {
+  const used = new Set<Browser>();
+  return {
+    newContext: async (o?: BrowserContextOptions) => {
+      const b = await get();
+      used.add(b);
+      return b.newContext(o);
+    },
+    isConnected: () => [...used].every((b) => b.isConnected()),
+    close: async () => void (await Promise.all([...used].map((b) => b.close()))),
+  } as Pick<Browser, "newContext" | "isConnected" | "close"> as Browser;
+}
+
+/**
+ * Trình duyệt chỉ mở khi có người xin ngữ cảnh đầu tiên: trình duyệt TV từng mở (khoảng nửa giây, sáu tới mười tiến trình) cả khi mọi trang
+ * lấy từ bộ đệm.
+ */
+export function lazyBrowser(start: () => Promise<Browser>): { browser: Browser; close: () => Promise<void> } {
+  const b = onDemand(start);
+  return { browser: handle(b.get), close: b.close };
+}
+
+/**
+ * Số trang đo cùng lúc trong một trình duyệt. Tiến trình chính của Edge chỉ dùng được một nhân: 6 trang đã gần kín, 12 trang thì kín (108%) mà
+ * máy 24 nhân vẫn rảnh. Đo ngày 26/12/2026, xem docs/quyet-dinh.md.
+ */
+export const PAGES_PER_BROWSER = 4;
+
+/**
+ * Trình duyệt cho từng luồng việc: bốn luồng đầu dùng `main`, mỗi bốn luồng sau thêm một trình duyệt, chỉ mở khi luồng đó có việc phải đo.
+ * Trình duyệt thêm không mở được (máy hết bộ nhớ) thì dùng cái đầu: chậm hơn, chứ không phải lỗi của trang. Mỗi lần gọi `of` là một tay cầm
+ * mới: đo xong một trang mà nó báo mất kết nối thì trình duyệt đã sập trong lúc đo trang đó.
+ */
+export function browserPool(main: Browser, workers: number, start: () => Promise<Browser>): { of: (worker: number) => Browser; close: () => Promise<void> } {
+  const first = onDemand(start, main);
+  const all = [first, ...Array.from({ length: Math.ceil(workers / PAGES_PER_BROWSER) - 1 }, () => onDemand(() => start().catch(() => first.get())))];
+  return {
+    of: (worker) => handle((all[Math.floor(worker / PAGES_PER_BROWSER)] ?? first).get),
+    close: async () => void (await Promise.all(all.map((b) => b.close()))),
   };
 }
 

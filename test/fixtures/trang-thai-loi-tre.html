@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hồ sơ</title>
+<style>
+  body { margin: 0; font: 1rem/1.6 system-ui; color: #111; background: #fff; }
+  main { max-width: 40rem; margin: 0 auto; padding: 1.5rem; }
+  @keyframes hien { from { opacity: 0; } }
+  #hop button { animation: hien 0.3s 0.8s both; }
+  button { display: block; margin: 0 0 0.5rem; font: inherit; min-height: 44px; padding: 0 1rem; border: 1px solid #555; border-radius: 6px; background: #fff; color: #111; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hồ sơ của bạn</h1>
+  <button id="luu" type="button">Lưu thay đổi</button>
+  <button id="gui" type="button">Gửi hồ sơ</button>
+  <button id="ma" type="button">Gửi mã</button>
+  <button id="noi" type="button">Xoá hồ sơ</button>
+  <button id="hoi-loi" type="button">Kiểm lại</button>
+  <button id="qr" type="button">Hiện mã QR</button>
+  <button id="giam" type="button">Mở quà</button>
+  <button id="hoi" type="button">Chờ duyệt</button>
+  <button id="nhan" type="button">Chép đường dẫn</button>
+  <button id="anh" type="button">Xem ảnh xưởng</button>
+  <button id="di" type="button">Về trang chủ</button>
+  <button id="tai" type="button">Tải lại</button>
+  <button id="mo-hop" type="button">Xem điều khoản</button>
+  <p id="cau" role="status"></p>
+  <p>Bây giờ là <time id="gio">08:00:00</time></p>
+  <p id="meo"></p>
+  <p id="cham">Đang nhận hồ sơ mới</p>
+  <p>Đã nhận <span id="so">970</span> hồ sơ</p>
+</main>
+<script>
+  // Hai giây sau khi bấm, mã đi tìm một phần tử không có: người dùng đứng ở "Đang lưu" mãi.
+  document.getElementById("luu").addEventListener("click", () => {
+    document.getElementById("cau").textContent = "Đang lưu, chờ một chút.";
+    setTimeout(() => { document.getElementById("ket-qua").textContent = "Đã lưu."; }, 2000);
+  });
+  // Màn người dùng thật sự nhận chỉ tới sau 2,4 giây; tệp steps thiếu bước wait thì nó không được đo. Ngay sau khi bấm máy bận một lúc rồi mới đặt
+  // một hẹn giờ lặp: số wait gợi ý phải đếm từ lúc bấm, không từ hẹn giờ mới nhất.
+  document.getElementById("gui").addEventListener("click", () => {
+    document.getElementById("cau").textContent = "Đang gửi, chờ một chút.";
+    setTimeout(() => { document.getElementById("cau").textContent = "Đã nhận hồ sơ số 1024."; }, 2400);
+    setTimeout(() => { const t = performance.now(); while (performance.now() - t < 700); setInterval(() => {}, 1000); }, 50);
+  });
+  // Đếm ngược mỗi giây: vẫn là một màn, không có màn nào bị bỏ sót.
+  document.getElementById("ma").addEventListener("click", () => {
+    let con = 60;
+    const dem = () => { con -= 1; document.getElementById("cau").textContent = `Gửi lại mã sau ${con} giây.`; setTimeout(dem, 1000); };
+    dem();
+  });
+  const cau = document.getElementById("cau");
+  // Hẹn giờ ngắn rồi mới tới cái dài ném lỗi.
+  document.getElementById("noi").addEventListener("click", () => {
+    cau.textContent = "Đang xoá.";
+    setTimeout(() => { setTimeout(() => { document.getElementById("ket-qua").textContent = "Đã xoá."; }, 1000); }, 950);
+  });
+  // Hỏi lại máy chủ mỗi giây, và đọc câu trả lời sai chỗ.
+  document.getElementById("hoi-loi").addEventListener("click", () => {
+    cau.textContent = "Đang kiểm lại.";
+    setInterval(() => { cau.textContent = undefined.trangThai; }, 1000);
+  });
+  // Mã hiện ra thay cho hai nút, không thêm chữ nào.
+  document.getElementById("qr").addEventListener("click", () => {
+    cau.textContent = "Đưa mã này cho người bán.";
+    setTimeout(() => { for (const id of ["nhan", "anh"]) document.getElementById(id).remove(); cau.insertAdjacentHTML("afterend", '<svg width="160" height="160" viewBox="0 0 4 4" role="img" aria-label="Mã QR"><path d="M0 0h2v2H0zM3 3h1v1H3z"/></svg>'); }, 1800);
+  });
+  // Máy giảm chuyển động thì bỏ luôn quãng chờ của hiệu ứng.
+  document.getElementById("giam").addEventListener("click", () => {
+    cau.textContent = "Hộp quà đang mở.";
+    setTimeout(() => { cau.textContent = "Bạn nhận một vé xem phim."; }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2300);
+  });
+  document.getElementById("hoi").addEventListener("click", () => {
+    cau.textContent = "Đang chờ người duyệt.";
+    // Lần hỏi thứ hai mới có câu trả lời.
+    let lan = 0;
+    const hoi = setInterval(() => { if (++lan === 2) { cau.textContent = "Hồ sơ đã được duyệt."; clearInterval(hoi); } }, 1000);
+  });
+  // Lời báo tự ẩn, nhãn nút trở lại như trước khi bấm: trang chỉ trở về màn cũ.
+  const nhan = document.getElementById("nhan");
+  nhan.addEventListener("click", () => {
+    cau.textContent = "Dán vào tin nhắn để gửi.";
+    nhan.textContent = "Đã chép";
+    setTimeout(() => { cau.textContent = ""; nhan.textContent = "Chép đường dẫn"; }, 1500);
+  });
+  // Băng ảnh tự chạy có nút dừng; máy giảm chuyển động thì không có cả hai.
+  document.getElementById("anh").addEventListener("click", () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cau.insertAdjacentHTML("afterend", '<button type="button">Tạm dừng</button>');
+    setInterval(() => {}, 2000);
+  });
+  document.getElementById("di").addEventListener("click", () => {
+    cau.textContent = "Đang đưa bạn về trang chủ.";
+    setTimeout(() => { location.search = "?ve"; }, 2600);
+  });
+  // Câu trả lời của chính thao tác, tới trong lúc cổng đợi trang yên: lượt chính đã đo nó.
+  document.getElementById("tai").addEventListener("click", () => { setTimeout(() => { cau.textContent = "Hồ sơ mới nhất đây."; }, 120); });
+  // Mỗi lần nạp một câu khác: khác lượt chính mà không phải do hẹn giờ.
+  document.getElementById("meo").textContent = "Mẹo: " + Array.from({ length: 8 }, () => "abcdeghiklmnop"[Math.floor(Math.random() * 14)]).join("");
+  // Hộp hiện dần: nút của nó chưa thấy ngay sau khi bấm, mà không phải do hẹn giờ.
+  document.getElementById("mo-hop").addEventListener("click", () => { cau.insertAdjacentHTML("afterend", '<div id="hop"><button type="button">Đóng</button></div>'); });
+  // Dấu chấm chạy, và một con số vượt qua hàng nghìn (999 rồi 1.000).
+  let cham = 0, so = 970;
+  setInterval(() => { document.getElementById("cham").textContent = "Đang nhận hồ sơ mới" + ".".repeat(++cham % 4); }, 300);
+  setInterval(() => { document.getElementById("so").textContent = (++so).toLocaleString("vi-VN"); }, 100);
+  // Đồng hồ của trang chạy ở mọi trạng thái, chỉ đổi con số.
+  setInterval(() => { document.getElementById("gio").textContent = new Date().toTimeString().slice(0, 8); }, 1000);
+</script>
+</body>
+</html>

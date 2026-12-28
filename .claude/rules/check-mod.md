@@ -21,6 +21,6 @@ Bản đồ `src/mod/`: `docs/cau-truc.md`.
   - `document.getAnimations()` của Chromium không trả hoạt ảnh trong shadow root: gọi `getAnimations()` của từng shadow root (`probeMotionDeep`).
   - Mỗi cây desktop một trang thì agents-panel mất 6,5 phút (768 trang, mỗi trang một lần axe). Gộp theo lô component × bề rộng × chế độ màu: 33 giây.
   - Ink: một hộp `flexShrink: 0` đứng một mình thì chữ xuống dòng chứ không tràn; tràn khi nhiều phần cố định cộng lại quá số cột.
-  - Ink 7 và 8 cần Node 22, nên giữ ink 6.x (engines `node >=20`). chalk đọc `FORCE_COLOR` lúc import: đặt trước khi import động ink, không thì không có mã màu.
+  - Giữ ink 6.x: chưa thử bản 7, 8 (cần Node 22, `engines` của kit đã đủ). chalk đọc `FORCE_COLOR` lúc import: đặt trước khi import động ink, không thì không có mã màu.
   - Icon SVG (≤ 32px): app vẽ Svg không tương tác thành ảnh; trang đo cũng vẽ thành `<img>`, nên chữ "$" trong đồng xu không bị tính là chữ nhỏ.
   - colorjs.io APCA: màu gọi hàm là nền (`bg.contrast(fg, "APCA")`).

@@ -13,7 +13,8 @@ design-kit gives the numbers, the tokens, the gated blocks and the gate.
 
 ## Rules (they come first so they survive a long session)
 
-1. Before markup: pick a direction (§1) and write a task map (§2b).
+1. Before markup: pick a direction (§1), one lead philosophy with one counterweight (`reference/philosophies.md`: what to leave
+   out, show and ask), and write a task map (§2b).
 2. Build from the closest gated block (§2). Tokens only: no raw hex, no font outside DESIGN.md.
 3. Every fact you filled in yourself gets `data-assumed` (§2c).
 4. Run `design-kit check <page|folder|url> --strict` (§3). **hard** = not done. **soft** = fix, or write the reason
@@ -49,7 +50,7 @@ every page look like the last one.
 - The project has a `DESIGN.md` → follow it; the kit's thresholds still apply. Ask only when the surface fits two
   directions.
 - No `DESIGN.md` → copy `design/<x>/DESIGN.md` to the project root and `tokens/fonts.css`, `tokens/core.css`,
-  `tokens/<x>.css` next to the styles; `<html lang="vi" data-dk="<x>">` and
+  `tokens/<x>.css` and `blocks/html/_base.css` (the role classes above) next to the styles; `<html lang="vi" data-dk="<x>">` and
   `<meta name="viewport" content="width=device-width, initial-scale=1">`, then `<meta name="text-scale" content="scale">`
   (the phone's text size reaches `rem`; never set the font-size of `html`/`:root` yourself).
 - Home network, Home Assistant card, offline: `tokens/fonts-local.css` **and** `tokens/fonts/` (self-hosted, ~610 KB for all six directions; a page loads only its own)
@@ -58,7 +59,7 @@ every page look like the last one.
   `design-kit inline <page.html>`.
 - Text in the accent color uses `--accent-text`; fills use `--accent` with `--on-accent` text.
 
-**The owner's new apps ship several themes for people to pick** (`tokens/themes.css`, block `chon-mau`; `sinh-themes.mjs --chi`
+**New apps ship several themes for people to pick** (`tokens/themes.css`, block `chon-mau`; `sinh-themes.mjs --chi`
 writes only the ones you want). Shared helpers beside the blocks: `_base.css`, `_lui.js` (fallbacks for older browsers),
 `dinh-dang.js` (Vietnamese dates, numbers, money, accent-free search).
 **Color comes from the brand, not the surface type.** The direction gives structure; the hue must fit the domain. A
@@ -94,7 +95,7 @@ file, check hand edits with `design-kit kiem-mau ./dem.css --huong dem`. Status 
 | `gio-hang` | cart and checkout without an account: total with shipping, out of stock, price change, payment error keeps the data |
 | `bieu-do` | line and bar charts with a table view: loading, empty, gap and stale states, arrow-key and touch reading |
 | `bai-hoc` | listening lesson: karaoke subtitles, phonetics and sound per word, one retry with a hint, a still end screen |
-| `nha-minh` | smart home panel over a drawn landscape: glass bars, devices on/off/waiting/failed/offline, two-press unlock |
+| `nha-minh` | smart home panel over a drawn landscape: glass bars, devices on/off/waiting/failed/offline, two-press unlock, idle screen for the wall (`?cho=5`) |
 
 Every data region needs all four states from `trang-thai`. **Dashboards keep the glance:** list what the user must see
 without scrolling (today's numbers, what needs action now) and put it in the first screen at 1280 px, beside or above
@@ -148,7 +149,7 @@ then remove the attribute. Never invent a number to make a section "look specifi
 
 **The `copy` check (soft)** flags text that reads as unedited AI output: stock phrases, template openers, chatbot
 residue ("Chắc chắn rồi!"), placeholders, markdown shown as text, a stat row under the hero, headings in fragments, a
-bare "Xem thêm" (lists in `data/copy-tells.json`). Rewrite with the user's real details (skill `viet-tu-nhien`), or
+bare "Xem thêm" (lists in `data/copy-tells.json`). Rewrite with the user's real details, or
 mark deliberate wording with `data-copy-ok="<reason>"` and say so.
 
 ## 3. Gate: measure, fix, show
@@ -157,24 +158,17 @@ mark deliberate wording with `data-copy-ok="<reason>"` and say so.
 design-kit check <file.html|folder|http://localhost:port> --strict
 ```
 
-- Renders 320/390/1280 px × light/dark through a local http server (so `../tokens` resolve); every width gets the
-  layout, text and contrast checks, the slower ones run at one or two widths. axe-core (WCAG 2.2 AA), the shadow-DOM-aware probe (text size, line height, clipped text, text painted over by
-  another box), reduced motion, Tab focus at 1280 and 390 (a ring that vanishes in forced-colors mode is reported),
-  LCP/CLS, `guide`, `copy`, typing fields under 16px on phones (`input-zoom`), and Impeccable; then every state in
-  `<page>.steps.json`. Soft since 24/11/2026: stuck bars (`sticky`), sound or permission before a tap (`autoplay`,
-  `permission`), 44 px touch targets (`touch`), the reader's 200% text and spacing (`text-zoom`, `text-spacing`),
-  `font-unit`, `nfc`, `lang-part`, `orientation`, `stress` (longer content), `contrast-px` (text on images), `glass` (text on
-  `backdrop-filter` over pure white and black), `word-break` (a word broken in a narrow box), `keyboard`,
-  `tab-trap`, `skip-link`, `dialog-focus`, `forced-colors`, `contrast-more`, `offline`, `aria-state`, `css`,
-  `text-scale`, a typing field hidden by a fixed or sticky bar while the phone keyboard is open, on pages with `interactive-widget=resizes-content` (`virtual-keyboard`),
-  images too small for a 2x or 1.25x screen (`image-density`), a control shown only on hover (`hover-only`), text under the notch or home indicator of a `viewport-fit=cover` page (`safe-inset`), a control across the crease of a half-folded foldable (`fold`, `--profile devices`).
+- Renders 320/390/1280 px × light/dark through a local http server, then every state in `<page>.steps.json`. The run's
+  `checks` table names every check and its gate; `design-kit check --help` says what each one means and which `data-…-ok`
+  attribute marks a deliberate exception.
 - Every finding has an id: after a fix run the same command with `--recheck <id,id>`; `since_last` lists fixed and new,
   `marked-*.png` numbers them on the page.
 - `--profile devices` before you say it works everywhere: 320×568 and 480×320 to 1920×1080, swept to 8K (7680×4320).
   Soft: `screen-scale` (from 3840×2160 the text has to grow) and `dialog-fit` (the buttons of an open dialog are
   reachable; with three or fewer, visible).
 - A page for a TV: `data-dk-xa` on `<html>` (text 24 px at 1920, 5% safe edges, 4 px focus ring), then `--profile tv`:
-  soft `tv-text`, `tv-safe`, `tv-nav` (no pointer, arrow keys only; rails scroll, nothing only on hover).
+  soft `tv-text`, `tv-safe`, `tv-nav` (no pointer, arrow keys only; rails scroll, nothing only on hover), `tv-engine` (colors that
+  vanish in a 2023–2024 TV's older browser).
 - Each page is also opened once as a real phone (`isMobile`): no `width=device-width` viewport meta is **hard**.
 - A blank page fails (`render`), and so do uncaught script errors and scripts/stylesheets that fail to load (`errors`).
 - A component that lives in a host app (Home Assistant card, widget) needs a test page that provides what the host
@@ -183,14 +177,11 @@ design-kit check <file.html|folder|http://localhost:port> --strict
   only ever served over http can say so, or pass `--no-standalone`.
 - **Fix the finding, not the layout**: the information order in the 1280 screenshot must not change between rounds.
   A Vite/React app: check `dist/*.html` or the dev-server URL.
-- A **Claude Code mod** (hooks that draw with `ui.render`: a band, a pane, a row under a tool call) has no page:
-  `design-kit check-mod <mod folder> --strict` sweeps the mod's own tests over terminal and desktop, 40–200 columns
-  and every language (needs `claude`). Color text with theme keys (`success`, `warning`, `inactive`), not hex: a hex
-  has to pass on a dark and a light terminal. Write tests that mount each real state; only mounts get measured.
-- **Logos, icons, symbols, illustrations**: `design-kit check-image <file|dir> --strict` scores each 0–100 (detail
-  lost at 32/16 px, contrast on light and dark, grayscale, colors, pixel grid, sharpness, SVG hygiene) and compares a
-  folder of icons as a set; open the contact sheets in `.design-kit/shots/images/`. UI icons: one color via
-  `currentColor`, strokes ≥ 1 px at their size; logos: SVG with text outlined, a reversed version for dark.
+- A **Claude Code mod** (hooks that draw with `ui.render`) has no page: `design-kit check-mod <mod folder> --strict` measures what the mod's
+  own tests mount, so write a test for each real state; color text with theme keys, not hex.
+- **Logos, icons, symbols, illustrations**: `design-kit check-image <file|dir> --strict` scores each 0–100; open the contact sheets in
+  `.design-kit/shots/images/`. UI icons: one color via `currentColor`, strokes ≥ 1 px at their size; logos: text outlined, a reversed
+  version for dark.
 
 ## Thresholds (sources in `docs/tieu-chi.md`)
 
@@ -211,6 +202,6 @@ first) · 0 Impeccable slop findings · a page for the app's browser pane keeps 
 - **Focus rings**: one solid `:focus-visible` outline in `--focus`; shadcn's `ring-ring/50` is too faint, and a ring made of
   box-shadow vanishes in forced-colors mode.
 - **A new CSS function inside a custom property** (`linear()`, `light-dark()`) breaks older browsers where it is *used*: wrap it in
-  `@supports`. Floor: Chromium 111.
+  `@supports`. Floor: Chromium 108 (2024 TVs), where `oklch()` in a variable turns fills transparent.
 - **Text on glass or a photo** must pass over pure white and pure black, not over the picture you happened to test.
 - **The Claude app's browser pane drops linked CSS**: `design-kit inline`; never embed fonts (512 KiB cap).

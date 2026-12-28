@@ -1,5 +1,4 @@
-// Độ sắc của ảnh điểm và độ phức tạp theo nén.
-import { deflateSync } from "node:zlib";
+// Độ sắc của ảnh điểm.
 
 export interface EdgeWidth {
   /** Bề rộng trung bình (điểm ảnh) của các cạnh mạnh nhất. */
@@ -51,22 +50,4 @@ export function edgeWidth(gray: Float64Array, w: number, h: number): EdgeWidth {
   line(h, w, (k, s) => gray[k * w + s]!);
   if (!widths.length) return { width: 0, edges: 0 };
   return { width: widths.reduce((a, b) => a + b, 0) / widths.length, edges: widths.length };
-}
-
-/**
- * Độ phức tạp theo nén: số byte sau khi nén deflate ảnh xám 8 bit / số byte gốc (0–1). Ảnh càng nhiều chi tiết
- * càng khó nén; tỉ số nén tương quan với độ phức tạp người cảm nhận (Machado và cộng sự 2015; Forsythe và cộng sự 2011).
- * Lọc "Sub" kiểu PNG trước khi nén để vùng chuyển sắc đều không bị coi là chi tiết.
- */
-export function compressionRatio(gray: Float64Array, w: number, h: number): number {
-  const raw = Buffer.alloc(w * h);
-  for (let y = 0; y < h; y++) {
-    let prev = 0;
-    for (let x = 0; x < w; x++) {
-      const v = Math.round(gray[y * w + x]!) & 255;
-      raw[y * w + x] = (v - prev) & 255;
-      prev = v;
-    }
-  }
-  return deflateSync(raw, { level: 9 }).length / raw.length;
 }

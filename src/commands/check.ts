@@ -3,12 +3,15 @@ import { createRequire } from "node:module";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import { type FlagSpec, listFlag, parseCommandArgs } from "../args.js";
-import { chromiumForTools, type Engine, launchBrowser, lazyBrowser, serveRoot, startServer, urlFor } from "../browser.js";
+import { AXE_TAGS, loadAxe } from "../axe.js";
+import { browserPool, chromiumForTools, type Engine, launchBrowser, lazyBrowser, serveRoot, startServer, urlFor } from "../browser.js";
 import { fail } from "../errors.js";
 import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, ONLY, resultCell, settleGaps, statusGaps } from "../checks.js";
+import { primaryFinding, probeConsent, probeLabelGap, probePrimaries } from "../choices.js";
 import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../copy.js";
-import { ENGINE_BROWSER_VARS, engineBrowserEnv, findImpeccable, runImpeccable } from "../impeccable.js";
-import { installSchemeWatch, installVitals, probeCovered, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
+import { holdState, installHold, runTimers, type View, viewWatch } from "../hold.js";
+import { ENGINE_BROWSER_VARS, acrossModal, engineBrowserEnv, findImpeccable, runImpeccable } from "../impeccable.js";
+import { ENTRANCE_MS, installSchemeWatch, installVitals, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
 import { revealPass, showScrolled } from "../reveal.js";
 import { addDep, BlankPageError, type DepBook, type DocWatch, EARLY_MOVE_MS, landed, type Moved, openUrl, PageMovedError, sameAddress, shortUrl, uncaught, waitedForMove, waitForMove, watchDeps, watchDocs, withPage } from "../load.js";
 import type { Runtime } from "../runtime.js";
@@ -18,14 +21,16 @@ import { heightFor, impViewports, lockedOrientation, LOW_HEIGHT, manifestHref, M
 import { installOnload, onloadFinding, readOnload } from "../onload.js";
 import { probeLangParts } from "../langparts.js";
 import { probeTouch, TOUCH_MIN, touchFinding } from "../touch.js";
+import { coveredHits } from "../lost.js";
 import { fontUnitWhy, probeFontUnit, type ResizeFinding, spacingPass, zoomPass } from "../textresize.js";
 import { KB_VISIBLE, KB_VISIBLE_SIDEWAYS, onscreenKeyboardPass } from "../vkeyboard.js";
-import { DENSITY_SIZES, densityPass, probeImageDensity } from "../density.js";
+import { DENSITY_SIZES, densityPass, probeImageDensity, unread } from "../density.js";
+import { oldEnginePass } from "../oldengine.js";
 import { TV_ARGS, tvPass } from "../tv.js";
 import { hoverOnlyPass } from "../hover.js";
 import { glassPass } from "../glass.js";
 import { coversNotch, safeInsetPass } from "../safearea.js";
-import { foldPass } from "../fold.js";
+import { FOLD_SIZES, foldAt, foldPass } from "../fold.js";
 import { probeCss, probePaste } from "../csscheck.js";
 import { stressPass } from "../stress.js";
 import { probeBreakpoints, sweepAround } from "../breakpoints.js";
@@ -37,6 +42,7 @@ import { applyWaivers, loadWaivers, pageOf, WAIVER_MAX_PER_PAGE } from "../waive
 import { cacheKey, depPath, entryValid, fileSha, readEntry, sha, writeEntry } from "../cache.js";
 import { VERSION } from "../version.js";
 import { fileURLToPath } from "node:url";
+import { SilentError, untilSilent, type Watch, within } from "../silent.js";
 import { runStandalone } from "../standalone.js";
 import { shootPage } from "../shot.js";
 import { type ActionWatch, loadSteps, parseSteps, runActions, STEPS_FORMAT, type StepAction, type StepState } from "../steps.js";
@@ -45,11 +51,11 @@ export const CHECK_HELP = `usage: design-kit check <file|dir|url>... [flags]
 description: Design gate. Renders each page at 320/390/1280 px in light and dark, then measures what a person would hit: axe-core (WCAG 2.2 AA), horizontal overflow, text size and line height (through open shadow roots), text cut off by ellipsis or overflow, Vietnamese lang and fonts, line length, reduced motion, keyboard focus, LCP/CLS, guidance (vague "Next" buttons, dead-end empty states, up-front tours), copy that reads as unedited AI text (stock phrases, chatbot residue, placeholders, markdown left in) and the Impeccable detector. States reached by clicking (form errors, step 3, an open dialog) are measured too, from a steps file. A local file is also opened the way the Claude app's browser pane opens it (a data: URL, no server), to catch a page that loses its linked CSS. Prints one verdict per page and state: hard failures block "done", soft ones need a reason. Facts the agent filled in itself (marked data-assumed) are listed for the owner to confirm
 flags[29]:
   --query <q,q>: run each page once per query string (e.g. dk=dem,dk=giay,dk=dam for design-kit blocks)
-  --steps <file.json|json>: states to reach by clicking/typing, each measured like a page (overrides <page>.steps.json)
+  --steps <file.json|json>: states to reach by clicking/typing, each measured like a page (overrides <page>.steps.json). Timers of a second or more still pending when a state is ready are dropped, so a toast that closes itself is there while it is measured; one load lets them run, to catch what they throw and to say when the page moves on by itself within 3 s
   --no-steps: ignore <page>.steps.json files next to the pages
   --viewports <w,w|WxH>: widths in px, or width x height, up to 8192 (default 320,390,1280). Layout, text and axe are measured at every size; focus at the widest and the narrowest above 320, resizing, stress, forced colors and the other checks that change the page at one or two of them (the \`renders\` column says where)
   --profile devices: real device sizes instead of --viewports (320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080) plus --sweep, which reaches 4K, 5K and 8K (7680x4320)
-  --profile tv: 960x540, 1280x720 and 1920x1080 as TV browsers report them, plus tv-text (20px at 1920, 1.04vw), tv-safe (text and controls in the middle 90%) and tv-nav (every control reachable with the arrow keys, in a browser with no pointer and spatial navigation); TVs report the same sizes as desktops, so this is opt-in
+  --profile tv: 960x540, 1280x720 and 1920x1080 as TV browsers report them, plus tv-text (20px at 1920, 1.04vw), tv-safe (text and controls in the middle 90%), tv-nav (every control reachable with the arrow keys, in a browser with no pointer and spatial navigation) and tv-engine (colors that vanish on Chromium 108, the engine of 2024 Samsung and LG sets: no oklch() or color-mix()); TVs report the same sizes as desktops, so this is opt-in; data-tv-ok marks a deliberate exception
   --engine <chromium|webkit>: browser engine (default chromium). webkit is Playwright's WebKit, closer to Safari but not iOS Safari: only render, errors and steps stay hard there, checks that need Chromium (text-zoom, standalone) are noted as not measured; install it once with npx playwright install webkit
   --touch <px>: smallest touch target wanted on a touch screen (default 44, 0 to skip)
   --schemes <light,dark>: color schemes to render (default light,dark)
@@ -59,14 +65,14 @@ flags[29]:
   --no-copy: skip the copy check and the data-assumed list
   --no-standalone: skip opening local files as a data: URL (a page only ever served over http)
   --no-density: skip the two extra loads at device pixel ratio 2 (390x844) and 1.25 (1536x864) that look for blurry images and overflow
-  --no-hover: skip the load in a browser with no pointer or hover (hover-only: a control that appears only while the pointer is over its container, which phones, TVs and headsets never see)
+  --no-hover: skip the extra load that looks for controls shown only while the pointer is over their container (hover-only), which phones, TVs and headsets never show
   --focus <n>: Tab stops to inspect (default 15)
   --strict: exit 1 when any page has a hard failure
-  --jobs <n>: pages checked at once (default 3, max 8)
+  --jobs <n>: pages checked at once (default 3, max 16); a browser of its own for every 4, so 12 suits a machine with 16 cores or more
   --waivers <file.json>: soft findings reviewed as fine, each with a reason (default .design-kit/waivers.json when it exists); listed under "waived", never hidden; --no-waivers ignores the file
   --no-waivers: show every finding, ignoring the waivers file
   --no-cache: measure every page again (and refresh the cache); by default a local page whose every loaded file is unchanged since its last check (same flags, same design-kit, axe, Impeccable and browser) reuses that result, and the output says how many
-  --sweep: also check horizontal overflow, text painted over, stuck bars (and line length from 1536px) at ${SWEEP_SIZES.length} more sizes from 320 to 7680 px wide (4K, 5K and 8K at 100% scaling, 4K on its side, a 1080x1920 kiosk, 5120x1440), with 320x256 (WCAG reflow), 360x400 (a flip phone's cover screen), 568x320 (a small phone on its side), 640x360 (a 1280x720 screen zoomed to 200%) and 844x390, and one pixel to each side of the page's own @media breakpoints, on the open page; about 0.3 s per size
+  --sweep: also check horizontal overflow, text painted over, stuck bars (and line length from 1536px) at ${SWEEP_SIZES.length} more sizes from 320 to 7680 px wide (4K, 5K and 8K at 100% scaling, 4K on its side, a 1080x1920 kiosk, 5120x1440), with 320x256 (WCAG reflow), 360x400 (a flip phone's cover screen), 568x320 (a small phone on its side), 640x360 (a 1280x720 screen zoomed to 200%), 844x390, 669x867 and 951x585 (a wide foldable), 960x480 and 1024x600 (wall panels), and one pixel to each side of the page's own @media breakpoints, on the open page; about 0.3 s per size
   --fresh: load the page again for every width and color scheme (default: load once, resize and switch scheme in place, verified against one fresh load per page and redone fresh when the layout differs)
   --recheck <id,id>: measure again only the pages, states and sizes of these findings (ids from the last run of the same pages) and say which are fixed
   --limit <n>: findings to show (default 25)
@@ -74,8 +80,8 @@ flags[29]:
   --fields <a,b>: columns of the findings table to print (gate, page, check, where, detail, id, renders)
   --help: this help
 gates[3]:
-  hard: a page that shows nothing (no text, image or graphic, also 5 s after the network went idle), an uncaught script error or a script/stylesheet that fails to load, a page a phone lays out wider than its screen and shrinks (no width=device-width viewport meta; measured once with a mobile-emulated render at the widest --viewports width ≤ 480), a page wider than its screen at any size measured, axe serious/critical (contrast, target size, labels…), text < 12px (a short superscript, subscript or footnote number in readable text is exempt), missing lang="vi", animation that moves, scales or rotates things and ignores reduced motion (fades and color changes are allowed), a step that cannot be done (selector not found), Impeccable slop rules and quality rules a user trips on (low-contrast, tiny-text, overflow, occlusion, script errors)
-  soft: a custom element that is never defined, axe moderate/minor, body text < 16px or line-height < 1.5, heading line-height < 1.2 in Vietnamese, lines > 80ch, a scroll box hiding content (cut-off table), text cut off (an ellipsis or line-clamp hiding words, overflow hidden/clip cutting letters or Vietnamese accents; reports the text still shown and the width), more than 12 fields on one screen, input-zoom (a typing field with small text at phone width: iOS zooms the page in when it is tapped; rule in src/zoom.ts), guide (button that only says "Tiếp"/"Next", empty state with no next action, tour or welcome modal on load), web font not loaded, focus ring missing or hidden, copy (generation 1: stock phrases, template openers, chatbot residue such as "Chắc chắn rồi!", placeholders like [Tên công ty] or {{name}} or lorem ipsum, markdown ## or ** shown as text; generation 2: a row of 3–4 short stats under the hero, a heading in fragments "X. Y.", a link that only says "Xem thêm"/"Learn more"; lists in data/copy-tells.json), sticky (bars that stay stuck take over 30% of the screen height, 40% under 480px high), orientation (the web app manifest or CSS locks portrait or landscape), autoplay (sound started before any tap or key: audio/video play() or autoplay without muted, Web Audio start(), speech), permission (microphone, camera, notification, push or location asked before any tap or key), touch (a target under 44x44 px on a touch screen, links inside a sentence exempt; 24 stays hard through axe), text-zoom (with the reader's font size at 200%: body text that does not grow, text newly cut off or painted over, page wider than the screen; data-zoom-ok marks deliberate px text), text-spacing (text newly cut off or painted over with WCAG 1.4.12 spacing), font-unit (font-size in viewport units with no rem, em or %), image-density (an image whose file is smaller than it is drawn at device pixel ratio 2 (390x844) or 1.25 (1536x864), Lighthouse's rule: 0.75 of the ratio, 1 for images up to 64x64; img and cover/contain backgrounds; data-density-ok), virtual-keyboard (pages with interactive-widget=resizes-content, at phone width with the on-screen keyboard open, ${KB_VISIBLE}px left, then ${KB_VISIBLE_SIDEWAYS}px held sideways: a focused typing field out of view or covered by a fixed or sticky bar; data-vkeyboard-ok), text-scale (a page whose text all follows the reader's font size but has no <meta name="text-scale" content="scale">, so Chrome and Edge on Android ignore the system text size; or a page with it that sets the root font size), stress (layout that breaks with text 50% longer, a 37-letter word or three more digits; data-stress-ok), contrast-px (text over images and gradients below 4.5:1, large 3:1, at its worst part; data-contrast-ok), keyboard (something to click that Tab never reaches; data-keyboard-ok), tab-trap (Tab circles in one corner), skip-link (a navigation of 5+ links with no working skip link), dialog-focus (an open modal loses focus, lets Tab out, ignores Esc or does not give focus back), contrast-more (a page that has prefers-contrast rules still under 7:1), forced-colors (a control or its selected state disappears in forced-colors mode), offline (a page with a service worker is blank without network), aria-state (a click changes the page but aria-expanded/pressed/selected/checked stays), css (100vh blocks, transition: all, Vietnamese hyphenation, color-scheme, safe-area, image size, theme-color, blocked paste; data-css-ok), nfc (letters typed as letter + combining mark), lang-part (Han characters outside lang zh/ja/ko, an English sentence inside lang="vi"; data-lang-ok marks deliberate ones), LCP > 2.5s, CLS > 0.1, standalone (opened as a file the page loses stylesheets or tokens, is over 400 KB (the pane opens at most 512 KiB), or draws Vietnamese letters from a second font), other Impeccable quality rules and advisories
+  hard: a page that shows nothing (no text, image or graphic, also 5 s after the network went idle), an uncaught script error or a script/stylesheet that fails to load, a page a phone lays out wider than its screen and shrinks (no width=device-width viewport meta; measured once with a mobile-emulated render at the widest --viewports width ≤ 480), a page wider than its screen at any size measured, axe serious/critical (contrast, target size, labels…), text < 12px (text-min; a short superscript, subscript or footnote number in readable text is exempt), missing lang="vi", animation that moves, scales or rotates things and ignores reduced motion (fades and color changes are allowed), a step that cannot be done (selector not found), Impeccable slop rules and quality rules a user trips on (low-contrast, tiny-text, overflow, occlusion, script errors)
+  soft: a custom element that is never defined, axe moderate/minor and its best practices (axe-bp), body text < 16px (body-size) or line-height < 1.5 (body-lh), heading line-height < 1.2 in Vietnamese (heading-lh), lines > 80ch (measure), a scroll box hiding content (inner-scroll: a cut-off table), text painted over by another box (text-covered), a word or number broken in a narrow box (word-break), text cut off (text-clip: an ellipsis or line-clamp hiding words, overflow hidden/clip cutting letters or Vietnamese accents; reports the text still shown and the width), more than 12 fields on one screen (long-form), pause (motion or a looping video over 5 s with no way to stop it), reveal (text still invisible after scrolling to it with reduced motion), screen-scale (text that does not grow on a screen from 3840x2160), dialog-fit (a button or field of an open dialog that cannot be reached), glass (text on a backdrop-filter under 4.5:1 over pure white or black; data-glass-ok), safe-inset (text or a control under the notch or home indicator of a viewport-fit=cover page; data-safe-ok), hover-only (a control that only hovering reveals; data-hover-ok), fold (with --profile devices: a control across the crease of a half-folded foldable; data-fold-ok), input-zoom (a typing field with small text at phone width: iOS zooms the page in when it is tapped; rule in src/zoom.ts), guide (button that only says "Tiếp"/"Next", empty state with no next action, tour or welcome modal on load), label-gap (a label stacked above its field but as near to the field before it; data-label-ok), primary-count (more than two different filled buttons in the first screen or an open dialog; data-primary-ok), consent-default (consent, advertising or data sharing already on when the page opens; data-consent-ok when it shows an earlier choice), web font not loaded, focus ring missing or hidden, copy (generation 1: stock phrases, template openers, chatbot residue such as "Chắc chắn rồi!", placeholders like [Tên công ty] or {{name}} or lorem ipsum, markdown ## or ** shown as text; generation 2: a row of 3–4 short stats under the hero, a heading in fragments "X. Y.", a link that only says "Xem thêm"/"Learn more"; lists in data/copy-tells.json; data-copy-ok), sticky (bars that stay stuck take over 30% of the screen height, 40% under 480px high), orientation (the web app manifest or CSS locks portrait or landscape), autoplay (sound started before any tap or key: audio/video play() or autoplay without muted, Web Audio start(), speech), permission (microphone, camera, notification, push or location asked before any tap or key), touch (a target under 44x44 px on a touch screen, links inside a sentence exempt; 24 stays hard through axe), text-zoom (with the reader's font size at 200%: body text that does not grow, text newly cut off or painted over, page wider than the screen; data-zoom-ok marks deliberate px text), text-spacing (text newly cut off or painted over with WCAG 1.4.12 spacing), font-unit (font-size in viewport units with no rem, em or %), image-density (an image whose file is smaller than it is drawn at device pixel ratio 2 (390x844) or 1.25 (1536x864), Lighthouse's rule: 0.75 of the ratio, 1 for images up to 64x64; img and cover/contain backgrounds; data-density-ok), virtual-keyboard (pages with interactive-widget=resizes-content, at phone width with the on-screen keyboard open, ${KB_VISIBLE}px left, then ${KB_VISIBLE_SIDEWAYS}px held sideways: a focused typing field out of view or covered by a fixed or sticky bar; data-vkeyboard-ok), text-scale (a page whose text all follows the reader's font size but has no <meta name="text-scale" content="scale">, so Chrome and Edge on Android ignore the system text size; or a page with it that sets the root font size), stress (layout that breaks with text 50% longer, a 37-letter word or three more digits; data-stress-ok), contrast-px (text over images and gradients, or under a see-through link over the card, below 4.5:1, large 3:1, at its worst part; data-contrast-ok), keyboard (something to click that Tab never reaches; data-keyboard-ok), tab-trap (Tab circles in one corner; data-tab-trap-ok), skip-link (a navigation of 5+ links with no working skip link; data-skip-ok), dialog-focus (an open modal loses focus, lets Tab out, ignores Esc or does not give focus back; data-dialog-ok), contrast-more (a page that has prefers-contrast rules still under 7:1), forced-colors (a control or its selected state disappears in forced-colors mode; data-forced-ok), offline (a page with a service worker is blank without network), aria-state (a click changes the page but aria-expanded/pressed/selected/checked stays; data-aria-ok), css (100vh blocks, transition: all, Vietnamese hyphenation, color-scheme, safe-area, image size, theme-color, blocked paste; data-css-ok), nfc (letters typed as letter + combining mark), lang-part (Han characters outside lang zh/ja/ko, an English sentence inside lang="vi"; data-lang-ok marks deliberate ones), LCP > 2.5s (lcp), CLS > 0.1 (cls), standalone (opened as a file the page loses stylesheets or tokens, is over 400 KB (the pane opens at most 512 KiB), or draws Vietnamese letters from a second font), other Impeccable quality rules and advisories
   human: hierarchy and taste, and the task map (every hesitation point has a guide pattern): open the screenshots
 steps:
   ${STEPS_FORMAT}
@@ -151,19 +157,49 @@ interface PageReport {
   moved?: Moved;
   /** Số dòng chữ vắt qua nếp máy gập (ghi chú gộp cho cả lượt). */
   foldLines?: number;
+  /** Engine Impeccable hỏng ở mọi khổ: lời lỗi ở khổ đầu (ghi chú gộp cho cả lượt). */
+  engineError?: string;
 }
 const newReport = (target: string): PageReport => ({ target, findings: new Map(), notes: [], shots: 0, assumed: [], deps: new Map(), gaps: [], done: new Set(), seen: new Set() });
 /** Bỏ mọi thứ đã đo ở trang này: nó tự chuyển đi, hay cổng hỏng giữa chừng, nên không biết phần nào là của trang nào. */
 function wipe(r: PageReport): void {
-  Object.assign(r, { ...newReport(r.target), deps: r.deps });
-  delete r.moved;
+  const { target, deps } = r;
+  for (const k of Object.keys(r)) Reflect.deleteProperty(r, k);
+  Object.assign(r, newReport(target), { deps });
 }
+
+/** Nhận một bản nháp vào sổ của trang: phát hiện có ở cả hai thì gộp lần vẽ, ghi chú không lặp. */
+function mergeReport(r: PageReport, d: PageReport): void {
+  for (const [k, f] of d.findings) {
+    const known = r.findings.get(k);
+    if (known) for (const at of f.renders) known.renders.add(at);
+    else r.findings.set(k, f);
+  }
+  for (const [u, l] of d.deps) r.deps.set(u, [...(r.deps.get(u) ?? []), ...l]);
+  // "content appeared 412 ms after…" ở hai lần nạp là một ghi chú.
+  const plain = (n: string): string => n.replace(/\d+/g, "#");
+  const had = new Set(r.notes.map(plain));
+  for (const n of d.notes) if (!had.has(plain(n))) r.notes.push(n);
+  r.shots += d.shots;
+  r.assumed.push(...d.assumed);
+  if (d.noCache) r.noCache = true;
+  r.gaps.push(...d.gaps);
+  for (const c of d.done) r.done.add(c);
+  for (const at of d.seen) r.seen.add(at);
+}
+
+/** Có thao tác hết giờ: trang chậm, bộ chọn sai, hay máy đang bận. */
+const timedOut = (f: { gate: Gate; check: string; detail: string }): boolean => f.gate === "hard" && f.check === "steps" && /timeout|exceeded/i.test(f.detail);
+const stepsTimedOut = (r: PageReport): boolean => [...r.findings.values()].some(timedOut);
+/** Đo lại nhiều nhất chừng này trạng thái hết giờ, và chừng này trang im. */
+const LATE_MAX = 8;
+/** Trạng thái và bước hỏng: cùng khoá ở nhiều trang (sáu hướng của một khối) là cùng một nguyên nhân. */
+const lateKey = (r: PageReport, state: string | undefined): string => `${state}|${[...r.findings.values()].find(timedOut)?.detail.split(" failed:")[0]}`;
 
 /** Khổ tối đa còn tính là điện thoại (phép đo input-zoom, viewport). */
 const PHONE_MAX = 480;
 /** Khổ tối đa còn tính là máy tính bảng (phép đo touch). */
 const TABLET_MAX = 1024;
-const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /**
  * Cổng cho luật Impeccable (bộ tiêu chí, docs/tieu-chi.md): mọi luật "slop" chính là cứng (0 dấu hiệu UI do AI);
@@ -300,26 +336,70 @@ interface AxeResult {
  * Menu, listbox đang mở kiểu modal (Radix, shadcn): nó đặt aria-hidden lên phần còn lại của trang và giữ phím Tab. axe miễn cho hộp thoại
  * đang mở mà không miễn cho hai thứ này, nên trang đúng trượt cứng (22/12/2026). Tắt bốn luật nói về phần trang đang bị che, chỉ khi focus
  * thật sự nằm trong menu đó: trang quên gỡ aria-hidden sau khi đóng menu vẫn bị báo.
+ *
+ * Nút nằm dở dưới ô nhập của thanh dính: `target-size` tính phần còn hở ở đúng chỗ đang cuộn tới, nên trang nào có thanh đáy cũng có thể trượt
+ * cứng tuỳ chiều cao màn (27/12/2026). Cuộn nút ra giữa, rồi ra các mép, và hỏi lại; bị đè ở mọi chỗ người dùng cuộn tới được thì vẫn báo.
  */
 async function axeRun(page: Page, axeSource: string): Promise<AxeResult> {
-  // Nạp qua evaluate (CDP), không qua thẻ <script>: trang có CSP `script-src 'self'` chặn thẻ chèn vào và trước kia làm
-  // hỏng cả lượt kiểm. Trang đang mở (đổi khổ tại chỗ) đã có axe thì không nạp lại. Hỏi `axe.run` chứ không hỏi `"axe" in window`: phần tử có
-  // id="axe" cũng là một thuộc tính của window.
-  if (!(await page.evaluate(() => typeof (window as unknown as { axe?: { run?: unknown } }).axe?.run === "function"))) await page.evaluate(axeSource);
+  await loadAxe(page, axeSource);
   return page.evaluate(async (tags) => {
-    interface Rule { id: string; impact: string; help: string; tags: string[]; error?: { message?: string }; nodes: Array<{ target: unknown[]; any: Array<{ message: string }>; none: Array<{ id: string; data?: { message?: string } }> }> }
+    interface Hit { target: unknown[]; element?: Element; any: Array<{ id: string; message: string; data?: { messageKey?: string } }>; none: Array<{ id: string; data?: { message?: string } }> }
+    interface Rule { id: string; impact: string; help: string; tags: string[]; error?: { message?: string }; nodes: Hit[] }
     const w = window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<{ violations: Rule[]; incomplete: Rule[] }> } };
     let at: Element | null = document.activeElement;
     while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
     const pop = at?.closest("[role=menu], [role=listbox]");
     const held = !!pop && Array.from(document.body.children).some((c) => c.getAttribute("aria-hidden") === "true" && !c.contains(pop));
     const off = held ? Object.fromEntries(["aria-hidden-focus", "landmark-one-main", "page-has-heading-one", "region"].map((id) => [id, { enabled: false }])) : {};
-    const res = await w.axe.run(document, { runOnly: { type: "tag", values: [...tags, "best-practice"] }, rules: { "css-orientation-lock": { enabled: true }, ...off }, resultTypes: ["violations"] });
+    const res = await w.axe.run(document, { runOnly: { type: "tag", values: [...tags, "best-practice"] }, rules: { "css-orientation-lock": { enabled: true }, ...off }, resultTypes: ["violations"], elementRef: true });
     const wcag = (v: Rule): boolean => v.tags.some((t) => tags.includes(t));
+    const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host || null);
+    const top = (x: number, y: number): Element | null => {
+      let e = document.elementFromPoint(x, y);
+      for (let d = e?.shadowRoot?.elementFromPoint(x, y); d && d !== e; d = d.shadowRoot?.elementFromPoint(x, y)) e = d;
+      return e;
+    };
+    /** Hộp chỉ cuộn được bằng mã (`overflow: hidden`): ngón tay không kéo được nó. Của trang thì xét html, rồi tới body khi html để mặc định. */
+    const stuck = (a: Element, axis: "overflowX" | "overflowY"): boolean => {
+      const own = getComputedStyle(a)[axis];
+      const v = a !== document.scrollingElement ? own : getComputedStyle(document.documentElement)[axis] === "visible" ? getComputedStyle(document.body)[axis] : getComputedStyle(document.documentElement)[axis];
+      return v === "hidden" || v === "clip";
+    };
+    /** Các điểm của một vòng tròn 24 px (nút tròn, nút bo góc không có gì ở góc hộp). */
+    const DISC = [[0, 0], [-11, 0], [11, 0], [0, -11], [0, 11], [-8, -8], [8, -8], [-8, 8], [8, 8]] as const;
+    const EDGES = ["center", "start", "end"] as const;
+    /** Có chỗ cuộn nào mà cả vòng 24 px giữa nút bấm trúng nút không: giữa màn trước, rồi các mép (cột dính, thẻ nổi đè đúng giữa màn). Trả mọi hộp cuộn về chỗ cũ. */
+    const clears = (el: Element): boolean => {
+      const was: Array<[Element, number, number]> = [];
+      for (let a = up(el); a; a = up(a)) was.push([a, a.scrollLeft, a.scrollTop]);
+      const spot = (): boolean => EDGES.some((block) => EDGES.some((inline) => {
+        el.scrollIntoView({ block, inline, behavior: "instant" });
+        // scrollIntoView kéo cả hộp khoá cuộn: trả chúng về trước khi nhìn, không thì nút không ai với tới cũng thành bấm được (27/12/2026).
+        for (const [a, left, y] of was) a.scrollTo({ left: stuck(a, "overflowX") ? left : a.scrollLeft, top: stuck(a, "overflowY") ? y : a.scrollTop, behavior: "instant" });
+        const b = el.getBoundingClientRect();
+        return DISC.every(([dx, dy]) => {
+          for (let a = top(b.left + b.width / 2 + dx, b.top + b.height / 2 + dy); a; a = up(a)) if (a === el) return true;
+          return false;
+        });
+      }));
+      let free = spot();
+      if (!free) {
+        // Đầu trang dính, thanh đáy và một thẻ nổi ở giữa che cả ba chỗ đó: hỏi nốt ở quãng giữa chúng.
+        const style = el.getAttribute("style");
+        (el as HTMLElement).style.scrollMargin = "25vh 25vw";
+        free = spot();
+        if (style === null) el.removeAttribute("style");
+        else el.setAttribute("style", style);
+      }
+      for (const [a, left, y] of was) a.scrollTo({ left, top: y, behavior: "instant" });
+      return free;
+    };
+    const target = res.violations.find((v) => v.id === "target-size");
+    if (target) target.nodes = target.nodes.filter((n) => !(n.element && n.any.some((c) => c.data?.messageKey === "partiallyObscured") && clears(n.element)));
     // Luật ném lỗi giữa chừng: axe ghi vào `incomplete` kèm `error`, cạnh những chỗ nó chỉ không chắc.
     const failed = (v: Rule): string | undefined => v.error?.message ?? v.nodes.flatMap((n) => n.none).find((c) => c.id === "error-occurred")?.data?.message;
     return {
-      violations: res.violations.map((v) => ({
+      violations: res.violations.filter((v) => v.nodes.length).map((v) => ({
         id: v.id,
         impact: v.impact ?? "minor",
         help: v.help,
@@ -336,8 +416,6 @@ async function axeRun(page: Page, axeSource: string): Promise<AxeResult> {
 
 /** Phép đo motion đọc các hiệu ứng còn chạy sau ngần này kể từ lúc trang (hoặc thao tác cuối) đã yên. */
 const MOTION_SETTLE_MS = 700;
-/** Hiệu ứng vào trang có hồi kết được chờ tối đa ngần này trước khi đo chữ (xem chỗ gọi settleAnimations). */
-const ENTRANCE_MS = 1_500;
 
 /** Lượt máy chạm ở một khổ: những phép đo cần nó. */
 interface TouchJob {
@@ -505,16 +583,23 @@ function gap(r: PageReport, list: Array<[CheckId, string]>, why: string, say?: s
   if (!r.notes.includes(note)) r.notes.push(note);
 }
 
-/** Thao tác của một trạng thái: được phép mở trang khác; xong thì trang lại phải đứng yên. */
-async function act(x: { page: Page; net: NetWatch; docs: DocWatch }, actions: StepAction[], watch?: ActionWatch[]): Promise<string | undefined> {
+/** Thao tác của một trạng thái: được phép mở trang khác; xong thì trang lại phải đứng yên. `still`: bỏ các hẹn giờ dài của trang (hold.ts). */
+async function act(x: { page: Page; net: NetWatch; docs: DocWatch; held?: View }, actions: StepAction[], watch?: ActionWatch[], still = true): Promise<string | undefined> {
   x.docs.hold();
   const err = await runActions(x.page, actions, x.net, watch);
+  if (still) x.held = await holdState(x.page, x.net);
   x.docs.guard();
   return err;
 }
 
+/** Trang đã tự sang đâu. Trên máy nhanh, lỗi "context was destroyed" tới trước cả sự kiện chuyển trang (CI, 22/12/2026): đợi sự kiện một nhịp. */
+async function movedTo(e: unknown, moved: () => Moved | undefined): Promise<Moved | undefined> {
+  if (e && leftPage(e)) for (let i = 0; i < 20 && !moved(); i++) await new Promise((k) => setTimeout(k, 50));
+  return moved();
+}
+
 /** Một phép đo phụ hỏng (CDP, trang tự điều hướng) thì ghi chỗ chưa đo, không làm hỏng cả lượt kiểm. `at`: lần vẽ, như cột `renders`. */
-async function optional(r: PageReport, checks: CheckId | CheckId[], at: string, fn: () => Promise<void>): Promise<void> {
+async function optional(r: PageReport, checks: CheckId | CheckId[], at: string | string[], fn: () => Promise<void>): Promise<void> {
   const list = [checks].flat();
   try {
     await fn();
@@ -522,7 +607,7 @@ async function optional(r: PageReport, checks: CheckId | CheckId[], at: string, 
   } catch (e) {
     // Trang vừa tự chuyển đi: đo lại cả trang (runJob). Chuyển muộn thì phần đã đo vẫn là của trang này, chỉ phần còn lại chưa đo.
     if (r.moved && r.moved.after <= EARLY_MOVE_MS) throw e;
-    gap(r, list.map((c) => [c, at]), r.moved ? `the page went to ${shortUrl(r.moved.to)} by itself` : (e as Error).message.split("\n")[0]!);
+    gap(r, list.flatMap((c) => [at].flat().map((a): [CheckId, string] => [c, a])), r.moved ? `the page went to ${shortUrl(r.moved.to)} by itself` : (e as Error).message.split("\n")[0]!);
   }
 }
 
@@ -610,25 +695,28 @@ interface Loaded {
   errs: string[];
   /** Hết LATE_MS mà trang vẫn không hiện gì. */
   blank: boolean;
+  /** Màn được đo, khi trạng thái có hẹn giờ đáng lẽ chạy ngay sau đó (hold.ts). */
+  held?: View;
 }
 
 /**
- * Mở một trang ở khổ và chế độ màu cho trước, đợi yên và đợi nội dung đến muộn. Ném PageLoadError nếu không mở được. `reduced`: người
- * dùng đã bật giảm chuyển động.
+ * Mở một trang ở khổ và chế độ màu cho trước, đợi yên và đợi nội dung đến muộn. Ném PageLoadError nếu không mở được. `side`: lần nạp phụ, cho
+ * người dùng đã bật giảm chuyển động hay để hẹn giờ của trang chạy.
  */
-async function openPage(browser: Browser, url: string, label: string, vw: number, vh: number, scheme: string, r: PageReport, reduced = false): Promise<Loaded> {
+async function openPage(browser: Browser, url: string, label: string, vw: number, vh: number, scheme: string, r: PageReport, side?: "reduced" | "timers"): Promise<Loaded> {
   const ctx = await browser.newContext({
     viewport: { width: vw, height: vh },
     colorScheme: scheme as "light" | "dark",
-    reducedMotion: reduced ? "reduce" : "no-preference",
+    reducedMotion: side === "reduced" ? "reduce" : "no-preference",
   });
   try {
     const page = await ctx.newPage();
     const net = watchNetwork(page);
-    // Lượt giảm chuyển động tự ghi chỗ chưa đo của nó, không kéo theo cả trang.
-    const docs = watchDocs(page, (m) => void (reduced || (r.moved ??= m)));
+    // Lần nạp phụ tự ghi chỗ chưa đo của nó, không kéo theo cả trang.
+    const docs = watchDocs(page, (m) => void (side || (r.moved ??= m)));
     watchDeps(page, r.deps);
     await page.addInitScript(installVitals);
+    await installHold(page);
     await page.addInitScript(installSchemeWatch);
     await page.addInitScript(installOnload);
     // Lỗi người dùng gặp ngay khi mở: script ném lỗi, script/stylesheet không tải được (thường là nguyên nhân
@@ -667,7 +755,7 @@ async function openPage(browser: Browser, url: string, label: string, vw: number
     if (late > 0 && !r.notes.some((n) => n.startsWith("content appeared"))) {
       r.notes.push(`content appeared ${late} ms after the network went idle: measured after it appeared`);
     }
-    if (!reduced && late >= 0) await showScrolled(page, net);
+    if (side !== "reduced" && late >= 0) await showScrolled(page, net);
     return { ctx, page, net, docs, errs, blank: late < 0 };
   } catch (e) {
     await ctx.close().catch(() => undefined);
@@ -734,7 +822,7 @@ async function measureRender(
   hits(r, "soft", "inner-scroll", p.innerScroll, "horizontal scroll hides content:", render, 3);
   hits(r, "soft", "text-clip", p.textClip, "text cut off", render);
   hits(r, "soft", "word-break", p.wordBreak, "", render, 4);
-  hits(r, "soft", "text-covered", await page.evaluate(probeCovered), "text", render);
+  hits(r, "soft", "text-covered", await coveredHits(page), "text", render);
   // Chỉ ở trạng thái đầu: menu vừa mở trong đầu trang dính cao hơn 30% màn là chuyện thường, người dùng đóng lại được
   // (dau-trang #menu bị báo nhầm, 24/11/2026).
   if (!at.actions) {
@@ -747,6 +835,11 @@ async function measureRender(
     const vh = vhOf(opts, vw);
     await screenScale(page, r, vw, vh, render);
     for (const d of await page.evaluate(probeDialogFit)) add(r, "soft", "dialog-fit", d.where, `${d.detail} (${vw}x${vh})`, render);
+    for (const g of (await page.evaluate(probeLabelGap)).slice(0, 4)) add(r, "soft", "label-gap", g.where, g.detail, render);
+    const many = primaryFinding(await page.evaluate(probePrimaries));
+    if (many) add(r, "soft", "primary-count", "page", many, render);
+    // Lựa chọn đã lưu và lựa chọn vừa bấm không phải mặc định: chỉ hỏi lúc trang vừa mở.
+    if (at.widest && !at.actions) for (const c of await page.evaluate(probeConsent)) add(r, "soft", "consent-default", c.where, c.detail, render);
   }
   if (p.visibleFields > 12) add(r, "soft", "long-form", "page", `${p.visibleFields} fields on one screen: split into named steps or tuck advanced options away`, render);
   // Ô gõ chữ có chữ nhỏ: chỉ điện thoại phóng to khi chạm (iOS), nên chỉ đo ở khổ điện thoại.
@@ -834,7 +927,9 @@ async function measureRender(
   const ds = at.actions && at.first ? opts.densityState?.find((d) => d.w === vw) : undefined;
   if (ds) {
     await optional(r, "image-density", render, async () => {
-      for (const h of (await page.evaluate(probeImageDensity, ds.dpr)).slice(0, 8)) add(r, "soft", "image-density", h.where, h.detail, render);
+      const d = await page.evaluate(probeImageDensity, ds.dpr);
+      for (const h of d.hits.slice(0, 8)) add(r, "soft", "image-density", h.where, h.detail, render);
+      if (unread(d)) gap(r, [["image-density", render]], unread(d));
     });
   }
   // Mở như pane của app Claude (data: URL, không máy chủ) rồi so với bản http vừa đo: một lần mỗi tệp.
@@ -904,11 +999,14 @@ async function focusPass(page: Page, vw: number, scheme: string, focusStops: num
  */
 async function motionPass(browser: Browser, url: string, vw: number, scheme: string, actions: StepAction[] | undefined, opts: PageOpts, r: PageReport): Promise<void> {
   const at = `${scheme}/${vw}`;
-  const lost = (why: string): void => gap(r, (["motion", "reveal"] as const).filter((c) => !r.done.has(c)).map((c) => [c, at]), "", `motion: not measured, ${why}`);
+  const lost = (why: string): void => {
+    const left = (["motion", "reveal"] as const).filter((c) => !r.done.has(c));
+    gap(r, left.map((c) => [c, at]), "", `${left.join(", ")}: not measured, ${why}`);
+  };
   if (!r.seen.has(at)) return lost("the page shows nothing");
   let L: Loaded;
   try {
-    L = await openPage(browser, url, "", vw, vhOf(opts, vw), scheme, r, true);
+    L = await openPage(browser, url, "", vw, vhOf(opts, vw), scheme, r, "reduced");
   } catch (e) {
     // Máy chủ dev tắt giữa lượt: mọi phép đo khác của trang đã xong, đừng làm đổ cả lệnh (25/11/2026).
     return lost(`the page did not reload (${(e as Error).message.split("\n")[0]!.replace(/^: /, "")})`);
@@ -934,7 +1032,7 @@ async function motionPass(browser: Browser, url: string, vw: number, scheme: str
     hits(r, "soft", "reveal", await revealPass(page), "", at, 4);
     r.done.add("reveal");
   } catch (e) {
-    const m = L.docs.moved();
+    const m = await movedTo(e, L.docs.moved);
     // Máy nhanh đo xong trang trước khi nó tự chuyển đi, tới lượt này mới thấy nó chuyển: những gì đã đo là của trang trung gian (màn "đang đưa
     // bạn về…"). Đo lại từ đầu, đợi nó chuyển xong, để máy nhanh và máy chậm cho cùng kết quả (CI, 22/12/2026).
     if (m && !actions && m.after > 0 && m.after <= EARLY_MOVE_MS && !waitedForMove(url)) throw new PageMovedError(m);
@@ -943,6 +1041,38 @@ async function motionPass(browser: Browser, url: string, vw: number, scheme: str
     onlyHere(r, L.errs, "with prefers-reduced-motion: reduce", `reduced/${vw}`);
     await L.ctx.close().catch(() => undefined);
   }
+}
+
+/**
+ * Một lần nạp để hẹn giờ của trạng thái chạy thật; mọi lần nạp khác bỏ chúng (hold.ts). Báo lỗi chúng ném ra, và màn hay trang chỉ tới sau chúng nên
+ * chưa ai đo. `held`: màn mà lượt chính đã đo.
+ */
+async function timersPass(browser: Browser, url: string, vw: number, scheme: string, actions: StepAction[], opts: PageOpts, r: PageReport, held: View): Promise<void> {
+  const lost = (why: string): void => {
+    r.noCache = true;
+    r.notes.push(`the page's timers were not watched after these steps (${why.split("\n")[0]!.replace(/^: /, "")})`);
+  };
+  let L: Loaded;
+  try {
+    L = await openPage(browser, url, "", vw, vhOf(opts, vw), scheme, r, "timers");
+  } catch (e) {
+    return lost((e as Error).message);
+  }
+  let wait: number | undefined;
+  let bad: Error | undefined;
+  try {
+    const err = await act(L, actions, [viewWatch], false);
+    if (err) bad = new Error(err);
+    else wait = await runTimers(L.page, L.net, held);
+  } catch (e) {
+    bad = e as Error;
+  }
+  const m = await movedTo(bad, L.docs.moved);
+  if (m) r.notes.push(`a timer opened ${shortUrl(m.to)} soon after these steps, and that page was not measured: check it under its own address`);
+  else if (bad) lost(bad.message);
+  else if (wait) r.notes.push(`a timer changed the page soon after these steps, and the view after that was not measured: end the steps with {"wait":${wait}} if that is the one you mean`);
+  onlyHere(r, L.errs, "after the steps, with the page's timers running", `${scheme}/${vw}`);
+  await L.ctx.close().catch(() => undefined);
 }
 
 /**
@@ -1035,10 +1165,101 @@ async function checkFresh(browser: Browser, url: string, label: string, widths: 
         if (first && widest) await wideTail(browser, L, url, vw, scheme, opts, r, !!actions, entry);
         else if (first && !actions && focusAt.has(vw)) await narrowTail(L, `${scheme}/${vw}`, r);
         if (first && widest) await motionPass(browser, url, vw, scheme, actions, opts, r);
+        if (first && widest && actions && L.held) await timersPass(browser, url, vw, scheme, actions, opts, r, L.held);
       } finally {
         await L.ctx.close().catch(() => undefined);
       }
     }
+  }
+}
+
+/** Dấu vân của trang khi hiệu ứng có hồi kết đã xong. `why`: phần đang chạy hiệu ứng hình học quá lớn để so. */
+async function fingerprint(L: Loaded): Promise<{ hash: string; why?: string }> {
+  await L.page.evaluate(settleAnimations, ENTRANCE_MS);
+  const f = await L.page.evaluate(probeFingerprint);
+  return { hash: f.hash, ...(f.skipped > f.count ? { why: `${f.skipped} of ${f.skipped + f.count} elements move with a running animation, too many to verify` } : {}) };
+}
+
+/** Trang đang mở ở khổ `w` có giống một trang vừa nạp ở khổ đó không, so ngay lúc này. Đồng hồ trên hai trang sang số lệch nhau một nhịp: hỏi lại hai lần. */
+async function likeFresh(browser: Browser, url: string, label: string, L: Loaded, w: number, opts: PageOpts, r: PageReport): Promise<boolean> {
+  const F = await openPage(browser, url, label, w, vhOf(opts, w), opts.schemes[0]!, r);
+  try {
+    for (let i = 0; i < 3; i++) {
+      const [a, b] = await Promise.all([fingerprint(F), fingerprint(L)]);
+      if (!a.why && !b.why && a.hash === b.hash) return true;
+    }
+    return false;
+  } finally {
+    await F.ctx.close().catch(() => undefined);
+  }
+}
+
+/** Trang quay lại khổ rộng nhất có về đúng như lúc mới nạp (`was`) không. Đồng hồ chạy trên trang cũng làm lệch: khi đó so với một trang vừa nạp. */
+async function cameBack(browser: Browser, url: string, label: string, L: Loaded, w: number, was: string, opts: PageOpts, r: PageReport): Promise<boolean> {
+  await switchTo(L, w, vhOf(opts, w), opts.schemes[0]!);
+  return (await fingerprint(L)).hash === was || (await likeFresh(browser, url, label, L, w, opts, r));
+}
+
+/** Phép đo của lượt quét. Tràn ngang chỉ cần đổi khổ; bốn phép sau có cuộn trang. */
+type SweepPart = "all" | "overflow" | "rest";
+const SWEEP_REST = ["text-covered", "sticky", "measure", "screen-scale"] as const;
+
+/**
+ * Khổ trung gian (`--sweep`) trên trang `L` đang mở, chế độ màu đầu: tràn ngang, chữ bị che, phần dính, độ dài dòng ở màn rộng. Đợi hiệu ứng ở mỗi
+ * khổ (bề rộng chuyển dần qua mốc).
+ */
+async function sweepPass(L: Loaded, widths: number[], opts: PageOpts, r: PageReport, part: SweepPart = "all"): Promise<void> {
+  const { page } = L;
+  const first = opts.schemes[0]!;
+  let swept = opts.sweep ?? [];
+  if (swept.length) {
+    // Điểm gãy của chính trang: khổ chọn sẵn không trúng mốc riêng của từng trang (ReDeCheck gọi là lỗi dải hẹp, c40).
+    const around = sweepAround(await page.evaluate(probeBreakpoints), opts.sweepFrom ?? Math.min(...widths), Math.max(...widths, ...swept.map((x) => x.w)), [...widths, ...swept.map((x) => x.w)]);
+    swept = [...swept, ...around.map((w) => ({ w, h: heightFor(w) }))];
+    if (around.length) r.notes.push(`swept ${around.length} more widths beside the page's own breakpoints: ${around.join(", ")}`);
+  }
+  for (const { w, h } of swept) {
+    await switchTo(L, w, h, first);
+    await page.evaluate(settleAnimations, ENTRANCE_MS);
+    // Khổ quét ghi cả chiều cao: 320×256 cùng bề rộng với khổ 320 đã đo, --recheck phải biết đó là khổ quét.
+    const at = `${first}/${w}x${h}`;
+    if (part !== "rest") {
+      const o = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
+      if (o.s > o.c + 1) add(r, "hard", "overflow", `${w}px`, `page is ${o.s}px wide, viewport ${o.c}px`, at);
+      if (part === "overflow") continue;
+    }
+    hits(r, "soft", "text-covered", await coveredHits(page), "text", at);
+    const stuck = stickyFinding(await page.evaluate(probeSticky), w, h);
+    if (stuck) add(r, "soft", "sticky", `${w}x${h}`, stuck, at);
+    if (w >= WIDE_FROM) hits(r, "soft", "measure", (await page.evaluate(probePage)).measure, "line length", at, 3);
+    await screenScale(page, r, w, h, at);
+    // Hai đầu dải (4K trở lên, màn thấp) không có trong khổ chụp thường: chụp khung nhìn để mắt soát được.
+    if (opts.shotsDir && (screenFactor(w, h) >= SCALE_FROM || h < LOW_HEIGHT)) {
+      await savedShot(page, r, opts.shotsDir, `${first}-${w}x${h}.png`, async (path) => void (await page.screenshot({ path })));
+    }
+  }
+}
+
+/**
+ * Lượt quét của trang phải nạp mới từng khổ (checkReuse trả lý do). Số đo trên trang đã đổi khổ thì bỏ, nhưng chính việc đổi khổ thường vẫn đúng: giờ
+ * trên trang sang phút giữa hai lần nạp (bieu-do, nha-minh), hay phép đo đã cuộn mất một thanh. Nên quét trên một trang vừa nạp, chưa phép đo nào đụng
+ * tới. Quét xong mà ở khổ hẹp nhất nó không còn giống một trang nạp ở đó, hay về khổ rộng nhất không như cũ, thì trả lý do. Hỏi sau khi quét chứ không
+ * trước: chính lượt quét cũng cuộn trang (27/12/2026).
+ */
+async function sweepAlone(browser: Browser, url: string, label: string, widths: number[], opts: PageOpts, r: PageReport, part: SweepPart): Promise<string | undefined> {
+  const [narrowW, widestW] = [Math.min(...widths), Math.max(...widths)];
+  const first = opts.schemes[0]!;
+  const L = await openPage(browser, url, label, widestW, vhOf(opts, widestW), first, r);
+  try {
+    const was = await fingerprint(L);
+    if (was.why) return was.why;
+    await sweepPass(L, widths, opts, r, part);
+    await switchTo(L, narrowW, vhOf(opts, narrowW), first);
+    if (!(await likeFresh(browser, url, label, L, narrowW, opts, r))) return `layout at ${narrowW}px after resizing differs from a fresh load`;
+    if (!(await cameBack(browser, url, label, L, widestW, was.hash, opts, r))) return `layout at ${widestW}px after visiting narrower widths differs from the first load`;
+    return undefined;
+  } finally {
+    await L.ctx.close().catch(() => undefined);
   }
 }
 
@@ -1051,6 +1272,8 @@ async function checkFresh(browser: Browser, url: string, label: string, widths: 
  *   đổi khổ khác nhau cho cùng kết quả), rồi đo focus trên trang kiểm (chưa từng nhận Tab);
  * - quay lại khổ rộng nhất, dấu vân phải trùng lần nạp đầu (trang giữ trạng thái từ khổ hẹp: menu bị ẩn không hiện lại);
  * - phần trang đang chạy hiệu ứng hình học quá lớn để so thì không tin dấu vân.
+ * Lệch mà đi tìm cách giữ số đo thì lọt lỗi cứng: thanh chỉ có ở điện thoại, mất khi phép đo ở khổ rộng cuộn trang (doi-khi-cuon, 27/12/2026). Lệch là
+ * đo lại; lượt quét thì còn một cửa riêng, xem sweepAlone.
  * Script đọc chế độ màu một lần lúc nạp thì mỗi chế độ màu nạp riêng. Số lần nạp mỗi trang từ 7 còn 3.
  */
 async function checkReuse(browser: Browser, url: string, label: string, widths: number[], opts: PageOpts, r: PageReport): Promise<string | undefined> {
@@ -1061,11 +1284,6 @@ async function checkReuse(browser: Browser, url: string, label: string, widths: 
   const first = opts.schemes[0]!;
   const focusAt = focusWidths(widths);
   const fpMain = new Map<number, string>();
-  const fingerprint = async (L: Loaded): Promise<{ hash: string; why?: string }> => {
-    await L.page.evaluate(settleAnimations, ENTRANCE_MS);
-    const f = await L.page.evaluate(probeFingerprint);
-    return { hash: f.hash, ...(f.skipped > f.count ? { why: `${f.skipped} of ${f.skipped + f.count} elements move with a running animation, too many to verify` } : {}) };
-  };
   const main = await openPage(browser, url, label, widestW, vhOf(opts, widestW), first, r);
   try {
     const perScheme = opts.schemes.length > 1 && (await main.page.evaluate(schemeReadOnce));
@@ -1108,36 +1326,10 @@ async function checkReuse(browser: Browser, url: string, label: string, widths: 
         await F.ctx.close().catch(() => undefined);
       }
     }
-    // Khổ trung gian: tràn ngang, chữ bị che, phần dính, độ dài dòng ở màn rộng; chế độ màu đầu, trên trang đang mở; đợi
-    // hiệu ứng (bề rộng chuyển dần qua mốc).
-    let swept = opts.sweep ?? [];
-    if (swept.length) {
-      // Điểm gãy của chính trang: khổ chọn sẵn không trúng mốc riêng của từng trang (ReDeCheck gọi là lỗi dải hẹp, c40).
-      const around = sweepAround(await main.page.evaluate(probeBreakpoints), opts.sweepFrom ?? narrowW, Math.max(widestW, ...swept.map((x) => x.w)), [...widths, ...swept.map((x) => x.w)]);
-      swept = [...swept, ...around.map((w) => ({ w, h: heightFor(w) }))];
-      if (around.length) r.notes.push(`swept ${around.length} more widths beside the page's own breakpoints: ${around.join(", ")}`);
-    }
-    for (const { w, h } of swept) {
-      await switchTo(main, w, h, first);
-      await main.page.evaluate(settleAnimations, ENTRANCE_MS);
-      // Khổ quét ghi cả chiều cao: 320×256 cùng bề rộng với khổ 320 đã đo, --recheck phải biết đó là khổ quét.
-      const at = `${first}/${w}x${h}`;
-      const o = await main.page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }));
-      if (o.s > o.c + 1) add(r, "hard", "overflow", `${w}px`, `page is ${o.s}px wide, viewport ${o.c}px`, at);
-      hits(r, "soft", "text-covered", await main.page.evaluate(probeCovered), "text", at);
-      const stuck = stickyFinding(await main.page.evaluate(probeSticky), w, h);
-      if (stuck) add(r, "soft", "sticky", `${w}x${h}`, stuck, at);
-      if (w >= WIDE_FROM) hits(r, "soft", "measure", (await main.page.evaluate(probePage)).measure, "line length", at, 3);
-      await screenScale(main.page, r, w, h, at);
-      // Hai đầu dải (4K trở lên, màn thấp) không có trong khổ chụp thường: chụp khung nhìn để mắt soát được.
-      if (opts.shotsDir && (screenFactor(w, h) >= SCALE_FROM || h < LOW_HEIGHT)) {
-        await savedShot(main.page, r, opts.shotsDir, `${first}-${w}x${h}.png`, async (path) => void (await main.page.screenshot({ path })));
-      }
-    }
-    await switchTo(main, widestW, vhOf(opts, widestW), first);
+    await sweepPass(main, widths, opts, r);
     // Đã đi qua các khổ hẹp (và chế độ màu khác): trang phải về đúng như lần nạp đầu, không thì bản tối và focus ở khổ
     // rộng đã đo trên một trang mang trạng thái từ khổ hẹp.
-    if ((await fingerprint(main)).hash !== fpMain.get(widestW)) return `layout at ${widestW}px after visiting narrower widths differs from the first load`;
+    if (!(await cameBack(browser, url, label, main, widestW, fpMain.get(widestW)!, opts, r))) return `layout at ${widestW}px after visiting narrower widths differs from the first load`;
     if (focusAt.has(widestW)) await focusPass(main.page, widestW, first, opts.focusStops, r);
     await wideTail(browser, main, url, widestW, first, opts, r, false);
     await motionPass(browser, url, widestW, first, undefined, opts, r);
@@ -1189,6 +1381,7 @@ async function checkStateInPlace(browser: Browser, url: string, label: string, w
       if (vw === widestW) {
         await wideTail(browser, L, url, vw, first, opts, r, true, entry);
         await motionPass(browser, url, vw, first, actions, opts, r);
+        if (L.held) await timersPass(browser, url, vw, first, actions, opts, r, L.held);
       }
     } finally {
       await L.ctx.close().catch(() => undefined);
@@ -1205,30 +1398,33 @@ async function checkPage(browser: Browser, url: string, label: string, opts: Pag
     r.off = true;
     return;
   }
-  if (!opts.fresh) {
-    // Đo vào bản nháp: tự kiểm lệch thì bỏ nháp, đo lại theo cách cũ.
-    const draft = newReport(r.target);
-    const why = await checkReuse(browser, url, label, widths, opts, draft).catch((e: unknown) => {
-      if (draft.moved) r.moved = draft.moved;
+  if (opts.fresh) return checkFresh(browser, url, label, widths, opts, r);
+  // Đo vào bản nháp: tự kiểm lệch (có lý do) thì bỏ nháp.
+  const drafted = async (measure: (d: PageReport) => Promise<string | undefined>): Promise<string | undefined> => {
+    const d = newReport(r.target);
+    const why = await measure(d).catch((e: unknown) => {
+      if (d.moved) r.moved = d.moved;
       throw e;
     });
-    if (why === undefined) {
-      for (const [k, f] of draft.findings) r.findings.set(k, f);
-      for (const [u, l] of draft.deps) r.deps.set(u, [...(r.deps.get(u) ?? []), ...l]);
-      r.notes.push(...draft.notes);
-      r.shots += draft.shots;
-      r.assumed.push(...draft.assumed);
-      if (draft.noCache) r.noCache = true;
-      r.gaps.push(...draft.gaps);
-      for (const c of draft.done) r.done.add(c);
-      for (const at of draft.seen) r.seen.add(at);
-      return;
-    }
-    r.notes.push(`resize in place not used (${why}): every width loaded fresh${opts.sweep?.length ? ", --sweep skipped for this page" : ""}`);
-    // Lượt quét đổi khổ tại chỗ nên bỏ ở trang này: phát hiện cũ ở khổ quét chưa ai đo lại, không phải đã sửa.
-    if (opts.sweep?.length) for (const check of ["overflow", "text-covered", "sticky", "measure", "screen-scale"] as const) r.gaps.push({ check, render: "sweep" });
-  }
+    if (why === undefined) mergeReport(r, d);
+    return why;
+  };
+  const why = await drafted((d) => checkReuse(browser, url, label, widths, opts, d));
+  if (why === undefined) return;
+  r.notes.push(`resize in place not used (${why}): every width loaded fresh`);
   await checkFresh(browser, url, label, widths, opts, r);
+  if (!opts.sweep?.length || opts.state) return;
+  // Đo bề rộng trang trước, khi chưa có gì cuộn nó: thanh mất ở lần cuộn đầu vẫn còn đó. Phát hiện cũ ở khổ quét chưa ai đo lại, không phải đã sửa.
+  const wide = await drafted((d) => sweepAlone(browser, url, label, widths, opts, d, "overflow"));
+  if (wide !== undefined) {
+    r.notes.push(`--sweep skipped for this page (${wide})`);
+    for (const check of ["overflow", ...SWEEP_REST] as const) r.gaps.push({ check, render: "sweep" });
+    return;
+  }
+  const rest = await drafted((d) => sweepAlone(browser, url, label, widths, opts, d, "rest"));
+  if (rest === undefined) return;
+  r.notes.push(`--sweep: only overflow measured at the in-between sizes, scrolling changes this page (${rest})`);
+  for (const check of SWEEP_REST) r.gaps.push({ check, render: "sweep" });
 }
 
 export async function checkCommand(args: string[], rt: Runtime): Promise<Record<string, unknown>> {
@@ -1245,10 +1441,12 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   if (!Number.isInteger(touchMin) || touchMin < 0 || touchMin > 200) fail("--touch must be a whole number of px from 0 to 200", "VALIDATION_ERROR");
   let schemes = listFlag(p, "schemes") ?? ["light", "dark"];
   if (schemes.some((s) => s !== "light" && s !== "dark")) fail("--schemes: light and/or dark", "VALIDATION_ERROR");
-  const queries = listFlag(p, "query") ?? [""];
+  // "?dk=dem" như chép từ thanh địa chỉ: để nguyên thì thành "??dk=dem", trang không nhận ra và lượt đo là trang mặc định.
+  const queries = (listFlag(p, "query") ?? [""]).map((q) => q.replace(/^\?/, ""));
   const focusStops = Number(p.str("focus") ?? 15);
   if (!Number.isInteger(focusStops) || focusStops < 0) fail("--focus must be a whole number", "VALIDATION_ERROR");
-  if (!/^[1-8]$/.test(p.str("jobs") ?? "3")) fail("--jobs must be 1 to 8", "VALIDATION_ERROR");
+  if (!/^(?:[1-9]|1[0-6])$/.test(p.str("jobs") ?? "3")) fail("--jobs must be 1 to 16", "VALIDATION_ERROR");
+  const jobsN = Number(p.str("jobs") ?? 3);
   const limit = p.global.full ? Infinity : (p.global.limit ?? 25);
   const COLUMNS = ["gate", "page", "check", "where", "detail", "id", "renders"];
   if (p.global.fields?.some((f) => !COLUMNS.includes(f))) fail(`--fields: columns are ${COLUMNS.join(", ")}`, "VALIDATION_ERROR");
@@ -1312,7 +1510,15 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     const rest = (o: string): string => o.replace(/^sweep \w+, /, "");
     if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine, --fresh and --no-density as that run"]);
   }
-  const { browser, via } = await launchBrowser(rt.env, engine);
+  const { browser: main, via } = await launchBrowser(rt.env, engine);
+  const another = async (): Promise<Browser> => {
+    const more = await launchBrowser(rt.env, engine);
+    if (more.via === via) return more.browser;
+    // Lần đầu mở được Edge mà lần này rơi xuống Chromium: hai trình duyệt trong một lượt thì các trang không so được với nhau.
+    await more.browser.close();
+    throw new Error(`another browser: ${more.via}`);
+  };
+  const pool = browserPool(main, jobsN, another);
   // Engine Impeccable tự mở trình duyệt riêng: chưa ai chọn cho nó thì dùng trình duyệt của cổng (CI chỉ có Chromium của Playwright).
   const impEnv = impBin ? engineBrowserEnv(rt.env, await chromiumForTools(rt.env, via)) : undefined;
   const impBrowser = impEnv?.["IMPECCABLE_BROWSER"] ?? ENGINE_BROWSER_VARS.map((k) => rt.env[k]).find(Boolean) ?? "auto";
@@ -1323,9 +1529,6 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const tv = wantTv && engine === "chromium" ? lazyBrowser(async () => (await launchBrowser(rt.env, "chromium", TV_ARGS)).browser) : undefined;
   const tvBrowser = tv?.browser;
   const servers = new Map<string, { origin: string; close: () => void }>();
-  // Trang mà engine Impeccable lỗi ở mọi khổ (kèm lỗi đầu tiên), gộp thành một ghi chú cho cả lượt.
-  const impFailed: Array<{ page: string; error: string }> = [];
-  const jobsN = Number(p.str("jobs") ?? 3);
   // Bước 1: danh sách việc (máy chủ tĩnh dựng tuần tự). Bước 2: chạy song song có giới hạn, giữ thứ tự kết quả.
   interface Job {
     url: string;
@@ -1353,7 +1556,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const cacheDir: string | undefined = resolve(rt.cwd, ".design-kit", "cache");
   const readCache = !p.bool("no-cache");
   const runPrint = {
-    v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? [fileSha(impBin) ?? impBin, impBrowser] : null, browser: browser.version(),
+    v: VERSION, code: codeSha(), axe: sha(axeSource), imp: impBin ? [fileSha(impBin) ?? impBin, impBrowser] : null, browser: main.version(),
     engine, viewports, heights, schemes, focusStops, copy: copy ? sha(JSON.stringify(copy)) : null, sweep, touchMin, fresh: p.bool("fresh"), density: !p.bool("no-density"), tv: wantTv && !!tvBrowser, hover: wantHover, fold: wantFold,
   };
   let cachedN = 0;
@@ -1406,7 +1609,9 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     if (plan && !jobs.length) {
       fail(`--recheck: not measured by this command: ${plan.items.map((i) => `${i.page}${i.state ? ` #${i.state}` : ""}`).join(", ")}`, "VALIDATION_ERROR", ["The state is gone from the steps file, or --no-steps / --steps hides it: run the same command without --recheck"]);
     }
-    const runJob = async ({ url, label, r, shotsDir, state, standalone, touch, served }: Job): Promise<void> => {
+    const runJob = async (job: Job, w: Watch, shared: Browser): Promise<void> => {
+      const { url, label, r, shotsDir, state, standalone, touch, served } = job;
+      const browser = w.over(shared);
       // Bộ đệm (N7): trang cục bộ không đổi kể từ lần đo trước thì dùng lại kết quả. Khoá gồm mọi thứ quyết định kết quả
       // trừ nội dung tệp; nội dung các tệp mà trang đã nạp được băm trong mục và phải còn nguyên.
       const key = cacheDir && served
@@ -1422,18 +1627,19 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       }
       // Ảnh đánh số của lượt trước: trang đã hết phát hiện thì không được để ảnh cũ nằm lại.
       if (shotsDir) for (const f of readdirSync(shotsDir)) if (/^marked-.*\.png$/.test(f)) rmSync(join(shotsDir, f), { force: true });
+      // Trạng thái sau thao tác: ảnh mờ tính từ srcset ở khổ điện thoại (mật độ 2) và khổ rộng nhất (1,25).
+      // Trạng thái chỉ hiện ở vài khổ thì lấy trong các khổ đó: `"viewports": [320]` từng không được đo mà bảng vẫn ghi ok.
+      const own = viewports.filter((w) => !state?.viewports || state.viewports.includes(w));
+      const handset = phone && own.includes(phone.w) ? phone.w : Math.max(0, ...own.filter((w) => w <= PHONE_MAX));
+      const broad = Math.max(0, ...own);
+      const densityState = state && !p.bool("no-density") ? [...(handset ? [{ w: handset, dpr: 2 }] : []), ...(broad > PHONE_MAX ? [{ w: broad, dpr: 1.25 }] : [])] : [];
       // Impeccable tự mở trang theo URL, không phát lại được thao tác: chỉ chạy ở trạng thái đầu. Khổ rộng nhất, 390 và
       // 320 (khổ hẹp nhất là nơi bố cục gãy trước: ở 320 nó bắt được ô số tràn 39px của khối hero, 15/11/2026).
       // Mỗi bề rộng một lần, chiều cao chỉ theo bề rộng (`impViewports`): --recheck ở 390 quét đúng 390x844 như lượt đủ.
-      const widestVp = Math.max(...viewports);
-      // Trạng thái sau thao tác: ảnh mờ tính từ srcset ở khổ điện thoại (mật độ 2) và khổ rộng nhất (1,25).
-      const densityState = state && !p.bool("no-density")
-        ? [...(phone ? [{ w: phone.w, dpr: 2 }] : []), ...(widestVp > PHONE_MAX ? [{ w: widestVp, dpr: 1.25 }] : [])]
-        : [];
       // Màn trên 2560 thì Impeccable phải thấy đúng chiều cao, không thì luật phóng theo màn không chạy.
       const impWidths = impViewports(viewports, heights);
       const imp = impBin && !state
-        ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp, impEnv) })))
+        ? Promise.all(impWidths.map(async (vp) => ({ vp, res: await runImpeccable(impBin, url, vp, impEnv, w.stop) })))
         : Promise.resolve([]);
       let lost: string | undefined;
       const pageOpts: PageOpts = { viewports, heights, schemes, focusStops, axeSource, fresh: p.bool("fresh"), safeMeasured: touch.some((x) => x.safe), ...(sweep.length ? { sweep, sweepFrom } : {}), ...(copy ? { copy } : {}), ...(shotsDir ? { shotsDir } : {}), ...(state ? { state } : {}), ...(densityState.length ? { densityState } : {}), ...(standalone ? { standalone } : {}) };
@@ -1443,16 +1649,12 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         } catch (e) {
           // Một trang không mở được thì chỉ trang đó trượt; các trang khác vẫn đo. Lỗi nào cũng chờ Impeccable xong, để không
           // còn tiến trình con chạy sau khi trình duyệt đã đóng.
-          await imp;
-          let moved = e instanceof PageMovedError ? e.moved : r.moved;
-          // Trên máy nhanh, lỗi "context was destroyed" tới trước cả sự kiện chuyển trang (CI, 22/12/2026): đợi sự kiện một nhịp. Không thấy thì
-          // chính trang này vừa nạp lại.
-          if (!moved && leftPage(e)) {
-            for (let i = 0; i < 20 && !r.moved; i++) await new Promise((k) => setTimeout(k, 50));
-            moved = r.moved ?? { to: url, after: 1 };
-          }
+          await w.aside(imp);
+          let moved = e instanceof PageMovedError ? e.moved : await movedTo(e, () => r.moved);
+          // Không thấy sự kiện nào thì chính trang này vừa nạp lại.
+          if (!moved && leftPage(e)) moved = { to: url, after: 1 };
           if (e instanceof PageLoadError) {
-            loadFailed.push(e.message);
+            loadFailed.set(job, e.message);
             add(r, "hard", "render", "page", `page did not load: ${e.message.slice(label.length + 2, label.length + 202)}`, "load");
             lost = "the page did not load";
           } else if (moved) {
@@ -1472,7 +1674,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       if (r.off) return;
       if (!lost && !r.seen.size) lost = [...r.findings.values()].some((f) => f.check === "steps") ? "its steps could not be done at any size" : "the page shows nothing";
       // Các lượt nạp phụ, mỗi lượt một ngữ cảnh riêng: nợ những phép đo nào ở lần vẽ nào, và cách chạy.
-      const extra = (checks: CheckId[], at: string, fn: () => Promise<void>): Extra => ({ owed: checks.map((c) => [c, at]), run: () => optional(r, checks, at, fn) });
+      const extra = (checks: CheckId[], at: string | string[], fn: () => Promise<void>): Extra => ({ owed: checks.flatMap((c) => [at].flat().map((a): [CheckId, string] => [c, a])), run: () => optional(r, checks, at, fn) });
       const extras: Extra[] = touch.map((t) => ({ owed: touchOwed(t), run: () => touchPass(browser, url, t, state?.do, r) }));
       if (!state && !p.bool("no-density")) {
         // Mật độ 2 và 1,25: mỗi mật độ một lần nạp; trạng thái sau thao tác thì tính từ srcset trong measureRender.
@@ -1481,13 +1683,14 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           extras.push(extra(["image-density", "overflow"], at, async () => {
             const d = await densityPass(browser, url, z, r.deps);
             if (d.overflow) add(r, "hard", "overflow", `${z.w}px`, `${d.overflow} at ${z.dpr}x`, at);
-            for (const h of d.images) add(r, "soft", "image-density", h.where, h.detail, at);
+            for (const h of d.hits) add(r, "soft", "image-density", h.where, h.detail, at);
+            if (unread(d)) gap(r, [["image-density", at]], unread(d));
           }));
         }
       }
-      // Máy gập mở nửa chừng (hồ sơ devices): hai lần nạp, nếp dọc rồi nếp ngang.
+      // Máy gập mở nửa chừng (hồ sơ devices): mỗi khổ gập một lần nạp.
       if (!state && wantFold) {
-        extras.push(extra(["fold"], "fold/750x832", async () => {
+        extras.push(extra(["fold"], FOLD_SIZES.map(foldAt), async () => {
           const f = await foldPass(browser, url, r.deps);
           for (const h of f.findings) add(r, "soft", "fold", h.where, h.detail, h.at);
           if (f.lines) r.foldLines = f.lines;
@@ -1503,18 +1706,31 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       }
       // TV: mỗi khổ một lần nạp trong trình duyệt TV; trạng thái sau thao tác thì không (như mật độ).
       if (!state && tvBrowser && wantTv) {
+        const tvHere = w.over(tvBrowser);
         for (const z of given) {
           const at = `light/${z.w}x${z.h}`;
           extras.push(extra(["tv-text", "tv-safe", "tv-nav"], at, async () => {
-            for (const h of await tvPass(tvBrowser, url, z, r.deps)) add(r, "soft", h.check, h.where, h.detail, at);
+            for (const h of await tvPass(tvHere, url, z, r.deps, (n) => void (r.notes.includes(n) || r.notes.push(n)))) add(r, "soft", h.check, h.where, h.detail, at);
           }));
         }
+        const z = given.at(-1)!;
+        const at = `light/${z.w}x${z.h}`;
+        extras.push(extra(["tv-engine"], at, async () => {
+          for (const h of await oldEnginePass(tvHere, url, z, r.deps)) add(r, "soft", "tv-engine", h.where, h.detail, at);
+        }));
       }
       // Lượt chính không có gì để đo (trắng, không mở được): mỗi lượt phụ cũng sẽ đợi hết giờ trên cùng màn trắng đó. Ghi nợ rồi thôi.
       if (lost) gap(r, extras.flatMap((x) => x.owed), "", `nothing else was measured: ${lost}`);
-      else for (const x of extras) await x.run();
+      else {
+        try {
+          for (const x of extras) await x.run();
+        } catch (e) {
+          await w.aside(imp); // như ở trên: đo lại thì engine cũng chạy lại
+          throw e;
+        }
+      }
       // Trang không đứng yên thì engine cũng đo một trang nào đó khác dưới tên này.
-      const impRes = lost === "the page did not stay" ? [] : await imp;
+      const impRes = lost === "the page did not stay" ? [] : await w.aside(imp);
       if (lost === "the page did not stay" && impWidths.length && impBin && !state) r.gaps.push({ check: "impeccable" });
       // Lỗi ở mọi khổ: trang này chưa được Impeccable đo (đến 14/12/2026 bảng vẫn ghi "ok", trên CI chưa luật nào từng chạy).
       // Một ghi chú gộp cho cả lượt thay cho ghi chú từng khổ. Lỗi ở vài khổ: trang đã đo, nhưng khổ đó là chỗ hổng (phát
@@ -1522,11 +1738,12 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       const impBad = impRes.filter((x) => x.res.error);
       const impAll = impRes.length > 0 && impBad.length === impRes.length;
       if (impRes.length > impBad.length) r.done.add("impeccable");
-      if (impAll && !lost) impFailed.push({ page: r.target, error: `${impRes[0]!.vp}: ${impRes[0]!.res.error}` });
+      if (impAll && !lost) r.engineError = `${impRes[0]!.vp}: ${impRes[0]!.res.error}`;
       for (const x of impBad) r.gaps.push({ check: "impeccable", render: `light/${x.vp.split("x")[0]}` });
       for (const { vp, res } of impRes) {
         if (res.error && !impAll) r.notes.push(`impeccable ${vp}: ${res.error}`);
         for (const f of res.findings ?? []) {
+          if (f.antipattern === "text-occlusion" && await acrossModal(browser, url, vp, f)) continue;
           add(r, impGate(f), "impeccable", f.antipattern, (f.snippet ?? f.name ?? "").slice(0, 200), `light/${vp.split("x")[0]}`);
         }
       }
@@ -1535,15 +1752,16 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       if (shotsDir) r.notes.push(`screenshots: ${relative(rt.cwd, shotsDir).replace(/\\/g, "/")} (${r.shots})`);
       // Không đệm khi kết quả có thể là tạm: Impeccable hỏng, mạng bận, phép đo phụ không chạy được, hay có lỗi cứng
       // `errors`/`render` (tài nguyên ngoài máy không tải được lúc này; trang tự sửa xong thì lần sau phải đo lại).
-      const transient = r.gaps.length > 0 || r.notes.some((n) => n.startsWith("network still busy"))
-        || [...r.findings.values()].some((f) => f.gate === "hard" && (f.check === "errors" || f.check === "render" || (f.check === "steps" && /timeout|exceeded/i.test(f.detail))));
+      const transient = w.stop.aborted || w.cut() || r.gaps.length > 0 || r.notes.some((n) => n.startsWith("network still busy"))
+        || stepsTimedOut(r) || [...r.findings.values()].some((f) => f.gate === "hard" && (f.check === "errors" || f.check === "render"));
       if (key && served && !transient && !r.noCache) {
         // Mỗi URL một nội dung trong cả lượt đo: nhận hai nội dung khác nhau (tệp sửa giữa chừng) hay không đọc được thì
         // không đệm.
         const deps: Array<{ path: string; sha: string }> = [];
         let consistent = true;
         for (const [u, list] of r.deps) {
-          const got = new Set(await Promise.all(list));
+          // Mọi ngữ cảnh của trang đã đóng nên băm nào cũng phải xong rồi: cái còn treo là không đọc được.
+          const got = new Set(await within(Promise.all(list), 2_000, ["unreadable"]));
           const path = depPath(u, served.origin, served.root);
           if (!path) continue;
           if (got.size !== 1 || got.has("unreadable")) consistent = false;
@@ -1553,30 +1771,104 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         if (consistent) writeEntry(cacheDir!, key, deps, shots, saveReport(r));
       }
     };
-    const loadFailed: string[] = [];
+    const loadFailed = new Map<Job, string>();
     let next = 0;
     // Lỗi bất ngờ ở một trang chỉ mất trang đó (22/12/2026: trước đây mất cả lượt, kể cả trang đã đo xong). Trang nào cũng hỏng thì là lỗi
     // của lệnh: ném lỗi đầu tiên.
-    const crashed: unknown[] = [];
+    const crashed = new Map<Job, unknown>();
+    /** Trang mất ngang giữa lúc đo (trình duyệt sập, đang tắt). */
+    const severed = new Set<Job>();
+    /** Trang thôi trả lời giữa chừng. */
+    const silent = new Set<Job>();
+    const measure = async (job: Job, browser: Browser): Promise<void> => {
+      loadFailed.delete(job);
+      crashed.delete(job);
+      severed.delete(job);
+      silent.delete(job);
+      try {
+        await untilSilent((w) => runJob(job, w, browser).finally(() => void (w.cut() && !w.stop.aborted && severed.add(job))));
+      } catch (e) {
+        if (e instanceof SilentError) {
+          silent.add(job);
+          loadFailed.delete(job);
+          job.r = newReport(job.label); // lượt bỏ dở có thể còn ghi vào sổ cũ
+          add(job.r, "hard", "render", "page", `the page gave ${e.message}, so it was not checked: look for a script that never ends`, "load");
+          return;
+        }
+        crashed.set(job, e);
+        wipe(job.r);
+        add(job.r, "hard", "render", "page", `not checked, the gate failed on this page: ${(e as Error).message.split("\n")[0]!.slice(0, 200)}`, "load");
+      }
+    };
+    const workers = Math.min(jobsN, jobs.length);
+    const late = new Map<string, Job[]>();
+    const orphans: Array<[Job, Browser]> = [];
+    const mute: Job[] = [];
     await Promise.all(
-      Array.from({ length: Math.min(jobsN, jobs.length) }, async () => {
+      Array.from({ length: workers }, async (_, worker) => {
         while (next < jobs.length) {
           const job = jobs[next++]!;
-          try {
-            await runJob(job);
-          } catch (e) {
-            crashed.push(e);
-            wipe(job.r);
-            add(job.r, "hard", "render", "page", `not checked, the gate failed on this page: ${(e as Error).message.split("\n")[0]!.slice(0, 200)}`, "load");
-          }
+          const browser = pool.of(worker);
+          await measure(job, browser);
+          if (silent.has(job)) mute.push(job);
+          else if (severed.has(job) || crashed.has(job)) {
+            orphans.push([job, browser]);
+            // Đang tắt dở thì đợi nó tắt hẳn: lấy trang sau ngay thì trang đó cũng bị cắt.
+            for (let i = 0; i < 30 && severed.has(job) && browser.isConnected(); i++) await new Promise((k) => setTimeout(k, 100));
+          } else if (workers > 1 && stepsTimedOut(job.r)) late.set(lateKey(job.r, job.state?.name), [...(late.get(lateKey(job.r, job.state?.name)) ?? []), job]);
         }
       }),
     );
-    if (crashed.length === jobs.length) throw crashed[0];
+    // Trong một trình duyệt mới: cái cũ có thể đang tắt dở, mà lúc đó nó vẫn mở được thêm trang rồi mới cắt (27/12/2026). Máy hết bộ nhớ, không mở thêm được thì
+    // dùng lại cái cũ.
+    const alone = async (job: Job, why: string): Promise<void> => {
+      wipe(job.r);
+      const own = await another().catch(() => undefined);
+      await measure(job, own ?? pool.of(0));
+      await own?.close();
+      job.r.notes.push(`${why} was measured again alone`);
+    };
+    // Mỗi trang một lần: chính trang làm sập trình duyệt thì sập lần nữa và giữ lỗi cứng. Lỗi khác mà lần hai vẫn đúng lời đó thì những trang cùng lời khỏi thử.
+    /** Lời lỗi của cổng ở trang này, bỏ địa chỉ đi để so các trang với nhau. */
+    const said = (job: Job): string | undefined => (crashed.get(job) as Error | undefined)?.message.split("\n")[0]!.replace(/https?:\S+/g, "");
+    const sure = new Set<string | undefined>();
+    for (const [job, browser] of orphans) {
+      const [cut, first] = [severed.has(job), said(job)];
+      if (!cut && sure.has(first)) continue;
+      const why = !cut ? "the gate failed on this page" : browser.isConnected() ? "the page was cut off while it was open" : "the browser closed or crashed while this page was open";
+      await alone(job, `${why}, so it`);
+      if (!cut && said(job) === first) sure.add(first);
+    }
+    // Im có thể chỉ vì máy quá bận. Đo riêng mà vẫn im thì lỗi ở trang, và mỗi lần thử tốn vài phút: các địa chỉ khác của cùng tệp khỏi thử.
+    const stuck = new Set<string>();
+    let quiet = LATE_MAX;
+    for (const job of workers > 1 ? mute : []) {
+      const busy = `the page gave no answer while ${workers} pages were measured at once`;
+      const file = job.url.replace(/[?#].*$/, "");
+      const skip = stuck.has(file) ? "another address of the same file gave none on its own either" : quiet-- <= 0 ? `${LATE_MAX} pages were measured again alone` : undefined;
+      if (skip) job.r.notes.push(`${busy}; ${skip}, so this one was not tried again: check it with --jobs 1`);
+      else await alone(job, `${busy}, so it`);
+      if (silent.has(job)) stuck.add(file);
+    }
+    // Thao tác hết giờ trong lúc nhiều trang cùng đo có thể chỉ là máy bận (26/12/2026: tro-chuyen #dong-y trượt một lần với 12 trang cùng lúc,
+    // chạy riêng thì đạt 4/4): đo lại từng cái khi không còn gì khác chạy. Cùng một bước hỏng ở nhiều trang thì thử một trang trước, vẫn hỏng
+    // là bộ chọn sai: mỗi lần đo lại một bước sai tốn hàng chục giây.
+    let tries = LATE_MAX;
+    for (const group of late.values()) {
+      for (const job of group) {
+        if (tries-- <= 0) {
+          job.r.notes.push(`a step timed out while ${workers} pages were measured at once; ${LATE_MAX} states were measured again alone and this one was not: check it with --jobs 1`);
+          continue;
+        }
+        await alone(job, `a step timed out while ${workers} pages were measured at once, so this state`);
+        if (stepsTimedOut(job.r)) break;
+      }
+    }
+    if (crashed.size === jobs.length) throw [...crashed.values()][0];
     // Không trang nào mở được (máy chủ dev chưa chạy, sai URL): lỗi của lệnh, không phải phán quyết về giao diện.
-    if (loadFailed.length === jobs.length) fail(loadFailed[0]!, "LOAD_FAILED", ["Check the URL or that the dev server is running"]);
+    if (loadFailed.size === jobs.length) fail([...loadFailed.values()][0]!, "LOAD_FAILED", ["Check the URL or that the dev server is running"]);
   } finally {
-    await browser.close();
+    await pool.close();
     await tv?.close();
     for (const s of servers.values()) s.close();
   }
@@ -1588,7 +1880,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   }
   const isSkipped = (id: string): boolean =>
     (id === "impeccable" && !impBin) || (id === "standalone" && !jobs.some((j) => j.standalone)) || (id === "copy" && !copy) || (id === "viewport" && !phone) ||
-    ((id === "input-zoom" || id === "virtual-keyboard") && !viewports.some((w) => w <= PHONE_MAX)) || (id === "touch" && !(touchMin && (phone || tablet))) || ((id === "text-zoom" || id === "text-scale") && engine === "webkit") ||
+    (id === "input-zoom" && !viewports.some((w) => w <= PHONE_MAX)) || (id === "virtual-keyboard" && ![...focusWidths(viewports)].some((w) => w <= PHONE_MAX)) || (id === "touch" && !(touchMin && (phone || tablet))) || ((id === "text-zoom" || id === "text-scale") && engine === "webkit") ||
     (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM)) ||
     (id === "image-density" && p.bool("no-density")) ||
     (id.startsWith("tv-") && (!wantTv || !tvBrowser || !jobs.some((j) => !j.state))) ||
@@ -1712,15 +2004,14 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     const names = reports.length > 1 ? ` (${folded.slice(0, 4).map((r) => r.target).join(", ")}${n > 4 ? ", …" : ""})` : "";
     notes.push(`fold: ${n} page${n > 1 ? "s" : ""}${names} put ${folded.reduce((k, r) => k + r.foldLines!, 0)} lines of text across the fold of a half-folded foldable; fine when the device lies flat, harder to read folded like a book: keep the column on one side or split into two panes with @media (horizontal-viewport-segments: 2) and env(viewport-segment-*)`);
   }
-  if (impFailed.length) {
-    // Trang xong theo thứ tự chạy song song: xếp theo tên để ghi chú giống nhau giữa các lượt.
-    const failed = [...impFailed].sort((a, b) => (a.page < b.page ? -1 : a.page > b.page ? 1 : 0));
-    const first = failed[0]!;
-    const which = reports.length > 1 ? ` (${failed.slice(0, 4).map((f) => f.page).join(", ")}${failed.length > 4 ? ", …" : ""})` : "";
-    const noBrowser = /No Chrome|Browser was not found/i.test(first.error)
+  const failed = reports.filter((r) => r.engineError);
+  if (failed.length) {
+    const error = failed[0]!.engineError!;
+    const which = reports.length > 1 ? ` (${failed.slice(0, 4).map((r) => r.target).join(", ")}${failed.length > 4 ? ", …" : ""})` : "";
+    const noBrowser = /No Chrome|Browser was not found/i.test(error)
       ? ": set IMPECCABLE_BROWSER or DK_BROWSER to a Chromium executable, or run `npx playwright install chromium` (the gate hands that Chromium to the engine)"
       : "";
-    notes.push(`impeccable: not measured on ${failed.length} of ${impRow.gaps.due} page${impRow.gaps.due > 1 ? "s" : ""}${which}, the engine failed at every size (${first.error})${noBrowser}`);
+    notes.push(`impeccable: not measured on ${failed.length} of ${impRow.gaps.due} page${impRow.gaps.due > 1 ? "s" : ""}${which}, the engine failed at every size (${error})${noBrowser}`);
   }
   if (notes.length || ignored.length) out["notes"] = [...ignored, ...notes];
   // Dữ kiện agent tự điền (data-assumed): không phải lỗi, nhưng chủ phải duyệt từng mục trước khi trang ra ngoài.
@@ -1746,7 +2037,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   if (waiverNotes.length) out["notes"] = [...((out["notes"] as string[] | undefined) ?? []), ...waiverNotes];
   const help: string[] = [];
   if (assumed.length) help.push(`${assumed.length} fact(s) the agent filled in (data-assumed): list them for the owner to confirm or correct, then remove the attribute; a page with assumed facts is not ready to publish`);
-  if (all.some((f) => f.check === "copy")) help.push("copy: rewrite flagged text with the owner's real details and words (skill viet-tu-nhien), or put data-copy-ok on the element when the wording is deliberate; lists in data/copy-tells.json");
+  if (all.some((f) => f.check === "copy")) help.push("copy: rewrite flagged text with the owner's real details and words, or put data-copy-ok on the element when the wording is deliberate; lists in data/copy-tells.json");
   if (all.length && !plan) help.push("After a fix: design-kit check <same pages> --recheck <id,id> measures only those findings again");
   if (all.length > shown.length) help.push(`${all.length - shown.length} more findings: add --full`);
   if (all.some((f) => f.gate === "hard")) help.push("Fix hard failures, then rerun the same command; soft ones need a fix or a written reason");

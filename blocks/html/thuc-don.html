@@ -21,7 +21,6 @@
   .phan { margin-top: var(--sp-7); }
   .phan > h2 { font-size: var(--fs-lg); margin-bottom: var(--sp-1); }
   .phan > p { color: var(--text-2); margin-bottom: var(--sp-4); }
-  .hang { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 
   /* ---- Khối: menu nổi (dùng cho cả danh sách liên kết lẫn menu lệnh) ---- */
   /* popover: tự đóng khi bấm ra ngoài hay Esc, nằm trên cùng nên không khung nào cắt được. Nút có popovertarget tự là neo của nó. */
@@ -33,6 +32,7 @@
     background: transparent; color: var(--text); font: inherit; text-align: start; text-decoration: none; cursor: pointer;
   }
   .menu a:hover, .menu button:hover, .menu [role^="menuitem"]:focus { background: color-mix(in oklab, var(--text) 9%, transparent); }
+  @supports not (color: color-mix(in oklab, red, red)) { .menu a:hover, .menu button:hover, .menu [role^="menuitem"]:focus { background: var(--surface-2); } }
   .menu [role^="menuitem"]:focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
   .menu svg { width: 1.125rem; height: 1.125rem; flex: none; color: var(--text-2); }
   .menu hr { width: calc(100% - 2 * var(--sp-3)); margin: var(--sp-1) auto; border: 0; border-top: var(--bw) solid var(--border); }
@@ -240,7 +240,8 @@
       m.addEventListener("doi-popover", (e) => doi(e.detail));
       nut.setAttribute("aria-expanded", "false");
       nut.addEventListener("keydown", (e) => {
-        if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || dangMo(m)) return;
+        // TV: mũi tên là cách duy nhất để sang dòng kế, nên chỉ OK mới mở menu (theo ARIA APG, mũi tên mở menu là tuỳ chọn).
+        if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || dangMo(m) || document.documentElement.hasAttribute("data-dk-xa")) return;
         e.preventDefault(); vaoCuoi = e.key === "ArrowUp"; nut.click();
       });
       const chon = (x, giuMo) => {

@@ -44,7 +44,7 @@ export function impViewports(widths: number[], heights: Record<number, number>):
  * (200%); laptop Full HD thường là 1536×864 hoặc 1280×720, nên chiều cao 720 là thứ phải đo. 480×320 là màn "320p" cầm
  * ngang: thanh dính, hộp thoại, thông báo hỏng ở đó trước (13/12/2026); 4K–8K ở tỉ lệ 100% nằm trong lượt quét.
  */
-export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; tv?: boolean; fold?: boolean; about: string }> = {
+export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; tv?: boolean; fold?: boolean }> = {
   devices: {
     sizes: [
       { w: 320, h: 568 },
@@ -56,7 +56,6 @@ export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; tv?: bool
     ],
     sweep: true,
     fold: true,
-    about: "320x568, 390x844, 480x320, 768x1024, 1280x720, 1920x1080 with --sweep (to 7680x4320), and a foldable half folded (fold)",
   },
   // TV (13/12/2026): Samsung, LG báo 1920×1080 như màn máy tính (TV HD 1280×720), Android TV 960×540 ở mật độ 2. Không bật
   // theo khổ được, nên là hồ sơ riêng; tv-text, tv-safe, tv-nav chạy trong một trình duyệt không con trỏ, đi bằng phím mũi tên.
@@ -68,7 +67,6 @@ export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; tv?: bool
     ],
     sweep: false,
     tv: true,
-    about: "960x540, 1280x720, 1920x1080 as TV browsers report them, plus tv-text, tv-safe and tv-nav (no pointer, arrow keys)",
   },
 };
 
@@ -78,7 +76,8 @@ export const PROFILES: Record<string, { sizes: Size[]; sweep: boolean; tv?: bool
  * 360×400 (màn ngoài máy gập vỏ sò), 568×320 (điện thoại nhỏ nằm ngang), 640×360 (1280×720 phóng trình duyệt 200%) và 844×390
  * (điện thoại xoay ngang). Khổ phổ biến theo StatCounter 11/2026: 375×667 (với 414×736 khoảng 4,7% lượt xem điện thoại ở
  * Việt Nam), 800×1280 (máy tính bảng Android, thứ hai thế giới), 1440×900, 1470×956 (MacBook), 1920×1200; thêm kiosk dọc
- * 1080×1920, 5120×1440 (32:9) và 500×495 (cửa sổ nhỏ nhất của Quest). Kiểm ở vài khổ gợi ý chỉ thấy 66–81% lỗi bố cục mà quét cả dải tìm ra (ReDeCheck,
+ * 1080×1920, 5120×1440 (32:9) và 500×495 (cửa sổ nhỏ nhất của Quest). Máy gập bề ngang (26/12/2026): 669×867 và 951×585 là khung nhìn
+ * Safari 27.1 trên iPhone Duo (webkit.org/blog/18486), Galaxy Z Fold8 cũng theo dáng này; 960×480 và 1024×600 là bảng điều khiển trong nhà và máy tính bảng 7 inch (tài liệu thiết bị Alexa, Fire). Kiểm ở vài khổ gợi ý chỉ thấy 66–81% lỗi bố cục mà quét cả dải tìm ra (ReDeCheck,
  * docs/nguon.md c40); dải này cũng là khổ chọn sẵn, nên không thay được quét đủ từng bước. Xếp theo bề rộng rồi chiều cao.
  */
 export const SWEEP_SIZES: Size[] = [
@@ -93,11 +92,15 @@ export const SWEEP_SIZES: Size[] = [
   { w: 568, h: 320 },
   { w: 600, h: 960 },
   { w: 640, h: 360 },
+  { w: 669, h: 867 }, // iPhone Duo, màn trong cầm dọc
   { w: 768, h: 1024 },
   { w: 800, h: 1280 },
   { w: 820, h: 1180 },
   { w: 844, h: 390 },
   { w: 900, h: 900 },
+  { w: 951, h: 585 }, // iPhone Duo, màn trong cầm ngang: rộng như máy tính bảng mà thấp như laptop phóng to
+  { w: 960, h: 480 }, // màn để bàn nhỏ nằm ngang (cỡ bố cục "Hub Landscape Small" của Alexa): rộng mà rất thấp
+  { w: 1024, h: 600 }, // máy tính bảng 7 inch cầm ngang (Fire 7), hay gắn tường: bố cục máy tính bật lên trong 600 px chiều cao
   { w: 1024, h: 768 },
   { w: 1080, h: 1920 },
   { w: 1180, h: 820 },

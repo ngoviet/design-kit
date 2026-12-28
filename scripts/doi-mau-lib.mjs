@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { blocks, checkPairs, maxChroma, modes, ok, parse, wcag } from "./mau-lib.mjs";
+import { ghiMauCu } from "./mau-cu-lib.mjs";
 import { ghiTuongPhan } from "./tuong-phan-lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -78,7 +79,7 @@ export function doiMau({ huong, nhan: H, trungTinh: N }) {
   if (N !== undefined) css = css.replace(new RegExp(`oklch\\(([\\d.]+) ([\\d.]+) ${goc} /`, "g"), `oklch($1 $2 ${N} /`);
   css = `/* Sinh bằng: design-kit doi-mau --huong ${huong} --nhan ${H}${N !== undefined ? ` --trung-tinh ${N}` : ""}\n   Từ tokens/${huong}.css: giữ cấu trúc, đổi sắc màu nhấn${N !== undefined ? " và trung tính" : ""}, dò lại độ sáng để giữ tương phản. */\n` + css;
 
-  css = ghiTuongPhan(css, huong); // bản tương phản cao theo sắc mới
+  css = ghiMauCu(ghiTuongPhan(css, huong), "design-kit doi-mau"); // bản tương phản cao và bản cho trình duyệt cũ theo sắc mới
   return { css, check: checkPairs(modes(css, huong)), accent: { light: next.light.accent, dark: next.dark.accent } };
 }
 

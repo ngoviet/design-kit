@@ -81,7 +81,7 @@
   .lenh { width: min(100% - 2 * var(--sp-4), 38rem); max-height: min(34rem, 100dvh - 2 * var(--sp-4)); margin: min(12vh, 7rem) auto auto; padding: 0; color: var(--text); }
   .lenh[open] { display: flex; flex-direction: column; }
   /* ::backdrop không thừa hưởng biến ở Chromium dưới 122: có giá trị thay. */
-  .lenh::backdrop { background: var(--scrim, oklch(0.15 0.01 250 / 0.55)); }
+  .lenh::backdrop { background: var(--scrim, rgba(8, 12, 15, 0.55)); }
   .lenh .dau { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); padding: var(--sp-3); }
   .lenh .goi-y { padding: 0 var(--sp-2) var(--sp-2); }
   .lenh .muc { border-radius: var(--r-md); }

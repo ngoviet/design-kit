@@ -5,7 +5,6 @@ export type ErrorCode =
   | "VALIDATION_ERROR"
   | "BROWSER_MISSING" // không tìm thấy Edge/Chrome cho playwright-core
   | "LOAD_FAILED" // trang không mở được (404, lỗi mạng, timeout)
-  | "GATE_FAILED" // --strict và có lỗi cổng cứng
   | "IO_ERROR";
 
 export function fail(message: string, code: ErrorCode, help: string[] = []): never {
