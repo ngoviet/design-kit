@@ -47,6 +47,8 @@ export function projectFields(out: Record<string, unknown>, fields: string[]): R
 }
 
 export async function main(options: MainOptions = {}): Promise<void> {
+  // `claude` và chương trình khác gọi bằng tên: chỉ tìm trong PATH, không tìm trong thư mục đang đứng.
+  if (process.platform === "win32") process.env["NoDefaultCurrentDirectoryInExePath"] ??= "1";
   const rt = options.runtime ?? defaultRuntime();
   const commands: Record<string, AxiCliCommand<undefined>> = {
     home: async (args) => ({ description: DESCRIPTION, ...(await homeView(args, rt)) }),

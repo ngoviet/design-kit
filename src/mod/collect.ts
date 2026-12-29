@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, sta
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { fail } from "../errors.js";
+import { windowsTool } from "../runtime.js";
 import { DEFAULT_PROPS, GENERIC_FILE, genericSource, LINE_TAG, mountable, rewriteTestImports, SHIM_FILE, shimSource, type GenericTarget } from "./shim.js";
 import type { Drawing } from "./tree.js";
 
@@ -217,7 +218,7 @@ export function runAsync(bin: string, args: string[], timeoutMs: number): Promis
 
 /** Dừng cả cây tiến trình: chạy qua shell thì `kill()` chỉ dừng cmd.exe, claude con vẫn chạy mồ côi. */
 function killTree(p: ReturnType<typeof spawn>): void {
-  if (process.platform === "win32" && p.pid) spawnSync("taskkill", ["/pid", String(p.pid), "/T", "/F"], { windowsHide: true });
+  if (process.platform === "win32" && p.pid) spawnSync(windowsTool("taskkill.exe"), ["/pid", String(p.pid), "/T", "/F"], { windowsHide: true });
   else p.kill();
 }
 
