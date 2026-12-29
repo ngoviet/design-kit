@@ -12,6 +12,9 @@ Cổng có ba mức:
 - **mềm**: phải sửa, hoặc ghi lý do không sửa.
 - **người**: chủ duyệt trên ảnh chụp.
 
+Tệp Office, PDF, bản in, tem nhãn, biểu đồ, ảnh quảng cáo, video, thư, nội dung do AI tạo: [`docs/tieu-chi-tai-lieu-va-hinh.md`](tieu-chi-tai-lieu-va-hinh.md).
+Word, PowerPoint, Excel, PDF đo bằng `design-kit check-doc`; các loại còn lại chưa có phép đo nào.
+
 Mã nguồn `s…` và luận điểm `c…` tra trong [`docs/nguon.md`](nguon.md): bản xuất có URL và câu trích. Bản gốc nằm trong kho tri thức, chủ đề `tieu-chuan-va-cach-huong-dan-ai-lam-giao-dien-web-dep-de-dun` (đợt 1, 09/11/2026: s1–s28, c1–c36; đợt 2, 14–15/11/2026: s29–s73, c37–c78). Mã `N…` là nguồn đợt 24/11/2026: cùng tệp, mục cuối. Mọi trích dẫn đã được kiểm lại bằng
 `research-axi kb verify` (đợt 2: 77 trên 78 khớp khi tải lại; câu trích của ReDeCheck, c40, nằm trong PDF nên kiểm tay).
 
