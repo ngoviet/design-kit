@@ -7,6 +7,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CHECKS } from "../src/checks.js";
 import { main } from "../src/cli.js";
 import { installCommand } from "../src/commands/update.js";
+import { DOC_CHECKS } from "../src/doc/checks.js";
 import { dkCache, downloadEngine, engineAsset } from "../src/impeccable.js";
 import { COMMANDS } from "../src/registry.js";
 import { SWEEP_SIZES } from "../src/sizes.js";
@@ -801,12 +802,21 @@ describe("what the READMEs say against the code (22/12/2026)", () => {
     // --check của update chỉ để lệnh cũ của SDK không hỏng.
     expect(missing).toEqual(["update --check"]);
     // Mỗi bảng cờ có --limit riêng, vì số mặc định khác nhau.
-    expect(text.match(/^\| `--limit <n>` /gm)).toHaveLength(3);
+    expect(text.match(/^\| `--limit <n>` /gm)).toHaveLength(4);
+    // Bảng phép đo của check-doc: từng loại tệp, đúng mức.
+    for (const [kind, label] of [["docx", "Word"], ["pptx", "PowerPoint"], ["xlsx", "Excel"], ["pdf", "PDF"]] as const) {
+      const ids = (gate: string): string => DOC_CHECKS.filter((c) => c.gate[kind] === gate).map((c) => `\`${c.id}\``).join(", ") || "—";
+      expect(text).toContain(`| ${label} | ${ids("hard")} | ${ids("soft")} |`);
+    }
     const blocks = readdirSync(join(root, "blocks", "html")).filter((f) => /^[a-z].*\.html$/.test(f)).map((f) => f.slice(0, -5));
     expect(blocks.filter((b) => !text.includes(`\`${b}\``))).toEqual([]);
     const giay = /--font-body: ([^;]+);/.exec(readFileSync(join(root, "tokens", "giay.css"), "utf8"))![1]!;
     expect(text).toContain(`\`${giay}\``);
     expect(text).toContain('data-dk="dem"');
+  });
+  it("the criteria for documents name every check of check-doc (29/12/2026)", () => {
+    const text = readFileSync(join(root, "docs", "tieu-chi-tai-lieu-va-hinh.md"), "utf8");
+    expect(DOC_CHECKS.filter((c) => !text.includes(`\`${c.id}\``)).map((c) => c.id)).toEqual([]);
   });
   it("the version is the same everywhere it is written", () => {
     const json = (f: string) => JSON.parse(readFileSync(join(root, f), "utf8")) as { version: string; plugins: Array<{ version: string }>; packages: Record<string, { version: string }> };

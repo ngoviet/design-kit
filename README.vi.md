@@ -65,6 +65,13 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   tham chiếu ra ngoài, viewBox). Icon cùng thư mục được so với nhau như một bộ (nét, độ đậm, kích cỡ). Mỗi hình có
   một tờ soát: mọi cỡ, nền sáng và tối, thang xám, một màu, và chỗ chi tiết mất ở 16 px. Ngưỡng được hiệu chỉnh trên
   272 icon Lucide và có nguồn (Pelli 2006, WCAG 1.4.11, Material, Lighthouse).
+- **Soát và sửa tệp Word, PowerPoint, Excel, PDF.** `design-kit check-doc <tệp|thư mục>` đọc chính tệp đó: tiêu đề thật và tiêu đề
+  slide, chữ thay thế, hàng tiêu đề của bảng, số lưu thành chữ, tổng cộng sai hay sót dòng, `#DIV/0!`, thiết lập in, thẻ PDF, ngôn ngữ, phông.
+  Tương phản thì đo trên trang đã vẽ ra. `design-kit fix-doc <tệp> --ra <tệp mới>` ghi một bản đã sửa, không đụng tới bản gốc. Lệnh tự làm
+  phần không cần hiểu nội dung, hỏi phần còn lại (chữ thay thế, cấp tiêu đề, `1.234` là hơn một nghìn hay chỉ hơn một), rồi so bản sửa với
+  bản gốc từng phần tử; còn chỗ nào khác ngoài danh sách thì không ghi gì. Biểu đồ, macro, ảnh được chép nguyên từng byte. Phép đo nào
+  không chạy được thì báo là chưa đo, không bao giờ tính là đạt. Làm đẹp bằng tay hay bằng công cụ khác xong thì
+  `check-doc <bản mới> --against <bản gốc>` kể ra từng chữ, con số, công thức bị mất hay bị đổi.
 - **Đo cả trạng thái sau một cú bấm.** Tệp `<trang>.steps.json` đặt cạnh trang liệt kê các trạng thái như lỗi form,
   bước 3 của trình hướng dẫn hay menu đang mở. Mỗi trạng thái là một lần nạp trang mới cộng các thao tác, rồi được đo
   đủ mọi tiêu chí. Thông báo tự ẩn, lời xin xác nhận tự hết hạn thì được giữ yên trong lúc đo.
@@ -121,6 +128,9 @@ Yêu cầu:
   kèm skill Impeccable, bất kể phiên bản: máy có skill đó thì `design-kit setup --download` để lấy bản ghim. Engine tự mở
   Chromium riêng: Chrome, Edge hay Brave đã cài; máy không có thì cổng đưa nó `DK_BROWSER` hay bản Chromium đầy đủ
   của Playwright (`IMPECCABLE_BROWSER` để tự chọn).
+- **Chỉ cần cho `check-doc`:** `design-kit setup --docs` tải bản pdf.js đã ghim (khoảng 10 MB, kiểm sha512). Tệp Office do LibreOffice
+  vẽ, phần này tự cài (`DK_SOFFICE` chỉ tới bản nằm ở chỗ khác thường). Thiếu chúng thì cấu trúc của tệp Office vẫn được đọc, còn tương
+  phản ghi là chưa đo.
 
 Từ bản phát hành mới nhất (không cần clone):
 
@@ -165,6 +175,8 @@ design-kit check signup.html --steps '[{"name":"loi","do":[{"click":"button[type
 design-kit inline bao-cao.html              # gộp stylesheet liên kết vào trang (mở được khi không có máy chủ)
 design-kit check-mod plugins/session-band  # kiểm một mod Claude Code (cần cài Claude Code)
 design-kit check-image brand/logo.svg icons/ # chấm một logo và một bộ icon, lưu tờ soát
+design-kit check-doc bao-gia.docx slides/  # soát Word, PowerPoint, Excel, PDF; lưu tờ soát
+design-kit fix-doc bao-gia.docx --ra bao-gia-sua.docx # ghi một bản đã sửa
 ```
 
 Bắt đầu một dự án: chép DESIGN.md của hướng gần nhất vào dự án (dòng `kit:` của lệnh `design-kit` cho biết kit nằm
@@ -274,6 +286,39 @@ gần hết mảnh hơn 1 px ở chính cỡ của nó, ảnh điểm nhỏ hơn
 soát nằm ở `.design-kit/shots/images/`, mỗi hình một tờ, mỗi bộ icon một tờ `set-<thư mục>.png`: độ dễ nhận ra, ý
 nghĩa và độ hợp thương hiệu được chấm bằng mắt ở đó, không chấm bằng máy.
 
+Một báo giá có cài lỗi, rồi bản đã sửa của nó (dữ liệu bịa, đã rút gọn):
+
+```text
+$ design-kit check-doc bao-gia.docx --strict
+status: "fail: 1 of 1 file has hard failures (3 hard, 3 soft)"
+renders: "LibreOffice, pdf.js, via msedge; 7.8 s"
+files[1]{file,kind,size,hard,soft}:
+  bao-gia.docx,docx,"5 paragraphs, 1 table, 1 picture, 75 words",3,3
+findings[6]{gate,check,where,fix,detail}:
+  hard,alt,after table 1 · picture Ảnh 1,agent,no alt text
+  hard,table-header,table 1,fix-doc,"the first row (\"Tên hàng | Số lượng | Thành tiền\") is not marked as a header row, …"
+  hard,contrast,page 1,agent,"1.87:1, needs 4.5:1: #b8bec6 on #ffffff, 11 pt, \"Giá đã gồm thuế, giao tận nhà trong bảy ngày kể…\""
+  soft,heading,paragraph 2,agent,"2 paragraphs look like headings but use no heading style: paragraph 2 \"1) Giới thiệu\", …"
+  …
+
+$ design-kit fix-doc bao-gia.docx --ra bao-gia-sua.docx --title "Báo giá nồi cơm điện"
+status: "fixed 5 things in 3 checks; findings 2 hard, 3 soft → 1 hard, 1 soft (contrast not counted, check-doc measures it)"
+kept: 5 of 7 parts copied byte for byte; the other 2 differ from the original only in the fixes below
+fixed[3]{check,where,what}:
+  spacing,after paragraph 3,"3 empty paragraphs removed in 2 places, their height kept as space before the next paragraph"
+  table-header,table 1,"first row marked as the header row, so it repeats on every page"
+  doc-title,properties,"title set to \"Báo giá nồi cơm điện\""
+asks[3]{in,key,now}:
+  alt,after table 1 · picture Ảnh 1,"picture: no alt text"
+  headings,paragraph 2,"\"1) Giới thiệu\" looks like a heading"
+  …
+```
+
+Cột `fix` cho biết ai sửa được: `fix-doc` là lệnh tự làm, `agent` là cần người hiểu nội dung, `source` là sửa ở tệp đã xuất ra PDF. `fix-doc`
+không vẽ trang, nên số đếm của nó chưa có tương phản: chạy `check-doc` trên bản đã sửa. Tờ soát nằm ở
+`.design-kit/shots/docs/`; thứ tự đọc, thứ bậc và dáng vẻ được chấm bằng mắt ở đó. Tờ soát hiện nội dung của tệp, nên thư mục
+đó tự nằm ngoài git; giữ kín tờ soát như chính tệp.
+
 ## Lệnh
 
 | Lệnh | Làm gì |
@@ -282,8 +327,10 @@ nghĩa và độ hợp thương hiệu được chấm bằng mắt ở đó, kh
 | `design-kit check <tệp\|thư mục\|url>...` | Cổng. Thoát 0 khi đã kiểm xong (đọc `status`); `--strict` thoát 1 nếu có lỗi cứng |
 | `design-kit check-mod <thư mục mod>` | Kiểm các hình mod vẽ bằng `ui.render`: test của mod được quét trên terminal và desktop, mọi bề rộng và ngôn ngữ. Cần Claude Code (`claude`, hoặc `CLAUDE_BIN`) |
 | `design-kit check-image <tệp\|thư mục>...` | Chấm logo, icon và minh hoạ 0–100 từ số đo, so icon cùng thư mục như một bộ, lưu tờ soát. `--strict` thoát 1 nếu có lỗi cứng, `--min-score <n>` nếu điểm thấp |
+| `design-kit check-doc <tệp\|thư mục>...` | Soát tệp Word, PowerPoint, Excel, PDF: cấu trúc đọc từ tệp, tương phản đo trên trang đã vẽ, tờ soát để nhìn. `--strict` thoát 1 nếu có lỗi cứng, hoặc khi một phép đo cứng chưa đo được |
+| `design-kit fix-doc <tệp> --ra <tệp mới>` | Ghi một bản đã sửa của tệp Word, PowerPoint hay Excel, kèm danh sách những chỗ chỉ người đọc quyết được. Không bao giờ ghi lên bản gốc |
 | `design-kit inline <trang.html> [--ra <tệp-ra.html>] [--dry-run]` | Đưa stylesheet liên kết tương đối vào các thẻ `<style>` ngay tại chỗ, giữ link font, để trang mở được khi không có máy chủ |
-| `design-kit setup [--download] [--no-browser]` | Tìm trình duyệt và engine Impeccable; tải engine ghim khi không thấy engine nào (`--download`: luôn tải) |
+| `design-kit setup [--download] [--no-browser] [--docs]` | Tìm trình duyệt và engine Impeccable; tải engine ghim khi không thấy engine nào (`--download`: luôn tải). `--docs` còn tải pdf.js cho `check-doc` và tìm LibreOffice |
 | `design-kit update` | In phiên bản đang cài và lệnh cài một bản phát hành từ GitHub; không cài gì |
 | `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <tệp.css> [--force]` | Đổi sắc màu nhấn (và trung tính) theo thương hiệu; mọi cặp màu vẫn đạt WCAG. Tệp không do nó sinh thì chỉ ghi đè khi có `--force` |
 | `design-kit kiem-mau [<tệp.css> --huong <h>]` | Kiểm mọi cặp màu theo vai trò: tương phản WCAG và gamut sRGB, cả sáng lẫn tối |
@@ -373,6 +420,38 @@ chấm: nghiên cứu không tìm ra mức tối ưu cho logo); **icon** thu nh�
 10, độ đơn giản 10, tệp 20; **minh hoạ** độ sắc 30, độ phân giải 15 (khi có `--display`), tương phản 15, thang xám
 10, tệp 30.
 
+Cờ của `check-doc`:
+
+| Cờ | Ý nghĩa |
+| --- | --- |
+| `--against <bản gốc>` | So nội dung với tệp mà bản này được làm đẹp từ đó (một tệp Word, PowerPoint hay Excel, cùng loại). Mất hay đổi chữ, số, công thức, hình, liên kết là lỗi cứng; thêm, dời chỗ, đổi dấu câu, và số có hai cách đọc là lỗi mềm. Lệnh không chấm hình thức, và không thấy: số do Word tự đánh, hàng nằm dưới ô gộp, vùng dữ liệu của biểu đồ hay danh sách chọn, chữ trong ảnh |
+| `--no-render` | Chỉ đọc cấu trúc. Khi đó tương phản ghi là chưa đo mà không làm trượt `--strict`. PDF thì không vẽ là chưa đọc gì, nên `--strict` vẫn cho trượt |
+| `--office` | Vẽ bằng Microsoft Office cài trên máy Windows này thay cho LibreOffice, để thấy đúng như người dùng Office thấy (chỉ đọc, tắt macro; từ chối khi ứng dụng Office đó đang mở). Tệp lấy thứ gì đó từ máy khác (ảnh liên kết, trường của Word, hàm web hay kết nối dữ liệu của Excel) thì không mở bằng cách này: Office sẽ gọi tới máy đó |
+| `--pages <n>` | Vẽ nhiều nhất n trang mỗi tệp (mặc định 200) |
+| `--shots <thư mục>` / `--no-shots` | Thư mục tờ soát (mặc định `.design-kit/shots/docs`) / không lưu |
+| `--strict` | Thoát 1 nếu có lỗi cứng, khi một phép đo cứng chưa đo được, hoặc khi thư mục có tệp `.doc`, `.xls`, `.ppt` đời cũ, vì lệnh không đọc loại này |
+| `--limit <n>` / `--full` | Số phát hiện hiển thị (mặc định 40) / hiện hết |
+
+Các phép đo (`design-kit check-doc --help` nói rõ từng cái):
+
+| Tệp | Cứng | Mềm |
+| --- | --- | --- |
+| Word | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `sums` | `table-simple`, `fonts`, `doc-title`, `language`, `heading`, `spacing` |
+| PowerPoint | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `slide-title`, `sums` | `table-simple`, `fonts`, `doc-title`, `language`, `text-size`, `geometry` |
+| Excel | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `number-text`, `sum-range`, `formula-error`, `negative-red` | `table-simple`, `fonts`, `doc-title`, `sums`, `number-format`, `column-width`, `sheet-name`, `print` |
+| PDF | `placeholder`, `alt`, `doc-title`, `language`, `contrast`, `text-layer`, `tags`, `fonts-embedded` | — |
+Cờ của `fix-doc`:
+
+| Cờ | Ý nghĩa |
+| --- | --- |
+| `--ra <tệp mới>` | Chỗ ghi bản đã sửa, cùng đuôi với bản gốc |
+| `--dry-run` | Liệt kê những gì sẽ đổi và những gì cần được trả lời, không ghi gì |
+| `--answers <tệp.json>` | Những điều chỉ người hiểu nội dung nói được: `alt`, `headings`, `tables`, `columns`, `title` (`--help` có mẫu cho từng mục) |
+| `--title <chữ>` | Tiêu đề tài liệu trong siêu dữ liệu |
+| `--skip <phép đo,phép đo>` | Để yên những việc sửa này |
+| `--force` | Ghi đè tệp `--ra` khi nó đã có |
+| `--full` | Hiện mọi dòng, không chỉ 40 dòng đầu |
+
 ## Cách hoạt động
 
 1. Tệp cục bộ được phục vụ qua `http://127.0.0.1` từ thư mục gần nhất có `.git` hoặc `package.json`, nên liên kết
@@ -420,8 +499,22 @@ vẽ ra điểm ảnh:
 4. Các phép đo khác: độ phức tạp chu vi (Pelli 2006), cạnh thẳng nằm giữa hai điểm ảnh ở cỡ gốc, lề và độ cân giữa
    trong khung icon, bề rộng cạnh để đo độ nhoè (Marziliano 2002), vòng an toàn của icon maskable theo W3C.
 
+`check-doc` đọc tệp trước, rồi mới vẽ:
+
+1. Tệp Office là một gói zip gồm nhiều phần XML. Kit tự đọc và tính ra thứ người đọc nhìn thấy: kiểu kế thừa trong Word, cỡ và chỗ đứng lấy
+   từ bố cục và trang chủ trong PowerPoint, định dạng số và kết quả lưu sẵn trong Excel. Công thức chưa có kết quả thì tính thử nếu đơn
+   giản, không thì đọc trên trang đã vẽ.
+2. LibreOffice (hay chính Office với `--office`) chuyển một bản sao của tệp thành PDF. pdf.js vẽ mỗi trang hai lần trong trình duyệt của
+   cổng, có chữ và không có chữ, nên mỗi mẩu chữ được so với đúng thứ nằm ngay sau nó: ảnh chụp, ô tô màu, khối hình. Ô Excel nằm
+   ngoài vùng in được vẽ thêm một lượt cho việc này. Tệp Word nhập một trang web hay một tài liệu khác thì không vẽ, vì LibreOffice sẽ đi
+   lấy những thứ nó liên kết tới; tương phản của tệp đó ghi là chưa đo.
+3. PDF thì đọc thẻ, ngôn ngữ, tiêu đề, phông nhúng và chữ chép ra được.
+
+`fix-doc` vá XML đúng những ký tự cần đổi, mọi phần khác giữ nguyên byte nén như cũ. Sau đó nó đọc lại cả hai tệp và so từng phần tử với
+danh sách những gì mỗi việc sửa được phép đổi. Còn khác ở chỗ nào nữa là lệnh dừng.
+
 Ngưỡng, cách đo và nguồn của từng tiêu chí (chuẩn, nghiên cứu hay quy ước) nằm trong
-[`docs/tieu-chi.md`](docs/tieu-chi.md); nguồn và câu trích nằm trong [`docs/nguon.md`](docs/nguon.md). Các quyết định
+[`docs/tieu-chi.md`](docs/tieu-chi.md), riêng tài liệu thì ở [`docs/tieu-chi-tai-lieu-va-hinh.md`](docs/tieu-chi-tai-lieu-va-hinh.md); nguồn và câu trích nằm trong [`docs/nguon.md`](docs/nguon.md). Các quyết định
 thiết kế và lý do nằm trong [`docs/quyet-dinh.md`](docs/quyet-dinh.md).
 
 Bằng chứng tới nay: qua hai đợt A/B chấm mù (6 đề, cùng một mô hình, có và không có design-kit), bản mặc định có 45
@@ -430,8 +523,8 @@ chụp nằm trong [`eval/`](eval/).
 
 ## Tích hợp với agent
 
-- **Claude Code**: plugin ở trên. Skill (`skills/design-kit/SKILL.md`) tự bật khi làm giao diện và khi thiết kế quy
-  trình, đăng ký, trình hướng dẫn cài đặt hay hướng dẫn người dùng mới. Skill dẫn agent qua các bước chọn hướng, viết
+- **Claude Code**: plugin ở trên. Skill (`skills/design-kit/SKILL.md`) tự bật khi làm giao diện, khi thiết kế quy
+  trình, đăng ký, trình hướng dẫn cài đặt hay hướng dẫn người dùng mới, và khi soát hay làm đẹp tệp Word, PowerPoint, Excel, PDF. Skill dẫn agent qua các bước chọn hướng, viết
   bản đồ tác vụ, dựng từ khối mẫu và chạy cổng. Hai hook hỗ trợ: sau khi sửa tệp giao diện (tối đa 15 phút một lần,
   tính riêng từng subagent) agent được nhắc chạy `design-kit check`, và khi agent định dừng sau một lần sửa giao diện mà
   chưa kiểm lại đúng trang đó, hook chặn kèm lời nhắc đó, một lần cho mỗi lần sửa của một trang. Lần kiểm của subagent
@@ -459,6 +552,7 @@ blocks/react/      khối Vite + React + shadcn/ui dùng chung token
 src/               CLI (check, probe, copy, steps, trình duyệt, impeccable, lệnh màu)
 src/mod/           check-mod: lớp chặn và test chung, chạy test, terminal bằng Ink, trang desktop, luật engine
 src/image/         check-image: vẽ trên canvas, đo hình dạng, màu, độ sắc, chấm điểm, tờ soát
+src/doc/           check-doc và fix-doc: đọc zip và XML, luật cho Word, PowerPoint, Excel, vẽ trang, sửa, so hai tệp
 data/              copy-tells.json (phép đo copy), NOTICE-third-party.md, themes.json (màu gốc của các bộ), claude-themes.json (màu theme
                    Claude Code cho check-mod), font-du-phong.json (số đo font dự phòng)
 skills/, hooks/    plugin Claude Code; .claude-plugin/ chứa manifest và marketplace

@@ -12,7 +12,7 @@ Chuẩn và cổng cho giao diện do agent làm.
 - `tokens/`: `fonts.css` hoặc `fonts-local.css` (nạp đầu tiên), `core.css` (khoảng cách, thang chữ, chuyển động, token theo vai trò), sáu tệp hướng, `themes.css` (bộ màu người dùng chọn).
 - `design/<huong>/DESIGN.md`: sinh từ token.
 - `blocks/html/`: khối HTML/CSS thuần, kèm `<khoi>.steps.json` cho các trạng thái sau thao tác. `blocks/react/`: Vite, React, shadcn/ui trên cùng token.
-- `src/`: CLI. Mỗi lệnh một tệp trong `commands/`; cổng ở `commands/check.ts`, phép đo trong trang ở `probe.ts`, danh sách phép đo ở `checks.ts`; `mod/` cho `check-mod`, `image/` cho `check-image`.
+- `src/`: CLI. Mỗi lệnh một tệp trong `commands/`; cổng ở `commands/check.ts`, phép đo trong trang ở `probe.ts`, danh sách phép đo ở `checks.ts`; `mod/` cho `check-mod`, `image/` cho `check-image`, `doc/` cho `check-doc` và `fix-doc`.
 - `hooks/`, `skills/design-kit/`, `.claude-plugin/`: plugin Claude Code.
 - `data/`: hạt giống bộ màu, số đo font, màu theme. `scripts/`: script sinh tệp và kiểm màu. `test/`: vitest, trang mẫu trong `test/fixtures/`.
 
@@ -27,6 +27,7 @@ Rule trong `.claude/rules/` tự nạp khi Claude đọc hoặc sửa tệp kh�
 | Trình duyệt, engine Impeccable, `standalone`, `inline` | `.claude/rules/cong-trinh-duyet.md` |
 | `check-mod` | `.claude/rules/check-mod.md` |
 | `check-image` | `.claude/rules/check-image.md` |
+| `check-doc`, `fix-doc` (Word, PowerPoint, Excel, PDF) | `.claude/rules/check-doc.md` |
 | `blocks/`, tệp steps, shadcn | `.claude/rules/khoi-mau.md` |
 | `tokens/`, `design/`, bộ màu, font, `scripts/` | `.claude/rules/token-mau-font.md` |
 | `hooks/`, `skills/`, `.claude-plugin/` | `.claude/rules/plugin-hook.md` |
@@ -36,6 +37,7 @@ Rule trong `.claude/rules/` tự nạp khi Claude đọc hoặc sửa tệp kh�
 Các tệp sau không tự nạp, tự mở khi tới việc:
 
 - `docs/cau-truc.md`: trước khi thêm phép đo hay lệnh, hoặc khi cần biết tệp nào trong `src/` giữ việc gì.
+- `docs/tieu-chi-tai-lieu-va-hinh.md`: khi làm hay soát tệp Office, PDF, bản in, tem nhãn, biểu đồ, ảnh quảng cáo, video, thư, nội dung do AI tạo, và trước khi viết phép đo cho chúng. Word, PowerPoint, Excel, PDF có `check-doc`; loại khác thì agent tự kiểm.
 - `docs/bay/chay-cong-va-do.md`: khi cổng chập chờn hay chậm bất thường, khi so hai bản, khi kiểm thành phần sống trong app khác.
 - `docs/bay/may-va-cong-cu.md`: khi ghi tệp có gạch chéo ngược từ shell, gỡ junction, đọc mã thoát của lệnh nối ống.
 
@@ -47,7 +49,7 @@ Bẫy mới: ghi vào rule của phần mã đó. Không gắn với phần mã 
 - Plugin: `claude plugin validate .`. Kiểm gói npm: `npm pack --dry-run --json --ignore-scripts`. Thêm thư mục mới mà gói cần thì phải ghi vào `files`.
 - Cổng cho một trang: `design-kit check <trang.html> --strict`. Cho mọi khối (dựng `blocks/react` trước): `design-kit check blocks/html blocks/react/dist --query dk=dem,dk=giay,dk=dam,dk=kinh,dk=net,dk=vui --strict --jobs 6`.
 - Sửa token (kể cả `core.css`): `node scripts/sinh-tuong-phan.mjs`, `node scripts/kiem-cap-mau.mjs`, `node scripts/tao-design-md.mjs`, `npm run lint:design`. Sửa `data/themes.json`: `node scripts/sinh-themes.mjs`.
-- Mod và hình: `design-kit check-mod <thư mục mod> --strict`, `design-kit check-image <tệp|thư mục> --strict`. Màu theo thương hiệu: `design-kit doi-mau`, `design-kit kiem-mau`.
+- Mod và hình: `design-kit check-mod <thư mục mod> --strict`, `design-kit check-image <tệp|thư mục> --strict`. Tài liệu: `design-kit check-doc <tệp|thư mục> --strict` (cần `design-kit setup --docs`), sửa ra tệp mới bằng `design-kit fix-doc <tệp> --ra <tệp mới>`. Màu theo thương hiệu: `design-kit doi-mau`, `design-kit kiem-mau`.
 
 ## Bẫy phiên nào cũng gặp
 
