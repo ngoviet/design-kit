@@ -3,7 +3,34 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-30
+
+### Added
+
+- **Criteria for documents, print, graphics and media** (`docs/tieu-chi-tai-lieu-va-hinh.md`, in Vietnamese): Office files, PDF, EPUB, print, product
+  labels, QR and barcodes, receipts, signs, charts, diagrams, maps, ads and store images, subtitles, email, README, AI-made content and design files. Each
+  row says where it comes from: law, standard, research, vendor or the kit's own convention. Office files and PDF have a command now (below); every other
+  row is a manual gate.
+- **`design-kit check-doc <file|dir>`**: checks Word, PowerPoint, Excel and PDF files without changing them. Read from the file: real headings and slide titles,
+  alt text, header rows, numbers and dates stored as text, totals that miss a row or do not add up, amounts without separators, error values, red-only negatives, column width, print setup, fonts,
+  proofing language, PDF tags and embedded fonts. Measured on the drawn pages: contrast, against what lies right behind each piece of text. It saves
+  page sheets for the human look. A hard check that could not be measured fails `--strict` instead of passing in silence, and so does an old `.doc`, `.xls`
+  or `.ppt` in the folder. One file that cannot be read does not cost the others their results. Checking a file contacts no other machine: Office is not used
+  on a file that would make it fetch something, and a Word file that imports a web page is not drawn at all.
+- **`design-kit fix-doc <file> --ra <new file>`**: writes a repaired copy of a Word, PowerPoint or Excel file. It does what needs no judgement, takes the rest
+  from `--answers` (alt text, heading levels, header rows, how to read an ambiguous number), and copies every part it does not touch byte for byte. The copy
+  is compared with the original element by element first; a difference no fix declared means nothing is written. Signed, restricted and
+  password-locked files are refused.
+- **`check-doc <copy> --against <original>`**: after a restyle by an agent, by hand or by another tool, compares the content of the two files and reports each
+  word, number, formula, picture, chart and link that was lost or changed, deleted rows and columns, units and currencies that disappeared, and numbers
+  hidden or cut by their format. New styles, split paragraphs, text turned into a table and other separators count as the same content.
+- `design-kit setup --docs`: downloads the pinned pdf.js (sha512 verified) that `check-doc` draws pages with, and says whether LibreOffice was found.
+
+### Fixed
+
+- **Windows: programs are no longer looked up in the current folder first.** `check-mod` starts `claude` and `taskkill` by name, and Windows would have run a
+  file of that name lying in the folder the command was started from, such as an unpacked download.
+- `check-image`: a contact sheet for a file deep in long folder names could not be saved, because its name passed 255 bytes. Such names are now shortened.
 
 ## [0.7.0] - 2026-12-28
 

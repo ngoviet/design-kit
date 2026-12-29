@@ -52,11 +52,17 @@ function stop(code: number): void {
   void Promise.race([Promise.all(closed), new Promise((ok) => setTimeout(ok, STOP_MS))]).then(() => process.exit(code));
 }
 
+/** Nghe tín hiệu dừng, một lần cho cả tiến trình. Lệnh nào giữ thứ phải dọn thì gọi trước khi có thứ đó, rồi dọn ở sự kiện "exit" của tiến trình. */
+export function watchStops(): void {
+  if (stopping !== undefined) return;
+  stopping = false;
+  for (const [name, code] of Object.entries(STOPS)) process.on(name as NodeJS.Signals, () => stop(code));
+}
+
 /** Mở một trình duyệt. Mọi lệnh đều mở qua đây, để lúc được bảo dừng thì đóng đủ và không mở thêm cái nào. */
 export async function launchBrowser(env: Record<string, string | undefined>, engine: Engine = "chromium", args: string[] = []): Promise<{ browser: Browser; via: string }> {
   if (stopping) return new Promise(() => undefined);
-  if (stopping === undefined) for (const [name, code] of Object.entries(STOPS)) process.on(name as NodeJS.Signals, () => stop(code));
-  stopping = false;
+  watchStops();
   const o = start(env, engine, args);
   opened.add(o);
   const gone = (): void => void opened.delete(o);

@@ -598,3 +598,59 @@ Tiến trình chính của Edge chỉ dùng một lõi, nên mở thêm trang tr
 Lỗi tìm ra nằm trong `CHANGELOG.md`, mỗi lỗi có test; các test đó đã chạy trên mã 0.6.1 và đỏ ở đó. Riêng chỗ `standalone` chờ font của một máy chủ treo đã sửa mà chưa có
 test: dựng lại lỗi trên 0.6.1 không ra đỏ. Để lại, vì sửa thì đụng nhiều mà lợi ít: ba chỗ chờ cố định trong `settle.ts` và `probe.ts`, vài hàm nhỏ trùng nhau (tương phản,
 đường dẫn tệp).
+
+## 29/12/2026: tiêu chí cho tài liệu, bản in, đồ họa
+
+Chủ hỏi kit có soát, sửa, làm đẹp được Word, Excel, PowerPoint, Canva, Photoshop, Illustrator, Corel và ảnh không còn tệp gốc không, rồi yêu cầu tìm thêm
+loại còn thiếu và đưa vào tiêu chí.
+
+- **Tiêu chí trước, lệnh sau.** Tệp `docs/tieu-chi-tai-lieu-va-hinh.md`: 12 mục, 93 dòng tiêu chí. 59 dòng có câu gốc đã so với trang nguồn; số còn lại là điều
+  khoản luật, đường dẫn không kèm câu, hoặc quy ước của kit, và ghi rõ là loại nào. Dòng chưa có lệnh đo là cổng "người", kèm mức đề xuất cho lúc có phép đo.
+- **Tệp riêng, không nối vào `docs/tieu-chi.md`.** Tệp đó dẫn nguồn bằng mã tra trong `docs/nguon.md`, và `scripts/xuat-nguon.mjs` quét mã ở đó. Kho tri thức không có trên
+  máy làm lượt này nên không xuất lại được `nguon.md`; dòng mới dẫn thẳng đường dẫn.
+- **Đã thử trước khi viết**, bằng script ngoài kit, trên mẫu bịa:
+
+  | Tệp | Kết quả | Chưa chắc |
+  | --- | --- | --- |
+  | Word | 38 trên 38 đoạn còn đủ, chỉ đổi dấu ngăn hàng nghìn và gạch đầu dòng gõ tay; 3 phông còn 1; tiêu đề thật từ 0 lên 3; Word mở được | |
+  | PowerPoint | 30 trên 30 đoạn giống hệt; chữ nhỏ nhất 11 lên 18 pt; tiêu đề thật từ 0 lên 3 trên 3 slide; PowerPoint mở được | |
+  | Excel | 342 trên 355 ô không đổi, 13 ô đổi có chủ ý; 2 trang in còn 1 | chưa mở bằng Excel thật |
+  | Ảnh quảng cáo phẳng | đo được tương phản và cỡ chữ; dựng lại thì tiêu đề từ 1,41 lên 10,45 | 2 trên 6 dòng máy không tách được chữ khỏi nền |
+
+- **Không nhập** các con số không thấy trên trang gốc (cỡ ảnh Open Graph 1200 × 630, cỡ ảnh của Shopee và Lazada, cỡ chữ tối thiểu của Word và Excel…): mục 10 của tệp.
+- **Luật ghi kèm đối tượng.** Nghị định 30/2020 chỉ áp cho cơ quan nhà nước và doanh nghiệp nhà nước. Nghị định 37/2026 đã thay hai nghị định cũ về nhãn hàng hóa, và mốc
+  0,9 mm trong đó là định nghĩa hàng nhỏ, không phải cỡ chữ tối thiểu chung.
+- **Engine Impeccable giữ 0.1.55.** Đã chạy thử 0.1.57 (27/12/2026) qua `IMPECCABLE_BIN`: cùng 7 dòng trên 672 trang khối, cùng 207 dòng trên 317 trang mẫu; chỉ hai dòng ở
+  `focus-kieu-sai.html` lệch số đo, vì màu ở đó đang chuyển động. Giữa hai bản chỉ thấy một PR chạm phần soi trang: thứ tự `@layer` ở chế độ đọc tệp tĩnh, chế độ mà cổng
+  không dùng. Nâng cùng lần phát hành sau.
+
+## 29/12/2026: lệnh soát và sửa Word, PowerPoint, Excel, PDF
+
+Chủ chọn: làm bốn loại này trước; vẽ bằng LibreOffice, Office thật để kiểm thêm; lệnh sửa phần chắc chắn, agent sửa phần cần hiểu ý; đặt trong design-kit, phần nặng để tuỳ
+chọn.
+
+- **Hai lệnh.** `check-doc` chỉ đọc. `fix-doc` ghi ra tệp mới, không bao giờ ghi lên bản gốc, và từ chối tệp có chữ ký số, tệp bị khoá, PDF.
+- **Vá thẳng XML theo vị trí, không đọc cả tệp vào rồi ghi lại.** `exceljs` lưu lại là mất biểu đồ mà không báo. Phần không đụng tới được chép nguyên khối nén: trên mẫu có
+  biểu đồ, thêm chữ thay thế và tiêu đề xong thì `chart1.xml` vẫn giống từng byte.
+- **Mỗi việc sửa khai trước nó được đổi gì.** Hai tệp được so từng phần tử; khác ngoài phần đã khai thì không ghi gì. Phần khai phải hẹp: hai lần nới quá tay, bảng kiểu dùng chung đổi được
+  mà không ai báo, và 980.000 đọc thành 98.000 vẫn qua. Cả hai do bài thử tìm ra.
+- **Chỉ tự sửa khi hình không đổi, hoặc khi chỗ đổi hình chính là chỗ sửa** (ảnh kéo giãn, số lưu thành chữ, cột hẹp, thiết lập in). Thử trong Office thật, vì LibreOffice tính khoảng cách đoạn khác Word: bản Word đã
+  sửa có 28 dòng, dòng lệch nhiều nhất 0,1 pt; bản PowerPoint 19 dòng, không dòng nào lệch. Bảng PowerPoint có kiểu thì bật hàng tiêu đề là hàng đầu đổi màu và sọc màu bên dưới dời một
+  hàng, nên phải có người đồng ý.
+- **Mở một tệp để soát thì không được gọi ra ngoài.** Word thật lấy ảnh liên kết ngay lúc mở, nên người gửi tệp biết ai mở, từ đâu. `--office` vì vậy bỏ qua tệp trỏ tới máy khác và ghi là chưa
+  đo; LibreOffice chạy với hồ sơ riêng đã khoá liên kết và macro. Khoá đó không đủ: ảnh nằm trong trang web nhúng (`w:altChunk`) vẫn được lấy về (đo 30/12/2026 bằng một máy chủ nghe
+  ở localhost). Vì vậy tệp có mẩu nhúng thì không vẽ, và mọi yêu cầu mạng của LibreOffice bị dẫn vào một cổng không có ai nghe.
+- **pdf.js tải khi cần** (`setup --docs`, ghim bản và sha512), không thành phụ thuộc của gói: người chỉ kiểm trang web không phải tải thêm khoảng 10 MB. LibreOffice thì không tải hộ.
+- **Phép đo cứng chưa đo được thì `--strict` không cho đạt.** Chỉ muốn đọc cấu trúc thì nói rõ bằng `--no-render`. PDF không có đường tắt đó: không vẽ là chưa đọc gì.
+- **Bản làm đẹp cũng phải so với bản gốc** (`check-doc --against`, 30/12/2026). Agent làm đẹp bằng công cụ riêng thì không đi qua lớp chặn của `fix-doc`. Phép so này nhìn nội dung chứ không nhìn cấu trúc, nên đổi kiểu, tách
+  đoạn, đưa chữ vào bảng vẫn đạt; mất một con số, đổi công thức, mất đơn vị thì trượt.
+- **Lượt phá thử của một agent riêng (29/12/2026) tìm ra 27 lỗi ở `fix-doc` và 11 chỗ `check-doc` bỏ sót**, trong khi hơn 1.400 bài thử đều xanh. Ba nhóm lớn: lớp chặn dùng lại phán đoán của bước sửa; đọc số theo bằng chứng của
+  cột khác; đổi chữ thành số mà quên công thức đang dò theo chữ. Mỗi lỗi giờ có bài thử, và gỡ từng chỗ sửa ra thì bài thử đỏ.
+- **Lượt rà soát mã bằng nhiều agent (30/12/2026)**: bốn agent tìm, mỗi nhóm có một agent khác dựng lại từng lỗi trước khi sửa. Mốc chặn phát hành: lệnh báo thành công mà nội dung hay trang in sai. Từ chối
+  nhầm và báo thừa thì được phép ghi thành giới hạn. Vì vậy `--against` có một danh sách những gì nó không đọc, đặt ở rule, README và `reference/documents.md`.
+  - Agent thứ tư chỉ tấn công lệnh, không xét luật tài liệu, và tìm ra loại lỗi mà ba agent kia lẫn hơn 1.400 bài thử không thấy: tên có dấu hai chấm làm Windows ghi vào một luồng ẩn mà lệnh vẫn báo
+    đã ghi; chương trình lạ nằm sẵn trong thư mục đang đứng được chạy thay chương trình của Windows; Ctrl+C để lại bản sao tài liệu trong thư mục tạm; một tệp hỏng làm mất kết quả của cả thư mục.
+  - **Thư mục có tệp đời cũ thì `--strict` không cho đạt**, dù các tệp khác đều sạch: "đạt 2 tệp" mà không nhắc tới `cong-no.xls` thì người gửi tưởng cả thư mục đã được soát.
+- **Hỏi thay vì đoán, dù phải hỏi nhiều hơn.** "350.000" ở cột "Đơn giá" gần như chắc là ba trăm năm mươi nghìn, nhưng "1.250" ở cột "Giá trị" thì không. Lệnh sửa chỉ đổi khi chính cột đó cho biết.
+- **Chưa làm.** Excel thật: chưa mở lại được trên máy đã thử, nên bản Excel đã sửa mới kiểm bằng LibreOffice. Biểu đồ trong tệp, văn bản hành chính (mục 2 của tệp tiêu chí), EPUB: chưa có
+  phép đo.

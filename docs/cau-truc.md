@@ -35,4 +35,12 @@
     - `image/shape.ts`: tách hình khỏi nền (`alpha`, `tile`, `plain`, `full`), biến đổi khoảng cách Euclid, chi tiết mất khi thu nhỏ, độ dày, lề, độ phức tạp chu vi, lưới điểm. Hàm thuần.
     - `image/color.ts`: bảng màu OKLab, chuyển sắc, tương phản trên dải viền, phép thử thang xám. `image/sharp.ts`: bề rộng cạnh, tỉ số nén.
     - `image/score.ts`: đường cong điểm, trọng số theo loại, phát hiện cứng/mềm, so bộ icon, đoán loại. `image/sheet.ts`: tờ soát.
+  - `commands/check-doc.ts`, `commands/fix-doc.ts` + `doc/` (29/12/2026): soát và sửa Word, PowerPoint, Excel, PDF. Bẫy: `.claude/rules/check-doc.md`.
+    - `doc/checks.ts`: danh sách phép đo và mức theo từng loại tệp. Thêm phép đo thì thêm ở đây, trong hai README, `docs/tieu-chi-tai-lieu-va-hinh.md`.
+    - `doc/zip.ts`, `doc/xml.ts`, `doc/pkg.ts`: đọc và ghi gói Office. Phần không đổi chép nguyên khối nén; `Patch` vá XML theo vị trí chữ, `Patch.insert` đặt phần tử con đúng thứ tự schema.
+    - `doc/word.ts`, `doc/slides.ts`, `doc/sheet.ts`: đọc như Word, PowerPoint, Excel đọc (kiểu kế thừa, bố cục, trang chủ, định dạng số) và soát. `doc/text.ts`: luật chung về chữ, phông, ngôn ngữ, chữ thay thế. `doc/number-text.ts`: đọc số, ngày viết thành chữ. `doc/formula.ts`: tính thử công thức chưa có kết quả lưu sẵn. `doc/uses.ts`: công thức đọc từng ô như số, như chữ hay chỉ chuyển qua; dời tham chiếu khi chèn hàng, cột. `doc/sums.ts`: số lượng nhân đơn giá, tổng gõ tay.
+    - `doc/render.ts`: tệp Office ra PDF bằng LibreOffice hay Office thật. `doc/area.ts`: ô Excel nằm ngoài vùng in, và bản sao không vùng in để đo màu chữ của chúng. `doc/pdfjs.ts`: tải pdf.js ghim bản. `doc/draw.ts`: vẽ từng trang hai lần, đo tương phản, tờ soát. `doc/pdf.ts`: phát hiện của PDF. `doc/pictures.ts`: cỡ điểm ảnh.
+    - `doc/fix.ts`: thứ tự việc sửa, các trường hợp từ chối; `fix-word.ts`, `fix-slides.ts`, `fix-sheet.ts`: từng việc. `doc/compare.ts`: so hai tệp trước khi ghi, theo danh sách mỗi việc được đổi gì.
+    - `doc/content.ts`, `doc/kept.ts`: `check-doc --against`. Tệp đầu gom nội dung người đọc thấy (chữ, ô, hình, liên kết, bình luận), tệp sau ghép hai bên và nói mất gì, đổi gì.
+  - `test/doc-mau.ts`: dựng tệp Office mẫu ngay trong test, dữ liệu bịa. Không để tệp thật của ai trong repo.
   - `test/fixtures/hinh/`: hình mẫu cho check-image (logo tốt/xấu, icon nét mảnh, SVG có script, bộ `icons/`, minh hoạ sắc/mờ, maskable).

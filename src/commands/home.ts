@@ -65,6 +65,7 @@ export async function homeView(args: string[], rt: Runtime): Promise<Record<stri
     help: [
       "Write the task map first (skill design-kit, section 2b), then build from the closest block",
       "Run `design-kit check <file|dir|url>` before calling a page done",
+      "Word, PowerPoint, Excel or PDF: `design-kit check-doc <file|dir>`, then `design-kit fix-doc <file> --ra <new file>` for a repaired copy",
       ...(existsSync(join(rt.cwd, "DESIGN.md")) ? [] : [`Copy a direction: ${copyHint(root)}`]),
     ],
   };

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import type { Page } from "playwright-core";
@@ -525,5 +526,10 @@ export const slugOf = (label: string): string => {
   // "../" đầu đường dẫn thành "up~": trước kia bị cắt đi, nên ../logo.svg và logo.svg ghi đè cùng một tờ.
   const stem = (ext ? `${label.slice(0, -ext.length)}-${ext.slice(1).toLowerCase()}` : label).replace(/^(\.\.[\\/]?)+/, (m) => "up~".repeat(m.split("..").length - 1));
   // Giữ chữ có dấu (\p{M}: dấu tách rời của NFD): \w làm "một" và "mốt" cùng thành "m_t", hai tờ ghi đè nhau (25/11/2026).
-  return stem.replace(/[\\/]+/g, "~").replace(/[^\p{L}\p{N}\p{M}_.~-]+/gu, "_").replace(/^[._~]+/, "") || "image";
+  const name = stem.replace(/[\\/]+/g, "~").replace(/[^\p{L}\p{N}\p{M}_.~-]+/gu, "_").replace(/^[._~]+/, "") || "image";
+  if (Buffer.byteLength(name) <= 200) return name;
+  // Tên tệp dài nhất là 255: đường dẫn sâu, chữ có dấu thì vượt, và ghi tờ soát hỏng (30/12/2026).
+  const chars = [...name];
+  while (Buffer.byteLength(chars.join("")) > 180) chars.pop();
+  return `${chars.join("")}~${createHash("sha256").update(name).digest("hex").slice(0, 8)}`;
 };

@@ -66,6 +66,13 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
   external references, viewBox). Icons in one folder are compared as a set (stroke, weight, size). A contact sheet per
   image shows it at every size, on light and dark, in grayscale and one color, and where detail is lost at 16 px.
   Thresholds are calibrated on 272 Lucide icons and backed by sources (Pelli 2006, WCAG 1.4.11, Material, Lighthouse).
+- **Checks and repairs Word, PowerPoint, Excel and PDF files.** `design-kit check-doc <file|dir>` reads the file itself: real
+  headings and slide titles, alt text, header rows, numbers stored as text, totals that do not add up or miss a row, `#DIV/0!`, print setup,
+  PDF tags, language, fonts. Contrast is measured on the drawn pages. `design-kit fix-doc <file> --ra <new file>` writes a repaired copy
+  and never touches the original. It does what needs no judgement, asks for the rest (alt text, heading levels, whether `1.234` is a
+  thousand), then compares the copy with the original element by element and writes nothing if anything else differs. Charts, macros
+  and pictures are copied byte for byte. A check that could not run is reported as not measured, never as a pass.
+  After a restyle by hand or by another tool, `check-doc <copy> --against <original>` lists every word, number and formula that was lost or changed.
 - **Measures the states behind a click.** A `<page>.steps.json` beside the page lists states such as form errors,
   step 3 of a wizard or an open menu. Each one is a fresh load plus scripted actions, measured with every check.
   A toast that closes itself, or a confirm that expires, is held while it is measured.
@@ -124,11 +131,14 @@ Requirements:
   engine first and falls back to the one bundled with the Impeccable skill, whatever its version: with that skill
   installed, `design-kit setup --download` gets the pinned one. The engine opens its own Chromium: Chrome, Edge or Brave where installed;
   without them the gate hands it `DK_BROWSER` or Playwright's full Chromium (`IMPECCABLE_BROWSER` chooses one).
+- **For `check-doc` only:** `design-kit setup --docs` downloads the pinned pdf.js (about 10 MB, sha512 verified). Office files are drawn
+  by LibreOffice, which you install yourself (`DK_SOFFICE` points at a copy in an unusual place). Without them the structure of
+  Office files is still read, and contrast is listed as not measured.
 
 From the latest release (no clone needed):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.7.0/design-kit-0.7.0.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.8.0/design-kit-0.8.0.tgz
 design-kit setup
 ```
 
@@ -168,6 +178,8 @@ design-kit check signup.html --steps '[{"name":"error","do":[{"click":"button[ty
 design-kit inline report.html               # put linked stylesheets into the page (opens without a server)
 design-kit check-mod plugins/session-band  # gate a Claude Code mod (needs Claude Code installed)
 design-kit check-image brand/logo.svg icons/ # score a logo and an icon set, save contact sheets
+design-kit check-doc quote.docx slides/    # check Word, PowerPoint, Excel, PDF; save page sheets
+design-kit fix-doc quote.docx --ra quote-2.docx # write a repaired copy
 ```
 
 Starting a project: copy the DESIGN.md of the closest direction into the project (the `kit:` line of `design-kit`
@@ -278,6 +290,39 @@ script, an icon mostly finer than 1 px at its own size, a bitmap smaller than it
 the score at 49. Contact sheets go to `.design-kit/shots/images/`, one per image and `set-<folder>.png` per icon set:
 recognisability, meaning and fit with the brand are judged there, not scored.
 
+A quote with planted faults, then a repaired copy of it (made-up data, shortened):
+
+```text
+$ design-kit check-doc bao-gia.docx --strict
+status: "fail: 1 of 1 file has hard failures (3 hard, 3 soft)"
+renders: "LibreOffice, pdf.js, via msedge; 7.8 s"
+files[1]{file,kind,size,hard,soft}:
+  bao-gia.docx,docx,"5 paragraphs, 1 table, 1 picture, 75 words",3,3
+findings[6]{gate,check,where,fix,detail}:
+  hard,alt,after table 1 · picture Ảnh 1,agent,no alt text
+  hard,table-header,table 1,fix-doc,"the first row (\"Tên hàng | Số lượng | Thành tiền\") is not marked as a header row, …"
+  hard,contrast,page 1,agent,"1.87:1, needs 4.5:1: #b8bec6 on #ffffff, 11 pt, \"Giá đã gồm thuế, giao tận nhà trong bảy ngày kể…\""
+  soft,heading,paragraph 2,agent,"2 paragraphs look like headings but use no heading style: paragraph 2 \"1) Giới thiệu\", …"
+  …
+
+$ design-kit fix-doc bao-gia.docx --ra bao-gia-sua.docx --title "Báo giá nồi cơm điện"
+status: "fixed 5 things in 3 checks; findings 2 hard, 3 soft → 1 hard, 1 soft (contrast not counted, check-doc measures it)"
+kept: 5 of 7 parts copied byte for byte; the other 2 differ from the original only in the fixes below
+fixed[3]{check,where,what}:
+  spacing,after paragraph 3,"3 empty paragraphs removed in 2 places, their height kept as space before the next paragraph"
+  table-header,table 1,"first row marked as the header row, so it repeats on every page"
+  doc-title,properties,"title set to \"Báo giá nồi cơm điện\""
+asks[3]{in,key,now}:
+  alt,after table 1 · picture Ảnh 1,"picture: no alt text"
+  headings,paragraph 2,"\"1) Giới thiệu\" looks like a heading"
+  …
+```
+
+The `fix` column says who can do it: `fix-doc` the command alone, `agent` someone who understands the content, `source` the file a PDF was
+made from. `fix-doc` does not draw the pages, so its counts leave out contrast: run `check-doc` on the copy. Page sheets go to
+`.design-kit/shots/docs/`; reading order, hierarchy and look are judged there. They show the content of the file, so
+that folder keeps itself out of git; treat the sheets like the file itself.
+
 ## Commands
 
 | Command | What it does |
@@ -286,8 +331,10 @@ recognisability, meaning and fit with the brand are judged there, not scored.
 | `design-kit check <file\|dir\|url>...` | The gate. Exit 0 when the pages were checked (read `status`); `--strict` exits 1 on a hard failure |
 | `design-kit check-mod <mod folder>` | Gate a Claude Code mod's `ui.render` drawings: its tests swept over terminal and desktop, every width and language. Needs Claude Code (`claude`, or `CLAUDE_BIN`) |
 | `design-kit check-image <file\|dir>...` | Score logos, icons and illustrations 0–100 from measurements, compare icons in one folder as a set, save contact sheets. `--strict` exits 1 on a hard failure, `--min-score <n>` on a low score |
+| `design-kit check-doc <file\|dir>...` | Check Word, PowerPoint, Excel and PDF files: structure from the file, contrast on the drawn pages, page sheets to look at. `--strict` exits 1 on a hard failure, or when a hard check could not be measured |
+| `design-kit fix-doc <file> --ra <new file>` | Write a repaired copy of a Word, PowerPoint or Excel file, and list what only a reader can decide. Never writes over the original |
 | `design-kit inline <page.html> [--ra <out.html>] [--dry-run]` | Put the page's relatively linked stylesheets into `<style>` tags in place, keep font links, so it opens without a server |
-| `design-kit setup [--download] [--no-browser]` | Find a browser and the Impeccable engine; download the pinned engine when no engine is found (`--download`: always) |
+| `design-kit setup [--download] [--no-browser] [--docs]` | Find a browser and the Impeccable engine; download the pinned engine when no engine is found (`--download`: always). `--docs` also downloads pdf.js for `check-doc` and looks for LibreOffice |
 | `design-kit update` | Print the installed version and the command that installs a release from GitHub; installs nothing |
 | `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css> [--force]` | Re-hue a direction's accent (and neutrals) for a brand; every color pair still passes WCAG. A file it did not make is replaced only with `--force` |
 | `design-kit kiem-mau [<file.css> --huong <h>]` | Check every color-role pair for WCAG contrast and sRGB gamut, light and dark |
@@ -377,6 +424,39 @@ scored: research finds no best level for logos); **icon** small 20, pixel grid 1
 simplicity 10, file 20; **illustration** sharpness 30, resolution 15 (with `--display`), contrast 15, grayscale 10,
 file 30.
 
+Flags of `check-doc`:
+
+| Flag | Meaning |
+| --- | --- |
+| `--against <original>` | Compare the content with the file this one was restyled from (one Word, PowerPoint or Excel file of the same kind). Lost or changed words, numbers, formulas, pictures and links are hard; additions, moves, punctuation, and numbers that could be read two ways are soft. It does not judge looks, and it does not see: numbering that Word makes by itself, which rows a merged cell covers, the ranges behind a chart or a drop-down list, and text inside pictures |
+| `--no-render` | Read the structure only. Contrast is then listed as not measured without failing `--strict`. A PDF has nothing to read without drawing it, so `--strict` fails it |
+| `--office` | Draw with the Microsoft Office installed on this Windows machine instead of LibreOffice, to see what Office readers see (read-only, macros off; refuses while that Office app is open). A file that reaches for another machine (a linked picture, a Word field, an Excel web function or data connection) is not opened this way: Office would contact that machine |
+| `--pages <n>` | Draw at most n pages of a file (default 200) |
+| `--shots <dir>` / `--no-shots` | Page sheet folder (default `.design-kit/shots/docs`) / none |
+| `--strict` | Exit 1 on a hard failure, when a hard check could not be measured, or when the folder holds an old `.doc`, `.xls` or `.ppt`, which is not read |
+| `--limit <n>` / `--full` | Findings to show (default 40) / every finding |
+
+Its checks (`design-kit check-doc --help` says what each one means):
+
+| File | Hard | Soft |
+| --- | --- | --- |
+| Word | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `sums` | `table-simple`, `fonts`, `doc-title`, `language`, `heading`, `spacing` |
+| PowerPoint | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `slide-title`, `sums` | `table-simple`, `fonts`, `doc-title`, `language`, `text-size`, `geometry` |
+| Excel | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `number-text`, `sum-range`, `formula-error`, `negative-red` | `table-simple`, `fonts`, `doc-title`, `sums`, `number-format`, `column-width`, `sheet-name`, `print` |
+| PDF | `placeholder`, `alt`, `doc-title`, `language`, `contrast`, `text-layer`, `tags`, `fonts-embedded` | — |
+
+Flags of `fix-doc`:
+
+| Flag | Meaning |
+| --- | --- |
+| `--ra <new file>` | Where the copy goes, same extension as the original |
+| `--dry-run` | List what would change and what it needs to be told, write nothing |
+| `--answers <file.json>` | What only someone who knows the content can say: `alt`, `headings`, `tables`, `columns`, `title` (`--help` shows each) |
+| `--title <text>` | The document title in its properties |
+| `--skip <check,check>` | Leave these fixes out |
+| `--force` | Replace the `--ra` file when it already exists |
+| `--full` | Every row, not only the first 40 |
+
 ## How it works
 
 1. Local files are served over `http://127.0.0.1` from the nearest folder with `.git` or `package.json`, so relative
@@ -427,8 +507,22 @@ never paints:
 4. Other measures: perimetric complexity (Pelli 2006), straight edges that fall between pixels at native size, margins
    and centering in the icon's box, edge width for blur (Marziliano 2002), the W3C maskable safe circle.
 
+`check-doc` reads the file, then draws it:
+
+1. An Office file is a zip of XML parts. The kit reads them itself and works out what the reader sees: inherited styles in Word, sizes and
+   positions from the layout and the master in PowerPoint, number formats and stored results in Excel. A formula with no stored result is
+   worked out when it is simple, else read off the drawn page.
+2. LibreOffice (or Office itself with `--office`) turns a copy of the file into PDF. pdf.js draws every page twice in the gate's browser,
+   with and without its text, so each piece of text is compared with what lies right behind it: a photo, a colored cell, a shape. Excel cells
+   outside the print area are drawn once more for this. A Word file that imports a web page or another document is not drawn, because
+   LibreOffice would fetch what that one links to; its contrast is listed as not measured.
+3. A PDF is read for its tags, language, title, embedded fonts and the text that copies out.
+
+`fix-doc` patches the XML at the exact characters it changes and keeps every other part as the compressed bytes it was. Then it reads both
+files again and compares them element by element with the list of what each fix may change. Any other difference stops the command.
+
 Thresholds, how each is measured and its source (a standard, research or a convention) are in
-[`docs/tieu-chi.md`](docs/tieu-chi.md); the quoted sources are in [`docs/nguon.md`](docs/nguon.md). Design decisions
+[`docs/tieu-chi.md`](docs/tieu-chi.md) and, for documents, [`docs/tieu-chi-tai-lieu-va-hinh.md`](docs/tieu-chi-tai-lieu-va-hinh.md); the quoted sources are in [`docs/nguon.md`](docs/nguon.md). Design decisions
 and their reasons are in [`docs/quyet-dinh.md`](docs/quyet-dinh.md) (Vietnamese).
 
 Evidence so far: in two blind A/B rounds (6 briefs, the same model with and without design-kit), the default builds
@@ -437,8 +531,8 @@ had 45 hard failures and the design-kit builds 0. The owner picked the design-ki
 
 ## Agent integration
 
-- **Claude Code**: the plugin above. The skill (`skills/design-kit/SKILL.md`) triggers on UI work and on designing
-  workflows, sign-up, setup wizards or onboarding. It walks the agent through choosing a direction, writing the task
+- **Claude Code**: the plugin above. The skill (`skills/design-kit/SKILL.md`) triggers on UI work, on designing
+  workflows, sign-up, setup wizards or onboarding, and on checking or restyling a Word, PowerPoint, Excel or PDF file. It walks the agent through choosing a direction, writing the task
   map, building from blocks and running the gate. Two hooks back it up: after an edit to a UI file (at most every 15
   minutes, for each subagent too) the agent is reminded to run `design-kit check`, and when it tries to stop after a UI
   edit with no check of that page since, the stop is blocked with that reminder, once per edit of a page. A check a
@@ -466,6 +560,7 @@ blocks/react/      Vite + React + shadcn/ui blocks on the same tokens
 src/               the CLI (check, probe, copy, steps, browser, impeccable, color commands)
 src/mod/           check-mod: shim and generic test, test runner, Ink terminal, desktop page, engine rules
 src/image/         check-image: canvas rendering, shape, color, sharpness, scoring, contact sheets
+src/doc/           check-doc and fix-doc: zip and XML readers, Word, PowerPoint and Excel rules, page drawing, repairs, comparison
 data/              copy-tells.json (copy check), NOTICE-third-party.md, themes.json (theme seeds), claude-themes.json (Claude Code theme colors for check-mod),
                    font-du-phong.json (measured fallback font metrics)
 skills/, hooks/    the Claude Code plugin; .claude-plugin/ holds its manifest and marketplace
