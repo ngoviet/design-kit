@@ -123,6 +123,10 @@ describe("check-image robustness (rà soát 19/11/2026)", () => {
     expect(slugOf("img/một.svg")).toBe("img~một-svg");
     for (const form of ["NFC", "NFD"] as const) expect(slugOf("một.svg".normalize(form))).not.toBe(slugOf("mốt.svg".normalize(form)));
     expect(slugOf("a b_c (1).png")).toBe("a_b_c_1_-png");
+    // Tên tệp dài nhất là 255 byte: đường dẫn sâu, chữ có dấu thì rút gọn, và hai đường dẫn khác nhau ở cuối vẫn ra hai tên.
+    const deep = "Hợp đồng và báo giá đã ký/".repeat(12);
+    const [x, y] = [slugOf(`${deep}tháng mười.docx`), slugOf(`${deep}tháng chạp.docx`)];
+    expect([Buffer.byteLength(x) < 210, Buffer.byteLength(y) < 210, x === y, x.startsWith("Hợp_đồng_và")]).toEqual([true, true, false, true]);
   });
 });
 
