@@ -654,3 +654,23 @@ chọn.
 - **Hỏi thay vì đoán, dù phải hỏi nhiều hơn.** "350.000" ở cột "Đơn giá" gần như chắc là ba trăm năm mươi nghìn, nhưng "1.250" ở cột "Giá trị" thì không. Lệnh sửa chỉ đổi khi chính cột đó cho biết.
 - **Chưa làm.** Excel thật: chưa mở lại được trên máy đã thử, nên bản Excel đã sửa mới kiểm bằng LibreOffice. Biểu đồ trong tệp, văn bản hành chính (mục 2 của tệp tiêu chí), EPUB: chưa có
   phép đo.
+
+## 30/12/2026: lệnh soát ảnh quảng cáo và tệp thiết kế
+
+Chủ bảo làm nốt phần đã đề xuất mà 0.8.0 mới có tiêu chí: Canva, Photoshop, Illustrator, Corel, và góp ý cho ảnh không còn tệp để sửa.
+
+- **Một lệnh, `check-art`, cho cả ảnh phẳng lẫn tệp nguồn.** Người dùng hỏi cùng một câu ("tấm này đã ổn chưa") dù trong tay là PNG hay PSD. Bảng phép đo riêng, không dùng chung với `check-doc`: tệp `.ai` đưa qua
+  `check-doc` thì trượt cứng vì thiếu thẻ, thiếu ngôn ngữ, những thứ không ai đòi ở một tờ rơi.
+- **Agent đọc chữ và khoanh vùng, máy đo.** Nhận dạng chữ tiếng Việt trên ảnh quảng cáo chỉ đọc đủ một trong sáu dòng, còn agent thì đọc được nhưng không đo được tỉ lệ tương phản bằng mắt.
+- **Chỉ soát, không sửa.** Ghi PSD thì ảnh ghép không tự vẽ lại; `.cdr` không có thư viện ghi. Không còn nguồn thì hai đường: góp ý kèm con số, hoặc dựng lại thành trang rồi chụp.
+- **Không có điểm đẹp xấu.** Những gì máy không đo được nằm trong bảng chẩn đoán của `reference/artwork.md`, và mỗi góp ý phải chỉ ra được bằng chứng trên tờ soát.
+- **Tự đọc PSD thay vì thêm `ag-psd`.** Chỉ cần lớp chữ, khuôn nét và ảnh ghép; so với chính `ag-psd` trên 762 tệp mẫu (bảy tệp `ag-psd` không mở được) thì chữ, phông, cỡ khớp hết (63 lớp chữ), một tệp bị từ chối vì ảnh ghép
+  trong đó cụt thật: khai 40.000 byte, còn 1.606.
+- **CorelDRAW chỉ kiểm kê.** LibreOffice vẽ sai tệp thật duy nhất tìm được, nên đo trên bản vẽ đó là đo một hình khác.
+- **Hai lỗi đạt oan của `check-doc` 0.8.0 lộ ra khi viết bài thử cho lệnh mới.** Dòng dài chỉ được vẽ to 1.600 điểm đầu để đo lại; dòng hai màu chữ chỉ được đo màu đậm nhất. Hơn 1.500 bài thử không thấy, vì mẫu nào cũng
+  một màu và ngắn.
+- **Một agent phá thử bản đầu tiên tìm ra 12 nhóm lỗi, phần lớn là đạt oan** (30/12/2026): chữ nằm nghiêng, lớp chữ ẩn của bản quét, chữ bị che, chữ cuối dòng trùng nền, trang chưa ai xem, ảnh động, tệp cụt. Ba nguyên tắc rút
+  ra: con số đạt mà có dấu hiệu không nói về mọi chữ thì là "chưa đo", còn con số trượt thì vẫn trượt; không biết cỡ chữ thì tính theo cỡ lớn nhất có thể có; viền ôm kín nét, tự nó đủ mức, cũng chỉ hạ lỗi cứng xuống mềm chứ không xoá.
+- **Phép đo mới trong `draw.ts` chỉ chạy cho `check-art`**, để kết quả của `check-doc` không đổi: so 60 PDF với bản 0.8.0. Lần so đó vẫn sót: một nhánh chạy lẫn sang `check-doc` làm mất phát hiện về dải dày đè lên chữ, và chỉ
+  bài thử có sẵn mới thấy.
+- **Chưa làm.** QR và mã vạch, biểu đồ trong ảnh, video, tràn lề và lượng mực của bản in. Trình nối chính thức của Canva và Adobe mới đọc tài liệu, chưa chạy vì cần tài khoản của chủ.

@@ -1,6 +1,6 @@
 ---
 name: design-kit
-description: Build web or app UI that is beautiful, modern and usable on the first pass, and prove it with a measured gate before calling it done. Use whenever you create or restyle a page, screen, component, dashboard, landing page, form, report page, Home Assistant card or any HTML/CSS/React UI — pick a design direction (DESIGN.md + tokens), reuse gated blocks, then run `design-kit check` (axe WCAG 2.2 AA, overflow at 320px, text size, reduced motion, focus, Core Web Vitals, states reached by clicking) and show screenshots. Also use when designing any user workflow, sign-up, booking, setup wizard, onboarding or first-run experience: plan a task map and guide the user step by step, like a good game tutorial. Also use for layouts from 320px phones to 8K screens, color themes users can pick, and language-learning apps. Also use to score or check a logo, icon, symbol or illustration (`design-kit check-image`), and to check, repair or restyle a Word, PowerPoint, Excel or PDF file (`design-kit check-doc`, `fix-doc`). Vietnamese: điện thoại, máy tính bảng, màn 4K, 8K, nhiều bộ màu, giao diện sáng tối, phụ đề karaoke, học ngoại ngữ, chấm điểm logo, icon, biểu tượng, hình vẽ, soát, sửa, làm đẹp file Word, Excel, PowerPoint, PDF, làm giao diện, thiết kế trang web, giao diện đẹp, kiểm giao diện, quy trình dễ dùng, hướng dẫn từng bước, làm đến đâu hướng dẫn đến đó, hướng dẫn người dùng mới.
+description: Build web or app UI that is beautiful, modern and usable on the first pass, and prove it with a measured gate before calling it done. Use whenever you create or restyle a page, screen, component, dashboard, landing page, form, report page, Home Assistant card or any HTML/CSS/React UI — pick a design direction (DESIGN.md + tokens), reuse gated blocks, then run `design-kit check` (WCAG 2.2 AA, overflow at 320px, text size, motion, focus, states reached by clicking) and show screenshots. Also use when designing any user workflow, sign-up, booking, setup wizard, onboarding or first-run experience: plan a task map and guide the user step by step. Also use for layouts from 320px phones to 8K screens, color themes users can pick, and language-learning apps. Also use to score a logo, icon or illustration (`check-image`); to check or critique an ad, poster, banner or flyer, flat or from Canva, Photoshop, Illustrator or Corel (`check-art`); to check, repair or restyle a Word, PowerPoint, Excel or PDF file (`check-doc`, `fix-doc`). Vietnamese: điện thoại, máy tính bảng, màn 4K, 8K, nhiều bộ màu, giao diện sáng tối, phụ đề karaoke, học ngoại ngữ, chấm điểm logo, icon, góp ý ảnh quảng cáo, tờ rơi, bố cục, màu sắc, soát, sửa, làm đẹp file Word, Excel, PowerPoint, PDF, làm giao diện, thiết kế trang web, kiểm giao diện, quy trình dễ dùng, hướng dẫn từng bước, hướng dẫn người dùng mới.
 ---
 
 # design-kit: chuẩn + cổng cho giao diện do agent làm
@@ -30,7 +30,7 @@ design-kit gives the numbers, the tokens, the gated blocks and the gate.
 8. Read the matching reference first: a new page, app or flow → `reference/ux-patterns.md` (page types, 8 questions,
    32 patterns); "works on every device", 320px to 8K → `reference/multi-screen.md`; themes people choose →
    `reference/themes.md`; a language app (subtitles, sound, words, children) → `reference/language-apps.md`; a Word, PowerPoint, Excel or PDF
-   file → `reference/documents.md`.
+   file → `reference/documents.md`; an ad, poster, flyer or design file → `reference/artwork.md`.
 
 ## 1. Pick the direction (before any markup)
 
@@ -185,6 +185,8 @@ design-kit check <file.html|folder|http://localhost:port> --strict
   version for dark.
 - **Word, PowerPoint, Excel, PDF**: `design-kit check-doc <file|dir> --strict`, then `design-kit fix-doc <file> --ra <new file>` writes a
   repaired copy and lists what only a reader can answer (`reference/documents.md`).
+- **Ads, posts, covers, flyers; PSD, AI, Canva exports**: `design-kit check-art <file> --strict`. You read the words and box them, it measures; then
+  judge the sheet and advise, or rebuild when no source is left (`reference/artwork.md`).
 
 ## Thresholds (sources in `docs/tieu-chi.md`)
 

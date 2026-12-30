@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { ART_CHECKS } from "../src/art/checks.js";
+import { PLACES } from "../src/art/places.js";
 import { CHECKS } from "../src/checks.js";
 import { main } from "../src/cli.js";
 import { installCommand } from "../src/commands/update.js";
@@ -802,7 +804,7 @@ describe("what the READMEs say against the code (22/12/2026)", () => {
     // --check của update chỉ để lệnh cũ của SDK không hỏng.
     expect(missing).toEqual(["update --check"]);
     // Mỗi bảng cờ có --limit riêng, vì số mặc định khác nhau.
-    expect(text.match(/^\| `--limit <n>` /gm)).toHaveLength(4);
+    expect(text.match(/^\| `--limit <n>` /gm)).toHaveLength(5);
     // Bảng phép đo của check-doc: từng loại tệp, đúng mức.
     for (const [kind, label] of [["docx", "Word"], ["pptx", "PowerPoint"], ["xlsx", "Excel"], ["pdf", "PDF"]] as const) {
       const ids = (gate: string): string => DOC_CHECKS.filter((c) => c.gate[kind] === gate).map((c) => `\`${c.id}\``).join(", ") || "—";
@@ -814,9 +816,16 @@ describe("what the READMEs say against the code (22/12/2026)", () => {
     expect(text).toContain(`\`${giay}\``);
     expect(text).toContain('data-dk="dem"');
   });
-  it("the criteria for documents name every check of check-doc (29/12/2026)", () => {
+  it("the criteria for documents name every check of check-doc and check-art (29/12/2026)", () => {
     const text = readFileSync(join(root, "docs", "tieu-chi-tai-lieu-va-hinh.md"), "utf8");
-    expect(DOC_CHECKS.filter((c) => !text.includes(`\`${c.id}\``)).map((c) => c.id)).toEqual([]);
+    expect([...DOC_CHECKS, ...ART_CHECKS].filter((c) => !text.includes(`\`${c.id}\``)).map((c) => c.id)).toEqual([]);
+  });
+  it.each(["README.md", "README.vi.md"])("%s names every check, level and place of check-art (30/12/2026)", (name) => {
+    const text = readFileSync(join(root, name), "utf8");
+    const part = text.slice(text.indexOf("`--regions <"), text.indexOf("`links` (CorelDRAW)"));
+    const soft = part.slice(part.search(/\*(soft|mềm)\* (are|là) `text-size/));
+    expect(ART_CHECKS.filter((c) => !(c.gate === "soft" ? `${soft}\`links\`` : part.replace(soft, "")).includes(`\`${c.id}\``)).map((c) => c.id)).toEqual([]);
+    expect(Object.keys(PLACES).filter((p) => !part.includes(`\`${p}\``))).toEqual([]);
   });
   it("the version is the same everywhere it is written", () => {
     const json = (f: string) => JSON.parse(readFileSync(join(root, f), "utf8")) as { version: string; plugins: Array<{ version: string }>; packages: Record<string, { version: string }> };

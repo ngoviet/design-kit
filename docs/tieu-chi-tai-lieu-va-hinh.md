@@ -4,7 +4,7 @@ Nối tiếp [`docs/tieu-chi.md`](tieu-chi.md) sang những thứ không phải 
 ảnh quảng cáo, video, thư, ảnh do AI tạo. Lập ngày 29/12/2026.
 
 **Word, PowerPoint, Excel và PDF có lệnh đo** (`design-kit check-doc`) và lệnh sửa ra tệp mới (`design-kit fix-doc`): mục 1 và 3 ghi tên phép
-đo của từng dòng. **Mọi dòng khác chưa có lệnh nào đo**, nên cổng của chúng là **người**: agent tự kiểm theo cột "Cách kiểm" rồi ghi kết quả vào
+đo của từng dòng. **Ảnh để đăng, tờ rơi và tệp thiết kế có `design-kit check-art`** (30/12/2026): tên phép đo ở mục 6. **Mọi dòng khác chưa có lệnh nào đo**, nên cổng của chúng là **người**: agent tự kiểm theo cột "Cách kiểm" rồi ghi kết quả vào
 báo cáo; không có phát hiện không có nghĩa là đạt. Cột "Khi có phép đo" là mức đề xuất cho lúc viết lệnh, chưa có hiệu lực.
 
 Loại nguồn:
@@ -46,12 +46,12 @@ Tệp có tên khách hàng, công nợ không đưa vào mẫu thử, trang chi
 | Trang HTML không phải app | slide HTML (reveal.js, Marp), báo cáo, sơ đồ hay infographic dựng bằng HTML | `check`, như một trang web; luật riêng của slide chưa có | mục 1 và 5 |
 | Văn phòng | Word, Excel, PowerPoint; Google Docs, Sheets, Slides xuất ra tệp Office; biểu mẫu; văn bản hành chính | `check-doc` và `fix-doc` với .docx, .pptx, .xlsx, khuôn mẫu và bản có macro. Văn bản hành chính: chưa có | mục 1 và 2 |
 | Đọc trên màn hình | PDF, EPUB | `check-doc` với PDF. EPUB: chưa có | mục 3 |
-| Bản in | tờ rơi, catalogue, danh thiếp, bao bì, tem nhãn, QR, mã vạch, phiếu in nhiệt, biển hiệu, standee, băng rôn | chưa có | mục 4 |
+| Bản in | tờ rơi, catalogue, danh thiếp, bao bì, tem nhãn, QR, mã vạch, phiếu in nhiệt, biển hiệu, standee, băng rôn | `check-art --print`: cỡ chữ, độ phân giải, tương phản, phông. Tràn lề, lượng mực, PDF/X, tem nhãn, mã vạch: chưa có | mục 4 |
 | Số liệu thành hình | biểu đồ, bảng số liệu, infographic, sơ đồ, bản đồ | chưa có | mục 5 |
-| Ảnh để đăng | quảng cáo, bài mạng xã hội, story, carousel, ảnh sản phẩm, ảnh bìa, Open Graph, ảnh cửa hàng ứng dụng | chưa có lệnh; đã thử chẩn đoán ảnh phẳng | mục 6 |
+| Ảnh để đăng | quảng cáo, bài mạng xã hội, story, carousel, ảnh sản phẩm, ảnh bìa, Open Graph, ảnh cửa hàng ứng dụng | `check-art`, cả khi chỉ còn ảnh phẳng | mục 6 |
 | Chuyển động, thư, tài liệu mã nguồn | video, phụ đề, GIF, email HTML, README | chưa có | mục 7 |
 | Nội dung do AI tạo | ảnh, video, giọng nói | chưa có | mục 8 |
-| Tệp thiết kế | PSD, AI, CDR, Canva | chưa có lệnh; đã thử đọc | mục 9 |
+| Tệp thiết kế | PSD, AI, CDR, Canva | `check-art` với PSD, PSB, AI, PDF xuất từ Canva; CDR chỉ đọc phông, ảnh liên kết, chữ | mục 9 |
 
 **Chưa có tiêu chí riêng**, dùng tạm nhóm gần nhất và ghi rõ trong báo cáo: bản vẽ kỹ thuật, sơ đồ điện, sơ đồ mặt bằng; CV, chứng nhận,
 thực đơn, thiệp, poster khoa học; sách, tạp chí; sticker, hoa văn, phông chữ; thông báo đẩy, widget, mặt đồng hồ, màn e-ink; bảng hiệu số;
@@ -190,28 +190,42 @@ Việt Nam, có ngoại lệ (đọc nghị định). Đã tra 997 văn bản ba
 
 | Tiêu chí | Ngưỡng | Cách kiểm | Khi có phép đo | Loại, nguồn |
 | --- | --- | --- | --- | --- |
-| Chữ trên ảnh | ≥ 4,5:1; chữ lớn ≥ 3:1 | đo vành 3 đến 7 điểm quanh nét chữ | cứng | chuẩn: "The visual presentation of text and images of text has a contrast ratio of at least 4.5:1" ([ICT Baseline][ict]) |
-| Cỡ chữ trên điện thoại | ≥ 12 px khi ảnh thu về bề rộng 360 px, tức 36 px trên ảnh rộng 1080 | so chiều cao nét với cùng chuỗi ở cỡ biết trước | mềm | quy ước: cùng mức `text-min`; [huashu-design][huashu] cũng đặt 36 cho ảnh rộng 1080 |
+| Chữ trên ảnh (`contrast`) | ≥ 4,5:1; chữ lớn ≥ 3:1, "lớn" là 24 px (đậm: 18,7 px) ở cỡ lúc xem | nền lấy ở phần mười kém nhất của vành 3 đến 9 điểm quanh nét chữ, rồi từng chữ cái một; chữ có trong tệp mà không thấy trên hình cũng là lỗi | cứng; mềm khi cỡ chữ ước được nằm sát mốc "lớn", hay khi viền hoặc quầng bóng ôm kín nét tự nó đủ mức (bóng mờ 2,7:1 thì vẫn là cứng) | chuẩn: "The visual presentation of text and images of text has a contrast ratio of at least 4.5:1" ([ICT Baseline][ict]) |
+| Cỡ chữ trên điện thoại (`text-size`) | ≥ 12 px khi ảnh thu về bề rộng 360 px, tức 36 px trên ảnh rộng 1080; in ra giấy: ≥ 8 pt | so độ trải dọc của nét với cùng chuỗi ở phông biết trước (lệch −12 đến +15% ở phông chữ thường); tệp có chữ sống thì đọc thẳng | mềm, chỉ báo khi thiếu quá 15% | quy ước: cùng mức `text-min`; [huashu-design][huashu] cũng đặt 36 cho ảnh rộng 1080 |
 | Chữ Việt đủ dấu | Cả dòng vẽ từ một phông; dấu không chạm dòng trên | người xem ảnh phóng to | người | quy ước: CH-05, CH-06 trong [`tieu-chi.md`](tieu-chi.md) |
 | Điểm chính | Nhìn thoáng là biết bán gì và làm gì tiếp | người xem | người | nghiên cứu: không chấm bằng mô hình nhìn ảnh, chúng "act as insensitive automatic raters" ([PosterIQ][posteriq]) |
-| Ảnh sản phẩm | Đủ lớn, không chèn chữ khuyến mãi, không đóng dấu | đọc cỡ; người xem | mềm | hãng: "At least 500 x 500 pixels", "Don’t use an image that contains promotional elements or overlays" ([Google Merchant Center][gmc]) |
+| Ảnh sản phẩm (`--for merchant`) | Đủ lớn, không chèn chữ khuyến mãi, không đóng dấu | đọc cỡ; người xem | mềm | hãng: "At least 500 x 500 pixels", "Don’t use an image that contains promotional elements or overlays" ([Google Merchant Center][gmc]) |
+| Lề (`edge`) | Chữ cách mép ≥ 3% cạnh ngắn | khung chữ so với mép ảnh | mềm | quy ước của kit: khung ứng dụng bo góc, nhà in xén |
+| Chữ giữ chỗ (`placeholder`) | Không còn "lorem ipsum", TODO, [điền …] | đọc chữ | cứng | quy ước, cùng luật với `check-doc` |
+| Phông (`fonts`) | Tối đa hai họ phông; không dùng phông mã cũ (VNI-…, .Vn…) | đọc tệp PSD, AI, PDF, CDR | mềm | quy ước, cùng luật với `check-doc` |
+| Độ nét (`sharpness`) | Cạnh sắc nhất rộng ≤ 3,5 điểm | bề rộng cạnh ở giữa ảnh | mềm | quy ước, cùng phép đo với `check-image` |
+| Ảnh liên kết (`links`) | Không còn ảnh trỏ ra ổ đĩa của người vẽ | đọc tệp CDR | mềm | quy ước |
+| Độ phân giải khi in (`resolution`) | Như bảng "PDF đem in" ở mục 4 | cỡ ảnh chia cho khổ in (`--print`) | cứng dưới 150 ppi, mềm dưới 225; từ A2 trở lên mềm dưới 100 | chuẩn và hãng, xem mục 4 |
 
-Lượt thử 29/12/2026 trên một ảnh quảng cáo bịa: máy tính cỡ chữ lệch −3 đến +8% ở bốn trong sáu dòng, hai dòng còn lại không tách được chữ khỏi
-nền; nhận dạng chữ tiếng Việt đọc đủ một trong sáu dòng. Vì vậy agent đọc chữ và khoanh vùng, máy chỉ đo. Bản đồ "chỗ mắt bị kéo" tính từ độ
-khác màu, không phải đo mắt người: chỉ dùng để gợi ý.
+Vì sao agent đọc chữ còn máy chỉ đo: lượt thử 29/12/2026 trên một ảnh quảng cáo bịa, nhận dạng chữ tiếng Việt chỉ đọc đủ một trong sáu dòng. Agent ghi chữ,
+khung, màu áng chừng vào `<tên ảnh>.regions.json`; chữ nào không tách được khỏi nền thì ghi là chưa đo, không bao giờ tính là đạt. Bản đồ "khác màu với xung quanh"
+tính từ điểm ảnh, không phải đo mắt người: chỉ dùng để gợi ý. **Không có điểm đẹp xấu**: bố cục, thứ bậc, ảnh chụp do người xem tờ soát chấm, theo bảng trong
+`skills/design-kit/reference/artwork.md`.
+
+Cỡ chữ trên ảnh phẳng, đo 30/12/2026 bằng 384 mẫu (16 phông × 8 câu × 3 cỡ): lấy cả chiều cao nét lệch tới +31%, lấy độ trải dọc rồi chia cho độ trải của cùng câu vẽ bằng
+Arial và Times lệch −12 đến +15%. Phông trang trí lệch hơn: Gabriola −25%, Impact và Comic Sans +19%. Chữ không hợp với khung của nó, hay giãn cách xa, thì cỡ ghi là chưa đo, và mức 3:1
+hay 4,5:1 lấy theo cỡ lớn nhất có thể có.
 
 ### Quy định của nơi đăng (đọc 29/12/2026, đọc lại trước khi dùng)
 
+`check-art --for <nơi>` đo những dòng có tên cờ: cỡ, tỉ lệ, định dạng, phần diện tích chữ là `place` (cứng), chữ và vật chính nằm trong phần bị che là `safe-zone` (cứng). TikTok
+và App Store không có cờ: một nơi bắt tải tệp mẫu, một nơi có quá nhiều cỡ máy.
+
 | Nơi đăng | Quy định | Nguồn |
 | --- | --- | --- |
-| Reels, quảng cáo | Khung 9:16, chừa 35% phía đáy không đặt chữ, logo | "Keep the bottom 35% of your 9:16 creative free of text, logos, and other key elements" ([Meta][reels]) |
-| Instagram, đăng qua API | Tỉ lệ 4:5 đến 1.91:1 | "Must be within a 4:5 to 1.91:1 range" ([Meta][ig]) |
-| Open Graph | Rộng từ 1080 px; dưới 600 × 315 chỉ hiện ô vuông nhỏ | "at least 1080 pixels in width for best display on high resolution devices" ([Meta][og]); [câu hỏi thường gặp][og-faq] |
+| Reels, quảng cáo (`reels`) | Khung 9:16, chừa 35% phía đáy không đặt chữ, logo | "Keep the bottom 35% of your 9:16 creative free of text, logos, and other key elements" ([Meta][reels]) |
+| Instagram, đăng qua API (`instagram`) | Tỉ lệ 4:5 đến 1.91:1 | "Must be within a 4:5 to 1.91:1 range" ([Meta][ig]) |
+| Open Graph (`link`) | Rộng từ 1080 px; dưới 600 × 315 chỉ hiện ô vuông nhỏ | "at least 1080 pixels in width for best display on high resolution devices" ([Meta][og]); [câu hỏi thường gặp][og-faq] |
 | TikTok In-Feed, quảng cáo | Video dọc từ 540 × 960; vùng an toàn đổi theo khổ, tải tệp mẫu của họ | "The safe zone size is determined by the dimension" ([TikTok][tiktok]) |
-| YouTube, ảnh bìa video | Nên 3840 × 2160, rộng tối thiểu 640 | "Have a resolution of 3840 x 2160 pixels for videos" ([Google][yt]) |
-| YouTube, ảnh bìa kênh | Chữ và logo nằm trong 1235 × 338 ở cỡ tối thiểu | "the safe area for text and logos: 1235 x 338 px" ([Google][yt-banner]) |
-| Zalo Ads (trang ghi năm 2020) | 1024 × 533; chữ tối đa nửa diện tích | "Tổng diện tích văn bản/ chữ không quá 50% diện tích hình ảnh" ([Zalo][zalo]) |
-| Google Play | Icon 512 × 512, tối đa 1024 KB; ảnh nổi bật 1024 × 500; ảnh chụp cạnh 320 đến 3840, JPEG hoặc PNG 24 bit không trong suốt, ít nhất hai ảnh | "with each side between 320 px and 3,840 px" ([Google][play]) |
+| YouTube, ảnh bìa video (`youtube`) | Nên 3840 × 2160, rộng tối thiểu 640 | "Have a resolution of 3840 x 2160 pixels for videos" ([Google][yt]) |
+| YouTube, ảnh bìa kênh (`youtube-banner`) | Tối thiểu 2048 × 1152 (16:9); chữ và logo nằm trong 1235 × 338 ở cỡ đó | "the safe area for text and logos: 1235 x 338 px" ([Google][yt-banner]) |
+| Zalo Ads (`zalo`, trang ghi năm 2020) | 1024 × 533; chữ tối đa nửa diện tích | "Tổng diện tích văn bản/ chữ không quá 50% diện tích hình ảnh" ([Zalo][zalo]) |
+| Google Play (`google-play`: ảnh nổi bật) | Icon 512 × 512, tối đa 1024 KB; ảnh nổi bật 1024 × 500; ảnh chụp cạnh 320 đến 3840, JPEG hoặc PNG 24 bit không trong suốt, ít nhất hai ảnh | "with each side between 320 px and 3,840 px" ([Google][play]) |
 | App Store | Tối đa 10 ảnh mỗi cỡ máy; bảng cỡ có 1320 × 2868 | "can upload up to 10 screenshots per device size in .jpeg, .jpg, or .png formats" ([Apple][appstore]) |
 
 ## 7. Video, phụ đề, thư, README
@@ -255,12 +269,12 @@ Thử ngày 29/12/2026, trên tệp mẫu công khai, trừ các dòng ghi "mớ
 
 | Loại | Đọc | Sửa | Điều kiện |
 | --- | --- | --- | --- |
-| Photoshop (PSD) | Lớp, chữ, phông, cỡ, màu (ba tệp) | Cỡ và màu chữ ghi lại được, đọc lại đúng; ảnh ghép chỉ vẽ lại khi mở bằng Photoshop | `ag-psd` (MIT) |
-| Illustrator (AI) | Vẽ được qua phần PDF nhúng (một tệp), khi người vẽ lưu với "Create PDF Compatible File" ([Adobe][ai-pdf]) | Chưa thử | `pdfjs-dist` (Apache-2.0) |
-| CorelDRAW (CDR) | Từ bản X4 là gói ZIP: chữ, tên phông, bảng màu, ảnh xem trước (một tệp). LibreOffice vẽ được, thiếu phông thì chữ chồng lên hình | Không ghi được `.cdr` | LibreOffice |
-| Canva | Mới đọc tài liệu: máy chủ MCP chính thức có công cụ đọc, xuất và sửa thiết kế ([Canva][canva]) | Mới đọc tài liệu | tài khoản Canva; vài công cụ cần gói trả tiền |
+| Photoshop (PSD, PSB) | `check-art` tự đọc lớp, chữ, phông, cỡ, màu, khuôn nét từng lớp chữ và ảnh ghép. So với `ag-psd` trên 762 tệp mẫu công khai (30/12/2026): mọi tệp đọc được lớp; một tệp có ảnh ghép cụt thật (khai 40.000 byte, còn 1.606) nên báo là hỏng. Bảy tệp `ag-psd` không mở được nên không so. Ở phần còn lại chữ, phông, cỡ khớp hết, nhưng cả kho chỉ có 63 lớp chữ, và hai tệp có lớp chữ thiếu khuôn nét nên màu ở đó ghi là chưa đo; ảnh ghép khớp 51 trên 51 tệp có ảnh đối chiếu. CMYK, Lab, 32 bit, tệp lưu không kèm ảnh ghép: màu ghi là chưa đo | Kit không ghi. `ag-psd` (MIT) ghi lại được cỡ và màu chữ, ảnh ghép chỉ vẽ lại khi mở bằng Photoshop | không cần gì thêm |
+| Illustrator (AI) | `check-art` vẽ qua phần PDF nhúng (một tệp thật), khi người vẽ lưu với "Create PDF Compatible File" ([Adobe][ai-pdf]). Lưu không kèm phần đó thì bên trong chỉ có một trang báo, và lệnh nói là chưa đo | Chưa thử | `design-kit setup --docs` (pdf.js) |
+| CorelDRAW (CDR) | Từ bản X4 là gói ZIP: `check-art` đọc chữ, tên phông, khổ, ảnh liên kết, ảnh xem trước. Mới có **một** tệp thật để thử. Hình thì không đo: LibreOffice vẽ tệp đó sai (chữ chồng lên nhau), nên phải xuất PDF hay PNG từ CorelDRAW | Không ghi được `.cdr` | không cần gì thêm |
+| Canva | `check-art` đo bản tải về: PDF Print giữ chữ sống, PNG thì phải khoanh. Đọc thẳng từ Canva thì mới đọc tài liệu: máy chủ MCP chính thức có công cụ đọc, xuất và sửa thiết kế ([Canva][canva]) | Mới đọc tài liệu | tài khoản Canva; vài công cụ cần gói trả tiền |
 | Bộ Adobe | Mới đọc tài liệu: trình nối "Adobe for Claude is also available in Claude Code." ([Adobe][adobe-claude]) | Mới đọc tài liệu | tài khoản Adobe cho phần lớn việc |
-| Ảnh phẳng, không còn tệp gốc | Đo tương phản, cỡ chữ, màu, vị trí | Không sửa được chữ trong ảnh: đưa góp ý theo mục 6, hoặc dựng lại | không cần gì thêm |
+| Ảnh phẳng, không còn tệp gốc | `check-art` đo tương phản, cỡ chữ, màu, vị trí sau khi agent khoanh vùng | Không sửa được chữ trong ảnh: đưa góp ý theo mục 6, hoặc dựng lại | không cần gì thêm |
 
 Vẽ tệp Office ra hình: LibreOffice chạy được không cần người trông. Không dựng dịch vụ tự động trên Microsoft Office: Microsoft "does not currently recommend, and
 does not support, Automation of Microsoft Office applications from any unattended" ([Microsoft][ms-auto]). `check-doc --office` chỉ để kiểm thêm, chạy tay, lúc có người
