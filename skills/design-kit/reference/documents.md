@@ -95,5 +95,5 @@ you restyled; what is left and why; what was not measured, and which program dre
 
 ## No command yet
 
-Flat pictures, print files, labels, QR codes, charts as images, video, email, Canva, PSD, AI, CDR: `docs/tieu-chi-tai-lieu-va-hinh.md` (Vietnamese, §4–9) has the
-criteria with their sources. Measure by hand, and say in the report that no gate ran.
+Labels, QR codes, charts as images, video, email, ink and bleed of print files: `docs/tieu-chi-tai-lieu-va-hinh.md` (Vietnamese, §4–9) has the criteria with
+their sources. Measure by hand, and say in the report that no gate ran. Ads, flyers, Canva, PSD, AI and CDR have `check-art`: `reference/artwork.md`.

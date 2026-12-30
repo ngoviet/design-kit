@@ -3,6 +3,27 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-31
+
+### Added
+
+- **`design-kit check-art <file|dir>`**: checks ads, posts, covers, banners and flyers, and the files they come from: PNG, JPEG, WebP, AVIF, GIF, BMP, Photoshop (.psd,
+  .psb), Illustrator (.ai) and PDF, such as an export from Canva. Live text is found in the file. Text that is only pixels is read and boxed by the agent in a small
+  regions file, and the command measures it: contrast at the worst spot behind the letters, size on a phone or in print, margins, blur, fonts, print resolution. It names
+  the nearest colour that passes. `--for reels|instagram|link|youtube|youtube-banner|zalo|google-play|merchant` adds the size, shape and covered parts of the place. A
+  review sheet shows the picture with numbered boxes, at real phone size, in grayscale, blurred, and where colour differs most. CorelDRAW files are only read: fonts,
+  linked pictures, leftover placeholder text. No file is changed and no beauty score is given; what could not be measured is said and fails `--strict`.
+- Skill reference `reference/artwork.md`: how to box the text, what to change for each finding, how to diagnose layout, colour, order and focus with evidence from the
+  sheet, and what to do when only the flat picture is left.
+
+### Fixed
+
+- `check-doc` let faint text pass when it shared a line with strong text: pdf.js joins two colours into one piece of text and only the strongest was measured. Each group
+  of letters is now judged by its own colour.
+- `check-doc` dropped a correct contrast finding on a long line whose faint part lay beyond the first 1,600 pixels of the enlarged second look.
+- A `check-doc` contrast finding on text that runs over two backgrounds named the colour of the good one next to the ratio of the bad one.
+- `check-doc` measured text in a PDF page with a `UserUnit` over the wrong width.
+
 ## [0.8.0] - 2026-12-30
 
 ### Added

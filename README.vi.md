@@ -72,6 +72,12 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   bản gốc từng phần tử; còn chỗ nào khác ngoài danh sách thì không ghi gì. Biểu đồ, macro, ảnh được chép nguyên từng byte. Phép đo nào
   không chạy được thì báo là chưa đo, không bao giờ tính là đạt. Làm đẹp bằng tay hay bằng công cụ khác xong thì
   `check-doc <bản mới> --against <bản gốc>` kể ra từng chữ, con số, công thức bị mất hay bị đổi.
+- **Soát quảng cáo, bài đăng, ảnh bìa, tờ rơi, cả khi chỉ còn tấm ảnh.** `design-kit check-art <tệp|thư mục>` mở PNG, JPEG, WebP, Photoshop
+  (.psd, .psb), Illustrator (.ai) và PDF, chẳng hạn bản xuất từ Canva. Chữ sống thì lấy thẳng từ tệp; chữ đã thành điểm ảnh thì agent đọc
+  và khoanh vùng, lệnh đo: tương phản so với phần nền quanh từng nét, cỡ chữ trên điện thoại, lề, độ nhoè, phông, độ phân giải khi in, và quy định
+  của nơi đăng (Reels, Instagram, YouTube, Zalo, Google Play…). Lệnh nói luôn màu gần nhất đạt chuẩn và lưu một tờ soát: ảnh có khung đánh
+  số, ảnh ở cỡ thật trên điện thoại, bản xám, bản nhoè, và chỗ khác màu nhất. Không sửa tệp nào, không chấm điểm đẹp xấu. Tệp CorelDRAW
+  thì chỉ đọc (phông, ảnh liên kết, chữ giữ chỗ còn sót).
 - **Đo cả trạng thái sau một cú bấm.** Tệp `<trang>.steps.json` đặt cạnh trang liệt kê các trạng thái như lỗi form,
   bước 3 của trình hướng dẫn hay menu đang mở. Mỗi trạng thái là một lần nạp trang mới cộng các thao tác, rồi được đo
   đủ mọi tiêu chí. Thông báo tự ẩn, lời xin xác nhận tự hết hạn thì được giữ yên trong lúc đo.
@@ -128,14 +134,14 @@ Yêu cầu:
   kèm skill Impeccable, bất kể phiên bản: máy có skill đó thì `design-kit setup --download` để lấy bản ghim. Engine tự mở
   Chromium riêng: Chrome, Edge hay Brave đã cài; máy không có thì cổng đưa nó `DK_BROWSER` hay bản Chromium đầy đủ
   của Playwright (`IMPECCABLE_BROWSER` để tự chọn).
-- **Chỉ cần cho `check-doc`:** `design-kit setup --docs` tải bản pdf.js đã ghim (khoảng 10 MB, kiểm sha512). Tệp Office do LibreOffice
+- **Cần cho `check-doc`, và cho PDF, .ai trong `check-art`:** `design-kit setup --docs` tải bản pdf.js đã ghim (khoảng 10 MB, kiểm sha512). Tệp Office do LibreOffice
   vẽ, phần này tự cài (`DK_SOFFICE` chỉ tới bản nằm ở chỗ khác thường). Thiếu chúng thì cấu trúc của tệp Office vẫn được đọc, còn tương
   phản ghi là chưa đo.
 
 Từ bản phát hành mới nhất (không cần clone):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.8.0/design-kit-0.8.0.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.9.0/design-kit-0.9.0.tgz
 design-kit setup
 ```
 
@@ -177,6 +183,7 @@ design-kit check-mod plugins/session-band  # kiểm một mod Claude Code (cần
 design-kit check-image brand/logo.svg icons/ # chấm một logo và một bộ icon, lưu tờ soát
 design-kit check-doc bao-gia.docx slides/  # soát Word, PowerPoint, Excel, PDF; lưu tờ soát
 design-kit fix-doc bao-gia.docx --ra bao-gia-sua.docx # ghi một bản đã sửa
+design-kit check-art sale.png --for reels  # soát quảng cáo, tờ rơi, tệp .psd hay .ai; lưu tờ soát
 ```
 
 Bắt đầu một dự án: chép DESIGN.md của hướng gần nhất vào dự án (dòng `kit:` của lệnh `design-kit` cho biết kit nằm
@@ -319,6 +326,22 @@ không vẽ trang, nên số đếm của nó chưa có tương phản: chạy `
 `.design-kit/shots/docs/`; thứ tự đọc, thứ bậc và dáng vẻ được chấm bằng mắt ở đó. Tờ soát hiện nội dung của tệp, nên thư mục
 đó tự nằm ngoài git; giữ kín tờ soát như chính tệp.
 
+Một quảng cáo chỉ còn tệp PNG (cửa hàng bịa, đã rút gọn). Agent đọc chữ trên tờ soát đầu tiên rồi viết `sale.regions.json`:
+
+```text
+$ design-kit check-art sale.png
+status: "fail: 1 of 1 file has hard failures (5 hard, 2 soft)"
+shown: 360 px wide; via msedge; 1.8 s
+findings[7]{gate,check,where,detail}:
+  hard,contrast,text 2,"1.32:1, needs 3:1: #ffe600 on #ffbb5a; the nearest colour that passes here is #534b10. \"SALE CUỐI NĂM\""
+  hard,contrast,text 5,"1.76:1, needs 3:1: #ffffff on #cebfb9; the nearest colour that passes here is #5b5b5b. \"Tặng công lắp đặt…\""
+  soft,text-size,text 1,"1 text is under 12 px when the picture is shown 360 px wide: … about 9.6 px. Use 36 px or more in a file 1080 px wide, or cut words"
+  …
+notes[3]: …,"colour: 11 strong hue families, 71% of the picture vivid","colour differs from its surroundings mostly at: product 39%, \"SALE CUỐI NĂM\" 14%, … (a hint, not eye tracking)"
+```
+
+Chưa có tệp khoanh vùng thì lệnh nói chữ chưa được đo và chỉ cách viết tệp đó; như vậy không bao giờ là đạt.
+
 ## Lệnh
 
 | Lệnh | Làm gì |
@@ -330,7 +353,8 @@ không vẽ trang, nên số đếm của nó chưa có tương phản: chạy `
 | `design-kit check-doc <tệp\|thư mục>...` | Soát tệp Word, PowerPoint, Excel, PDF: cấu trúc đọc từ tệp, tương phản đo trên trang đã vẽ, tờ soát để nhìn. `--strict` thoát 1 nếu có lỗi cứng, hoặc khi một phép đo cứng chưa đo được |
 | `design-kit fix-doc <tệp> --ra <tệp mới>` | Ghi một bản đã sửa của tệp Word, PowerPoint hay Excel, kèm danh sách những chỗ chỉ người đọc quyết được. Không bao giờ ghi lên bản gốc |
 | `design-kit inline <trang.html> [--ra <tệp-ra.html>] [--dry-run]` | Đưa stylesheet liên kết tương đối vào các thẻ `<style>` ngay tại chỗ, giữ link font, để trang mở được khi không có máy chủ |
-| `design-kit setup [--download] [--no-browser] [--docs]` | Tìm trình duyệt và engine Impeccable; tải engine ghim khi không thấy engine nào (`--download`: luôn tải). `--docs` còn tải pdf.js cho `check-doc` và tìm LibreOffice |
+| `design-kit check-art <tệp\|thư mục>...` | Soát quảng cáo, bài đăng, ảnh bìa, tờ rơi và tệp thiết kế của chúng (PNG, JPEG, WebP, Photoshop, Illustrator, PDF; CorelDRAW chỉ đọc): tương phản, cỡ chữ trên điện thoại, lề, phông, quy định nơi đăng, độ phân giải khi in; có tờ soát để nhìn. `--strict` thoát 1 nếu có lỗi cứng, hoặc khi một phép đo cứng chưa đo được |
+| `design-kit setup [--download] [--no-browser] [--docs]` | Tìm trình duyệt và engine Impeccable; tải engine ghim khi không thấy engine nào (`--download`: luôn tải). `--docs` còn tải pdf.js cho `check-doc`, `check-art` và tìm LibreOffice |
 | `design-kit update` | In phiên bản đang cài và lệnh cài một bản phát hành từ GitHub; không cài gì |
 | `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <tệp.css> [--force]` | Đổi sắc màu nhấn (và trung tính) theo thương hiệu; mọi cặp màu vẫn đạt WCAG. Tệp không do nó sinh thì chỉ ghi đè khi có `--force` |
 | `design-kit kiem-mau [<tệp.css> --huong <h>]` | Kiểm mọi cặp màu theo vai trò: tương phản WCAG và gamut sRGB, cả sáng lẫn tối |
@@ -452,6 +476,22 @@ Cờ của `fix-doc`:
 | `--force` | Ghi đè tệp `--ra` khi nó đã có |
 | `--full` | Hiện mọi dòng, không chỉ 40 dòng đầu |
 
+Cờ của `check-art`:
+
+| Cờ | Ý nghĩa |
+| --- | --- |
+| `--regions <tệp.json>` | Chữ và vật chính nằm ở đâu, cho phần chữ đã thành điểm ảnh (mặc định: `<tên ảnh>.regions.json` đặt cạnh tệp; `--help` có mẫu) |
+| `--for <nơi đăng>` | Kiểm cỡ, tỉ lệ và vùng bị che cho `reels`, `instagram`, `link`, `youtube`, `youtube-banner`, `zalo`, `google-play` hay `merchant` |
+| `--display <px>` | Bề rộng lúc người ta xem ảnh (mặc định 360, một chiếc điện thoại) |
+| `--print <RxC\|file>` | Chấm như bản in ở khổ đó, tính bằng mm (`file`: khổ ghi trong PDF, .ai hay .psd). Tràn lề, lượng mực và PDF/X không được kiểm |
+| `--pages <n>` | Tối đa n trang hay artboard của một tệp (mặc định 20) |
+| `--shots <thư mục>` / `--no-shots` | Chỗ lưu tờ soát (mặc định `.design-kit/shots/art`) / không lưu |
+| `--strict` | Thoát 1 khi có lỗi cứng, khi một phép đo cứng chưa đo được, hoặc khi thư mục có tệp thiết kế mà lệnh không đọc |
+| `--limit <n>` / `--full` | Số phát hiện hiện ra (mặc định 40) / hiện hết |
+
+Các phép đo: *cứng* là `contrast`, `placeholder`, `place` và `safe-zone` (khi có `--for`), `resolution` (khi có `--print`); *mềm* là `text-size`, `edge`,
+`fonts`, `sharpness` (ảnh phẳng) và `links` (CorelDRAW).
+
 ## Cách hoạt động
 
 1. Tệp cục bộ được phục vụ qua `http://127.0.0.1` từ thư mục gần nhất có `.git` hoặc `package.json`, nên liên kết
@@ -513,6 +553,17 @@ vẽ ra điểm ảnh:
 `fix-doc` vá XML đúng những ký tự cần đổi, mọi phần khác giữ nguyên byte nén như cũ. Sau đó nó đọc lại cả hai tệp và so từng phần tử với
 danh sách những gì mỗi việc sửa được phép đổi. Còn khác ở chỗ nào nữa là lệnh dừng.
 
+`check-art` tách nét chữ khỏi những gì quanh nó:
+
+1. Photoshop: các lớp và đúng hình dạng của từng lớp chữ sống được đọc từ tệp, màu thì đo trên ảnh ghép lưu sẵn trong đó. Illustrator và PDF:
+   pdf.js vẽ trang có chữ và không chữ. Ảnh phẳng: nét chữ là các điểm ảnh trong khung gần với màu agent đã nói; không phân biệt được với thứ
+   quanh khung thì chữ đó ghi là chưa đo.
+2. Tỉ lệ lấy ở chỗ nền kém nhất (phần mười kém nhất của vành quanh nét chữ), nên chữ vắt qua ảnh chụp không đạt nhờ trung bình.
+3. Trên ảnh phẳng, cỡ chữ được ước từ độ trải theo chiều dọc của mực trong một dòng, so với chính những chữ đó ở phông đã biết: lệch −12 đến
+   +15% trên 16 phông chữ thường, phông trang trí lệch tới 25%. Chỉ báo khi thiếu quá 15%, và tương phản nào phụ thuộc vào cỡ ước được thì là lỗi mềm.
+4. Con số đạt mà có thể không nói về mọi chữ (khung đè lên nhau, chữ không hợp với khung, có miếng cùng màu chữ trong khung) thì chữ đó ghi là
+   chưa đo chứ không cho đạt. Con số trượt thì vẫn trượt.
+
 Ngưỡng, cách đo và nguồn của từng tiêu chí (chuẩn, nghiên cứu hay quy ước) nằm trong
 [`docs/tieu-chi.md`](docs/tieu-chi.md), riêng tài liệu thì ở [`docs/tieu-chi-tai-lieu-va-hinh.md`](docs/tieu-chi-tai-lieu-va-hinh.md); nguồn và câu trích nằm trong [`docs/nguon.md`](docs/nguon.md). Các quyết định
 thiết kế và lý do nằm trong [`docs/quyet-dinh.md`](docs/quyet-dinh.md).
@@ -524,7 +575,7 @@ chụp nằm trong [`eval/`](eval/).
 ## Tích hợp với agent
 
 - **Claude Code**: plugin ở trên. Skill (`skills/design-kit/SKILL.md`) tự bật khi làm giao diện, khi thiết kế quy
-  trình, đăng ký, trình hướng dẫn cài đặt hay hướng dẫn người dùng mới, và khi soát hay làm đẹp tệp Word, PowerPoint, Excel, PDF. Skill dẫn agent qua các bước chọn hướng, viết
+  trình, đăng ký, trình hướng dẫn cài đặt hay hướng dẫn người dùng mới, khi soát hay làm đẹp tệp Word, PowerPoint, Excel, PDF, và khi soát quảng cáo, tờ rơi hay tệp thiết kế. Skill dẫn agent qua các bước chọn hướng, viết
   bản đồ tác vụ, dựng từ khối mẫu và chạy cổng. Hai hook hỗ trợ: sau khi sửa tệp giao diện (tối đa 15 phút một lần,
   tính riêng từng subagent) agent được nhắc chạy `design-kit check`, và khi agent định dừng sau một lần sửa giao diện mà
   chưa kiểm lại đúng trang đó, hook chặn kèm lời nhắc đó, một lần cho mỗi lần sửa của một trang. Lần kiểm của subagent
@@ -553,6 +604,7 @@ src/               CLI (check, probe, copy, steps, trình duyệt, impeccable, l
 src/mod/           check-mod: lớp chặn và test chung, chạy test, terminal bằng Ink, trang desktop, luật engine
 src/image/         check-image: vẽ trên canvas, đo hình dạng, màu, độ sắc, chấm điểm, tờ soát
 src/doc/           check-doc và fix-doc: đọc zip và XML, luật cho Word, PowerPoint, Excel, vẽ trang, sửa, so hai tệp
+src/art/           check-art: đọc Photoshop và CorelDRAW, tách chữ khỏi nền, luật, nơi đăng, tờ soát
 data/              copy-tells.json (phép đo copy), NOTICE-third-party.md, themes.json (màu gốc của các bộ), claude-themes.json (màu theme
                    Claude Code cho check-mod), font-du-phong.json (số đo font dự phòng)
 skills/, hooks/    plugin Claude Code; .claude-plugin/ chứa manifest và marketplace

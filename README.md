@@ -73,6 +73,12 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
   thousand), then compares the copy with the original element by element and writes nothing if anything else differs. Charts, macros
   and pictures are copied byte for byte. A check that could not run is reported as not measured, never as a pass.
   After a restyle by hand or by another tool, `check-doc <copy> --against <original>` lists every word, number and formula that was lost or changed.
+- **Checks ads, posts, covers and flyers, also when only the picture is left.** `design-kit check-art <file|dir>` opens PNG, JPEG, WebP, Photoshop
+  (.psd, .psb), Illustrator (.ai) and PDF, such as an export from Canva. Live text is found in the file; text that is only pixels is read and boxed by
+  the agent, and the command measures it: contrast against what lies around each letter, size on a phone, margins, blur, fonts, print resolution, and the
+  rules of the place it is posted (Reels, Instagram, YouTube, Zalo, Google Play…). It names the nearest colour that passes and saves a review sheet:
+  the picture with numbered boxes, at real phone size, in grayscale, blurred, and where colour differs most. It changes no file and gives no beauty
+  score. CorelDRAW files are only read (fonts, linked pictures, leftover placeholder text).
 - **Measures the states behind a click.** A `<page>.steps.json` beside the page lists states such as form errors,
   step 3 of a wizard or an open menu. Each one is a fresh load plus scripted actions, measured with every check.
   A toast that closes itself, or a confirm that expires, is held while it is measured.
@@ -131,14 +137,14 @@ Requirements:
   engine first and falls back to the one bundled with the Impeccable skill, whatever its version: with that skill
   installed, `design-kit setup --download` gets the pinned one. The engine opens its own Chromium: Chrome, Edge or Brave where installed;
   without them the gate hands it `DK_BROWSER` or Playwright's full Chromium (`IMPECCABLE_BROWSER` chooses one).
-- **For `check-doc` only:** `design-kit setup --docs` downloads the pinned pdf.js (about 10 MB, sha512 verified). Office files are drawn
+- **For `check-doc`, and for PDF and .ai files in `check-art`:** `design-kit setup --docs` downloads the pinned pdf.js (about 10 MB, sha512 verified). Office files are drawn
   by LibreOffice, which you install yourself (`DK_SOFFICE` points at a copy in an unusual place). Without them the structure of
   Office files is still read, and contrast is listed as not measured.
 
 From the latest release (no clone needed):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.8.0/design-kit-0.8.0.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.9.0/design-kit-0.9.0.tgz
 design-kit setup
 ```
 
@@ -180,6 +186,7 @@ design-kit check-mod plugins/session-band  # gate a Claude Code mod (needs Claud
 design-kit check-image brand/logo.svg icons/ # score a logo and an icon set, save contact sheets
 design-kit check-doc quote.docx slides/    # check Word, PowerPoint, Excel, PDF; save page sheets
 design-kit fix-doc quote.docx --ra quote-2.docx # write a repaired copy
+design-kit check-art sale.png --for reels  # check an ad, a flyer, a .psd or .ai; save review sheets
 ```
 
 Starting a project: copy the DESIGN.md of the closest direction into the project (the `kit:` line of `design-kit`
@@ -323,6 +330,22 @@ made from. `fix-doc` does not draw the pages, so its counts leave out contrast: 
 `.design-kit/shots/docs/`; reading order, hierarchy and look are judged there. They show the content of the file, so
 that folder keeps itself out of git; treat the sheets like the file itself.
 
+An ad of which only the PNG is left (made-up shop, shortened). The agent read the words off the first sheet and wrote `sale.regions.json`:
+
+```text
+$ design-kit check-art sale.png
+status: "fail: 1 of 1 file has hard failures (5 hard, 2 soft)"
+shown: 360 px wide; via msedge; 1.8 s
+findings[7]{gate,check,where,detail}:
+  hard,contrast,text 2,"1.32:1, needs 3:1: #ffe600 on #ffbb5a; the nearest colour that passes here is #534b10. \"SALE CUỐI NĂM\""
+  hard,contrast,text 5,"1.76:1, needs 3:1: #ffffff on #cebfb9; the nearest colour that passes here is #5b5b5b. \"Tặng công lắp đặt…\""
+  soft,text-size,text 1,"1 text is under 12 px when the picture is shown 360 px wide: … about 9.6 px. Use 36 px or more in a file 1080 px wide, or cut words"
+  …
+notes[3]: …,"colour: 11 strong hue families, 71% of the picture vivid","colour differs from its surroundings mostly at: product 39%, \"SALE CUỐI NĂM\" 14%, … (a hint, not eye tracking)"
+```
+
+Without a regions file the command says that the text was not measured and shows how to write one; that is never a pass.
+
 ## Commands
 
 | Command | What it does |
@@ -334,7 +357,8 @@ that folder keeps itself out of git; treat the sheets like the file itself.
 | `design-kit check-doc <file\|dir>...` | Check Word, PowerPoint, Excel and PDF files: structure from the file, contrast on the drawn pages, page sheets to look at. `--strict` exits 1 on a hard failure, or when a hard check could not be measured |
 | `design-kit fix-doc <file> --ra <new file>` | Write a repaired copy of a Word, PowerPoint or Excel file, and list what only a reader can decide. Never writes over the original |
 | `design-kit inline <page.html> [--ra <out.html>] [--dry-run]` | Put the page's relatively linked stylesheets into `<style>` tags in place, keep font links, so it opens without a server |
-| `design-kit setup [--download] [--no-browser] [--docs]` | Find a browser and the Impeccable engine; download the pinned engine when no engine is found (`--download`: always). `--docs` also downloads pdf.js for `check-doc` and looks for LibreOffice |
+| `design-kit check-art <file\|dir>...` | Check ads, posts, covers and flyers and their design files (PNG, JPEG, WebP, Photoshop, Illustrator, PDF; CorelDRAW read only): contrast, size on a phone, margins, fonts, the rules of the place it is posted, print resolution; review sheets to look at. `--strict` exits 1 on a hard failure or a hard check that could not be measured |
+| `design-kit setup [--download] [--no-browser] [--docs]` | Find a browser and the Impeccable engine; download the pinned engine when no engine is found (`--download`: always). `--docs` also downloads pdf.js for `check-doc` and `check-art` and looks for LibreOffice |
 | `design-kit update` | Print the installed version and the command that installs a release from GitHub; installs nothing |
 | `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css> [--force]` | Re-hue a direction's accent (and neutrals) for a brand; every color pair still passes WCAG. A file it did not make is replaced only with `--force` |
 | `design-kit kiem-mau [<file.css> --huong <h>]` | Check every color-role pair for WCAG contrast and sRGB gamut, light and dark |
@@ -457,6 +481,22 @@ Flags of `fix-doc`:
 | `--force` | Replace the `--ra` file when it already exists |
 | `--full` | Every row, not only the first 40 |
 
+Flags of `check-art`:
+
+| Flag | Meaning |
+| --- | --- |
+| `--regions <file.json>` | Where the text and the main items are, for text that is only pixels (default: `<picture name>.regions.json` beside the file; `--help` shows the shape) |
+| `--for <place>` | Check size, shape and covered parts for `reels`, `instagram`, `link`, `youtube`, `youtube-banner`, `zalo`, `google-play` or `merchant` |
+| `--display <px>` | Width the picture is shown at (default 360, a phone) |
+| `--print <WxH\|file>` | Judge it as print at that size in mm (`file`: the size stored in a PDF, .ai or .psd). Bleed, ink coverage and PDF/X are not checked |
+| `--pages <n>` | At most n pages or artboards of a file (default 20) |
+| `--shots <dir>` / `--no-shots` | Review sheet folder (default `.design-kit/shots/art`) / none |
+| `--strict` | Exit 1 on a hard failure, when a hard check could not be measured, or when the folder holds a design file this command does not read |
+| `--limit <n>` / `--full` | Findings to show (default 40) / every finding |
+
+Its checks: *hard* are `contrast`, `placeholder`, `place` and `safe-zone` (with `--for`), `resolution` (with `--print`); *soft* are `text-size`, `edge`,
+`fonts`, `sharpness` (flat pictures) and `links` (CorelDRAW).
+
 ## How it works
 
 1. Local files are served over `http://127.0.0.1` from the nearest folder with `.git` or `package.json`, so relative
@@ -521,6 +561,17 @@ never paints:
 `fix-doc` patches the XML at the exact characters it changes and keeps every other part as the compressed bytes it was. Then it reads both
 files again and compares them element by element with the list of what each fix may change. Any other difference stops the command.
 
+`check-art` separates the letters from what is around them:
+
+1. Photoshop: the layers and the exact shape of every live text layer are read from the file, colours are measured on the merged picture stored in it.
+   Illustrator and PDF: pdf.js draws the page with and without its text. A flat picture: the letters are the pixels in the box close to the colour the
+   agent named; when they cannot be told apart from what surrounds the box, the text is listed as not measured.
+2. The ratio is taken where the background is worst (the poorest tenth of a ring around the letters), so text across a photo does not pass on average.
+3. In a flat picture the font size is estimated from how far the ink of a line spreads vertically, compared with the same words in known fonts: within
+   −12 to +15% on 16 text fonts, and up to 25% off on decorative ones. Only a miss beyond 15% is reported, and a contrast that depends on it is soft.
+4. When a passing number may not cover every letter (boxes over each other, words that do not fit their box, a patch in the colour of the letters),
+   the text is listed as not measured instead of passed. A failing number still fails.
+
 Thresholds, how each is measured and its source (a standard, research or a convention) are in
 [`docs/tieu-chi.md`](docs/tieu-chi.md) and, for documents, [`docs/tieu-chi-tai-lieu-va-hinh.md`](docs/tieu-chi-tai-lieu-va-hinh.md); the quoted sources are in [`docs/nguon.md`](docs/nguon.md). Design decisions
 and their reasons are in [`docs/quyet-dinh.md`](docs/quyet-dinh.md) (Vietnamese).
@@ -532,7 +583,7 @@ had 45 hard failures and the design-kit builds 0. The owner picked the design-ki
 ## Agent integration
 
 - **Claude Code**: the plugin above. The skill (`skills/design-kit/SKILL.md`) triggers on UI work, on designing
-  workflows, sign-up, setup wizards or onboarding, and on checking or restyling a Word, PowerPoint, Excel or PDF file. It walks the agent through choosing a direction, writing the task
+  workflows, sign-up, setup wizards or onboarding, on checking or restyling a Word, PowerPoint, Excel or PDF file, and on checking an ad, a flyer or a design file. It walks the agent through choosing a direction, writing the task
   map, building from blocks and running the gate. Two hooks back it up: after an edit to a UI file (at most every 15
   minutes, for each subagent too) the agent is reminded to run `design-kit check`, and when it tries to stop after a UI
   edit with no check of that page since, the stop is blocked with that reminder, once per edit of a page. A check a
@@ -561,6 +612,7 @@ src/               the CLI (check, probe, copy, steps, browser, impeccable, colo
 src/mod/           check-mod: shim and generic test, test runner, Ink terminal, desktop page, engine rules
 src/image/         check-image: canvas rendering, shape, color, sharpness, scoring, contact sheets
 src/doc/           check-doc and fix-doc: zip and XML readers, Word, PowerPoint and Excel rules, page drawing, repairs, comparison
+src/art/           check-art: Photoshop and CorelDRAW readers, telling letters from background, rules, places, review sheet
 data/              copy-tells.json (copy check), NOTICE-third-party.md, themes.json (theme seeds), claude-themes.json (Claude Code theme colors for check-mod),
                    font-du-phong.json (measured fallback font metrics)
 skills/, hooks/    the Claude Code plugin; .claude-plugin/ holds its manifest and marketplace

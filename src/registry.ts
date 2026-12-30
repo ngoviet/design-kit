@@ -1,4 +1,5 @@
 import { CHECK_HELP, checkCommand } from "./commands/check.js";
+import { CHECK_ART_HELP, checkArtCommand } from "./commands/check-art.js";
 import { CHECK_DOC_HELP, checkDocCommand } from "./commands/check-doc.js";
 import { CHECK_IMAGE_HELP, checkImageCommand } from "./commands/check-image.js";
 import { CHECK_MOD_HELP, checkModCommand } from "./commands/check-mod.js";
@@ -40,6 +41,12 @@ export const COMMANDS: Record<string, CommandSpec> = {
     summary: "score logos, icons and illustrations 0–100 from measurements: detail lost at 16–32 px, contrast on light and dark, grayscale, colors, pixel grid, sharpness, SVG hygiene; icon sets compared; contact sheets for the human pass",
     help: CHECK_IMAGE_HELP,
     run: checkImageCommand,
+  },
+  "check-art": {
+    usage: "check-art <file|dir>... [--regions f.json] [--for <place>] [--print <WxH mm>] [--strict]",
+    summary: "check ads, posts, covers, flyers and their design files (PNG, JPEG, Photoshop, Illustrator, PDF from Canva; CorelDRAW read only): contrast of the text on the picture, size on a phone, margins, fonts, rules of the place it is posted; names the nearest colour that passes; review sheets for the human look",
+    help: CHECK_ART_HELP,
+    run: checkArtCommand,
   },
   "check-doc": {
     usage: "check-doc <file|dir>... [--against <original>] [--no-render] [--office] [--strict]",

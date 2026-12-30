@@ -97,7 +97,7 @@ export function expandDocs(inputs: string[], cwd: string, command = "check-doc",
     } else {
       const ext = extname(p).toLowerCase();
       if (OLD.has(ext)) fail(`${basename(p)}: ${ext} is not read`, "VALIDATION_ERROR", ["Save it as .docx, .pptx, .xlsx or .pdf first (LibreOffice: `soffice --headless --convert-to docx <file>`)"]);
-      if (!EXT[ext]) fail(`${basename(p)}: not a Word, PowerPoint, Excel or PDF file`, "VALIDATION_ERROR", ["Pictures: design-kit check-image; pages: design-kit check"]);
+      if (!EXT[ext]) fail(`${basename(p)}: not a Word, PowerPoint, Excel or PDF file`, "VALIDATION_ERROR", ["Ads, flyers, Photoshop, Illustrator, CorelDRAW: design-kit check-art; logos and icons: design-kit check-image; pages: design-kit check"]);
       out.push(p);
     }
   }

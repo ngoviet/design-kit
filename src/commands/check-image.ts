@@ -125,7 +125,7 @@ function expand(inputs: string[], cwd: string): string[] {
       if (!files.length) fail(`no images in ${t}`, "VALIDATION_ERROR", [`Formats: ${Object.keys(FORMATS).join(" ")}`]);
       out.push(...files.map((f) => join(p, f)));
     } else {
-      if (!FORMATS[extname(p).toLowerCase()]) fail(`not an image this command reads: ${t}`, "VALIDATION_ERROR", [`Formats: ${Object.keys(FORMATS).join(" ")}`]);
+      if (!FORMATS[extname(p).toLowerCase()]) fail(`not an image this command reads: ${t}`, "VALIDATION_ERROR", [`Formats: ${Object.keys(FORMATS).join(" ")}`, "Ads, posts, covers and their .psd, .ai or .cdr files: `design-kit check-art`"]);
       out.push(p);
     }
   }

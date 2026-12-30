@@ -9,6 +9,7 @@ import { drawnFaults, shortfall, swappedFonts } from "../src/commands/check-doc.
 import { downloadPdfjs, findPdfjs, PDFJS_VERSION, untar } from "../src/doc/pdfjs.js";
 import { OfficeFile } from "../src/doc/pkg.js";
 import { Renderer } from "../src/doc/render.js";
+import { block, line, pdfOf } from "./art-mau.js";
 import { docx, LONG, picture, png, pptx, SHEET, SLIDES, type V, wp, xlsx } from "./doc-mau.js";
 import { own, root } from "./gate.js";
 
@@ -221,6 +222,16 @@ describe("tương phản", () => {
     expect(await low("gach-mo.pdf", struck("color:#a0a0a0"))).toEqual([expect.stringMatching(/#a0a0a0 on #ffffff/)]);
     // Dải dày cùng màu chữ thì che mất chữ thật.
     expect(await low("dai-day.pdf", '<p style="background:linear-gradient(#fff 45%,#1c2126 45%,#1c2126 63%,#fff 63%)">Giá niêm yết 3.500.000 đ mỗi cái</p>')).toEqual([expect.stringMatching(/^hard,contrast/)]);
+  });
+
+  it("trang có UserUnit: cả dòng được đo, không chỉ nửa đầu", async () => {
+    const at = (ink: string) => pdfOf([{ w: 300, h: 420, userUnit: 2, draw: block(150, 180, 150, 60, ink) + line("Noi com dien giam gia thang nay", 20, 200, 16, "0 0 0") }]);
+    const seen = async (name: string, ink: string): Promise<string[]> => {
+      writeFileSync(join(dir, name), at(ink));
+      return findings((await run([name])).out).filter((l) => l.includes("contrast"));
+    };
+    expect(await seen("uu-dam.pdf", "0.25 0.25 0.25")).toEqual([expect.stringMatching(/^hard,contrast/)]);
+    expect(await seen("uu-nhat.pdf", "0.9 0.9 0.9")).toEqual([]);
   });
 
   it("chữ trùng màu nền: nói là không thấy được", async () => {
