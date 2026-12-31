@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.1] - 2027-01-01
+
 ### Changed
 
 - **The skill costs about 4,800 tokens each time it is used, down from about 7,000.** The table of blocks moved to `reference/blocks.md`; what a run opens, the profiles, `check-image` and `check-mod` to
