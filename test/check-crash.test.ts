@@ -45,7 +45,8 @@ const FLAGS = ["--no-impeccable", "--no-shots", "--no-standalone", "--no-cache",
 async function gate(sick: (n: number) => boolean, end: (b: Browser) => Promise<void>, pages = FIVE): Promise<{ out: string }> {
   let loads = 0;
   const server = createServer((req, res) => {
-    if (req.url === "/sap" && sick(++loads)) return void end(opened.at(-1)!).finally(() => res.destroy());
+    // Máy bận thì lần nạp sau tới khi trình duyệt đã chết. Lời từ chối đó không phải lỗi, mà không ai bắt thì cả lượt thử đỏ (31/12/2026).
+    if (req.url === "/sap" && sick(++loads)) return void end(opened.at(-1)!).catch(() => undefined).finally(() => res.destroy());
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(PAGE);
   });
   await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
