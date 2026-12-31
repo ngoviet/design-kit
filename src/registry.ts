@@ -3,6 +3,7 @@ import { CHECK_ART_HELP, checkArtCommand } from "./commands/check-art.js";
 import { CHECK_DOC_HELP, checkDocCommand } from "./commands/check-doc.js";
 import { CHECK_IMAGE_HELP, checkImageCommand } from "./commands/check-image.js";
 import { CHECK_MOD_HELP, checkModCommand } from "./commands/check-mod.js";
+import { CHECK_VIDEO_HELP, checkVideoCommand } from "./commands/check-video.js";
 import { HOME_HELP } from "./commands/home.js";
 import { INLINE_HELP, inlineCommand } from "./commands/inline.js";
 import { FIX_DOC_HELP, fixDocCommand } from "./commands/fix-doc.js";
@@ -47,6 +48,12 @@ export const COMMANDS: Record<string, CommandSpec> = {
     summary: "check ads, posts, covers, flyers and their design files (PNG, JPEG, Photoshop, Illustrator, PDF from Canva; CorelDRAW read only): contrast of the text on the picture, size on a phone, margins, fonts, rules of the place it is posted; names the nearest colour that passes; review sheets for the human look",
     help: CHECK_ART_HELP,
     run: checkArtCommand,
+  },
+  "check-video": {
+    usage: "check-video <file|dir>... [--for <place>] [--frames <n>] [--strict]",
+    summary: "check videos (MP4, MOV, WebM), animated GIFs and caption files (.srt, .vtt): flashing that can set off seizures, cut files, captions too long, too fast or never shown, QR codes, rules of the place it is posted; takes one picture per scene for the human look",
+    help: CHECK_VIDEO_HELP,
+    run: checkVideoCommand,
   },
   "check-doc": {
     usage: "check-doc <file|dir>... [--against <original>] [--no-render] [--office] [--strict]",

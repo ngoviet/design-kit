@@ -3,6 +3,25 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **`design-kit check-video <file|dir>`**: checks MP4, MOV, WebM, animated GIF and caption files (.srt, .vtt). Pictures are decoded by your own browser, nothing is uploaded and
+  ffmpeg is not needed. Hard: flashing that can set off seizures (WCAG 2.3.1, red flashes too), a file that is cut short, QR codes that do not read, captions that can never be shown,
+  placeholder text, the rules of the place (`--for reels|shorts|tiktok|youtube|web`). Soft: caption length and speed, stripes or squares that swap light and dark (also listed as not measured), black bars built in,
+  the index at the end of the file. It saves one picture per scene, for `check-art` to measure the words in them. Loudness, speech and flashing in HDR video are not measured; HEVC needs
+  a graphics card that decodes it.
+- **QR codes and barcodes in `check-art`** (`code`, `code-print`): decoded with a bundled zxing (no download). Empty margin, dark on light, size at which it is shown or printed,
+  leftover example addresses, the checksum of VietQR and EAN codes, and whether the code holds what the picture says (`codes` in the regions file).
+- **Charts** (`chart`, `chart-colour`): in `check-doc`, read from the file: columns, bars and areas that do not start at 0, 3D, slices that do not add up or hold a total, labels typed
+  over the data, too many or too similar colours. The newer Office kinds (waterfall, treemap, funnel) are listed as not measured, so `--strict` can now stop on a file that passed before. In `check-art`, measured in the picture once the columns or slices are boxed (`charts` in the regions file).
+- Skill reference `reference/video.md`; `reference/artwork.md` and `reference/documents.md` cover codes and charts.
+
+### Fixed
+
+- `check` listed the script errors of one page in the order they arrived, so two runs of the same page could differ.
+
 ## [0.9.0] - 2026-12-31
 
 ### Added

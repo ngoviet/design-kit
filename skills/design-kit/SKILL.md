@@ -30,7 +30,7 @@ design-kit gives the numbers, the tokens, the gated blocks and the gate.
 8. Read the matching reference first: a new page, app or flow → `reference/ux-patterns.md` (page types, 8 questions,
    32 patterns); "works on every device", 320px to 8K → `reference/multi-screen.md`; themes people choose →
    `reference/themes.md`; a language app (subtitles, sound, words, children) → `reference/language-apps.md`; a Word, PowerPoint, Excel or PDF
-   file → `reference/documents.md`; an ad, poster, flyer or design file → `reference/artwork.md`.
+   file → `reference/documents.md`; an ad, poster, flyer or design file → `reference/artwork.md`; a video or captions → `reference/video.md`.
 
 ## 1. Pick the direction (before any markup)
 
@@ -185,7 +185,8 @@ design-kit check <file.html|folder|http://localhost:port> --strict
   version for dark.
 - **Word, PowerPoint, Excel, PDF**: `design-kit check-doc <file|dir> --strict`, then `design-kit fix-doc <file> --ra <new file>` writes a
   repaired copy and lists what only a reader can answer (`reference/documents.md`).
-- **Ads, posts, covers, flyers; PSD, AI, Canva exports**: `design-kit check-art <file> --strict`. You read the words and box them, it measures; then
+- **Video, GIF, captions**: `design-kit check-video <file> --strict`, then `check-art` on the pictures it takes out (`reference/video.md`).
+- **Ads, posts, covers, flyers; PSD, AI, Canva exports; QR codes, charts as pictures**: `design-kit check-art <file> --strict`. You read the words and box them, it measures; then
   judge the sheet and advise, or rebuild when no source is left (`reference/artwork.md`).
 
 ## Thresholds (sources in `docs/tieu-chi.md`)

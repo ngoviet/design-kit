@@ -4,7 +4,7 @@ Nối tiếp [`docs/tieu-chi.md`](tieu-chi.md) sang những thứ không phải 
 ảnh quảng cáo, video, thư, ảnh do AI tạo. Lập ngày 29/12/2026.
 
 **Word, PowerPoint, Excel và PDF có lệnh đo** (`design-kit check-doc`) và lệnh sửa ra tệp mới (`design-kit fix-doc`): mục 1 và 3 ghi tên phép
-đo của từng dòng. **Ảnh để đăng, tờ rơi và tệp thiết kế có `design-kit check-art`** (30/12/2026): tên phép đo ở mục 6. **Mọi dòng khác chưa có lệnh nào đo**, nên cổng của chúng là **người**: agent tự kiểm theo cột "Cách kiểm" rồi ghi kết quả vào
+đo của từng dòng. **Ảnh để đăng, tờ rơi và tệp thiết kế có `design-kit check-art`** (30/12/2026): tên phép đo ở mục 6. **Video, ảnh động và tệp phụ đề có `design-kit check-video`** (31/12/2026): mục 6 và 7. **Mã QR, mã vạch và biểu đồ** đo trong cả ba lệnh đó: mục 4 và 5. **Mọi dòng khác chưa có lệnh nào đo**, nên cổng của chúng là **người**: agent tự kiểm theo cột "Cách kiểm" rồi ghi kết quả vào
 báo cáo; không có phát hiện không có nghĩa là đạt. Cột "Khi có phép đo" là mức đề xuất cho lúc viết lệnh, chưa có hiệu lực.
 
 Loại nguồn:
@@ -46,10 +46,10 @@ Tệp có tên khách hàng, công nợ không đưa vào mẫu thử, trang chi
 | Trang HTML không phải app | slide HTML (reveal.js, Marp), báo cáo, sơ đồ hay infographic dựng bằng HTML | `check`, như một trang web; luật riêng của slide chưa có | mục 1 và 5 |
 | Văn phòng | Word, Excel, PowerPoint; Google Docs, Sheets, Slides xuất ra tệp Office; biểu mẫu; văn bản hành chính | `check-doc` và `fix-doc` với .docx, .pptx, .xlsx, khuôn mẫu và bản có macro. Văn bản hành chính: chưa có | mục 1 và 2 |
 | Đọc trên màn hình | PDF, EPUB | `check-doc` với PDF. EPUB: chưa có | mục 3 |
-| Bản in | tờ rơi, catalogue, danh thiếp, bao bì, tem nhãn, QR, mã vạch, phiếu in nhiệt, biển hiệu, standee, băng rôn | `check-art --print`: cỡ chữ, độ phân giải, tương phản, phông. Tràn lề, lượng mực, PDF/X, tem nhãn, mã vạch: chưa có | mục 4 |
-| Số liệu thành hình | biểu đồ, bảng số liệu, infographic, sơ đồ, bản đồ | chưa có | mục 5 |
+| Bản in | tờ rơi, catalogue, danh thiếp, bao bì, tem nhãn, QR, mã vạch, phiếu in nhiệt, biển hiệu, standee, băng rôn | `check-art --print`: cỡ chữ, độ phân giải, tương phản, phông. và mã QR, mã vạch (kể cả khi không in: `check-art`, `check-video`). Tràn lề, lượng mực, PDF/X, nội dung bắt buộc của tem nhãn: chưa có | mục 4 |
+| Số liệu thành hình | biểu đồ, bảng số liệu, infographic, sơ đồ, bản đồ | biểu đồ trong tệp Office: `check-doc`; biểu đồ trong ảnh, khi agent khoanh từng cột, từng lát: `check-art`. Sơ đồ, bản đồ, infographic: chưa có | mục 5 |
 | Ảnh để đăng | quảng cáo, bài mạng xã hội, story, carousel, ảnh sản phẩm, ảnh bìa, Open Graph, ảnh cửa hàng ứng dụng | `check-art`, cả khi chỉ còn ảnh phẳng | mục 6 |
-| Chuyển động, thư, tài liệu mã nguồn | video, phụ đề, GIF, email HTML, README | chưa có | mục 7 |
+| Chuyển động, thư, tài liệu mã nguồn | video, phụ đề, GIF, email HTML, README | `check-video` với MP4, MOV, WebM, GIF, .srt, .vtt. Thư, README: chưa có | mục 7 |
 | Nội dung do AI tạo | ảnh, video, giọng nói | chưa có | mục 8 |
 | Tệp thiết kế | PSD, AI, CDR, Canva | `check-art` với PSD, PSB, AI, PDF xuất từ Canva; CDR chỉ đọc phông, ảnh liên kết, chữ | mục 9 |
 
@@ -161,11 +161,12 @@ Việt Nam, có ngoại lệ (đọc nghị định). Đã tra 997 văn bản ba
 
 | Tiêu chí | Ngưỡng | Cách kiểm | Khi có phép đo | Loại, nguồn |
 | --- | --- | --- | --- | --- |
-| QR: viền trắng | ≥ 4 ô mỗi phía | đo trên hình | cứng | hãng: "QR Code requires a four-module wide margin at all sides of a symbol." ([DENSO WAVE][qr-code]) |
-| QR: cỡ ô | ≥ 4 điểm in mỗi ô (máy 203 dpi: khoảng 0,5 mm) | đo trên hình, theo dpi của máy in | mềm | hãng: "DENSO WAVE recommends for stable operations that each module is made up of 4 or more dots." ([DENSO WAVE][qr-cell]) |
-| QR: màu | Ô đậm trên nền sáng; không in đỏ trên trắng | đo kênh đỏ | cứng | hãng: "It is impossible to read a QR Code with the combination of white background and a red QR Code" ([DENSO WAVE][qr-faq]) |
+| QR: viền trắng | ≥ 4 ô mỗi phía | `code`: giải mã rồi đo quanh mã | cứng | hãng: "QR Code requires a four-module wide margin at all sides of a symbol." ([DENSO WAVE][qr-code]) |
+| QR: cỡ ô | ≥ 4 điểm in mỗi ô (máy 203 dpi: khoảng 0,5 mm) | `code-print`: ≥ 0,33 mm (bốn điểm ở 300 dpi) khi có `--print`; trên màn hình thì theo cỡ ảnh lúc xem | mềm | hãng: "DENSO WAVE recommends for stable operations that each module is made up of 4 or more dots." ([DENSO WAVE][qr-cell]) |
+| QR: màu | Ô đậm trên nền sáng; không in đỏ trên trắng | `code-print`: đậm trên nhạt và còn dư mã sửa lỗi; mã không đọc ra thì là `code` | mềm khi vẫn đọc được, cứng khi không | hãng: "It is impossible to read a QR Code with the combination of white background and a red QR Code" ([DENSO WAVE][qr-faq]) |
 | EAN-13 | Bán lẻ: bề rộng vạch đơn vị 0,26 đến 0,66 mm; ở cỡ 80% viền trắng trái 2,90 mm, phải 1,85 mm | đo trên hình | cứng | chuẩn: "Retail POS: 80% - 200% (X-dimension 0.26mm - 0.66mm)." ([GS1 Australia][ean]) |
 | Quét thử | Quét được bằng máy thật, ở cỡ in thật | người | người | quy ước |
+| Nội dung mã (`code`) | Không còn địa chỉ mẫu; VietQR đúng mã kiểm; đúng thứ mà chữ trong ảnh nói (agent ghi trong tệp khoanh vùng) | giải mã | cứng | quy ước |
 | Phiếu in nhiệt: bề rộng | Không vượt số điểm của máy. Khổ 58 mm: 360 điểm ở TM-T88VII, 420 điểm ở TM-T20III; vì vậy để thành cấu hình | đếm điểm ảnh | cứng | hãng: "58 mm width paper printing: 50.8 mm (2.0"), 360 dots" ([Epson][epson88]); [TM-T20III][epson20] |
 | Biển: chiều cao chữ | Chân chữ cách sàn 1015 đến 1780 mm: 16 mm, nhìn từ xa hơn 1830 mm thì cộng 3,2 mm cho mỗi 305 mm. Cách sàn tới 3050 mm: từ 51 mm; cao hơn nữa: từ 75 mm | người dùng khai tầm nhìn và độ cao treo | mềm | chuẩn của Mỹ, chỉ tham khảo: "5/8 inch (16 mm), plus 1/8 inch (3.2 mm) per foot (305 mm) of viewing distance above 72 inches (1830 mm)" ([ADA 703.5.5][ada]) |
 | Biển: nét chữ | Nét dày 10 đến 30% chiều cao chữ | đo trên hình | mềm | như trên: "Stroke thickness of the uppercase letter “I” shall be 10 percent minimum and 30 percent maximum" ([ADA][ada]) |
@@ -174,10 +175,10 @@ Việt Nam, có ngoại lệ (đọc nghị định). Đã tra 997 văn bản ba
 
 | Tiêu chí | Ngưỡng | Cách kiểm | Khi có phép đo | Loại, nguồn |
 | --- | --- | --- | --- | --- |
-| Trục của cột | Cột và vùng tô bắt đầu từ 0 | đọc tệp biểu đồ; ảnh thì người xem | cứng (kit chọn; nguồn chỉ khuyên) | chuẩn: "breaking the numerical axis distorts these relative proportions" ([thống kê Anh][uk-charts]); IBCS 2.0 kể "Charts with value axes not starting at zero" là lỗi ([IBCS][ibcs]). Ghi dấu cắt trục không gỡ được: "the subjective impact of axis truncation is persistent across visualizations designs" ([Correll][correll]) |
-| Số khớp hình | Nhãn, tổng, phần trăm khớp dữ liệu; các lát bánh cộng đủ 100%, không có lát "Tổng" | so nhãn với dữ liệu trong tệp | cứng | quy ước: các luật của [chartcrime][chartcrime] |
-| Số màu phân loại | ≤ 4 | đếm | mềm | chuẩn: "We recommend a limit of four categories as best practice for basic data visualisations" ([thống kê Anh][uk-colours]) |
-| Tương phản hai mảng kề | ≥ 3:1 ở phần cần để hiểu | đọc màu, hoặc vẽ rồi đo | cứng | chuẩn: WCAG 1.4.11, "of at least 3:1 against adjacent color(s)" ([W3C][wcag-1411]); "all adjacent colours need at least a 3 to 1 contrast ratio" ([thống kê Anh][uk-colours]) |
+| Trục của cột (`chart`) | Cột và vùng tô bắt đầu từ 0 | đọc tệp biểu đồ; ảnh thì so chiều dài cột với con số ghi trên nó. Trục để tự động mà số nhỏ nhất từ 5/6 số lớn nhất trở lên thì Excel tự cắt trục: chỉ nhắc mềm, vì phần mềm khác vẽ khác | cứng (kit chọn; nguồn chỉ khuyên) | chuẩn: "breaking the numerical axis distorts these relative proportions" ([thống kê Anh][uk-charts]); IBCS 2.0 kể "Charts with value axes not starting at zero" là lỗi ([IBCS][ibcs]). Cách Excel chọn trục tự động: "the automatic minimum for the y-axis is zero" khi chênh lệch quá 16,667% ([Microsoft, bản lưu][excel-axis]). Ghi dấu cắt trục không gỡ được: "the subjective impact of axis truncation is persistent across visualizations designs" ([Correll][correll]) |
+| Số khớp hình (`chart`) | Nhãn, tổng, phần trăm khớp dữ liệu; các lát bánh cộng đủ 100%, không có lát "Tổng" | so nhãn với dữ liệu trong tệp | cứng | quy ước: các luật của [chartcrime][chartcrime] |
+| Số màu phân loại (`chart-colour`) | ≤ 4 | đếm | mềm | chuẩn: "We recommend a limit of four categories as best practice for basic data visualisations" ([thống kê Anh][uk-colours]) |
+| Tương phản hai mảng kề (`chart-colour`) | ≥ 3:1 ở phần cần để hiểu | đọc màu, hoặc vẽ rồi đo | mềm (kit chọn: có nhãn số ngay trên hình thì vẫn đọc được) | chuẩn: WCAG 1.4.11, "of at least 3:1 against adjacent color(s)" ([W3C][wcag-1411]); "all adjacent colours need at least a 3 to 1 contrast ratio" ([thống kê Anh][uk-colours]) |
 | Nhãn trực tiếp | Đủ chỗ thì ghi nhãn lên phần tử thay cho chú giải | người xem | mềm | chuẩn: "you should try to label stacks directly instead of using a legend" ([thống kê Anh][uk-charts]) |
 | Sơ đồ: đường nối | Đi liền mạch, ít cắt nhau; không có ngưỡng | đo hình học trong SVG | mềm | nghiên cứu, sau độ dài đường đi: "the two most important factors are continuity and edge crossings" ([Ware][ware]) |
 | Cỡ chữ trong hình | ≥ 12 px ở cỡ hiển thị thật | đo sau khi co | mềm | quy ước: cùng mức `text-min` |
@@ -228,17 +229,33 @@ và App Store không có cờ: một nơi bắt tải tệp mẫu, một nơi c�
 | Google Play (`google-play`: ảnh nổi bật) | Icon 512 × 512, tối đa 1024 KB; ảnh nổi bật 1024 × 500; ảnh chụp cạnh 320 đến 3840, JPEG hoặc PNG 24 bit không trong suốt, ít nhất hai ảnh | "with each side between 320 px and 3,840 px" ([Google][play]) |
 | App Store | Tối đa 10 ảnh mỗi cỡ máy; bảng cỡ có 1320 × 2868 | "can upload up to 10 screenshots per device size in .jpeg, .jpg, or .png formats" ([Apple][appstore]) |
 
+`check-video --for <nơi>` (đọc 31/12/2026):
+
+| Nơi đăng | Quy định | Nguồn |
+| --- | --- | --- |
+| Reels, quảng cáo (`reels`) | Khung 9:16. Phần bị che thì đo trên từng ảnh lấy ra: `check-art --for reels` | như bảng trên |
+| YouTube Shorts (`shorts`) | Vuông hoặc dọc, tối đa ba phút; không thêm dải đen | "square or vertical aspect ratio up to three minutes in length" ([Google][yt-shorts]); "avoid adding padding or black bars directly to your video" ([Google][yt-ratio]) |
+| TikTok In-Feed, quảng cáo (`tiktok`) | Dọc từ 540 × 960, ngang từ 960 × 540, vuông từ 640 × 640; tối đa 10 phút, 500 MB, từ 516 kbps; MP4, MOV (trang còn nhận .mpeg, .3gp, .avi, lệnh không đọc) | "bitrate of at least 516 kbps" ([TikTok][tiktok-video]) |
+| YouTube (`youtube`) | Phần mục lục (moov) ở đầu tệp: phép đo `start`, mềm; dải đen: `bars`, mềm | "moov atom at the front of the file (Fast Start)" ([Google][yt-upload]) |
+| Trang web (`web`) | Mục lục ở đầu tệp, để phát được trước khi tải xong | cùng nguồn; áp cho web là quy ước |
+
 ## 7. Video, phụ đề, thư, README
 
 | Tiêu chí | Ngưỡng | Cách kiểm | Khi có phép đo | Loại, nguồn |
 | --- | --- | --- | --- | --- |
-| Phụ đề tiếng Việt | ≤ 42 ký tự mỗi dòng, ≤ 2 dòng; người lớn ≤ 17 ký tự mỗi giây; mỗi câu hiện 5/6 đến 7 giây | đọc tệp phụ đề | mềm | hãng: "Adult programs: Up to 17 characters per second" ([Netflix, tiếng Việt][nf-vi]); "Maximum duration: 7 seconds per subtitle event" ([Netflix, chung][nf]) |
-| Chớp nháy | Không quá ba lần trong một giây, trừ khi dưới ngưỡng chớp của WCAG | giải mã khung hình, đo độ sáng | cứng | chuẩn: WCAG 2.3.1, "anything that flashes more than three times in any one second period" ([W3C][wcag-231]) |
+| Phụ đề tiếng Việt (`reading`) | ≤ 42 ký tự mỗi dòng, ≤ 2 dòng; người lớn ≤ 17 ký tự mỗi giây; mỗi câu hiện 5/6 đến 7 giây | đọc tệp .srt, .vtt; hai câu chồng giờ cũng báo | mềm | hãng: "Adult programs: Up to 17 characters per second" ([Netflix, tiếng Việt][nf-vi]); "Maximum duration: 7 seconds per subtitle event" ([Netflix, chung][nf]) |
+| Phụ đề hiện được (`captions`) | UTF-8; giờ đúng dạng trình phát đọc; không câu nào kết thúc trước khi bắt đầu, hay bắt đầu sau khi video đã hết | đọc tệp, so với độ dài video cùng tên | cứng | quy ước |
+| Chữ giữ chỗ trong phụ đề (`placeholder`) | Không còn "lorem ipsum", TODO | đọc tệp | cứng | quy ước, cùng luật với `check-doc` |
+| Tệp nguyên vẹn (`file`) | Mọi khung giải mã được, đủ độ dài đã khai | giải mã trong trình duyệt | cứng | quy ước |
+| Chớp nháy (`flash`) | Không quá ba lần trong một giây, trừ khi dưới ngưỡng chớp của WCAG | giải mã mọi khung, đếm trên lưới ô nửa độ khi xem cả màn hình 1024 × 768; tính cả chớp đỏ; vùng đếm là một phần tư của khung 10 độ. Sọc, ô cờ đảo màu tại chỗ thì nhắc mềm và ghi "chưa đo", vì trên lưới giống chữ cuộn: phải có người xem đoạn đó | cứng | chuẩn: WCAG 2.3.1, "anything that flashes more than three times in any one second period" ([W3C][wcag-231]); ngưỡng: "(25% of any 10 degree visual field on the screen)" ([W3C][wcag-flash]); "the video should be analyzed for risks at full screen" ([W3C][wcag-231u]) |
 | Vùng an toàn trên truyền hình | Hành động cách mép 3,5%, chữ và đồ họa 5% | đo khung | mềm | chuẩn: "The action safe area is 3.5% and the graphics safe area is 5%" ([EBU R 95][ebu]) |
 | Thư HTML: dung lượng | ≤ 102 KB phần HTML | đếm byte | mềm | quy ước, theo SendGrid; chưa thấy trang của Google: "is larger than 102KB, Gmail will generally clip the message" ([SendGrid][sendgrid]) |
 | Thư HTML: ảnh có liên kết | Có chữ thay thế | đọc mã | cứng | quy ước của ngành: "if the image is linked it’s not decorative it’s functional" ([Email Markup Consortium][emc]) |
 | README: cấp tiêu đề | Mỗi lần chỉ tăng một bậc | `markdownlint` MD001 | mềm | quy ước: "Heading levels should only increment by one level at a time" ([markdownlint][md001]) |
 | README: ảnh | Có chữ thay thế | `markdownlint` MD045 | mềm | quy ước ([markdownlint][md045]) |
+
+Bộ đếm chớp là của kit, trên lưới ô, không phải chứng nhận: đài truyền hình đòi phép thử riêng của họ. Không thấy được: một vệt chớp chạy ngang màn hình. Video HDR thì phần chớp ghi là chưa đo, vì ngưỡng
+cho HDR khác. Âm lượng, lời nói, phụ đề có khớp lời nói không, chữ trong hình ở lại bao lâu: chưa có phép đo; chữ trong hình thì lấy ảnh lệnh lưu ra rồi đưa qua `check-art`.
 
 ## 8. Nội dung do AI tạo
 
@@ -360,6 +377,8 @@ sạch, rồi mới đặt mức chặn.
 [correll]: https://arxiv.org/abs/1907.02035
 [wcag-1411]: https://raw.githubusercontent.com/w3c/wcag/main/guidelines/sc/21/non-text-contrast.html
 [wcag-231]: https://raw.githubusercontent.com/w3c/wcag/main/guidelines/sc/20/three-flashes-or-below-threshold.html
+[wcag-flash]: https://raw.githubusercontent.com/w3c/wcag/main/guidelines/terms/20/general-flash-and-red-flash-thresholds.html
+[wcag-231u]: https://raw.githubusercontent.com/w3c/wcag/main/understanding/20/three-flashes-or-below-threshold.html
 [ware]: https://vislab-ccom.unh.edu/pdfs/GraphAesthetics.pdf
 [brewer]: https://www.cs.rpi.edu/~cutler/classes/visualization/S18/papers/colorbrewer.pdf
 [chi2015]: https://www.cs.tufts.edu/~remco/publications/2015/CHI2015-Aesthetics.pdf
@@ -373,6 +392,11 @@ sạch, rồi mới đặt mức chặn.
 [og-faq]: https://developers.facebook.com/documentation/sharing/webmasters/faq
 [tiktok]: https://ads.tiktok.com/help/article/tiktok-auction-in-feed-ads
 [yt]: https://support.google.com/youtube/answer/72431
+[yt-shorts]: https://support.google.com/youtube/answer/15424877
+[yt-upload]: https://support.google.com/youtube/answer/1722171
+[yt-ratio]: https://support.google.com/youtube/answer/6375112
+[tiktok-video]: https://ads.tiktok.com/help/article/video-ads-specifications
+[excel-axis]: https://helparchive.huntertur.net/document/5620
 [yt-banner]: https://support.google.com/youtube/answer/10456525?co=GENIE.Platform%3DiOS&hl=en
 [zalo]: https://ads.zalo.me/business/quy-dinh-ve-hinh-anh-quang-cao/
 [play]: https://support.google.com/googleplay/android-developer/answer/9866151
