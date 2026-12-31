@@ -17,6 +17,8 @@ export interface StepAction {
   press?: string | [string, string];
   hover?: string;
   wait?: number;
+  /** Thứ phải thấy sau các thao tác trước nó: bộ chọn, hay bộ chọn kèm chữ. */
+  expect?: string | [string, string];
 }
 export interface StepState {
   name: string;
@@ -26,7 +28,7 @@ export interface StepState {
 }
 
 export const STEPS_FORMAT =
-  'Format: [{"name":"loi","do":[{"click":"#gui"}]}], optional "viewports":[320,390] for controls that exist only at some widths. Actions: click <sel>, fill [sel,text], check <sel>, select [sel,value], press <key>|[sel,key], hover <sel>, wait <ms>';
+  'Format: [{"name":"loi","do":[{"click":"#gui"}]}], optional "viewports":[320,390] for controls that exist only at some widths. Actions: click <sel>, fill [sel,text], check <sel>, select [sel,value], press <key>|[sel,key], hover <sel>, wait <ms>, expect <sel>|[sel,text] (what must be on screen by then; not there within 5 s is a hard finding)';
 
 /**
  * Nhãn báo cáo của một trạng thái: trang, rồi " #tên". Chỉ nhận tên mà parseSteps cho phép: tệp "bao cao #2.html" và địa chỉ
@@ -37,7 +39,7 @@ export function splitState(label: string): { page: string; state?: string } {
   return m ? { page: m[1]!, state: m[2]! } : { page: label };
 }
 
-const KINDS = ["click", "fill", "check", "select", "press", "hover", "wait"] as const;
+const KINDS = ["click", "fill", "check", "select", "press", "hover", "wait", "expect"] as const;
 const isSel = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const isPair = (v: unknown): v is [string, string] => Array.isArray(v) && v.length === 2 && isSel(v[0]) && typeof v[1] === "string";
 
@@ -72,9 +74,11 @@ export function parseSteps(raw: string, from: string): StepState[] {
           ? isPair(v)
           : kind === "press"
             ? isSel(v) || isPair(v)
-            : kind === "wait"
-              ? typeof v === "number" && v >= 0 && v <= 10_000
-              : isSel(v));
+            : kind === "expect"
+              ? isSel(v) || (isPair(v) && isSel(v[1]))
+              : kind === "wait"
+                ? typeof v === "number" && v >= 0 && v <= 10_000
+                : isSel(v));
       if (!ok) fail(`${from}: state "${st.name}" action ${j + 1} is not valid: ${JSON.stringify(a).slice(0, 80)}`, "VALIDATION_ERROR", [STEPS_FORMAT]);
       return a as StepAction;
     });
@@ -113,6 +117,39 @@ export interface ActionWatch {
   after?(page: Page, action: StepAction): Promise<void>;
 }
 
+/** Đợi một thứ phải thấy tối đa ngần này, bằng hạn của một cú bấm. */
+const EXPECT_MS = 5000;
+
+/** Chữ để so: ghép dấu, gộp khoảng trắng (`\s` gồm cả khoảng trắng không ngắt), không kể hoa thường vì CSS có thể viết hoa cả dòng. */
+const plain = (s: string): string => s.normalize("NFC").replace(/\s+/g, " ").trim().toLocaleLowerCase("vi");
+
+/** Trả câu nói vì sao chưa thấy, hay undefined khi đã thấy. Phần tử nào khớp bộ chọn, đang hiện và có chữ đó cũng được. */
+async function awaitSeen(page: Page, want: string | [string, string]): Promise<string | undefined> {
+  const [sel, text] = Array.isArray(want) ? want : [want, undefined];
+  const until = Date.now() + EXPECT_MS;
+  for (;;) {
+    let why = "no element matches";
+    try {
+      const all = await page.$$(sel);
+      if (all.length) why = all.length > 1 ? `none of the ${all.length} elements that match is visible` : "the element that matches is not visible";
+      for (const e of all.slice(0, 50)) {
+        if (!(await e.isVisible())) continue;
+        if (text === undefined) return undefined;
+        const says = await e.evaluate((x) => (x instanceof HTMLInputElement || x instanceof HTMLTextAreaElement ? x.value : ((x as HTMLElement).innerText ?? x.textContent ?? "")));
+        if (plain(says).includes(plain(text))) return undefined;
+        why = `it says "${says.replace(/\s+/g, " ").trim().slice(0, 80)}"`;
+      }
+    } catch (e) {
+      const all = (e as Error).message;
+      why = all.split("\n")[0]!.replace(/^[\w.$]+:\s*/, "").slice(0, 140);
+      // Bộ chọn viết sai thì đợi cũng vô ích. Trang đang chuyển thì hỏi lại ở trang mới.
+      if (/selector|while parsing|Unknown engine/i.test(all)) return why;
+    }
+    if (Date.now() >= until) return `not seen after ${EXPECT_MS / 1000} s, ${why}`;
+    await page.waitForTimeout(100);
+  }
+}
+
 /**
  * Chạy thao tác trên trang (bộ chọn của Playwright: CSS đi xuyên open shadow root, `text=…`, `role=button[name="…"]`).
  * Trả về mô tả lỗi của thao tác hỏng đầu tiên, hoặc undefined nếu chạy hết.
@@ -145,6 +182,10 @@ export async function runActions(page: Page, actions: StepAction[], net: NetWatc
       else if (a.press !== undefined) await page.keyboard.press(a.press);
       else if (a.hover !== undefined) await page.hover(a.hover, { timeout });
       else if (a.wait !== undefined) await page.waitForTimeout(a.wait);
+      else if (a.expect !== undefined) {
+        const why = await awaitSeen(page, a.expect);
+        if (why) return `${describeAction(a)} failed: ${why}`;
+      }
     } catch (e) {
       const msg = (e as Error).message.split("\n")[0]!.replace(/^\w+\.\w+:\s*/, "");
       return `${describeAction(a)} failed: ${msg.slice(0, 140)}`;

@@ -1239,10 +1239,12 @@ export async function settleAnimations(maxMs = 600): Promise<void> {
     const t = a.effect?.getComputedTiming();
     return a.playState === "running" && t !== undefined && Number.isFinite(Number(t.endTime));
   });
+  let id = 0;
   await Promise.race([
     Promise.all(finite.map((a) => a.finished.catch(() => undefined))).then(() => undefined),
-    new Promise<void>((done) => setTimeout(done, maxMs)),
+    new Promise<void>((done) => void (id = window.setTimeout(done, maxMs))),
   ]);
+  clearTimeout(id);
 }
 
 /**

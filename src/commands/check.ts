@@ -6,6 +6,7 @@ import { type FlagSpec, listFlag, parseCommandArgs } from "../args.js";
 import { AXE_TAGS, loadAxe } from "../axe.js";
 import { browserPool, chromiumForTools, type Engine, launchBrowser, lazyBrowser, serveRoot, startServer, urlFor } from "../browser.js";
 import { fail } from "../errors.js";
+import { answerWatch } from "../answer.js";
 import { clashHits } from "../clash.js";
 import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, ONLY, resultCell, settleGaps, statusGaps } from "../checks.js";
 import { primaryFinding, probeConsent, probeLabelGap, probePrimaries } from "../choices.js";
@@ -189,8 +190,8 @@ function mergeReport(r: PageReport, d: PageReport): void {
   for (const at of d.seen) r.seen.add(at);
 }
 
-/** Có thao tác hết giờ: trang chậm, bộ chọn sai, hay máy đang bận. */
-const timedOut = (f: { gate: Gate; check: string; detail: string }): boolean => f.gate === "hard" && f.check === "steps" && /timeout|exceeded/i.test(f.detail);
+/** Có thao tác hết giờ, hay chưa thấy trang trả lời: trang chậm, bộ chọn sai, nút hỏng, hay máy đang bận. */
+const timedOut = (f: { gate: Gate; check: string; detail: string }): boolean => f.gate === "hard" && f.check === "steps" && /timeout|exceeded|failed: not seen after|^the page looks the same after/i.test(f.detail);
 const stepsTimedOut = (r: PageReport): boolean => [...r.findings.values()].some(timedOut);
 /** Đo lại nhiều nhất chừng này trạng thái hết giờ, và chừng này trang im. */
 const LATE_MAX = 8;
@@ -596,10 +597,14 @@ function gap(r: PageReport, list: Array<[CheckId, string]>, why: string, say?: s
 
 const MANY_LINES = "too many lines of text cross each other to look at every one";
 
-/** Thao tác của một trạng thái: được phép mở trang khác; xong thì trang lại phải đứng yên. `still`: bỏ các hẹn giờ dài của trang (hold.ts). */
-async function act(x: { page: Page; net: NetWatch; docs: DocWatch; held?: View }, actions: StepAction[], watch?: ActionWatch[], still = true): Promise<string | undefined> {
+/**
+ * Thao tác của một trạng thái: được phép mở trang khác; xong thì trang lại phải đứng yên. `still`: bỏ các hẹn giờ dài của trang (hold.ts).
+ * `verdict`: cú bấm cuối có làm trang đổi gì không (answer.ts); chỉ hỏi ở lượt chính, các lượt phụ chạy lại đúng thao tác đã qua lượt đó.
+ */
+async function act(x: { page: Page; net: NetWatch; docs: DocWatch; held?: View }, actions: StepAction[], watch?: ActionWatch[], still = true, verdict?: ReturnType<typeof answerWatch>["verdict"]): Promise<string | undefined> {
   x.docs.hold();
-  const err = await runActions(x.page, actions, x.net, watch);
+  // `verdict` hỏi trước khi bỏ hẹn giờ của trang: trang chỉ trả lời sau một hẹn giờ dài thì không phải là không trả lời.
+  const err = (await runActions(x.page, actions, x.net, watch)) ?? (await verdict?.(x.page, x.net));
   if (still) x.held = await holdState(x.page, x.net);
   x.docs.guard();
   return err;
@@ -1166,7 +1171,8 @@ async function checkFresh(browser: Browser, url: string, label: string, widths: 
         if (actions) {
           // Không tới được trạng thái ⇒ chưa đo được ⇒ cứng: sửa trang (nút bị giấu ở khổ hẹp?) hoặc sửa tệp steps.
           const aria = ariaStateWatch();
-          const err = await act(L, actions, [aria.watch, focusLogWatch]);
+          const answer = answerWatch(actions);
+          const err = await act(L, actions, [aria.watch, focusLogWatch, answer.watch], true, answer.verdict);
           addSoft(r, aria.findings, `${scheme}/${vw}`);
           if (err) {
             add(r, "hard", "steps", opts.state!.name, err, `${scheme}/${vw}`);
@@ -1371,7 +1377,8 @@ async function checkStateInPlace(browser: Browser, url: string, label: string, w
     const L = await openPage(browser, url, label, vw, vhOf(opts, vw), first, r);
     try {
       const aria = ariaStateWatch();
-      const err = await act(L, actions, [aria.watch, focusLogWatch]);
+      const answer = answerWatch(actions);
+      const err = await act(L, actions, [aria.watch, focusLogWatch, answer.watch], true, answer.verdict);
       addSoft(r, aria.findings, `${first}/${vw}`);
       if (err) {
         // Như cách cũ: mỗi lượt render của khổ này là một lần không tới được trạng thái.
@@ -1689,7 +1696,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         break;
       }
       if (r.off) return;
-      if (!lost && !r.seen.size) lost = [...r.findings.values()].some((f) => f.check === "steps") ? "its steps could not be done at any size" : "the page shows nothing";
+      if (!lost && !r.seen.size) lost = [...r.findings.values()].some((f) => f.check === "steps") ? "its steps did not reach this state at any size" : "the page shows nothing";
       // Các lượt nạp phụ, mỗi lượt một ngữ cảnh riêng: nợ những phép đo nào ở lần vẽ nào, và cách chạy.
       const extra = (checks: CheckId[], at: string | string[], fn: () => Promise<void>): Extra => ({ owed: checks.flatMap((c) => [at].flat().map((a): [CheckId, string] => [c, a])), run: () => optional(r, checks, at, fn) });
       const extras: Extra[] = touch.map((t) => ({ owed: touchOwed(t), run: () => touchPass(browser, url, t, state?.do, r) }));

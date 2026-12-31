@@ -16,6 +16,7 @@ export const QUIET_CAP_MS = 10_000;
 /** Phần của Page mà bộ theo dõi cần: tách ra để test bằng EventEmitter, không cần trình duyệt. */
 interface RequestEvents {
   on(event: "request" | "requestfinished" | "requestfailed" | "close", listener: (request: object) => void): unknown;
+  on(event: "response", listener: (response: { request(): object }) => void): unknown;
 }
 
 export interface NetWatch {
@@ -23,6 +24,11 @@ export interface NetWatch {
   inflight(): number;
   /** Như trên, trừ luồng giữ mở đã nhận ra (xem STREAMS): số yêu cầu còn đáng đợi. */
   pending(): number;
+  /**
+   * Còn yêu cầu nào gửi từ mốc `at` (ms) mà máy chủ chưa trả lời gì không, kể cả khi đã thôi đợi nó. Đầu trả lời tới là đã trả lời: trang gọi `fetch` rồi
+   * không đọc thân thì yêu cầu đó không bao giờ báo xong.
+   */
+  unansweredSince(at: number): boolean;
   /** Có yêu cầu dở nào là luồng giữ mở đã biết không. */
   stuck(): boolean;
   /** Thôi đợi: yêu cầu dở lâu hơn `ms` từ nay là luồng giữ mở. */
@@ -49,6 +55,7 @@ const addressOf = (q: object): string => {
 export function watchNetwork(page: RequestEvents): NetWatch {
   /** Yêu cầu dở, kèm mốc gửi. */
   const open = new Map<object, number>();
+  const unanswered = new Map<object, number>();
   let lastActivity = 0;
   const pending = (): number => [...open].filter(([q, at]) => !(STREAMS.has(addressOf(q)) && Date.now() - at >= STREAM_MS)).length;
   const touch = (): void => {
@@ -59,19 +66,26 @@ export function watchNetwork(page: RequestEvents): NetWatch {
   };
   page.on("request", (q) => {
     open.set(q, Date.now());
+    unanswered.set(q, Date.now());
     touch();
   });
+  page.on("response", (r) => void unanswered.delete(r.request()));
   const done = (q: object): void => {
     open.delete(q);
+    unanswered.delete(q);
     touch();
   };
   page.on("requestfinished", done);
   page.on("requestfailed", done);
   // Trang đóng giữa chừng (nó tự chuyển đi, watchDocs đóng nó): yêu cầu dở không bao giờ báo xong, đợi nó là đợi hết QUIET_CAP_MS.
-  page.on("close", () => open.clear());
+  page.on("close", () => {
+    open.clear();
+    unanswered.clear();
+  });
   return {
     inflight: () => open.size,
     pending,
+    unansweredSince: (at) => [...unanswered.values()].some((sent) => sent >= at),
     stuck: () => [...open.keys()].some((q) => STREAMS.has(addressOf(q))),
     giveUp,
     lastActivity: () => lastActivity,
@@ -98,10 +112,13 @@ export const twoFrames = (page: Page): Promise<void> =>
 
 /**
  * Font xong, tối đa `ms`; false: hết giờ. Máy chủ font nhận kết nối mà không trả lời thì `document.fonts.ready` không bao giờ xong, và cổng từng
- * treo theo (22/12/2026).
+ * treo theo (22/12/2026). Hẹn giờ của cổng phải tự dọn: để lại thì hold.ts và answer.ts tưởng là của trang (31/12/2026).
  */
 export const fontsReady = (page: Page, ms = QUIET_CAP_MS): Promise<boolean> =>
-  page.evaluate((cap) => Promise.race([document.fonts.ready.then(() => true), new Promise<boolean>((ok) => setTimeout(() => ok(false), cap))]), ms);
+  page.evaluate((cap) => {
+    let id = 0;
+    return Promise.race([document.fonts.ready.then(() => true), new Promise<boolean>((ok) => void (id = window.setTimeout(() => ok(false), cap)))]).finally(() => clearTimeout(id));
+  }, ms);
 
 /**
  * Sau `load` hoặc sau một loạt thao tác: font xong, mạng im, hai khung hình cho bố cục kịp chạy. Script chạy trong

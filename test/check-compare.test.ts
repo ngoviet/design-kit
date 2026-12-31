@@ -140,7 +140,7 @@ describe("ids, comparison and recheck: never say fixed without measuring again",
     fresh();
     put("a.html", "", '<p style="font-size:10px">Chữ nhỏ</p>');
     const args = ["check", "a.html", "--no-impeccable", "--no-standalone", "--no-copy", "--no-cache", "--schemes", "light", "--viewports", "390"];
-    await run([...args, "--steps", JSON.stringify([{ name: "cham", do: [{ click: "p" }] }])], d);
+    await run([...args, "--steps", JSON.stringify([{ name: "cham", do: [{ hover: "p" }] }])], d);
     const shots = join(d, ".design-kit", "shots", "a");
     const marked = (): string[] => readdirSync(join(d, ".design-kit", "shots")).filter((s) => readdirSync(join(d, ".design-kit", "shots", s)).some((f) => f.startsWith("marked-")));
     // Trạng thái sau thao tác cũng có ảnh đánh số của nó.
