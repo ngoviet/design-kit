@@ -183,3 +183,63 @@ export function xlsx(sheets: SheetOpts[] = [{}], o: { title?: string; names?: st
     ...o.parts,
   });
 }
+
+// ---- Biểu đồ ----
+export interface Ser {
+  name?: string;
+  labels?: string[];
+  values: Array<number | undefined>;
+  format?: string;
+  /** Bên trong c:spPr của dãy: màu tô, viền. */
+  look?: string;
+  /** Bên trong c:dLbls. */
+  labelled?: string;
+  /** Chèn sau màu: c:dPt của từng lát. */
+  points?: string;
+  /** Có thì ghi địa chỉ ô và bỏ số đã tính, như nhiều thư viện làm. */
+  from?: { name?: string; labels: string; values: string };
+}
+const fillXml = (hex: string): string => `<a:solidFill><a:srgbClr val="${hex}"/></a:solidFill>`;
+export const paint = (hex: string, line = ""): string => `${fillXml(hex)}${line ? `<a:ln w="19050">${fillXml(line)}</a:ln>` : ""}`;
+export const slice = (i: number, hex: string, line = ""): string => `<c:dPt><c:idx val="${i}"/><c:spPr>${paint(hex, line)}</c:spPr></c:dPt>`;
+export const typed = (i: number, text: string, field = false): string => `<c:dLbl><c:idx val="${i}"/><c:tx><c:rich><a:bodyPr/><a:p>${field ? `<a:fld id="{00000000-0000-0000-0000-000000000000}" type="VALUE"><a:t>${text}</a:t></a:fld>` : `<a:r><a:t>${text}</a:t></a:r>`}</a:p></c:rich></c:tx><c:showVal val="1"/></c:dLbl>`;
+const pts = (list: Array<string | number | undefined>): string => `<c:ptCount val="${list.length}"/>${list.map((v, i) => (v === undefined ? "" : `<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`)).join("")}`;
+const ser = (s: Ser, i: number): string => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx><c:strRef><c:f>${s.from?.name ?? "Sheet1!$B$1"}</c:f>${s.from ? "" : `<c:strCache>${pts([s.name ?? `Dãy ${i + 1}`])}</c:strCache>`}</c:strRef></c:tx>${s.look ? `<c:spPr>${s.look}</c:spPr>` : ""}${s.points ?? ""}${s.labelled ? `<c:dLbls>${s.labelled}</c:dLbls>` : ""}<c:cat><c:strRef><c:f>${s.from?.labels ?? "Sheet1!$A$2:$A$9"}</c:f>${s.from ? "" : `<c:strCache>${pts(s.labels ?? s.values.map((_, k) => `T${k + 1}`))}</c:strCache>`}</c:strRef></c:cat><c:val><c:numRef><c:f>${s.from?.values ?? "Sheet1!$B$2:$B$9"}</c:f>${s.from ? "" : `<c:numCache><c:formatCode>${(s.format ?? "General").replace(/"/g, "&quot;")}</c:formatCode>${pts(s.values)}</c:numCache>`}</c:numRef></c:val></c:ser>`;
+export interface ChartOpts {
+  /** barChart, areaChart, pieChart, lineChart, doughnutChart, bar3DChart… */
+  kind?: string;
+  grouping?: string;
+  bars?: "col" | "bar";
+  scaling?: string;
+  /** Con của trục ngang: c:crossesAt, c:crosses. */
+  crosses?: string;
+  axis?: string;
+  title?: string;
+  /** Thêm một nhóm nữa trên cùng trục. */
+  also?: { kind: string; series: Ser[] };
+  ground?: string;
+}
+export function chartXml(series: Ser[], o: ChartOpts = {}): string {
+  const kind = o.kind ?? "barChart";
+  const round = /pie|doughnut/i.test(kind);
+  const group = (k: string, list: Ser[]): string => `<c:${k}>${k.startsWith("bar") ? `<c:barDir val="${o.bars ?? "col"}"/>` : ""}${/pie|doughnut/i.test(k) ? "" : `<c:grouping val="${k.startsWith("line") ? "standard" : (o.grouping ?? "clustered")}"/>`}<c:varyColors val="${round ? 1 : 0}"/>${list.map(ser).join("")}${/pie|doughnut/i.test(k) ? "" : '<c:axId val="111"/><c:axId val="222"/>'}</c:${k}>`;
+  return `${HEAD}<c:chartSpace xmlns:c="${OOXML}drawingml/2006/chart" xmlns:a="${OOXML}drawingml/2006/main" xmlns:r="${REL}"><c:chart>${o.title ? `<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>${o.title}</a:t></a:r></a:p></c:rich></c:tx></c:title>` : ""}<c:plotArea><c:layout/>${group(kind, series)}${o.also ? group(o.also.kind, o.also.series) : ""}${round ? "" : `<c:catAx><c:axId val="111"/><c:scaling/><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="222"/>${o.crosses ?? '<c:crosses val="autoZero"/>'}</c:catAx><c:valAx><c:axId val="222"/><c:scaling>${o.scaling ?? '<c:min val="0"/>'}</c:scaling>${o.axis ?? '<c:delete val="0"/>'}<c:axPos val="l"/><c:crossAx val="111"/></c:valAx>`}${o.ground ? `<c:spPr>${fillXml(o.ground)}</c:spPr>` : ""}</c:plotArea></c:chart></c:chartSpace>`;
+}
+const chartRef = (id: string): string => `<a:graphicData uri="${OOXML}drawingml/2006/chart"><c:chart xmlns:c="${OOXML}drawingml/2006/chart" r:id="${id}"/></a:graphicData>`;
+export const chartInWord = (chart: string): Buffer =>
+  docx([...WORD_BODY, `<w:p><w:r><w:drawing><wp:inline><wp:extent cx="4000000" cy="2400000"/><wp:docPr id="77" name="Biểu đồ 1" descr="Lượng bán ba tháng"/><a:graphic>${chartRef("rId50")}</a:graphic></wp:inline></w:drawing></w:r></w:p>`], {
+    parts: { "word/_rels/document.xml.rels": rels([["rId1", "styles", "styles.xml"], ["rId9", "image", "media/anh.png"], ["rId50", "chart", "charts/chart1.xml"]]), "word/charts/chart1.xml": chart },
+  });
+export const chartInDeck = (chart: string): Buffer =>
+  pptx([TITLE("Bán ra ba tháng") + `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="90" name="Biểu đồ 1" descr="Lượng bán ba tháng"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>${xfrm([1, 2, 8, 4], "p")}<a:graphic>${chartRef("rId50")}</a:graphic></p:graphicFrame>`], {
+    parts: { "ppt/slides/_rels/slide1.xml.rels": rels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ["rId50", "chart", "../charts/chart1.xml"]]), "ppt/charts/chart1.xml": chart },
+  });
+export const chartInSheet = (chart: string, rows?: V[][]): Buffer =>
+  xlsx([{ ...(rows ? { rows } : {}), after: '<drawing r:id="rId1"/>' }], {
+    sheetRels: rels([["rId1", "drawing", "../drawings/drawing1.xml"]]),
+    parts: {
+      "xl/drawings/drawing1.xml": `${HEAD}<xdr:wsDr xmlns:xdr="${OOXML}drawingml/2006/spreadsheetDrawing" xmlns:a="${OOXML}drawingml/2006/main" xmlns:r="${REL}"><xdr:twoCellAnchor><xdr:from><xdr:col>4</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>10</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>16</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Biểu đồ 1" descr="Doanh thu ba cửa hàng"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic>${chartRef("rId1")}</a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>`,
+      "xl/drawings/_rels/drawing1.xml.rels": rels([["rId1", "chart", "../charts/chart1.xml"]]),
+      "xl/charts/chart1.xml": chart,
+    },
+  });

@@ -3,6 +3,7 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { type FlagSpec, parseCommandArgs } from "../args.js";
 import { launchBrowser, lazyBrowser } from "../browser.js";
 import { offPaper, withoutAreas } from "../doc/area.js";
+import { checkCharts } from "../doc/charts.js";
 import { checksFor, DOC_CHECKS } from "../doc/checks.js";
 import { drawPdf, type DrawnDoc, DrawError, sheetsOf } from "../doc/draw.js";
 import { keptFindings } from "../doc/kept.js";
@@ -97,7 +98,7 @@ export function expandDocs(inputs: string[], cwd: string, command = "check-doc",
     } else {
       const ext = extname(p).toLowerCase();
       if (OLD.has(ext)) fail(`${basename(p)}: ${ext} is not read`, "VALIDATION_ERROR", ["Save it as .docx, .pptx, .xlsx or .pdf first (LibreOffice: `soffice --headless --convert-to docx <file>`)"]);
-      if (!EXT[ext]) fail(`${basename(p)}: not a Word, PowerPoint, Excel or PDF file`, "VALIDATION_ERROR", ["Ads, flyers, Photoshop, Illustrator, CorelDRAW: design-kit check-art; logos and icons: design-kit check-image; pages: design-kit check"]);
+      if (!EXT[ext]) fail(`${basename(p)}: not a Word, PowerPoint, Excel or PDF file`, "VALIDATION_ERROR", ["Ads, flyers, Photoshop, Illustrator, CorelDRAW: design-kit check-art; video and captions: design-kit check-video; logos and icons: design-kit check-image; pages: design-kit check"]);
       out.push(p);
     }
   }
@@ -144,7 +145,11 @@ function original(path: string): OfficeFile {
 }
 
 /** Đọc một tệp Office đã mở: phần không cần vẽ. */
-export const readOffice = (f: OfficeFile): DocReport => (f.kind === "docx" ? checkWord(f) : f.kind === "pptx" ? checkSlides(f) : checkSheets(f));
+export function readOffice(f: OfficeFile): DocReport {
+  const r = f.kind === "docx" ? checkWord(f) : f.kind === "pptx" ? checkSlides(f) : checkSheets(f);
+  const c = checkCharts(f);
+  return { ...r, findings: [...r.findings, ...c.findings], ...(c.gaps.length ? { gaps: { ...r.gaps, chart: places(c.gaps, 2) } } : {}) };
+}
 
 /** Slide ẩn không có trong PDF, nên trang thứ n chưa chắc là slide thứ n. */
 const slidesOf = (f: OfficeFile): Array<{ n: number; shown: boolean }> => (f.xml(f.main)?.at("p:sldIdLst")?.each("p:sldId") ?? []).map((id, i) => ({ n: i + 1, shown: !/^(0|false)$/.test(f.xml(f.target(f.main, { id: id.attr("r:id") }))?.attr("show") ?? "1") }));
