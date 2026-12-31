@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { lazyBrowser, serveRoot, startServer } from "../src/browser.js";
-import { sameAddress } from "../src/load.js";
+import { sameAddress, signInInstead } from "../src/load.js";
 import { cell, own, root, rows, run } from "./gate.js";
 
 const NARROW = ["--no-cache", "--no-shots", "--no-impeccable", "--no-standalone", "--no-copy", "--full", "--viewports", "390", "--schemes", "light"];
@@ -23,8 +23,9 @@ describe("a page that navigates or reloads itself", () => {
     expect(code, out).toBeUndefined();
     expect(out).not.toMatch(/^(error|code):/m);
     expect(line(out, f("tu-nap-lai-sai"))).toBe(`${f("tu-nap-lai-sai")},pass,0,0`);
-    // Trang đích sạch, trang gốc có chữ 10px: đo trang nào thì nói trang đó.
-    expect(line(out, f("tu-chuyen-trang"))).toBe(`${f("tu-chuyen-trang")},pass,0,0`);
+    // Trang đích sạch, trang gốc có chữ 10px: đo trang nào thì nói trang đó, ngay ở cột kết quả và ở dòng đầu (31/12/2026).
+    expect(line(out, f("tu-chuyen-trang"))).toBe(`${f("tu-chuyen-trang")},pass (on /test/fixtures/tu-nap-lai-dung.html),0,0`);
+    expect(out).toMatch(/^status: "?pass: 3 pages, 0 hard failures; 1 measured at another address, see pages"?$/m);
     expect(out).toContain(`${f("tu-chuyen-trang")}: the page went to /test/fixtures/tu-nap-lai-dung.html by itself: that page was measured under this name`);
     expect(out).not.toContain(`${f("tu-nap-lai-sai")}: the page went to`);
     const alone = (await run(["check", f("tot"), ...NARROW])).out;
@@ -38,7 +39,7 @@ describe("a page that navigates or reloads itself", () => {
     writeFileSync(join(d, "a.html"), html('<p style="font-size:10px">Phiên đã hết hạn, đang đưa bạn về trang đăng nhập.</p><script>setTimeout(()=>location.replace("b.html"),700)</script>'));
     writeFileSync(join(d, "b.html"), html("<p>Nhập số điện thoại đã đăng ký để nhận mã.</p>"));
     const { out } = await run(["check", "a.html", ...QUIET], d);
-    expect(line(out, "a.html"), out).toBe("a.html,pass,0,0");
+    expect(line(out, "a.html"), out).toBe("a.html,pass (on /.design-kit/test/chuyen-muon/b.html),0,0");
     expect(out).toContain("the page went to /.design-kit/test/chuyen-muon/b.html by itself");
     expect(out).not.toContain("not measured");
   }, 120_000);
@@ -134,6 +135,62 @@ describe("a page that navigates or reloads itself", () => {
     expect(rows(out, "render").join("\n")).toMatch(/hard,a\.html,render,page,"?not checked, the gate failed on this page: /);
     expect(line(out, "b.html")).toMatch(/^b\.html,pass,0,/);
   }, 120_000);
+});
+
+describe("a page that only shows its sign-in page (31/12/2026)", () => {
+  const form = '<form id="f"><p><label for="m">Mật khẩu</label> <input id="m" type="password" style="font:inherit;min-height:44px"></p><button style="font:inherit;min-height:44px">Vào</button></form>';
+  it("is not measured, --strict exits 1; with steps that sign in, or under its own address, it is a pass", async () => {
+    const d = own("cua-dang-nhap");
+    const guard = (to: string): string => html(`<p>Doanh thu tháng này.</p><script>if(!sessionStorage.vao)location.replace("${to}")</script>`);
+    writeFileSync(join(d, "bao-cao.html"), guard("dang-nhap.html"));
+    writeFileSync(join(d, "kho.html"), guard("dang-nhap.html"));
+    writeFileSync(join(d, "chao.html"), html('<script>location.replace("trang-chu.html")</script>'));
+    writeFileSync(join(d, "trang-chu.html"), html("<p>Trang chủ của xưởng.</p>"));
+    writeFileSync(join(d, "dang-nhap.html"), html(`${form}<script>document.getElementById("f").onsubmit=(e)=>{e.preventDefault();sessionStorage.vao=1;location.href="kho.html"}</script>`));
+    writeFileSync(join(d, "kho.steps.json"), '[{"name":"da-vao","do":[{"fill":["#m","x"]},{"click":"button"},{"expect":["p","Doanh thu"]}]}]');
+    const to = "(on /.design-kit/test/cua-dang-nhap/dang-nhap.html)";
+    const shut = await run(["check", "bao-cao.html", "chao.html", ...QUIET, "--strict"], d);
+    expect(line(shut.out, "bao-cao.html"), shut.out).toMatch(`bao-cao.html,not measured ${to},0,`);
+    expect(line(shut.out, "chao.html")).toMatch("chao.html,pass (on /.design-kit/test/cua-dang-nhap/trang-chu.html),0,");
+    expect(shut.out).toMatch(/^status: "?not fully measured: 2 pages, 0 hard failures where measured; 1 not measured, only the sign-in page in front of it; 1 measured at another address, see pages"?$/m);
+    expect(shut.out).toContain("bao-cao.html sends people who are not signed in to /.design-kit/test/cua-dang-nhap/dang-nhap.html");
+    expect(shut.code).toBe(1);
+    const open = await run(["check", "kho.html", "dang-nhap.html", ...QUIET, "--strict"], d);
+    expect(line(open.out, "kho.html"), open.out).toMatch(`kho.html,pass ${to},0,`);
+    expect(line(open.out, "kho.html #da-vao")).toMatch(/#da-vao"?,pass,0,/);
+    expect(line(open.out, "dang-nhap.html")).toMatch("dang-nhap.html,pass,0,");
+    expect(open.code).toBeUndefined();
+  }, 240_000);
+
+  it("an app that swaps the address with history.replaceState, by path or by #", async () => {
+    const d = own("cua-spa");
+    const spa = (to: string): string => html(`<div id="g"></div><script>history.replaceState(null,"","${to}");document.getElementById("g").innerHTML=${JSON.stringify(form)}</script>`);
+    writeFileSync(join(d, "a.html"), spa("/login?next=/a"));
+    writeFileSync(join(d, "b.html"), spa("#/dang-nhap"));
+    writeFileSync(join(d, "c.html"), spa("/app/c"));
+    const { out } = await run(["check", "a.html", "b.html", "c.html", ...QUIET], d);
+    expect(line(out, "a.html"), out).toMatch(/^a\.html,"?not measured \(on \/login/);
+    expect(line(out, "b.html")).toMatch(/^b\.html,"?not measured \(on .*b\.html#\/dang-nhap\)/);
+    // Đổi địa chỉ mà không phải trang đăng nhập theo tên: có ô mật khẩu và đường dẫn khác hẳn thì cũng là cửa.
+    expect(line(out, "c.html")).toMatch(/^c\.html,"?not measured \(on \/app\/c\)/);
+    // Bộ đệm giữ cả điều này: lượt sau không được thành "đạt".
+    const cached = ["check", "a.html", ...QUIET.filter((x) => x !== "--no-cache"), "--strict"];
+    await run(cached, d);
+    const again = await run(cached, d);
+    expect(again.out).toContain("results reused");
+    expect(line(again.out, "a.html")).toContain("not measured (on /login");
+    expect(again.code).toBe(1);
+  }, 120_000);
+
+  it("knows a sign-in page from a language prefix, a widget on the home page, and a page asked for by name", () => {
+    const o = "http://x.vn";
+    for (const [a, b, pass] of [["/kho", "/login", false], ["/kho", "/vi/dang-nhap?next=/kho", false], ["/", "/auth/authorize", false], ["/kho", "/users/sign_in", false], ["/auth/kho", "/auth/login", false], ["/cua-dang-nhap/kho.html", "/cua-dang-nhap/dang-nhap.html", false], ["/kho", "/xac-thuc", true], ["/#/kho", "/#/login", false], ["/kho", "http://accounts.y.com/o", false]] as const) {
+      expect(signInInstead(o + a, b.startsWith("http") ? b : o + b, pass), `${a} → ${b}`).toBe(true);
+    }
+    for (const [a, b, pass] of [["/", "/vi/", true], ["/gia", "/vi/gia", true], ["/login", "/vi/login", true], ["/dang-nhap.html", "/xac-thuc", true], ["/kho", "/kho/", true], ["/kho", "/kho/moi", false], ["/bai", "/blog/author/ha", false], ["/bai", "/blogin", false], ["/auth/kho", "/auth/kho-moi", false], ["/login", "/login/buoc-2", true], ["/#gia", "/#lien-he", true], ["/kho", "http://y.com/kho-hang", false]] as const) {
+      expect(signInInstead(o + a, b.startsWith("http") ? b : o + b, pass), `${a} → ${b}`).toBe(false);
+    }
+  });
 });
 
 describe("sameAddress", () => {

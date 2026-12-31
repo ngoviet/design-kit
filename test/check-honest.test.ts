@@ -49,8 +49,8 @@ describe("a check that did not run says so in the table, the status line and --r
       for (const id of ["motion", "reveal", "viewport", "touch", "image-density", "hover-only"]) expect(cell(out, id), id).toBe("not measured");
       // Phép đo xong trước khi máy chủ tắt vẫn là "ok".
       expect(cell(out, "text-min")).toBe("ok");
-      // Dòng đầu tiên người đọc thấy: đạt, nhưng phép đo cứng nào chưa chạy.
-      expect(out).toMatch(/^status: "pass: 1 pages, 0 hard failures \(not measured: viewport, motion\)"$/m);
+      // Dòng đầu tiên người đọc thấy: chưa phải là đạt, và phép đo cứng nào chưa chạy.
+      expect(out).toMatch(/^status: "not fully measured: 1 pages, 0 hard failures where measured \(not measured: viewport, motion\)"$/m);
     } finally {
       server.close();
     }
@@ -63,7 +63,7 @@ describe("a check that did not run says so in the table, the status line and --r
     try {
       const { out } = await run(["check", ".design-kit/test/dem-chua-do/tot.html", url, ...BASE, "--no-cache", "--viewports", "390", "--touch", "0", "--no-hover", "--no-density"]);
       expect(cell(out, "motion")).toBe("not measured on 1 of 2 pages, ok where measured");
-      expect(out).toMatch(/^status: "pass: 2 pages, 0 hard failures \(not measured: viewport on 1, motion on 1\)"$/m);
+      expect(out).toMatch(/^status: "not fully measured: 2 pages, 0 hard failures where measured \(not measured: viewport on 1, motion on 1\)"$/m);
       // Nhiều trang: ghi chú phải nói trang nào.
       expect(out).toContain(`${url}: motion, reveal: not measured`);
     } finally {

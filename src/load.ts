@@ -174,6 +174,29 @@ export function sameAddress(a: string, b: string): boolean {
   return plain(a) === plain(b);
 }
 
+/**
+ * Trang mở ra có phải chỗ xin đăng nhập, thay cho địa chỉ được hỏi không. `password`: màn đang hiện một ô mật khẩu.
+ * Địa chỉ được hỏi vốn là trang đăng nhập, hay chỉ thêm mã ngôn ngữ (`/gia` sang `/vi/gia`), thì không phải.
+ */
+export function signInInstead(asked: string, got: string, password: boolean): boolean {
+  const SIGN_IN = /(?:^|[/_.#-])(?:log[-_]?in|log[-_]?on|sign[-_]?in|dang[-_]?nhap|sso|oauth2?|auth|authorize|authenticate)(?=$|[/_.?-])/i;
+  const HOST = /^(?:login|signin|accounts?|auth|sso|id)\./i;
+  try {
+    const [a, b] = [new URL(asked), new URL(got)];
+    // Ứng dụng đi bằng neo để đường dẫn sau dấu #: "#/dang-nhap".
+    const path = (u: URL): string => decodeURIComponent(u.pathname + (u.hash.startsWith("#/") ? u.hash : "")).replace(/(?:\/index)?(?:\.html?)?\/?$/i, "");
+    const [from, to] = [path(a), path(b)];
+    // Trang được hỏi thì xét đoạn cuối, trang tới thì xét phần khác: "/auth/kho" sang "/auth/login" vẫn là gặp cửa.
+    const [there, here] = [to.split("/"), from.split("/")];
+    const split = there.findIndex((s, i) => s !== here[i]);
+    if (SIGN_IN.test(here.at(-1)!) || HOST.test(a.host)) return false;
+    if (SIGN_IN.test(there.slice(split < 0 ? there.length : split).join("/")) || (a.host !== b.host && HOST.test(b.host))) return true;
+    return password && from !== "" && !to.endsWith(from);
+  } catch {
+    return false;
+  }
+}
+
 /** Địa chỉ viết gọn: bỏ tên máy chủ tĩnh của cổng. */
 export const shortUrl = (u: string): string => u.replace(/^https?:\/\/127\.0\.0\.1:\d+/, "");
 
