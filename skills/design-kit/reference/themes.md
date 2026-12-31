@@ -42,6 +42,18 @@ Dễ đọc: `rochu` (AAA) `muctau` · Màu Việt: `gomlam` `sonmai` `hoian` `d
 8. Change at once: a view transition makes the page deaf to clicks while it runs, and people click through several themes in a row.
 9. Gate every theme, not only the default: `design-kit check page.html --query "chu-de=neon,chu-de=sen,…"`; one test compares seeds, CSS and cards.
 
+## One brand color on a direction
+
+The direction gives structure; the hue must fit the domain. In an A/B test a bakery dashboard in the default teal lost to plain warm brown. Food
+and craft: accent 25–70, neutrals 50–70; health 145–185; finance, tools 240–260; kids 25–45 or 300–330; a brand hue wins.
+
+```bash
+design-kit doi-mau --huong dem --nhan 45 --trung-tinh 60 --ra ./dem.css   # every pair keeps its contrast; link this file instead of tokens/dem.css
+design-kit kiem-mau ./dem.css --huong dem                                 # after a hand edit
+```
+
+Status colors keep their hues.
+
 ## Solve your own palette
 
 Seeds per mode: `bg surface surface2 border text text2 accent ok warn bad info` (`edge`, `border2`, `tren`, `pattern` optional), all `#rrggbb`.
