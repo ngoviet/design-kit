@@ -42,6 +42,31 @@ describe("--query", () => {
   }, 60_000);
 });
 
+describe("errors", () => {
+  it("a missing script and a thrown error are listed in one order, whichever came first (31/12/2026)", async () => {
+    // Lỗi script ném ra sau khi tệp thiếu đã trả lời, hoặc ném ngay trong lúc tệp đó còn đang tải.
+    let late = false;
+    const server = createServer((q, s) => {
+      if (q.url === "/thieu.js") return void setTimeout(() => s.writeHead(404).end(), late ? 300 : 0);
+      const fail = 'throw new Error("cấu hình hỏng")';
+      s.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(`<!doctype html><html lang="vi"><head><meta name="viewport" content="width=device-width"><title>Hai lỗi</title><script>${late ? "" : `addEventListener("error", (e) => { if (e.target !== window) ${fail}; }, true)`}</script><script async src="/thieu.js"></script><script>${late ? fail : ""}</script></head><body><main><h1>Hai lỗi</h1></main></body></html>`);
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    try {
+      const { port } = server.address() as { port: number };
+      const rows = async (slow: boolean): Promise<string[]> => {
+        late = slow;
+        return (await run(["check", `http://127.0.0.1:${port}/`, ...FAST, "--no-cache", "--full"])).out.split("\n").filter((l) => l.includes("hard,errors,"));
+      };
+      const soon = await rows(false);
+      expect(soon.map((l) => /failed to load|uncaught/.exec(l)?.[0])).toEqual(["failed to load", "uncaught"]);
+      expect(await rows(true)).toEqual(soon);
+    } finally {
+      server.close();
+    }
+  }, 120_000);
+});
+
 describe("--jobs", () => {
   it("six pages at once, over two browsers, read the same as one after another (26/12/2026)", async () => {
     const pages = ["tot", "loi", "cat-chu", "trong", "co-gian", "buoc"].map((n) => `test/fixtures/${n}.html`);
