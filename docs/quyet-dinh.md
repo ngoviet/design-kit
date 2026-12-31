@@ -708,3 +708,14 @@ Chủ bảo làm tiếp ba phần mà 0.9.0 ghi là chưa làm.
 ### Kèm theo: thứ tự phát hiện của `check`
 
 CI trên `main` đỏ sau 0.9.0 vì các lỗi script của cùng một trang được liệt kê theo thứ tự chúng tới, không theo thứ tự cố định. Nay xếp lại trước khi in (`inOrder`), có test.
+
+## 31/12/2026: năm chỗ cổng cho đạt oan
+
+Nhìn lại 0.10.0 với con mắt người mới, dựng năm trang hỏng mà `check --strict` vẫn thoát 0. Chủ chọn vá năm chỗ này trước, chưa thêm phép đo nào khác.
+
+- **Chưa đo được thì không phải là đạt.** Thiếu engine Impeccable thì trước đây ghi "skipped" rồi cho qua. Nay chỉ cờ `--no-impeccable` mới là bỏ có chủ ý; còn lại là "not measured", `--strict` thoát 1.
+- **Trang chỉ dẫn tới màn đăng nhập thì trang được hỏi chưa được đo.** Điều này đổi quyết định cũ ("trang có chặn đăng nhập thì đo ở nơi nó tới"): người chạy lệnh đọc "pass" cạnh tên trang quản trị mà cổng chưa từng thấy trang đó. Các trang
+  tự chuyển khác vẫn đo ở nơi tới, và phán quyết ghi rõ nơi đó.
+- **Bấm mà trang không đổi là lỗi cứng, không phải ghi chú.** So trang lúc bấm với trang lúc đã yên. Trả lời ngoài trang thì không tính là im lặng: hộp thoại của trình duyệt, in, chép, phát tiếng, mở thẻ mới, chọn tệp, ô bắt buộc còn trống, mục đang chọn sẵn.
+- **Nhãn của ô đã giấu là lỗi cứng, còn các phát hiện `keyboard` khác vẫn mềm.** Chỗ này chắc chắn: ô `hidden` không nhận focus, nhãn cũng không. Có nút thay thế đứng gần thì vẫn mềm.
+- **Chữ in chồng lên chữ là lỗi cứng khi giữa hai dòng không có gì được sơn.** Hộp có nền đặt tuyệt đối lên trên chữ thì vẫn chưa báo: không phân biệt được với menu, thẻ nổi đang mở có chủ ý.

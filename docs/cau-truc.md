@@ -21,6 +21,7 @@
   - `sizes.ts` (khổ có chiều cao, hồ sơ `devices`, khổ quét tới 8K, phần dính, khoá hướng, `screen-scale`, `dialog-fit`), `onload.ts` (tự phát tiếng, tự xin quyền), `touch.ts`, `textresize.ts` (phóng chữ 200%, giãn chữ, đơn vị cỡ chữ), `langparts.ts` (NFC, ngôn ngữ từng phần): phép đo mềm thêm 24/11/2026, mỗi tệp một nhóm, hàm trong trang tự chứa.
   - `vkeyboard.ts`, `safearea.ts`, `fold.ts`, `hover.ts`, `tv.ts`, `oldengine.ts`, `density.ts`: `.claude/rules/phep-do-thiet-bi.md`.
   - `choices.ts` (26/12/2026): `label-gap`, `primary-count`, `consent-default`, lấy từ `skills/design-kit/reference/philosophies.md`.
+  - `answer.ts` (31/12/2026): cú bấm hay phím cuối của một trạng thái có làm trang đổi không. So trang lúc bấm với trang lúc đã yên; nút chết là `steps` cứng. `clash.ts` (31/12/2026): chữ in chồng lên chữ (`text-covered` cứng); chữ bị một hộp có nền che thì vẫn ở `probe.ts`, mềm.
   - `lost.ts` (chữ mất sau khi kéo dài, phóng to; chung cho `stress.ts`, `textresize.ts`; và `coveredHits`, đo chữ bị che theo từng quãng), `axe.ts` (nạp axe, thẻ luật; chung cho `check.ts`, `emulate.ts`, `check-mod.ts`).
   - Đợt hai 24/11/2026: `stress.ts`, `breakpoints.ts`, `pixelcontrast.ts`, `keyboard.ts`, `emulate.ts`, `csscheck.ts` (phép đo mềm), `report.ts` (mã phát hiện, so với lượt trước `.design-kit/runs/`, `--recheck`, ảnh đánh số). Thứ tự chạy ở khổ rộng nhất nằm trong `wideTail` của `check.ts`, có ý: phép nào đổi trang thì chạy sau.
   - `commands/inline.ts`: lệnh `inline`, gộp stylesheet liên kết tương đối vào trang, giữ link font.

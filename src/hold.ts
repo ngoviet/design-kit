@@ -26,6 +26,8 @@ export type View = string[];
 type Held = {
   /** Còn bao lâu nữa thì từng hẹn giờ đang chờ chạy. */
   __dkDue?: () => number[];
+  /** Có hẹn giờ nào đặt từ lúc `at` mà còn đang chờ không (answer.ts). */
+  __dkSince?: (at: number) => boolean;
   /** Bỏ hẹn giờ đang chờ, trả như trên. */
   __dkHold?: () => number[];
   __dkView?: () => View;
@@ -63,6 +65,7 @@ function rememberTimers(from: number): void {
         return again ? ms - (gone % ms) : ms - gone;
       })
       .filter((left) => left > 0);
+  w.__dkSince = (at) => [...waiting.values()].some((t) => t.at >= at && (t.every || performance.now() - t.at < t.ms));
   w.__dkHold = () => {
     const due = w.__dkDue!();
     for (const id of [...waiting.keys()]) clearTimeout(id);

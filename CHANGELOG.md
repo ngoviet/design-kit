@@ -5,6 +5,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
+Five things `check` used to pass and no longer does. A page that passed `--strict` on 0.10.0 can now exit 1; each line says what to do.
+
+### Changed
+
+- **A hard check that was not measured no longer counts as a pass.** When the Impeccable engine is missing or fails, the status reads `not fully measured` and `--strict` exits 1.
+  Run `design-kit setup`, or pass `--no-impeccable` to leave it out on purpose.
+- **A page that sends you to its sign-in page is not a pass for the page you asked for.** The verdict names the address that was measured, and `--strict` exits 1. Give steps that sign in and
+  end on `expect`, or check the sign-in page under its own address. Any other page that moves by itself is still measured where it lands, and its verdict says where (`pass (on /vi/)`).
+
+### Added
+
+- Steps action **`expect`**: `{ "expect": "#loi" }` or `{ "expect": ["#loi", "Nhập số điện thoại"] }`. It waits up to 5 s for the element (and the words) to show, then fails the state.
+
+### Fixed
+
+- **A click or key that changes nothing** passed, because the earlier view was measured a second time under the state's name. It is now a hard `steps` finding.
+- **Text printed over other text** passed when one of the two was positioned absolutely, or when neither had a background. So did a paragraph whose line-height is so small that its own lines collide. It is now a hard `text-covered` finding; `data-overlap-ok="<why>"` marks a
+  deliberate effect. Text under an opaque box that is positioned absolutely is still not reported.
+- **A label shown as a button for an input the keyboard cannot reach** (`<input type="file" hidden>`) was a soft `keyboard` finding, so `--strict` passed it. It is now hard.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

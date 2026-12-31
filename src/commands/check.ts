@@ -6,6 +6,8 @@ import { type FlagSpec, listFlag, parseCommandArgs } from "../args.js";
 import { AXE_TAGS, loadAxe } from "../axe.js";
 import { browserPool, chromiumForTools, type Engine, launchBrowser, lazyBrowser, serveRoot, startServer, urlFor } from "../browser.js";
 import { fail } from "../errors.js";
+import { answerWatch } from "../answer.js";
+import { clashHits } from "../clash.js";
 import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, ONLY, resultCell, settleGaps, statusGaps } from "../checks.js";
 import { primaryFinding, probeConsent, probeLabelGap, probePrimaries } from "../choices.js";
 import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../copy.js";
@@ -13,7 +15,7 @@ import { holdState, installHold, runTimers, type View, viewWatch } from "../hold
 import { ENGINE_BROWSER_VARS, acrossModal, engineBrowserEnv, findImpeccable, runImpeccable } from "../impeccable.js";
 import { ENTRANCE_MS, installSchemeWatch, installVitals, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
 import { revealPass, showScrolled } from "../reveal.js";
-import { addDep, BlankPageError, type DepBook, type DocWatch, EARLY_MOVE_MS, landed, type Moved, openUrl, PageMovedError, sameAddress, shortUrl, uncaught, waitedForMove, waitForMove, watchDeps, watchDocs, withPage } from "../load.js";
+import { addDep, BlankPageError, type DepBook, type DocWatch, EARLY_MOVE_MS, landed, type Moved, openUrl, PageMovedError, sameAddress, shortUrl, signInInstead, uncaught, waitedForMove, waitForMove, watchDeps, watchDocs, withPage } from "../load.js";
 import type { Runtime } from "../runtime.js";
 import { LATE_MS, leftPage, type NetWatch, QUIET_CAP_MS, settleAfterChange, watchNetwork } from "../settle.js";
 import { inputZoomFinding } from "../zoom.js";
@@ -61,13 +63,13 @@ flags[29]:
   --schemes <light,dark>: color schemes to render (default light,dark)
   --shots <dir>: screenshot folder (default .design-kit/shots); --no-shots to skip
   --no-shots: do not save screenshots
-  --no-impeccable: skip the Impeccable detector (faster)
+  --no-impeccable: skip the Impeccable detector (faster). Without this flag an engine that is missing or fails reads "not measured", and --strict exits 1
   --no-copy: skip the copy check and the data-assumed list
   --no-standalone: skip opening local files as a data: URL (a page only ever served over http)
   --no-density: skip the two extra loads at device pixel ratio 2 (390x844) and 1.25 (1536x864) that look for blurry images and overflow
   --no-hover: skip the extra load that looks for controls shown only while the pointer is over their container (hover-only), which phones, TVs and headsets never show
   --focus <n>: Tab stops to inspect (default 15)
-  --strict: exit 1 when any page has a hard failure
+  --strict: exit 1 when any page has a hard failure, when a hard check could not be measured on some page (a check you turn off with its own flag does not count), or when an address only led to a sign-in page
   --jobs <n>: pages checked at once (default 3, max 16); a browser of its own for every 4, so 12 suits a machine with 16 cores or more
   --waivers <file.json>: soft findings reviewed as fine, each with a reason (default .design-kit/waivers.json when it exists); listed under "waived", never hidden; --no-waivers ignores the file
   --no-waivers: show every finding, ignoring the waivers file
@@ -80,8 +82,8 @@ flags[29]:
   --fields <a,b>: columns of the findings table to print (gate, page, check, where, detail, id, renders)
   --help: this help
 gates[3]:
-  hard: a page that shows nothing (no text, image or graphic, also 5 s after the network went idle), an uncaught script error or a script/stylesheet that fails to load, a page a phone lays out wider than its screen and shrinks (no width=device-width viewport meta; measured once with a mobile-emulated render at the widest --viewports width ≤ 480), a page wider than its screen at any size measured, axe serious/critical (contrast, target size, labels…), text < 12px (text-min; a short superscript, subscript or footnote number in readable text is exempt), missing lang="vi", animation that moves, scales or rotates things and ignores reduced motion (fades and color changes are allowed), a step that cannot be done (selector not found), Impeccable slop rules and quality rules a user trips on (low-contrast, tiny-text, overflow, occlusion, script errors)
-  soft: a custom element that is never defined, axe moderate/minor and its best practices (axe-bp), body text < 16px (body-size) or line-height < 1.5 (body-lh), heading line-height < 1.2 in Vietnamese (heading-lh), lines > 80ch (measure), a scroll box hiding content (inner-scroll: a cut-off table), text painted over by another box (text-covered), a word or number broken in a narrow box (word-break), text cut off (text-clip: an ellipsis or line-clamp hiding words, overflow hidden/clip cutting letters or Vietnamese accents; reports the text still shown and the width), more than 12 fields on one screen (long-form), pause (motion or a looping video over 5 s with no way to stop it), reveal (text still invisible after scrolling to it with reduced motion), screen-scale (text that does not grow on a screen from 3840x2160), dialog-fit (a button or field of an open dialog that cannot be reached), glass (text on a backdrop-filter under 4.5:1 over pure white or black; data-glass-ok), safe-inset (text or a control under the notch or home indicator of a viewport-fit=cover page; data-safe-ok), hover-only (a control that only hovering reveals; data-hover-ok), fold (with --profile devices: a control across the crease of a half-folded foldable; data-fold-ok), input-zoom (a typing field with small text at phone width: iOS zooms the page in when it is tapped; rule in src/zoom.ts), guide (button that only says "Tiếp"/"Next", empty state with no next action, tour or welcome modal on load), label-gap (a label stacked above its field but as near to the field before it; data-label-ok), primary-count (more than two different filled buttons in the first screen or an open dialog; data-primary-ok), consent-default (consent, advertising or data sharing already on when the page opens; data-consent-ok when it shows an earlier choice), web font not loaded, focus ring missing or hidden, copy (generation 1: stock phrases, template openers, chatbot residue such as "Chắc chắn rồi!", placeholders like [Tên công ty] or {{name}} or lorem ipsum, markdown ## or ** shown as text; generation 2: a row of 3–4 short stats under the hero, a heading in fragments "X. Y.", a link that only says "Xem thêm"/"Learn more"; lists in data/copy-tells.json; data-copy-ok), sticky (bars that stay stuck take over 30% of the screen height, 40% under 480px high), orientation (the web app manifest or CSS locks portrait or landscape), autoplay (sound started before any tap or key: audio/video play() or autoplay without muted, Web Audio start(), speech), permission (microphone, camera, notification, push or location asked before any tap or key), touch (a target under 44x44 px on a touch screen, links inside a sentence exempt; 24 stays hard through axe), text-zoom (with the reader's font size at 200%: body text that does not grow, text newly cut off or painted over, page wider than the screen; data-zoom-ok marks deliberate px text), text-spacing (text newly cut off or painted over with WCAG 1.4.12 spacing), font-unit (font-size in viewport units with no rem, em or %), image-density (an image whose file is smaller than it is drawn at device pixel ratio 2 (390x844) or 1.25 (1536x864), Lighthouse's rule: 0.75 of the ratio, 1 for images up to 64x64; img and cover/contain backgrounds; data-density-ok), virtual-keyboard (pages with interactive-widget=resizes-content, at phone width with the on-screen keyboard open, ${KB_VISIBLE}px left, then ${KB_VISIBLE_SIDEWAYS}px held sideways: a focused typing field out of view or covered by a fixed or sticky bar; data-vkeyboard-ok), text-scale (a page whose text all follows the reader's font size but has no <meta name="text-scale" content="scale">, so Chrome and Edge on Android ignore the system text size; or a page with it that sets the root font size), stress (layout that breaks with text 50% longer, a 37-letter word or three more digits; data-stress-ok), contrast-px (text over images and gradients, or under a see-through link over the card, below 4.5:1, large 3:1, at its worst part; data-contrast-ok), keyboard (something to click that Tab never reaches; data-keyboard-ok), tab-trap (Tab circles in one corner; data-tab-trap-ok), skip-link (a navigation of 5+ links with no working skip link; data-skip-ok), dialog-focus (an open modal loses focus, lets Tab out, ignores Esc or does not give focus back; data-dialog-ok), contrast-more (a page that has prefers-contrast rules still under 7:1), forced-colors (a control or its selected state disappears in forced-colors mode; data-forced-ok), offline (a page with a service worker is blank without network), aria-state (a click changes the page but aria-expanded/pressed/selected/checked stays; data-aria-ok), css (100vh blocks, transition: all, Vietnamese hyphenation, color-scheme, safe-area, image size, theme-color, blocked paste; data-css-ok), nfc (letters typed as letter + combining mark), lang-part (Han characters outside lang zh/ja/ko, an English sentence inside lang="vi"; data-lang-ok marks deliberate ones), LCP > 2.5s (lcp), CLS > 0.1 (cls), standalone (opened as a file the page loses stylesheets or tokens, is over 400 KB (the pane opens at most 512 KiB), or draws Vietnamese letters from a second font), other Impeccable quality rules and advisories
+  hard: a page that shows nothing (no text, image or graphic, also 5 s after the network went idle), an uncaught script error or a script/stylesheet that fails to load, a page a phone lays out wider than its screen and shrinks (no width=device-width viewport meta; measured once with a mobile-emulated render at the widest --viewports width ≤ 480), a page wider than its screen at any size measured, axe serious/critical (contrast, target size, labels…), text < 12px (text-min; a short superscript, subscript or footnote number in readable text is exempt), missing lang="vi", animation that moves, scales or rotates things and ignores reduced motion (fades and color changes are allowed), a step that cannot be done (selector not found), a click or key after which the page looks the same as before (the state would be the earlier view measured twice), an {"expect":…} that never shows, a label shown as a button for an input the keyboard cannot reach (keyboard: input hidden or display: none; data-keyboard-ok), a line of text printed over another line with nothing painted between them (text-covered; data-overlap-ok), Impeccable slop rules and quality rules a user trips on (low-contrast, tiny-text, overflow, occlusion, script errors)
+  soft: a custom element that is never defined, axe moderate/minor and its best practices (axe-bp), body text < 16px (body-size) or line-height < 1.5 (body-lh), heading line-height < 1.2 in Vietnamese (heading-lh), lines > 80ch (measure), a scroll box hiding content (inner-scroll: a cut-off table), text painted over by another box (text-covered), a word or number broken in a narrow box (word-break), text cut off (text-clip: an ellipsis or line-clamp hiding words, overflow hidden/clip cutting letters or Vietnamese accents; reports the text still shown and the width), more than 12 fields on one screen (long-form), pause (motion or a looping video over 5 s with no way to stop it), reveal (text still invisible after scrolling to it with reduced motion), screen-scale (text that does not grow on a screen from 3840x2160), dialog-fit (a button or field of an open dialog that cannot be reached), glass (text on a backdrop-filter under 4.5:1 over pure white or black; data-glass-ok), safe-inset (text or a control under the notch or home indicator of a viewport-fit=cover page; data-safe-ok), hover-only (a control that only hovering reveals; data-hover-ok), fold (with --profile devices: a control across the crease of a half-folded foldable; data-fold-ok), input-zoom (a typing field with small text at phone width: iOS zooms the page in when it is tapped; rule in src/zoom.ts), guide (button that only says "Tiếp"/"Next", empty state with no next action, tour or welcome modal on load), label-gap (a label stacked above its field but as near to the field before it; data-label-ok), primary-count (more than two different filled buttons in the first screen or an open dialog; data-primary-ok), consent-default (consent, advertising or data sharing already on when the page opens; data-consent-ok when it shows an earlier choice), web font not loaded, focus ring missing or hidden, copy (generation 1: stock phrases, template openers, chatbot residue such as "Chắc chắn rồi!", placeholders like [Tên công ty] or {{name}} or lorem ipsum, markdown ## or ** shown as text; generation 2: a row of 3–4 short stats under the hero, a heading in fragments "X. Y.", a link that only says "Xem thêm"/"Learn more"; lists in data/copy-tells.json; data-copy-ok), sticky (bars that stay stuck take over 30% of the screen height, 40% under 480px high), orientation (the web app manifest or CSS locks portrait or landscape), autoplay (sound started before any tap or key: audio/video play() or autoplay without muted, Web Audio start(), speech), permission (microphone, camera, notification, push or location asked before any tap or key), touch (a target under 44x44 px on a touch screen, links inside a sentence exempt; 24 stays hard through axe), text-zoom (with the reader's font size at 200%: body text that does not grow, text newly cut off or painted over, page wider than the screen; data-zoom-ok marks deliberate px text), text-spacing (text newly cut off or painted over with WCAG 1.4.12 spacing), font-unit (font-size in viewport units with no rem, em or %), image-density (an image whose file is smaller than it is drawn at device pixel ratio 2 (390x844) or 1.25 (1536x864), Lighthouse's rule: 0.75 of the ratio, 1 for images up to 64x64; img and cover/contain backgrounds; data-density-ok), virtual-keyboard (pages with interactive-widget=resizes-content, at phone width with the on-screen keyboard open, ${KB_VISIBLE}px left, then ${KB_VISIBLE_SIDEWAYS}px held sideways: a focused typing field out of view or covered by a fixed or sticky bar; data-vkeyboard-ok), text-scale (a page whose text all follows the reader's font size but has no <meta name="text-scale" content="scale">, so Chrome and Edge on Android ignore the system text size; or a page with it that sets the root font size), stress (layout that breaks with text 50% longer, a 37-letter word or three more digits; data-stress-ok), contrast-px (text over images and gradients, or under a see-through link over the card, below 4.5:1, large 3:1, at its worst part; data-contrast-ok), keyboard (anything else to click that Tab never reaches; data-keyboard-ok), tab-trap (Tab circles in one corner; data-tab-trap-ok), skip-link (a navigation of 5+ links with no working skip link; data-skip-ok), dialog-focus (an open modal loses focus, lets Tab out, ignores Esc or does not give focus back; data-dialog-ok), contrast-more (a page that has prefers-contrast rules still under 7:1), forced-colors (a control or its selected state disappears in forced-colors mode; data-forced-ok), offline (a page with a service worker is blank without network), aria-state (a click changes the page but aria-expanded/pressed/selected/checked stays; data-aria-ok), css (100vh blocks, transition: all, Vietnamese hyphenation, color-scheme, safe-area, image size, theme-color, blocked paste; data-css-ok), nfc (letters typed as letter + combining mark), lang-part (Han characters outside lang zh/ja/ko, an English sentence inside lang="vi"; data-lang-ok marks deliberate ones), LCP > 2.5s (lcp), CLS > 0.1 (cls), standalone (opened as a file the page loses stylesheets or tokens, is over 400 KB (the pane opens at most 512 KiB), or draws Vietnamese letters from a second font), other Impeccable quality rules and advisories
   human: hierarchy and taste, and the task map (every hesitation point has a guide pattern): open the screenshots
 steps:
   ${STEPS_FORMAT}
@@ -91,8 +93,8 @@ notes[6]:
   data-assumed="<why>" on an element marks a fact the agent filled in (opening hours, price, a number): listed under "assumed", not a finding, until the owner confirms it and the attribute is removed
   Local files are served over http://127.0.0.1 from the nearest folder with .git or package.json, so ../ links resolve; a build whose files are linked from / (/assets/app.js) is served from its own folder, and outside a repo the root is as high as the page's own ../ links need
   standalone: the Claude app's browser pane opens file:///page.html as data:text/html,… so relative <link>s never load; fix with \`design-kit inline <page>\`
-  Exit 0 whenever at least one page loaded: read \`status\`. Exit 1 when no page loads, or with --strict when a page has a hard failure; exit 2 for a wrong command
-  A page that goes to another address by itself (a login guard, a splash screen) is measured where it lands and a note says so; one that never stays put fails alone
+  Exit 0 whenever at least one page loaded: read \`status\`. Exit 1 when no page loads, or with --strict when a page has a hard failure or a hard check was not measured; exit 2 for a wrong command
+  A page that goes to another address by itself (a splash screen, a language prefix) is measured where it lands, and its verdict names that address. When it lands on a sign-in page the page you asked for reads "not measured" and --strict exits 1: give steps that sign in, or check the sign-in page under its own address. A page that never stays put fails alone
   Browser: DK_BROWSER, else Edge, else Chrome (channel), else Playwright's Chromium. Impeccable: IMPECCABLE_BIN, else the pinned engine (~/.impeccable, ~/.design-kit), else the skill's bundled engine; the engine opens its own Chromium (IMPECCABLE_BROWSER; else, when the gate runs on DK_BROWSER or Playwright's Chromium, the gate hands it that browser, the full Chromium; else Chrome, Edge or Brave where installed), and a page where it fails at every size reads "not measured"
 examples[4]:
   design-kit check index.html
@@ -157,6 +159,8 @@ interface PageReport {
   moved?: Moved;
   /** Số dòng chữ vắt qua nếp máy gập (ghi chú gộp cho cả lượt). */
   foldLines?: number;
+  /** Trang khác địa chỉ được hỏi: số đo là của trang này. `signIn`: nó xin đăng nhập, nên trang được hỏi chưa ai đo. */
+  landed?: { to: string; signIn: boolean };
   /** Engine Impeccable hỏng ở mọi khổ: lời lỗi ở khổ đầu (ghi chú gộp cho cả lượt). */
   engineError?: string;
 }
@@ -183,13 +187,14 @@ function mergeReport(r: PageReport, d: PageReport): void {
   r.shots += d.shots;
   r.assumed.push(...d.assumed);
   if (d.noCache) r.noCache = true;
+  if (d.landed) r.landed ??= d.landed;
   r.gaps.push(...d.gaps);
   for (const c of d.done) r.done.add(c);
   for (const at of d.seen) r.seen.add(at);
 }
 
-/** Có thao tác hết giờ: trang chậm, bộ chọn sai, hay máy đang bận. */
-const timedOut = (f: { gate: Gate; check: string; detail: string }): boolean => f.gate === "hard" && f.check === "steps" && /timeout|exceeded/i.test(f.detail);
+/** Có thao tác hết giờ, hay chưa thấy trang trả lời: trang chậm, bộ chọn sai, nút hỏng, hay máy đang bận. */
+const timedOut = (f: { gate: Gate; check: string; detail: string }): boolean => f.gate === "hard" && f.check === "steps" && /timeout|exceeded|failed: not seen after|^the page looks the same after/i.test(f.detail);
 const stepsTimedOut = (r: PageReport): boolean => [...r.findings.values()].some(timedOut);
 /** Đo lại nhiều nhất chừng này trạng thái hết giờ, và chừng này trang im. */
 const LATE_MAX = 8;
@@ -290,6 +295,7 @@ interface CachedReport {
   shots: number;
   assumed: AssumedHit[];
   foldLines?: number;
+  landed?: PageReport["landed"];
 }
 const saveReport = (r: PageReport): CachedReport => ({
   findings: [...r.findings.values()].map((f) => ({ ...f, renders: [...f.renders] })),
@@ -297,6 +303,7 @@ const saveReport = (r: PageReport): CachedReport => ({
   shots: r.shots,
   assumed: r.assumed,
   ...(r.foldLines ? { foldLines: r.foldLines } : {}),
+  ...(r.landed ? { landed: r.landed } : {}),
 });
 function restoreReport(r: PageReport, c: CachedReport): void {
   for (const f of c.findings) r.findings.set(`${f.check}|${f.where}|${f.detail}`, { ...f, renders: new Set(f.renders) });
@@ -304,6 +311,7 @@ function restoreReport(r: PageReport, c: CachedReport): void {
   r.shots = c.shots;
   r.assumed.push(...c.assumed);
   if (c.foldLines) r.foldLines = c.foldLines;
+  if (c.landed) r.landed = c.landed;
   // Kết quả còn chỗ chưa đo không vào bộ đệm, nên mục đệm nào cũng là một trang đã đo.
   r.seen.add("cache");
 }
@@ -593,10 +601,16 @@ function gap(r: PageReport, list: Array<[CheckId, string]>, why: string, say?: s
   if (!r.notes.includes(note)) r.notes.push(note);
 }
 
-/** Thao tác của một trạng thái: được phép mở trang khác; xong thì trang lại phải đứng yên. `still`: bỏ các hẹn giờ dài của trang (hold.ts). */
-async function act(x: { page: Page; net: NetWatch; docs: DocWatch; held?: View }, actions: StepAction[], watch?: ActionWatch[], still = true): Promise<string | undefined> {
+const MANY_LINES = "too many lines of text cross each other to look at every one";
+
+/**
+ * Thao tác của một trạng thái: được phép mở trang khác; xong thì trang lại phải đứng yên. `still`: bỏ các hẹn giờ dài của trang (hold.ts).
+ * `verdict`: cú bấm cuối có làm trang đổi gì không (answer.ts); chỉ hỏi ở lượt chính, các lượt phụ chạy lại đúng thao tác đã qua lượt đó.
+ */
+async function act(x: { page: Page; net: NetWatch; docs: DocWatch; held?: View }, actions: StepAction[], watch?: ActionWatch[], still = true, verdict?: ReturnType<typeof answerWatch>["verdict"]): Promise<string | undefined> {
   x.docs.hold();
-  const err = await runActions(x.page, actions, x.net, watch);
+  // `verdict` hỏi trước khi bỏ hẹn giờ của trang: trang chỉ trả lời sau một hẹn giờ dài thì không phải là không trả lời.
+  const err = (await runActions(x.page, actions, x.net, watch)) ?? (await verdict?.(x.page, x.net));
   if (still) x.held = await holdState(x.page, x.net);
   x.docs.guard();
   return err;
@@ -756,8 +770,15 @@ async function openPage(browser: Browser, url: string, label: string, vw: number
     // Font xong, không còn yêu cầu mạng dở, hai khung hình: thay cho networkidle (im đủ 500 ms) + 300 ms cố định,
     // vốn chiếm 0,8 s trong mỗi 1,05 s của một lượt render (đo 14/11/2026). Xem src/settle.ts.
     const { capped, late } = await landed(page, net, docs, url);
-    if (!sameAddress(docs.at(), url) && !r.notes.some((n) => n.startsWith("the page went to"))) {
+    const other = !sameAddress(docs.at(), url);
+    if (other && !r.notes.some((n) => n.startsWith("the page went to"))) {
       r.notes.push(`the page went to ${shortUrl(docs.at())} by itself: that page was measured under this name`);
+    }
+    if (!side && !r.landed) {
+      // Ứng dụng một trang chuyển người chưa đăng nhập bằng history.replaceState: không có tài liệu mới, chỉ địa chỉ đổi.
+      const at = page.url();
+      const signIn = signInInstead(url, at, await page.locator("input[type=password]:visible").count().then((n) => n > 0, () => false));
+      if (other || signIn) r.landed = { to: shortUrl(signIn ? at : docs.at()), signIn };
     }
     if (capped && !r.notes.some((n) => n.startsWith("network still busy"))) {
       r.notes.push(`network still busy ${QUIET_CAP_MS / 1000} s after load (a stream or long polling?): measured anyway`);
@@ -833,6 +854,7 @@ async function measureRender(
   hits(r, "soft", "text-clip", p.textClip, "text cut off", render);
   hits(r, "soft", "word-break", p.wordBreak, "", render, 4);
   hits(r, "soft", "text-covered", await coveredHits(page), "text", render);
+  hits(r, "hard", "text-covered", await clashHits(page, () => gap(r, [["text-covered", render]], MANY_LINES)), "", render);
   // Chỉ ở trạng thái đầu: menu vừa mở trong đầu trang dính cao hơn 30% màn là chuyện thường, người dùng đóng lại được
   // (dau-trang #menu bị báo nhầm, 24/11/2026).
   if (!at.actions) {
@@ -902,7 +924,9 @@ async function measureRender(
       addSoft(r, await pixelContrastPass(page, left), render);
     });
     if (!at.actions) await optional(r, "contrast-more", render, async () => addSoft(r, await contrastMorePass(page, opts.axeSource), render));
-    if (at.first) await optional(r, "keyboard", render, async () => addSoft(r, await keyboardPass(page), render));
+    if (at.first) await optional(r, "keyboard", render, async () => {
+      for (const f of await keyboardPass(page)) add(r, f.sure ? "hard" : "soft", f.check, f.where, f.detail, render);
+    });
   }
   // WCAG 2.2.2: chuyển động tự chạy quá 5 giây không có nút dừng. Một lần, ở trạng thái đầu (N4, 19/11/2026).
   if (at.first && at.widest && !at.actions) hits(r, "soft", "pause", await page.evaluate(probePause), "", render, 4);
@@ -1160,7 +1184,8 @@ async function checkFresh(browser: Browser, url: string, label: string, widths: 
         if (actions) {
           // Không tới được trạng thái ⇒ chưa đo được ⇒ cứng: sửa trang (nút bị giấu ở khổ hẹp?) hoặc sửa tệp steps.
           const aria = ariaStateWatch();
-          const err = await act(L, actions, [aria.watch, focusLogWatch]);
+          const answer = answerWatch(actions);
+          const err = await act(L, actions, [aria.watch, focusLogWatch, answer.watch], true, answer.verdict);
           addSoft(r, aria.findings, `${scheme}/${vw}`);
           if (err) {
             add(r, "hard", "steps", opts.state!.name, err, `${scheme}/${vw}`);
@@ -1239,6 +1264,7 @@ async function sweepPass(L: Loaded, widths: number[], opts: PageOpts, r: PageRep
       if (part === "overflow") continue;
     }
     hits(r, "soft", "text-covered", await coveredHits(page), "text", at);
+    hits(r, "hard", "text-covered", await clashHits(page, () => gap(r, [["text-covered", at]], MANY_LINES)), "", at);
     const stuck = stickyFinding(await page.evaluate(probeSticky), w, h);
     if (stuck) add(r, "soft", "sticky", `${w}x${h}`, stuck, at);
     if (w >= WIDE_FROM) hits(r, "soft", "measure", (await page.evaluate(probePage)).measure, "line length", at, 3);
@@ -1364,7 +1390,8 @@ async function checkStateInPlace(browser: Browser, url: string, label: string, w
     const L = await openPage(browser, url, label, vw, vhOf(opts, vw), first, r);
     try {
       const aria = ariaStateWatch();
-      const err = await act(L, actions, [aria.watch, focusLogWatch]);
+      const answer = answerWatch(actions);
+      const err = await act(L, actions, [aria.watch, focusLogWatch, answer.watch], true, answer.verdict);
       addSoft(r, aria.findings, `${first}/${vw}`);
       if (err) {
         // Như cách cũ: mỗi lượt render của khổ này là một lần không tới được trạng thái.
@@ -1509,6 +1536,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const require = createRequire(import.meta.url);
   const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
   const impBin = p.bool("no-impeccable") ? undefined : findImpeccable(rt.env);
+  const noEngine = !impBin && !p.bool("no-impeccable");
   const copy = p.bool("no-copy") ? undefined : loadCopyRules();
   const engine = (p.str("engine") ?? "chromium") as Engine;
   if (engine !== "chromium" && engine !== "webkit") fail("--engine: chromium or webkit", "VALIDATION_ERROR");
@@ -1682,7 +1710,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
         break;
       }
       if (r.off) return;
-      if (!lost && !r.seen.size) lost = [...r.findings.values()].some((f) => f.check === "steps") ? "its steps could not be done at any size" : "the page shows nothing";
+      if (!lost && !r.seen.size) lost = [...r.findings.values()].some((f) => f.check === "steps") ? "its steps did not reach this state at any size" : "the page shows nothing";
       // Các lượt nạp phụ, mỗi lượt một ngữ cảnh riêng: nợ những phép đo nào ở lần vẽ nào, và cách chạy.
       const extra = (checks: CheckId[], at: string | string[], fn: () => Promise<void>): Extra => ({ owed: checks.flatMap((c) => [at].flat().map((a): [CheckId, string] => [c, a])), run: () => optional(r, checks, at, fn) });
       const extras: Extra[] = touch.map((t) => ({ owed: touchOwed(t), run: () => touchPass(browser, url, t, state?.do, r) }));
@@ -1757,7 +1785,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
           add(r, impGate(f), "impeccable", f.antipattern, (f.snippet ?? f.name ?? "").slice(0, 200), `light/${vp.split("x")[0]}`);
         }
       }
-      if (!impBin && !p.bool("no-impeccable")) r.notes.push("impeccable: engine not found, run `design-kit setup` (downloads the pinned engine) or set IMPECCABLE_BIN");
+      if (noEngine) r.notes.push("impeccable: engine not found, run `design-kit setup` (downloads the pinned engine) or set IMPECCABLE_BIN; --no-impeccable leaves it out on purpose");
       r.gaps = settleGaps(r.gaps, r.done);
       if (shotsDir) r.notes.push(`screenshots: ${relative(rt.cwd, shotsDir).replace(/\\/g, "/")} (${r.shots})`);
       // Không đệm khi kết quả có thể là tạm: Impeccable hỏng, mạng bận, phép đo phụ không chạy được, hay có lỗi cứng
@@ -1889,7 +1917,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     for (const r of reports) for (const f of r.findings.values()) if (f.gate === "hard" && !["render", "errors", "steps"].includes(f.check)) f.gate = "soft";
   }
   const isSkipped = (id: string): boolean =>
-    (id === "impeccable" && !impBin) || (id === "standalone" && !jobs.some((j) => j.standalone)) || (id === "copy" && !copy) || (id === "viewport" && !phone) ||
+    (id === "impeccable" && p.bool("no-impeccable")) || (id === "standalone" && !jobs.some((j) => j.standalone)) || (id === "copy" && !copy) || (id === "viewport" && !phone) ||
     (id === "input-zoom" && !viewports.some((w) => w <= PHONE_MAX)) || (id === "virtual-keyboard" && ![...focusWidths(viewports)].some((w) => w <= PHONE_MAX)) || (id === "touch" && !(touchMin && (phone || tablet))) || ((id === "text-zoom" || id === "text-scale") && engine === "webkit") ||
     (id === "screen-scale" && ![...given, ...sweep].some((v) => screenFactor(v.w, v.h) >= SCALE_FROM)) ||
     (id === "image-density" && p.bool("no-density")) ||
@@ -1897,6 +1925,9 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     (id === "hover-only" && (!wantHover || !jobs.some((j) => !j.state))) ||
     (id === "safe-inset" && (!phone || engine !== "chromium")) ||
     (id === "fold" && (!wantFold || !jobs.some((j) => !j.state)));
+  // Không thấy engine mà cũng không ai tắt nó bằng cờ: chưa đo, không phải cố ý bỏ qua. Ghi nợ ở đây chứ không ở lúc đo, vì trang còn chỗ chưa đo thì
+  // không vào bộ đệm, mà máy chưa có engine vẫn cần bộ đệm.
+  if (noEngine) for (const j of jobs) if (!j.state && !j.r.off) j.r.gaps.push({ check: "impeccable" });
   const idOf = (r: PageReport, f: Finding): string => findingId({ page: r.target, check: f.check, where: f.where, detail: f.detail });
   // Trước khi gỡ miễn trừ: thêm hay bớt một dòng miễn trừ không phải là "đã sửa".
   const nowRun: Run = {
@@ -1948,13 +1979,23 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
     return { check: id, gate, result, gaps };
   });
   const impRow = rows.find((x) => x.check === "impeccable")!;
+  // Phép đo cứng chưa cho kết quả thì chưa ai biết trang có đạt không: dòng đầu, cột verdict và mã thoát của --strict nói cùng một điều (tới
+  // 31/12/2026 engine hỏng ở mọi trang mà vẫn "pass", thoát 0). Chỉ thiếu vài khổ thì vẫn là đã đo, bảng nói thiếu ở đâu.
+  const open = statusGaps(rows);
+  const hardIds = new Set<string>(CHECKS.filter(([, gate]) => gate === "hard").map(([id]) => id));
+  // Hỏi một trang mà chỉ gặp cửa đăng nhập: số đo là của cửa đăng nhập. Trang đó có tệp steps (tự đăng nhập rồi đi tiếp) thì các trạng thái mới là thứ cần đo.
+  const stepped = new Set(jobs.filter((j) => j.state && !j.r.off).map((j) => j.url));
+  const firsts = new Set(jobs.filter((j) => !j.state && !j.r.off).map((j) => j.r));
+  const shut = new Set(jobs.filter((j) => firsts.has(j.r) && j.r.landed?.signIn && !stepped.has(j.url)).map((j) => j.r));
+  const elsewhere = [...firsts].filter((r) => r.landed && !shut.has(r)).length;
+  const pageOpen = (r: PageReport): boolean => r.gaps.some((g) => hardIds.has(g.check) && !isSkipped(g.check) && (g.render === undefined || g.where !== undefined));
   const out: Record<string, unknown> = {
-    status: `${hardPages ? `fail: ${hardPages} of ${measured} pages have hard failures${ofStates}` : `pass: ${measured} pages${ofStates}, 0 hard failures`}${statusGaps(rows)}${off ? `; ${off} state${off > 1 ? "s" : ""} not rendered at these sizes` : ""}`,
-    renders: `${schemes.join("+")} × ${given.map((v) => (v.h === heightFor(v.w) ? String(v.w) : `${v.w}x${v.h}`)).join("/")} px${sweep.length ? ` + ${sweep.length} swept sizes` : ""} via ${via}${impBin ? (impRow.result === "not measured" ? ", impeccable not measured" : ", impeccable on") : ""}`,
+    status: `${hardPages ? `fail: ${hardPages} of ${measured} pages have hard failures${ofStates}` : `${open || shut.size ? "not fully measured" : "pass"}: ${measured} pages${ofStates}, 0 hard failures${open || shut.size ? " where measured" : ""}`}${open}${shut.size ? `; ${shut.size} not measured, only the sign-in page in front of ${shut.size > 1 ? "them" : "it"}` : ""}${elsewhere ? `; ${elsewhere} measured at another address, see pages` : ""}${off ? `; ${off} state${off > 1 ? "s" : ""} not rendered at these sizes` : ""}`,
+    renders: `${schemes.join("+")} × ${given.map((v) => (v.h === heightFor(v.w) ? String(v.w) : `${v.w}x${v.h}`)).join("/")} px${sweep.length ? ` + ${sweep.length} swept sizes` : ""} via ${via}${p.bool("no-impeccable") ? "" : impRow.result === "not measured" ? ", impeccable not measured" : ", impeccable on"}`,
   };
   out["pages"] = reports.map((r) => ({
     page: r.target,
-    verdict: r.off ? "not measured" : count(r, "hard") ? "fail" : "pass",
+    verdict: (r.off ? "not measured" : count(r, "hard") ? "fail" : shut.has(r) ? "not measured" : pageOpen(r) ? "not fully measured" : "pass") + (r.landed && firsts.has(r) ? ` (on ${r.landed.to})` : ""),
     hard: count(r, "hard"),
     soft: count(r, "soft"),
   }));
@@ -2051,6 +2092,11 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   if (all.length && !plan) help.push("After a fix: design-kit check <same pages> --recheck <id,id> measures only those findings again");
   if (all.length > shown.length) help.push(`${all.length - shown.length} more findings: add --full`);
   if (all.some((f) => f.gate === "hard")) help.push("Fix hard failures, then rerun the same command; soft ones need a fix or a written reason");
+  if (shut.size) {
+    const [one] = shut;
+    help.push(`${one!.target} sends people who are not signed in to ${one!.landed!.to}, so what was measured is the sign-in page: give steps that sign in and end on {"expect":…} (<page>.steps.json or --steps), or check that page under its own address`);
+  }
+  if (open) help.push(`Not a pass yet:${open} is unknown, not ok, and --strict exits 1 for it. The notes say why; fix that and run the same command again`);
   if (all.some((f) => f.check === "render" && f.gate === "hard" && /nothing visible|shows nothing/.test(f.detail))) {
     help.push("Blank page: read the `errors` rows, or open the page in a browser console. A component that needs a host app (Home Assistant card, widget) needs a test page that provides it: the host's custom elements, data and lang");
   }
@@ -2062,7 +2108,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   help.push("Guide like a game: your report names the task map (main tasks, where a first-time user hesitates) and the pattern covering each point: steps (trinh-tu), first-run checklist and just-in-time tips (bat-dau), empty state that teaches (trang-thai), Undo (thong-bao). Skill design-kit, section 2b");
   if (!stateJobs) help.push("Measure the states users reach by clicking (form errors, step 2, open dialog, first-run tips): add <page>.steps.json or pass ?state URLs with --query");
   out["help"] = help;
-  if (p.bool("strict") && hardPages) {
+  if (p.bool("strict") && (hardPages || open || shut.size)) {
     process.exitCode = 1;
   }
   return out;

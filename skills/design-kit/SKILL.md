@@ -126,15 +126,15 @@ next action, and a tour or "Chào mừng" modal on load.
 
 ```json
 [
-  { "name": "loi", "do": [{ "click": "button[type=submit]" }] },
+  { "name": "loi", "do": [{ "click": "button[type=submit]" }, { "expect": "[role=alert]" }] },
   { "name": "buoc-3", "do": [{ "fill": ["#ten", "Hà"] }, { "click": "#tiep" }, { "click": "#tiep" }] },
   { "name": "menu", "viewports": [320, 390], "do": [{ "click": ".menu-btn" }] }
 ]
 ```
 
-Actions: `click`, `fill [sel,text]`, `check`, `select [sel,value]`, `press key|[sel,key]`, `hover`, `wait ms`. Each
-state starts from a fresh load and gets every check and its own verdict line (`page.html #loi`). A step that cannot be
-done is **hard**: fix the page, or limit the state with `viewports`.
+Actions: `click`, `fill [sel,text]`, `check`, `select [sel,value]`, `press key|[sel,key]`, `hover`, `wait ms`, `expect sel|[sel,text]`. Each
+state starts from a fresh load and gets every check and its own verdict line (`page.html #loi`). End each on `expect`: what
+must show. A step that cannot be done, or a click that changes nothing, is **hard**: fix the page, or limit with `viewports`.
 
 ## 2c. Words on the page: real details, and mark what you made up
 
@@ -162,6 +162,8 @@ design-kit check <file.html|folder|http://localhost:port> --strict
 - Renders 320/390/1280 px × light/dark through a local http server, then every state in `<page>.steps.json`. The run's
   `checks` table names every check and its gate; `design-kit check --help` says what each one means and which `data-…-ok`
   attribute marks a deliberate exception.
+- `--strict` also exits 1 when a hard check was not measured (no Impeccable engine: `design-kit setup`), or when the address only led to a
+  sign-in page (steps that sign in and end on `expect`).
 - Every finding has an id: after a fix run the same command with `--recheck <id,id>`; `since_last` lists fixed and new,
   `marked-*.png` numbers them on the page.
 - `--profile devices` before you say it works everywhere: 320×568 and 480×320 to 1920×1080, swept to 8K (7680×4320).

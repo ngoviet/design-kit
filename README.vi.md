@@ -40,7 +40,8 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   trắng (cổng đợi tối đa 5 giây cho nội dung đến muộn), lỗi script chưa bắt hoặc script/stylesheet không tải được,
   trang mà điện thoại dàn rộng hơn màn hình (thiếu thẻ meta viewport), tràn ngang ở bất kỳ khổ nào, axe-core mức
   serious/critical, chữ dưới 12 px, chữ tiếng Việt mà thiếu
-  `lang="vi"`, hiệu ứng bỏ qua `prefers-reduced-motion`, bước thao tác không làm được, các luật slop và chất lượng của
+  `lang="vi"`, hiệu ứng bỏ qua `prefers-reduced-motion`, bước thao tác không làm được hay làm xong mà trang không đổi, chữ in
+  chồng lên chữ, nhãn tải tệp hay ô đánh dấu mà bàn phím không tới được, các luật slop và chất lượng của
   Impeccable. Lỗi *mềm* phải sửa hoặc ghi lý do: cỡ và chiều cao dòng chữ thân bài, tiêu đề tiếng Việt có chiều cao dòng dưới 1,2, độ dài dòng, font web đã nạp,
   vòng focus thiếu, bị che hoặc mất trong chế độ màu ép buộc, khung cuộn giấu nội dung, chữ bị cắt (dấu ba chấm hay
   line-clamp giấu chữ, overflow cắt ngang chữ hoặc cắt mất dấu tiếng Việt), chữ bị hộp bên cạnh vẽ đè, ô gõ chữ dưới
@@ -87,7 +88,7 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   lấy ra mỗi cảnh một ảnh để `check-art` đo chữ trong đó. Âm lượng và lời nói thì chưa đo.
 - **Đo cả trạng thái sau một cú bấm.** Tệp `<trang>.steps.json` đặt cạnh trang liệt kê các trạng thái như lỗi form,
   bước 3 của trình hướng dẫn hay menu đang mở. Mỗi trạng thái là một lần nạp trang mới cộng các thao tác, rồi được đo
-  đủ mọi tiêu chí. Thông báo tự ẩn, lời xin xác nhận tự hết hạn thì được giữ yên trong lúc đo.
+  đủ mọi tiêu chí. Bấm mà trang không đổi gì là lỗi: trạng thái đó chỉ là màn đầu đo hai lần. Thông báo tự ẩn, lời xin xác nhận tự hết hạn thì được giữ yên trong lúc đo.
 - **Dẫn đường như phần hướng dẫn trong game.** CLI nhắc agent viết bản đồ tác vụ trước, rồi phủ mọi chỗ người dùng
   lần đầu dễ lúng túng: trình tự từng bước có tên bước kế, danh sách "Bắt đầu", mẹo đúng lúc, màn trống chỉ việc làm
   tiếp, Hoàn tác thay cho "Bạn có chắc không?". Phép đo `guide` báo nút chỉ ghi "Tiếp", màn trống không có lối đi
@@ -148,7 +149,7 @@ Yêu cầu:
 Từ bản phát hành mới nhất (không cần clone):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.10.0/design-kit-0.10.0.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.11.0/design-kit-0.11.0.tgz
 design-kit setup
 ```
 
@@ -381,13 +382,13 @@ Cờ của `check`:
 | `--engine <chromium\|webkit>` | Engine trình duyệt (mặc định chromium). `webkit` là WebKit của Playwright, gần Safari hơn nhưng không phải Safari iOS; cài một lần bằng `npx playwright install webkit`. Ở đó chỉ `render`, `errors` và `steps` còn cứng |
 | `--schemes <light,dark>` | Chế độ màu cần render (mặc định cả hai) |
 | `--shots <thư mục>` / `--no-shots` | Thư mục ảnh chụp (mặc định `.design-kit/shots`) / không chụp |
-| `--no-impeccable` | Bỏ qua Impeccable (nhanh hơn) |
+| `--no-impeccable` | Bỏ qua Impeccable (nhanh hơn). Không có cờ này mà thiếu engine thì kết quả ghi "not measured" và `--strict` thoát 1 |
 | `--no-copy` | Bỏ phép đo `copy` và danh sách `data-assumed` |
 | `--no-standalone` | Không mở tệp cục bộ dưới dạng URL `data:` (cho trang chỉ phục vụ qua http) |
 | `--no-density` | Bỏ hai lần nạp thêm ở mật độ điểm 2 (390x844) và 1,25 (1536x864) dùng để tìm ảnh mờ |
 | `--no-hover` | Bỏ lần nạp thêm để tìm điều khiển chỉ hiện khi rê chuột (`hover-only`) |
 | `--focus <n>` | Số điểm dừng Tab cần xem (mặc định 15) |
-| `--strict` | Thoát 1 khi có trang bị lỗi cứng |
+| `--strict` | Thoát 1 khi có trang bị lỗi cứng, khi một phép đo cứng chưa đo được, hoặc khi địa chỉ chỉ dẫn tới trang đăng nhập |
 | `--jobs <n>` | Số trang kiểm cùng lúc (mặc định 3, tối đa 16). Cứ 4 trang một trình duyệt riêng, nên máy từ 16 nhân hợp với 12 |
 | `--sweep` | Đo thêm tràn ngang, chữ bị che, phần dính (và độ dài dòng từ 1536 px) ở 36 khổ nữa từ 320 tới 7680 px (4K, 5K, 8K, 4K đặt dọc, kiosk dọc, 32:9, máy gập bề ngang 669x867 và 951x585), có các khổ thấp 320x256, 360x400, 500x495 (cửa sổ nhỏ nhất của kính thực tế ảo), 568x320, 640x360, 844x390 và bảng treo tường 960x480, 1024x600, khoảng 0,3 giây mỗi khổ |
 | `--waivers <tệp>` / `--no-waivers` | Phát hiện mềm đã xét là ổn, mỗi mục kèm lý do (mặc định `.design-kit/waivers.json`, tối đa 5 mục mỗi trang; liệt kê ở mục `waived`) / hiện mọi phát hiện |
@@ -398,18 +399,19 @@ Cờ của `check`:
 | `--limit <n>` / `--full` | Số phát hiện hiển thị (mặc định 25) / hiện hết |
 
 Tệp steps là danh sách trạng thái. Mỗi trạng thái bắt đầu từ một lần nạp trang mới và chạy thao tác của riêng nó:
-`click`, `fill`, `check`, `select`, `press`, `hover`, `wait`. Nút chỉ có ở một số khổ thì giới hạn trạng thái ở các
+`click`, `fill`, `check`, `select`, `press`, `hover`, `wait`, `expect`. Kết thúc bằng `expect` (một selector, hoặc selector kèm chữ
+trong đó) để nói trạng thái phải hiện gì: đợi tối đa 5 giây rồi báo lỗi. Nút chỉ có ở một số khổ thì giới hạn trạng thái ở các
 khổ đó:
 
 ```json
 [
   { "name": "sap-xep", "viewports": [1280], "do": [{ "click": "button.sort[data-k='3']" }] },
   { "name": "sap-xep-hep", "viewports": [320, 390], "do": [{ "select": ["#xep", "3:descending"] }] },
-  { "name": "khong-thay", "do": [{ "fill": ["#tim", "zzz"] }] }
+  { "name": "khong-thay", "do": [{ "fill": ["#tim", "zzz"] }, { "expect": ["#ket-qua", "Không tìm thấy"] }] }
 ]
 ```
 
-Mã thoát: 0 đã kiểm xong các trang, 1 có lỗi cứng khi dùng `--strict` hoặc công cụ gặp lỗi (không có trình duyệt,
+Mã thoát: 0 đã kiểm xong các trang, 1 có lỗi cứng hay phép đo cứng chưa đo được khi dùng `--strict`, hoặc công cụ gặp lỗi (không có trình duyệt,
 không trang nào mở được), 2 gọi sai cú pháp, kể cả tệp hay thư mục không tồn tại.
 
 Cờ của `check-mod`:

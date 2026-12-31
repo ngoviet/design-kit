@@ -1,11 +1,11 @@
 // Các phép đo thêm đợt hai (24/11/2026) đã được nối vào lệnh `check`: mỗi mô-đun có test riêng cho luật của nó (check-stress,
-// check-keyboard, check-css, report); tệp này chỉ kiểm đường dây: gọi đúng lúc, đúng mã, mềm, và không làm hỏng phép đo khác.
+// check-keyboard, check-css, report); tệp này chỉ kiểm đường dây: gọi đúng lúc, đúng mã, đúng cứng hay mềm, và không làm hỏng phép đo khác.
 import { describe, expect, it } from "vitest";
 import { AROUND_CAP, probeBreakpoints, sweepAround } from "../src/breakpoints.js";
 import { launchBrowser } from "../src/browser.js";
 import { check, rows } from "./gate.js";
 
-describe("wired into check, always soft", () => {
+describe("wired into check, soft but for one sure thing", () => {
   it.each([
     ["stress", "keo-dai-sai", ["--viewports", "390,1280"]],
     ["contrast-px", "tuong-phan-anh-sai", ["--viewports", "1280"]],
@@ -16,7 +16,8 @@ describe("wired into check, always soft", () => {
   ] as Array<[string, string, string[]]>)("%s reports %s.html", async (id, page, extra) => {
     const out = await check(page, ...extra);
     expect(rows(out, id).length).toBeGreaterThan(0);
-    expect(rows(out, id).every((l) => /^\s+soft,/.test(l))).toBe(true);
+    // Chỉ nhãn của ô tệp, ô tích, ô tròn đã giấu là cứng (31/12/2026).
+    expect(rows(out, id).every((l) => /^\s+soft,/.test(l) || (id === "keyboard" && /^\s+hard,.*is the label of a control/.test(l)))).toBe(true);
   }, 120_000);
 
   it.each([

@@ -5,7 +5,7 @@ import type { ActionWatch } from "./steps.js";
 /**
  * Phép đo `keyboard`, `tab-trap`, `skip-link`, `dialog-focus` (mềm, 24/11/2026): làm được mọi việc chỉ bằng bàn phím.
  *
- * - `keyboard` (WCAG 2.1.1 A): thứ bấm được bằng chuột mà Tab không tới. Ba dấu hiệu "bấm được": `cursor: pointer` do chính nó
+ * - `keyboard` (WCAG 2.1.1 A): thứ bấm được bằng chuột mà Tab không tới. Mềm, riêng nhãn của ô tệp, ô tích, ô tròn bị giấu là cứng. Ba dấu hiệu "bấm được": `cursor: pointer` do chính nó
  *   đặt (thuộc tính này kế thừa, nên chỉ tính phần tử ngoài cùng), thuộc tính `onclick`, trình nghe click thật (CDP
  *   DOMDebugger.getEventListeners, thấy cả trình nghe gắn bằng script). Miễn khi nó chứa hoặc nằm trong một điều khiển Tab tới
  *   được, và các ca vô hại đã biết (nhãn của ô nhập, mục của menu/listbox đi bằng mũi tên, lớp phủ đóng hộp, vùng kéo thả…).
@@ -20,6 +20,8 @@ export interface KeyboardFinding {
   check: "keyboard" | "tab-trap" | "skip-link" | "dialog-focus";
   where: string;
   detail: string;
+  /** Chắc chắn bàn phím không dùng được thứ này: lỗi cứng. Không có thì là mềm. */
+  sure?: true;
 }
 
 /** Hàm dùng chung trong trang, đặt trên window để các hàm đo bên dưới khỏi chép lại. */
@@ -188,6 +190,8 @@ interface ClickHit {
   key: string;
   where: string;
   reason: "onclick" | "listener" | "pointer" | "label" | "card";
+  /** Nhãn của một ô tệp, ô tích, ô tròn mà Tab không tới, và không thấy thứ gì làm thay: đọc thẳng từ `label.control`, không phải đoán theo con trỏ. */
+  sure?: true;
 }
 
 /** Thứ bấm được mà Tab không tới. Cần `installKeyLib`; đọc dấu của `markListeners` nếu có. */
@@ -239,6 +243,28 @@ export function probeClickable(): ClickHit[] {
       return (c as HTMLInputElement).disabled || K.tabbable(c, modals) ? "ok" : "lost";
     }
     return undefined;
+  };
+  // Ba loại ô mà bấm nhãn là làm trọn việc của ô. Ô chữ, ô chọn bị giấu thì bấm nhãn không làm gì, và thường có một ô khác dựng thay (Select2).
+  const PRESSED = "input[type=file], input[type=checkbox], input[type=radio]";
+  const hiddenOf = (e: Element): HTMLInputElement | undefined => {
+    for (let a: Element | null = e; a; a = K.up(a)) {
+      const c = a instanceof HTMLLabelElement ? a.control : null;
+      if (c instanceof HTMLInputElement && c.matches(PRESSED) && !K.tabbable(c, modals)) return c;
+    }
+    return undefined;
+  };
+  // Thứ đứng ngay cạnh có làm thay không: nút "Chọn tệp" bên cạnh vùng thả tệp, công tắc dựng từ nút bên cạnh ô tích giấu đi.
+  const PICK = /(^|[\s"“(])(chọn|tải|đính kèm|thêm|duyệt|mở|đổi|upload|browse|choose|select|attach|add|pick|change)([\s"”).,!…]|$)/i;
+  const standIn = (e: Element, c: HTMLInputElement): boolean => {
+    let label: Element | null = e;
+    while (label && !(label instanceof HTMLLabelElement)) label = K.up(label);
+    let box = label && K.up(label);
+    for (let i = 0; i < 2 && box && !FRAME.test(box.tagName); i++, box = K.up(box)) {
+      const near = [...tabs].filter((t) => K.inside(box!, t));
+      if (c.type === "file" ? near.some((t) => t.matches("button, a, [role=button], input[type=button]") && PICK.test((t.getAttribute("aria-label") || t.textContent || (t as HTMLInputElement).value || "").normalize("NFC").trim()))
+        : near.some((t) => t.matches("[role=checkbox], [role=switch], [role=radio], [role=radiogroup], [role=slider], [role=spinbutton], [role=combobox], [role=listbox], [aria-pressed], [aria-checked]"))) return true;
+    }
+    return false;
   };
   const COMPOSITE = "[role=tablist], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=tree], [role=grid], [role=treegrid], [role=toolbar]";
   const ITEM = /^(tab|menuitem|menuitemcheckbox|menuitemradio|option|radio|treeitem|gridcell)$/;
@@ -352,7 +378,7 @@ export function probeClickable(): ClickHit[] {
     else if (cur(e) === "pointer") {
       const p = K.up(e);
       if (!p || cur(p) !== "pointer") reason = "pointer";
-    }
+    } else if (e instanceof HTMLLabelElement && hiddenOf(e)) reason = "pointer"; // nhãn không có bàn tay thì ô của nó vẫn bị giấu
     if (!reason || !K.shown(e) || getComputedStyle(e).pointerEvents === "none") continue;
     if (inTab(e) || ok(e) || taken.some((t) => K.inside(t, e))) continue;
     if (modals.length && !modals.some((m) => K.inside(m, e))) continue;
@@ -361,7 +387,10 @@ export function probeClickable(): ClickHit[] {
     const l = labelState(e);
     if (l === "ok" || idle(e, reason) || managed(e) || aside(e) || backdrop(e) || drag(e)) continue;
     taken.push(e);
-    out.push({ key: `${K.name(e)}|${reason}`, where: K.label(e), reason: l === "lost" ? "label" : holds.has(e) ? "card" : reason });
+    const kind = l === "lost" ? "label" : holds.has(e) ? "card" : reason;
+    const c = kind === "label" ? hiddenOf(e) : undefined;
+    const sure = !!c && !standIn(e, c);
+    out.push({ key: `${K.name(e)}|${kind === "label" ? `label ${sure}` : reason}`, where: K.label(e), reason: kind, ...(sure ? { sure: true as const } : {}) });
   }
   return out;
 }
@@ -372,7 +401,7 @@ const WHY: Record<ClickHit["reason"], (n: string) => string> = {
   listener: (n) => `has a click listener${n} ${USE}`,
   pointer: (n) => `shows a hand cursor (cursor: pointer)${n} ${USE}`,
   card: (n) => `opens on a click anywhere in it${n}, but the only Tab stops inside are buttons that do something else: put a link on its title that does the same (data-keyboard-ok when another control does it)`,
-  label: (n) => `is the label of a control${n} that Tab cannot reach (display: none or tabindex="-1"): hide the control with opacity or clip instead, so it keeps its place in the Tab order`,
+  label: (n) => `is the label of a control${n} that Tab cannot reach (display: none or tabindex="-1"): hide the control with opacity or clip instead, so it keeps its place in the Tab order (data-keyboard-ok when another control does the same)`,
 };
 const KEY_CAP = 5;
 
@@ -385,9 +414,11 @@ export async function keyboardPass(page: Page, cap = KEY_CAP): Promise<KeyboardF
   await page.evaluate(() => delete (window as unknown as { __dkListen?: unknown }).__dkListen);
   const by = new Map<string, { hit: ClickHit; n: number }>();
   for (const h of hits) by.set(h.key, { hit: by.get(h.key)?.hit ?? h, n: (by.get(h.key)?.n ?? 0) + 1 });
-  const rows = [...by.values()];
-  const out: KeyboardFinding[] = rows.slice(0, cap).map(({ hit, n }) => ({ check: "keyboard", where: hit.where, detail: WHY[hit.reason](n > 1 ? ` (${n} like this)` : "") }));
-  if (rows.length > cap) out.push({ check: "keyboard", where: `+${rows.length - cap} more`, detail: "more things to click that Tab never reaches" });
+  // Lỗi cứng đứng trước, để danh sách bị cắt không giấu nó.
+  const rows = [...by.values()].sort((a, b) => Number(!!b.hit.sure) - Number(!!a.hit.sure));
+  const sure = (list: typeof rows): { sure?: true } => (list.some((x) => x.hit.sure) ? { sure: true } : {});
+  const out: KeyboardFinding[] = rows.slice(0, cap).map((x) => ({ check: "keyboard", where: x.hit.where, detail: WHY[x.hit.reason](x.n > 1 ? ` (${x.n} like this)` : ""), ...sure([x]) }));
+  if (rows.length > cap) out.push({ check: "keyboard", where: `+${rows.length - cap} more`, detail: "more things to click that Tab never reaches", ...sure(rows.slice(cap)) });
   return out;
 }
 

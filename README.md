@@ -40,7 +40,8 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
   waits up to 5 s for content that arrives late), an uncaught script error or a script/stylesheet that fails to load, a
   page a phone lays out wider than its screen (no viewport meta), horizontal overflow at any width, axe-core
   serious/critical, text under 12 px, Vietnamese text without `lang="vi"`, animation that
-  ignores `prefers-reduced-motion`, a scripted step that cannot be done, Impeccable slop and quality rules. *Soft*
+  ignores `prefers-reduced-motion`, a scripted step that cannot be done or changes nothing, text printed over other text, an upload or
+  checkbox label the keyboard cannot reach, Impeccable slop and quality rules. *Soft*
   findings need a fix or a written reason: body size and line height, Vietnamese headings under 1.2 line height, line length, web font loaded, focus ring missing,
   hidden or gone in forced-colors mode, a scroll box hiding content, text cut off (an ellipsis or line clamp hiding
   words, overflow cutting letters or Vietnamese accents), text painted over by the next box, typing fields under
@@ -88,6 +89,7 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
   speed and times. It takes out one picture per scene, so `check-art` can measure the words in them. Loudness and speech are not checked.
 - **Measures the states behind a click.** A `<page>.steps.json` beside the page lists states such as form errors,
   step 3 of a wizard or an open menu. Each one is a fresh load plus scripted actions, measured with every check.
+  A click that changes nothing fails: that state would be the first view measured twice.
   A toast that closes itself, or a confirm that expires, is held while it is measured.
 - **Guides like a game tutorial.** The CLI reminds the agent to write a task map first and to cover every point where
   a first-time user would hesitate: a step-by-step flow that names the next step, a "Get started" checklist,
@@ -151,7 +153,7 @@ Requirements:
 From the latest release (no clone needed):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.10.0/design-kit-0.10.0.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.11.0/design-kit-0.11.0.tgz
 design-kit setup
 ```
 
@@ -385,13 +387,13 @@ Flags of `check`:
 | `--engine <chromium\|webkit>` | Browser engine (default chromium). `webkit` is Playwright's WebKit, closer to Safari but not iOS Safari; install it once with `npx playwright install webkit`. Only `render`, `errors` and `steps` stay hard there |
 | `--schemes <light,dark>` | Color schemes to render (default both) |
 | `--shots <dir>` / `--no-shots` | Screenshot folder (default `.design-kit/shots`) / no screenshots |
-| `--no-impeccable` | Skip the Impeccable detector (faster) |
+| `--no-impeccable` | Skip the Impeccable detector (faster). Without this flag a missing engine reads "not measured", and `--strict` exits 1 |
 | `--no-copy` | Skip the `copy` check and the `data-assumed` list |
 | `--no-standalone` | Do not open local files as a `data:` URL (for a page only ever served over http) |
 | `--no-density` | Skip the two extra loads at device pixel ratio 2 (390x844) and 1.25 (1536x864) that look for blurry images |
 | `--no-hover` | Skip the extra load that looks for controls shown only on hover (`hover-only`) |
 | `--focus <n>` | Tab stops to inspect (default 15) |
-| `--strict` | Exit 1 when any page has a hard failure |
+| `--strict` | Exit 1 when any page has a hard failure, when a hard check could not be measured, or when an address only led to a sign-in page |
 | `--jobs <n>` | Pages checked at once (default 3, max 16). Every 4 get a browser of their own, so 12 suits a machine with 16 cores or more |
 | `--sweep` | Also check horizontal overflow, text painted over, stuck bars (and line length from 1536 px) at 36 more sizes from 320 to 7680 px wide (4K, 5K, 8K, 4K on its side, a portrait kiosk, 32:9, wide foldables 669x867 and 951x585), with the low 320x256, 360x400, 500x495 (a headset's smallest window), 568x320, 640x360, 844x390 and the wall panels 960x480 and 1024x600, about 0.3 s per size |
 | `--waivers <file>` / `--no-waivers` | Soft findings reviewed as fine, each with a reason (default `.design-kit/waivers.json`, at most 5 per page; listed under `waived`) / show every finding |
@@ -402,17 +404,18 @@ Flags of `check`:
 | `--limit <n>` / `--full` | Findings to show (default 25) / every finding |
 
 A steps file is a list of states. Each state starts from a fresh load and runs its own actions: `click`, `fill`,
-`check`, `select`, `press`, `hover`, `wait`. Limit a state to some widths when its control exists only there:
+`check`, `select`, `press`, `hover`, `wait`, `expect`. End on `expect` (a selector, or a selector and the words in it) to say what the
+state must show: it waits up to 5 s, then fails. Limit a state to some widths when its control exists only there:
 
 ```json
 [
   { "name": "sort", "viewports": [1280], "do": [{ "click": "button.sort[data-k='3']" }] },
   { "name": "sort-narrow", "viewports": [320, 390], "do": [{ "select": ["#xep", "3:descending"] }] },
-  { "name": "no-match", "do": [{ "fill": ["#tim", "zzz"] }] }
+  { "name": "no-match", "do": [{ "fill": ["#tim", "zzz"] }, { "expect": ["#ket-qua", "Không tìm thấy"] }] }
 ]
 ```
 
-Exit codes: 0 the pages were checked, 1 a hard failure under `--strict` or a tool error (no browser, no page could be
+Exit codes: 0 the pages were checked, 1 a hard failure or a hard check not measured under `--strict`, or a tool error (no browser, no page could be
 loaded), 2 bad usage, a file or folder that does not exist included.
 
 Flags of `check-mod`:
