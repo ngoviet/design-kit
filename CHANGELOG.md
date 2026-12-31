@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
 ### Added
 
 - **`design-kit check-video <file|dir>`**: checks MP4, MOV, WebM, animated GIF and caption files (.srt, .vtt). Pictures are decoded by your own browser, nothing is uploaded and
