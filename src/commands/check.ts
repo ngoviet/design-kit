@@ -6,6 +6,7 @@ import { type FlagSpec, listFlag, parseCommandArgs } from "../args.js";
 import { AXE_TAGS, loadAxe } from "../axe.js";
 import { browserPool, chromiumForTools, type Engine, launchBrowser, lazyBrowser, serveRoot, startServer, urlFor } from "../browser.js";
 import { fail } from "../errors.js";
+import { clashHits } from "../clash.js";
 import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, ONLY, resultCell, settleGaps, statusGaps } from "../checks.js";
 import { primaryFinding, probeConsent, probeLabelGap, probePrimaries } from "../choices.js";
 import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../copy.js";
@@ -593,6 +594,8 @@ function gap(r: PageReport, list: Array<[CheckId, string]>, why: string, say?: s
   if (!r.notes.includes(note)) r.notes.push(note);
 }
 
+const MANY_LINES = "too many lines of text cross each other to look at every one";
+
 /** Thao tác của một trạng thái: được phép mở trang khác; xong thì trang lại phải đứng yên. `still`: bỏ các hẹn giờ dài của trang (hold.ts). */
 async function act(x: { page: Page; net: NetWatch; docs: DocWatch; held?: View }, actions: StepAction[], watch?: ActionWatch[], still = true): Promise<string | undefined> {
   x.docs.hold();
@@ -833,6 +836,7 @@ async function measureRender(
   hits(r, "soft", "text-clip", p.textClip, "text cut off", render);
   hits(r, "soft", "word-break", p.wordBreak, "", render, 4);
   hits(r, "soft", "text-covered", await coveredHits(page), "text", render);
+  hits(r, "hard", "text-covered", await clashHits(page, () => gap(r, [["text-covered", render]], MANY_LINES)), "", render);
   // Chỉ ở trạng thái đầu: menu vừa mở trong đầu trang dính cao hơn 30% màn là chuyện thường, người dùng đóng lại được
   // (dau-trang #menu bị báo nhầm, 24/11/2026).
   if (!at.actions) {
@@ -1241,6 +1245,7 @@ async function sweepPass(L: Loaded, widths: number[], opts: PageOpts, r: PageRep
       if (part === "overflow") continue;
     }
     hits(r, "soft", "text-covered", await coveredHits(page), "text", at);
+    hits(r, "hard", "text-covered", await clashHits(page, () => gap(r, [["text-covered", at]], MANY_LINES)), "", at);
     const stuck = stickyFinding(await page.evaluate(probeSticky), w, h);
     if (stuck) add(r, "soft", "sticky", `${w}x${h}`, stuck, at);
     if (w >= WIDE_FROM) hits(r, "soft", "measure", (await page.evaluate(probePage)).measure, "line length", at, 3);
