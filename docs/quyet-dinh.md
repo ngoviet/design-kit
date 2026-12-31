@@ -652,7 +652,7 @@ chọn.
     đã ghi; chương trình lạ nằm sẵn trong thư mục đang đứng được chạy thay chương trình của Windows; Ctrl+C để lại bản sao tài liệu trong thư mục tạm; một tệp hỏng làm mất kết quả của cả thư mục.
   - **Thư mục có tệp đời cũ thì `--strict` không cho đạt**, dù các tệp khác đều sạch: "đạt 2 tệp" mà không nhắc tới `cong-no.xls` thì người gửi tưởng cả thư mục đã được soát.
 - **Hỏi thay vì đoán, dù phải hỏi nhiều hơn.** "350.000" ở cột "Đơn giá" gần như chắc là ba trăm năm mươi nghìn, nhưng "1.250" ở cột "Giá trị" thì không. Lệnh sửa chỉ đổi khi chính cột đó cho biết.
-- **Chưa làm.** Excel thật: chưa mở lại được trên máy đã thử, nên bản Excel đã sửa mới kiểm bằng LibreOffice. Biểu đồ trong tệp, văn bản hành chính (mục 2 của tệp tiêu chí), EPUB: chưa có
+- **Chưa làm.** Excel thật: chưa mở lại được trên máy đã thử, nên bản Excel đã sửa mới kiểm bằng LibreOffice. Văn bản hành chính (mục 2 của tệp tiêu chí), EPUB: chưa có
   phép đo.
 
 ## 30/12/2026: lệnh soát ảnh quảng cáo và tệp thiết kế
@@ -673,4 +673,38 @@ Chủ bảo làm nốt phần đã đề xuất mà 0.8.0 mới có tiêu chí: 
   ra: con số đạt mà có dấu hiệu không nói về mọi chữ thì là "chưa đo", còn con số trượt thì vẫn trượt; không biết cỡ chữ thì tính theo cỡ lớn nhất có thể có; viền ôm kín nét, tự nó đủ mức, cũng chỉ hạ lỗi cứng xuống mềm chứ không xoá.
 - **Phép đo mới trong `draw.ts` chỉ chạy cho `check-art`**, để kết quả của `check-doc` không đổi: so 60 PDF với bản 0.8.0. Lần so đó vẫn sót: một nhánh chạy lẫn sang `check-doc` làm mất phát hiện về dải dày đè lên chữ, và chỉ
   bài thử có sẵn mới thấy.
-- **Chưa làm.** QR và mã vạch, biểu đồ trong ảnh, video, tràn lề và lượng mực của bản in. Trình nối chính thức của Canva và Adobe mới đọc tài liệu, chưa chạy vì cần tài khoản của chủ.
+- **Chưa làm.** Tràn lề và lượng mực của bản in. (QR, mã vạch, biểu đồ, video: làm ngày 31/12/2026, mục dưới.) Trình nối chính thức của Canva và Adobe mới đọc tài liệu, chưa chạy vì cần tài khoản của chủ.
+
+## 31/12/2026: mã QR, biểu đồ, video
+
+Chủ bảo làm tiếp ba phần mà 0.9.0 ghi là chưa làm.
+
+### Mã QR và mã vạch
+
+- **Đóng gói bộ giải mã `zxing-wasm` vào `dist/`**, không thêm phụ thuộc lúc chạy và không tải từ CDN: lệnh soát tệp của người ta thì không được gọi ra ngoài. Giấy phép đi kèm trong `THIRD-PARTY-LICENSES.txt`.
+- **Đọc ra được chưa phải là đạt.** Mã thật hay hỏng ở chỗ khác: viền bị chữ lấn, còn địa chỉ mẫu, VietQR sai mã kiểm, khác số tài khoản in bên cạnh. Agent ghi điều bức ảnh nói vào `says`, máy so.
+- **Mã không đọc ra thì chỉ báo khi agent đã khoanh**, hay khi máy thấy đủ dấu của một mã: hoa văn vuông vức không phải mã.
+
+### Biểu đồ
+
+- **Tệp Office thì đọc dữ liệu, ảnh thì đo hình.** Con số do agent chép từ ảnh; máy không đoán số từ hình.
+- **Trục tự động chỉ nhắc mềm.** Excel cắt trục khi số nhỏ nhất từ 5/6 số lớn nhất trở lên, nhưng tệp không ghi điều đó, và LibreOffice, Google Sheets vẽ khác. Trục ghi rõ số khác 0 thì là lỗi cứng.
+- **`fix-doc` không sửa biểu đồ**: đổi trục là đổi điều người đọc rút ra, việc đó của chủ tệp.
+- Thử trên 330 tệp Excel, Word, PowerPoint mẫu công khai (380 biểu đồ): không lỗi cứng nào, và một bộ đếm viết riêng bằng Python cũng ra không. Cắt trục trong 109 tệp đó thì bắt được cả 109. Lượt đầu chỉ được 108:
+  biểu đồ nằm trong chú thích cuối trang của Word bị bỏ qua mà không ai biết, nên nay tìm ở mọi phần có liên kết tới biểu đồ.
+
+### Video
+
+- **Giải mã bằng WebCodecs của trình duyệt, không đòi ffmpeg.** Trình duyệt đã là thứ bắt buộc của kit; ffmpeg là một lần cài nữa. Đổi lại phải tự đọc vỏ tệp, và nhờ vậy thấy được tệp cụt mà trình phát che đi. So với chính `<video>` của
+  Edge trên 248 tệp thật: mở được hay không, cỡ, độ dài, kiểu nén đều khớp.
+- **HEVC cần trình duyệt mở không kèm `--disable-gpu-compositing`.** Với cờ đó, `isConfigSupported` vẫn trả lời "được" rồi giải mã hỏng, nên video điện thoại lành từng bị báo là tệp hỏng. Các kiểu nén khác thì giữ cờ, nhanh gấp đôi. Giải mã không
+  ra khung nào thì là "chưa đo", không phải lỗi.
+- **Chớp đếm trên lưới ô, không trên cả khung.** Độ sáng trung bình cả khung bỏ lọt chớp ở một góc, và báo oan cảnh cắt nhanh. Ô phải cùng đổi chiều, cùng lúc, liền nhau, đủ một phần tư khung 10 độ.
+- **Sọc và ô cờ đảo màu: nhắc mềm, kèm "chưa đo".** Các ô cạnh nhau đổi ngược chiều, đúng như chữ cuộn nhanh có khoảng cách dòng tròn hai ô. Không phân biệt được bằng số đo thì để người xem quyết. Chỉ nhắc mềm thì `--strict` vẫn cho qua một ô cờ
+  đảo cả màn hình, mà WCAG tính gộp mọi vùng chớp cùng lúc; 184 video thật không cái nào gặp lời nhắc này, nên bắt xem lại không phiền ai.
+- **Chữ trong hình không đọc ở đây.** Lệnh lấy mỗi cảnh một ảnh rồi chỉ sang `check-art`; dòng kết quả nói thẳng là chữ chưa được đo.
+- **Chưa làm.** Âm lượng, lời nói, phụ đề có khớp lời nói không, chữ ở lại màn hình bao lâu, chớp chạy ngang màn, ngưỡng chớp cho HDR.
+
+### Kèm theo: thứ tự phát hiện của `check`
+
+CI trên `main` đỏ sau 0.9.0 vì các lỗi script của cùng một trang được liệt kê theo thứ tự chúng tới, không theo thứ tự cố định. Nay xếp lại trước khi in (`inOrder`), có test.

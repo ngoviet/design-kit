@@ -14,6 +14,7 @@ import { dkCache, downloadEngine, engineAsset } from "../src/impeccable.js";
 import { COMMANDS } from "../src/registry.js";
 import { SWEEP_SIZES } from "../src/sizes.js";
 import { VERSION } from "../src/version.js";
+import { VIDEO_CHECKS, VIDEO_PLACES } from "../src/video/checks.js";
 
 const root = join(__dirname, "..");
 const hook = join(root, "hooks", "nhac-giao-dien.mjs");
@@ -816,9 +817,9 @@ describe("what the READMEs say against the code (22/12/2026)", () => {
     expect(text).toContain(`\`${giay}\``);
     expect(text).toContain('data-dk="dem"');
   });
-  it("the criteria for documents name every check of check-doc and check-art (29/12/2026)", () => {
+  it("the criteria for documents name every check of check-doc, check-art and check-video (29/12/2026)", () => {
     const text = readFileSync(join(root, "docs", "tieu-chi-tai-lieu-va-hinh.md"), "utf8");
-    expect([...DOC_CHECKS, ...ART_CHECKS].filter((c) => !text.includes(`\`${c.id}\``)).map((c) => c.id)).toEqual([]);
+    expect([...DOC_CHECKS, ...ART_CHECKS, ...VIDEO_CHECKS].filter((c) => !text.includes(`\`${c.id}\``)).map((c) => c.id)).toEqual([]);
   });
   it.each(["README.md", "README.vi.md"])("%s names every check, level and place of check-art (30/12/2026)", (name) => {
     const text = readFileSync(join(root, name), "utf8");
@@ -826,6 +827,14 @@ describe("what the READMEs say against the code (22/12/2026)", () => {
     const soft = part.slice(part.search(/\*(soft|mềm)\* (are|là) `text-size/));
     expect(ART_CHECKS.filter((c) => !(c.gate === "soft" ? `${soft}\`links\`` : part.replace(soft, "")).includes(`\`${c.id}\``)).map((c) => c.id)).toEqual([]);
     expect(Object.keys(PLACES).filter((p) => !part.includes(`\`${p}\``))).toEqual([]);
+  });
+  it.each(["README.md", "README.vi.md"])("%s names every check, level and place of check-video (31/12/2026)", (name) => {
+    const text = readFileSync(join(root, name), "utf8");
+    const flags = text.slice(text.search(/^(Flags of|Cờ của) `check-video`/m));
+    const part = flags.slice(0, flags.indexOf("\n## "));
+    const cut = part.search(/\*(soft|mềm)\* (are|là) `code-print/);
+    expect(VIDEO_CHECKS.filter((c) => !(c.gate === "soft" ? part.slice(cut) : part.slice(0, cut)).includes(`\`${c.id}\``)).map((c) => c.id)).toEqual([]);
+    expect(Object.keys(VIDEO_PLACES).filter((p) => !part.includes(`\`${p}\``))).toEqual([]);
   });
   it("the version is the same everywhere it is written", () => {
     const json = (f: string) => JSON.parse(readFileSync(join(root, f), "utf8")) as { version: string; plugins: Array<{ version: string }>; packages: Record<string, { version: string }> };

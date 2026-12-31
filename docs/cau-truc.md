@@ -43,11 +43,17 @@
     - `doc/fix.ts`: thứ tự việc sửa, các trường hợp từ chối; `fix-word.ts`, `fix-slides.ts`, `fix-sheet.ts`: từng việc. `doc/compare.ts`: so hai tệp trước khi ghi, theo danh sách mỗi việc được đổi gì.
     - `doc/content.ts`, `doc/kept.ts`: `check-doc --against`. Tệp đầu gom nội dung người đọc thấy (chữ, ô, hình, liên kết, bình luận), tệp sau ghép hai bên và nói mất gì, đổi gì.
   - `commands/check-art.ts` + `art/` (30/12/2026): soát ảnh quảng cáo, tờ rơi và tệp thiết kế. Bẫy: `.claude/rules/check-art.md`.
+    - `art/zxing.ts`: nạp bộ giải mã đã đóng gói (`zxing-wasm`, tệp `.wasm` nằm cạnh lệnh trong `dist/`, không tải từ mạng). `art/codes.ts`: tìm mã, đo viền trắng, màu, cỡ ô, xét nội dung (địa chỉ mẫu, VietQR, EAN). `check-video` dùng chung.
+    - `art/charts.ts`: biểu đồ trong ảnh, đo cột và lát rồi so với con số agent chép. Biểu đồ trong tệp Office nằm ở `doc/charts.ts`, đọc thẳng XML.
     - `art/checks.ts`: danh sách phép đo. Thêm phép đo thì thêm ở đây, trong hai README, `docs/tieu-chi-tai-lieu-va-hinh.md` (test so cả ba). `art/places.ts`: quy định từng nơi đăng, thêm nơi thì ghi nguồn ở mục 6 của tệp đó.
     - `art/psd.ts`: đọc Photoshop (lớp, chữ, khuôn nét, ảnh ghép). `art/cdr.ts`: đọc phần khai của CorelDRAW. PDF và AI đi qua `drawPdf` của `doc/draw.ts` với cờ `large`.
     - `art/regions.ts`: tệp khoanh vùng của agent. `art/ink.ts`: tách nét khỏi nền, đo màu và độ trải, tìm màu đạt gần nhất, chỗ khác màu nhất. Hàm thuần.
     - `art/whole.ts`: tệp ảnh có đủ không, có mấy khung, đọc từ byte trước khi trình duyệt vẽ.
     - `art/judge.ts`: từ số đo ra phát hiện, cứng hay mềm. Hàm thuần. `art/sheet.ts`: tờ soát.
-  - `test/art-mau.ts`: dựng tệp PSD, CDR, PNG mẫu bằng mã.
+  - `commands/check-video.ts` + `video/` (31/12/2026): soát video, GIF, phụ đề. Bẫy: `.claude/rules/check-video.md`.
+    - `video/checks.ts`: danh sách phép đo và nơi đăng. Thêm thì sửa cả hai README và `docs/tieu-chi-tai-lieu-va-hinh.md` (test so cả ba).
+    - `video/container.ts`: đọc vỏ MP4, MOV, WebM ra từng khung nén, không cần ffmpeg. `video/decode.ts`: đưa khung đó vào WebCodecs của trình duyệt, lấy ảnh.
+    - `video/flash.ts`: đếm chớp trên lưới ô. `video/scenes.ts`: chia cảnh, tìm dải đen. `video/captions.ts`: đọc và xét .srt, .vtt. Cả ba là hàm thuần.
+  - `test/art-mau.ts`: dựng tệp PSD, CDR, PNG mẫu bằng mã. `test/video-mau.ts`: tự mã hoá video mẫu trong trình duyệt rồi đóng vỏ MP4, WebM.
   - `test/doc-mau.ts`: dựng tệp Office mẫu ngay trong test, dữ liệu bịa. Không để tệp thật của ai trong repo.
   - `test/fixtures/hinh/`: hình mẫu cho check-image (logo tốt/xấu, icon nét mảnh, SVG có script, bộ `icons/`, minh hoạ sắc/mờ, maskable).

@@ -68,6 +68,12 @@ without `a:bodyPr`, `w:jc w:val="middle"`, a table cell without a paragraph. No 
 (`--office` fails on a file Office refuses) and read the page, since dropped text does not fail. Renaming a sheet means its formulas, defined names and
 print areas too.
 
+### Charts
+
+`chart` and `chart-colour` read the chart inside the file; `fix-doc` never changes one, since that changes what the reader concludes. Tell the user, or do it in the program
+that made the file: axis from 0 for columns, bars and areas; no 3D; no "Total" among slices; labels taken from the data, not typed. A soft note about an **automatic** axis means that
+Excel will cut it by itself because the numbers lie close together: set the minimum to 0 by hand, or use a line or dots.
+
 ## What must survive
 
 - Words, numbers, dates, formulas, order, pictures, charts, comments, tracked changes. `fix-doc` compares both files itself. **After any other tool run
@@ -95,5 +101,6 @@ you restyled; what is left and why; what was not measured, and which program dre
 
 ## No command yet
 
-Labels, QR codes, charts as images, video, email, ink and bleed of print files: `docs/tieu-chi-tai-lieu-va-hinh.md` (Vietnamese, §4–9) has the criteria with
-their sources. Measure by hand, and say in the report that no gate ran. Ads, flyers, Canva, PSD, AI and CDR have `check-art`: `reference/artwork.md`.
+Labels, diagrams, maps, email, ink and bleed of print files: `docs/tieu-chi-tai-lieu-va-hinh.md` (Vietnamese, §4–9) has the criteria with
+their sources. Measure by hand, and say in the report that no gate ran. Ads, flyers, Canva, PSD, AI, CDR, QR codes
+and charts that are only a picture have `check-art`: `reference/artwork.md`. Video and captions have `check-video`: `reference/video.md`.

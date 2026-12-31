@@ -10,6 +10,7 @@ Máy bận làm test đỏ giả, hết cổng tạm, so thời gian hai lượt
 
 - **Test "không phát hiện nào" phải thấy đỏ một lần rồi mới tin** (27/12/2026): `checkMany` gọi với một trang từng luôn trả danh sách rỗng, vì đầu ra một trang không có cột tên trang. Chạy test trên mã chưa sửa trước; xanh ngay thì nghi ngờ test.
 - **Đổi câu chữ của một ghi chú thì sửa cả test phủ định** (27/12/2026): `not.toContain("motion: not measured")` xanh mãi sau khi câu đó đổi, mà không canh gì nữa. Dùng mẫu khớp cả cách viết mới.
+- **Mọi bài xanh mà mã thoát vẫn là 1** (31/12/2026): xem mục "Unhandled Errors" ở đầu nhật ký. `crash` trong `test/check-crash.test.ts` bị gọi lần hai khi trình duyệt đã chết, lời từ chối không ai bắt; chỉ xảy ra lúc máy bận.
 - **Test dựa vào hẹn giờ thì chạy vài lượt bên cạnh một cổng 16 việc** (`--jobs 16`) rồi mới tin (27/12/2026): máy rảnh xanh chín lượt liền, máy bận đỏ ngay, và cả hai lần đỏ đều là lỗi thật trong mã cổng.
 - **Cảnh ở đời thật chỉ kéo dài một phần mười giây thì trong test phải kéo dài nó ra** (28/12/2026): "trình duyệt đang tắt dở" lúc rơi trúng lúc không, nên gỡ bản sửa ra test vẫn xanh. `quit` trong `test/check-crash.test.ts` giữ cảnh đó một giây.
 - **Phép đo theo thời gian (`cls`, `lcp`) để ngoài khi so hai lượt** (28/12/2026): trên CI đang bận, HTML về từng đợt và trang xô lúc tải.

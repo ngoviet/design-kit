@@ -29,6 +29,8 @@ export const DOC_CHECKS: DocCheck[] = [
   { id: "text-size", gate: { pptx: "soft" }, what: "slide text at 18 pt or more, inherited sizes and shrink-to-fit counted" },
   { id: "geometry", gate: { pptx: "soft" }, what: "nothing past the slide edge, no overlap, no stretched picture, text at least 0.5 in from the edge" },
   { id: "sums", gate: { docx: "hard", pptx: "hard", xlsx: "soft" }, what: "a table agrees with itself: quantity × price is the amount, and typed totals and taxes match the rows above" },
+  { id: "chart", gate: office("hard"), what: "columns, bars and areas start at 0 and are not cut off, slices add up to 100% with no total among them, typed labels say what the data says; no 3D. Not seen: charts pasted as pictures (check-art measures those)" },
+  { id: "chart-colour", gate: office("soft"), what: "at most four series or slices told apart by colour, and 3:1 against what is next to them unless the numbers are written on the shapes" },
   { id: "number-text", gate: { xlsx: "hard" }, what: "numbers and dates are stored as numbers and dates" },
   { id: "sum-range", gate: { xlsx: "hard" }, what: "a total covers every row of numbers above it" },
   { id: "formula-error", gate: { xlsx: "hard" }, what: "no cell shows #REF!, #DIV/0!, #NAME?, #VALUE!" },

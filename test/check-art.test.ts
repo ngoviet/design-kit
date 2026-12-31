@@ -7,7 +7,7 @@ import { launchBrowser } from "../src/browser.js";
 import { main } from "../src/cli.js";
 import { drawPdf } from "../src/doc/draw.js";
 import { downloadPdfjs, findPdfjs } from "../src/doc/pdfjs.js";
-import { block, type C, cdr, line, pdfOf, pngOf, psd, type Sheet } from "./art-mau.js";
+import { block, type C, cdr, cells, fill, line, pdfOf, plain, pngOf, psd, QR_REPO, type Sheet } from "./art-mau.js";
 import { own, root } from "./gate.js";
 
 const cache = { DK_HOME: join(root, ".design-kit", "cache") };
@@ -482,5 +482,79 @@ describe("những chỗ từng lọt", () => {
     const px = Number(/Use (\d+) px or more in a file 4800 px wide/.exec(small.out)![1]);
     expect(px).toBe(160);
     expect(kinds((await run([await wide("rong2", px * 1.1)])).out)).not.toContain("soft text-size");
+  });
+});
+
+describe("mã QR và biểu đồ trong cả lệnh", () => {
+  const REPO = "https://github.com/ngoviet/design-kit";
+  const N = QR_REPO.length;
+  const paint = (name: string, w: number, h: number, bg: C, draw: (bm: ReturnType<typeof plain>) => void, regions?: object): string => {
+    const bm = plain(w, h, bg);
+    draw(bm);
+    put(`${name}.png`, pngOf(w, h, (x, y) => [bm.data[(y * w + x) * 4]!, bm.data[(y * w + x) * 4 + 1]!, bm.data[(y * w + x) * 4 + 2]!]));
+    if (regions) put(`${name}.regions.json`, JSON.stringify(regions));
+    return `${name}.png`;
+  };
+  const qr = (bm: ReturnType<typeof plain>, x: number, y: number, cell: number, quiet = 4): void => {
+    fill(bm, x - quiet * cell, y - quiet * cell, (N + 2 * quiet) * cell, (N + 2 * quiet) * cell, [255, 255, 255]);
+    cells(bm, QR_REPO, x, y, cell, [0, 0, 0]);
+  };
+  it("mã đọc được thì in nội dung ra; mã sát nền đậm là lỗi cứng, không cần ai khoanh", async () => {
+    const good = await run([paint("ma-dat", 1080, 1080, [20, 60, 110], (b) => qr(b, 400, 400, 9), { text: [] }), "--strict"]);
+    expect(findings(good.out)).toEqual([]);
+    expect(good.out).toContain(`code Q1: QR code, "${REPO}"`);
+    expect(good.code).toBeUndefined();
+    const bad = await run([paint("ma-sat", 1080, 1080, [20, 60, 110], (b) => qr(b, 400, 400, 9, 1), { text: [] })]);
+    expect(kinds(bad.out)).toEqual(["hard code"]);
+    expect(findings(bad.out)[0]).toMatch(/code Q1,.*Keep 3[67] px clear/);
+  });
+  it("khai có mã mà không đọc ra: lỗi. Không thấy mã nào mà chưa ai nói gì: nhắc khoanh; đã nói là không có thì thôi", async () => {
+    const blank = (name: string, regions: object) => run([paint(name, 800, 800, [240, 240, 240], () => {}, regions)]);
+    expect(findings((await blank("ma-mat", { text: [], codes: [{ name: "mã đặt hàng", box: [200, 200, 300, 300] }] })).out)[0]).toMatch(/^hard,code,code Q1,.*nothing readable where "mã đặt hàng" should be/);
+    expect((await blank("ma-khong-noi", { text: [] })).out).toContain("no QR code or barcode was found");
+    expect((await blank("ma-khong-co", { text: [], codes: [] })).out).not.toContain("no QR code or barcode was found");
+  });
+  it("ảnh rất lớn: mã nhỏ được đọc ở cỡ thật, và số trong lời khuyên tính theo ảnh gốc", async () => {
+    // 6.400 × 4.800 điểm thu về 12 triệu điểm thì ô 3 điểm chỉ còn 1,9.
+    const big = (name: string, quiet: number, x: number, y: number) => run([paint(name, 6400, 4800, [20, 60, 110], (b) => qr(b, x, y, 3, quiet), { text: [] }), "--display", "6400"]);
+    const good = await big("ma-to", 4, 5100, 3900);
+    expect(good.out).toContain(`QR code, "${REPO}"`);
+    expect(findings(good.out)).toEqual([]);
+    const bad = await big("ma-to-sat", 1, 2400, 1700);
+    expect(kinds(bad.out)).toEqual(["hard code"]);
+    expect(findings(bad.out)[0]).toMatch(/Keep 1[23] px clear/);
+  }, 120_000);
+  it("trong PDF: cỡ ô tính theo giấy", async () => {
+    const page = (cell: number): Sheet => ({ w: 595, h: 842, draw: block(0, 0, 595, 842, "1 1 1") + QR_REPO.flatMap((r, y) => [...r].map((c, x) => (c === "#" ? block(100 + x * cell, 700 - y * cell, cell, cell, "0 0 0") : ""))).join("") + line("Bao hanh 24 thang", 100, 300, 24, "0 0 0") });
+    put("ma.pdf", pdfOf([page(3), page(0.7)]));
+    const { out } = await run(["ma.pdf", "--print", "file"]);
+    expect(findings(out)).toEqual([expect.stringMatching(/^soft,code-print/)]);
+    // 0,7 pt là 0,247 mm.
+    expect(findings(out)[0]).toMatch(/page 2 code Q1.*each cell prints 0\.25 mm wide/);
+    expect(out).toContain("page 1: code Q1: QR code");
+  });
+  it("biểu đồ cột cắt trục bị thấy trên ảnh; vẽ lại từ 0 thì đạt; không khai biểu đồ thì không nói gì tới biểu đồ", async () => {
+    const values = [100, 104, 110];
+    const chart = (name: string, zero: number) => {
+      const high = (v: number): number => Math.round(((v - zero) / (110 - zero)) * 500);
+      const boxes = values.map((v, i) => [200 + i * 200, 800 - high(v), 120, high(v)]);
+      return run([paint(name, 1000, 1000, [255, 255, 255], (b) => boxes.forEach(([x, y, w, h]) => fill(b, x!, y!, w!, h!, [20, 90, 170])), { text: [], codes: [], charts: [{ name: "doanh thu", kind: "column", box: [150, 250, 700, 600], values: values.map((value, i) => ({ label: `T${i + 1}`, value, color: "#145aaa", box: boxes[i] })) }] })]);
+    };
+    const cut = await chart("cot-cat", 95);
+    expect(kinds(cut.out)).toEqual(["hard chart"]);
+    expect(findings(cut.out)[0]).toMatch(/start at about 9[45](\.\d)?, not at 0: "T3" is drawn 3 times as long as "T1", and the numbers say 1\.1 times/);
+    const full = await chart("cot-du", 0);
+    expect(findings(full.out)).toEqual([]);
+    expect(full.out).toMatch(/chart,hard,ok/);
+    expect((await run([await ad("khong-bieu-do", 1080, 1350, "#123a5c", [TITLE])])).out).not.toMatch(/^ {2}chart,/m);
+  });
+  it.each([
+    [{ text: [], codes: [{ box: [0, 0, 10] }] }, /codes\[0\]/], [{ text: [], codes: [{ box: [0, 0, 10, 10], content: "x" }] }, /does not know "content"/],
+    [{ text: [], charts: [{ kind: "radar", box: [0, 0, 9, 9], values: [] }] }, /charts\[0\]\.kind is one of/], [{ text: [], charts: [{ kind: "pie", box: [0, 0, 9, 9], values: [{ label: "A", value: "12", color: "#fff" }] }] }, /value is the number/],
+    [{ text: [], charts: [{ kind: "bar", box: [0, 0, 9, 9], values: [{ label: "A", value: 12, color: "#fff" }] }] }, /box is the box around that bar/],
+  ])("tệp khoanh vùng viết sai thì nói sai ở đâu: %j", async (regions, why) => {
+    const { out, code } = await run([paint("khoanh-sai", 40, 40, [255, 255, 255], () => {}, regions)]);
+    expect(out).toMatch(why);
+    expect(code).toBe(2);
   });
 });

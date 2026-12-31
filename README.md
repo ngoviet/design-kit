@@ -79,6 +79,13 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
   rules of the place it is posted (Reels, Instagram, YouTube, Zalo, Google Play…). It names the nearest colour that passes and saves a review sheet:
   the picture with numbered boxes, at real phone size, in grayscale, blurred, and where colour differs most. It changes no file and gives no beauty
   score. CorelDRAW files are only read (fonts, linked pictures, leftover placeholder text).
+- **Reads QR codes, barcodes and charts.** `check-art` and `check-video` decode every code in the picture: does it read, has it its empty margin, is the
+  address a leftover example, is the checksum of a VietQR code right, will it still read at the size it is shown. `check-doc` reads the charts inside
+  Word, PowerPoint and Excel files: columns that do not start at 0, slices that do not add up or hold a "Total", labels typed over the data, 3D, colours too
+  close to each other. A chart that is only a picture is measured once the agent boxes its columns or slices and the numbers on them.
+- **Checks video and captions.** `design-kit check-video <file|dir>` decodes MP4, MOV, WebM and GIF in your browser, on your machine: flashing that can
+  set off seizures (WCAG 2.3.1), files cut short, codes in the picture, the rules of Reels, Shorts, TikTok and YouTube. Captions (.srt, .vtt) are checked for length,
+  speed and times. It takes out one picture per scene, so `check-art` can measure the words in them. Loudness and speech are not checked.
 - **Measures the states behind a click.** A `<page>.steps.json` beside the page lists states such as form errors,
   step 3 of a wizard or an open menu. Each one is a fresh load plus scripted actions, measured with every check.
   A toast that closes itself, or a confirm that expires, is held while it is measured.
@@ -144,7 +151,7 @@ Requirements:
 From the latest release (no clone needed):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.9.0/design-kit-0.9.0.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.10.0/design-kit-0.10.0.tgz
 design-kit setup
 ```
 
@@ -187,6 +194,7 @@ design-kit check-image brand/logo.svg icons/ # score a logo and an icon set, sav
 design-kit check-doc quote.docx slides/    # check Word, PowerPoint, Excel, PDF; save page sheets
 design-kit fix-doc quote.docx --ra quote-2.docx # write a repaired copy
 design-kit check-art sale.png --for reels  # check an ad, a flyer, a .psd or .ai; save review sheets
+design-kit check-video clip.mp4 --for shorts # check a video, a GIF, or captions; save one picture per scene
 ```
 
 Starting a project: copy the DESIGN.md of the closest direction into the project (the `kit:` line of `design-kit`
@@ -357,7 +365,8 @@ Without a regions file the command says that the text was not measured and shows
 | `design-kit check-doc <file\|dir>...` | Check Word, PowerPoint, Excel and PDF files: structure from the file, contrast on the drawn pages, page sheets to look at. `--strict` exits 1 on a hard failure, or when a hard check could not be measured |
 | `design-kit fix-doc <file> --ra <new file>` | Write a repaired copy of a Word, PowerPoint or Excel file, and list what only a reader can decide. Never writes over the original |
 | `design-kit inline <page.html> [--ra <out.html>] [--dry-run]` | Put the page's relatively linked stylesheets into `<style>` tags in place, keep font links, so it opens without a server |
-| `design-kit check-art <file\|dir>...` | Check ads, posts, covers and flyers and their design files (PNG, JPEG, WebP, Photoshop, Illustrator, PDF; CorelDRAW read only): contrast, size on a phone, margins, fonts, the rules of the place it is posted, print resolution; review sheets to look at. `--strict` exits 1 on a hard failure or a hard check that could not be measured |
+| `design-kit check-art <file\|dir>...` | Check ads, posts, covers and flyers and their design files (PNG, JPEG, WebP, Photoshop, Illustrator, PDF; CorelDRAW read only): contrast, size on a phone, margins, fonts, QR codes and barcodes, charts you box, the rules of the place it is posted, print resolution; review sheets to look at. `--strict` exits 1 on a hard failure or a hard check that could not be measured |
+| `design-kit check-video <file\|dir>...` | Check videos (MP4, MOV, WebM), animated GIFs and captions (.srt, .vtt): flashing, whole file, QR codes, captions, the rules of the place it is posted; one picture per scene to look at. `--strict` exits 1 on a hard failure or a hard check that could not be measured |
 | `design-kit setup [--download] [--no-browser] [--docs]` | Find a browser and the Impeccable engine; download the pinned engine when no engine is found (`--download`: always). `--docs` also downloads pdf.js for `check-doc` and `check-art` and looks for LibreOffice |
 | `design-kit update` | Print the installed version and the command that installs a release from GitHub; installs nothing |
 | `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <file.css> [--force]` | Re-hue a direction's accent (and neutrals) for a brand; every color pair still passes WCAG. A file it did not make is replaced only with `--force` |
@@ -464,9 +473,9 @@ Its checks (`design-kit check-doc --help` says what each one means):
 
 | File | Hard | Soft |
 | --- | --- | --- |
-| Word | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `sums` | `table-simple`, `fonts`, `doc-title`, `language`, `heading`, `spacing` |
-| PowerPoint | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `slide-title`, `sums` | `table-simple`, `fonts`, `doc-title`, `language`, `text-size`, `geometry` |
-| Excel | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `number-text`, `sum-range`, `formula-error`, `negative-red` | `table-simple`, `fonts`, `doc-title`, `sums`, `number-format`, `column-width`, `sheet-name`, `print` |
+| Word | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `sums`, `chart` | `table-simple`, `fonts`, `doc-title`, `language`, `heading`, `spacing`, `chart-colour` |
+| PowerPoint | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `slide-title`, `sums`, `chart` | `table-simple`, `fonts`, `doc-title`, `language`, `text-size`, `geometry`, `chart-colour` |
+| Excel | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `chart`, `number-text`, `sum-range`, `formula-error`, `negative-red` | `table-simple`, `fonts`, `doc-title`, `sums`, `chart-colour`, `number-format`, `column-width`, `sheet-name`, `print` |
 | PDF | `placeholder`, `alt`, `doc-title`, `language`, `contrast`, `text-layer`, `tags`, `fonts-embedded` | — |
 
 Flags of `fix-doc`:
@@ -494,8 +503,23 @@ Flags of `check-art`:
 | `--strict` | Exit 1 on a hard failure, when a hard check could not be measured, or when the folder holds a design file this command does not read |
 | `--limit <n>` / `--full` | Findings to show (default 40) / every finding |
 
-Its checks: *hard* are `contrast`, `placeholder`, `place` and `safe-zone` (with `--for`), `resolution` (with `--print`); *soft* are `text-size`, `edge`,
-`fonts`, `sharpness` (flat pictures) and `links` (CorelDRAW).
+Its checks: *hard* are `contrast`, `placeholder`, `code`, `chart` (charts you box), `place` and `safe-zone` (with `--for`), `resolution` (with `--print`);
+*soft* are `text-size`, `edge`, `code-print`, `chart-colour` (charts you box), `fonts`, `sharpness` (flat pictures) and `links` (CorelDRAW).
+
+Flags of `check-video`:
+
+| Flag | Meaning |
+| --- | --- |
+| `--for <place>` | Check shape, size, length, weight and format for `reels`, `shorts`, `tiktok`, `youtube` or `web` |
+| `--frames <n>` | Pictures to take out, one per scene (default 12) |
+| `--seconds <n>` | Decode at most the first n seconds (default 600); the rest is listed as not measured |
+| `--display <px>` | Width the video is shown at, for the size of codes (default 360, a phone) |
+| `--shots <dir>` / `--no-shots` | Folder for the pictures and sheets (default `.design-kit/shots/video`) / none |
+| `--strict` | Exit 1 on a hard failure or a hard check that could not be measured |
+| `--full` | Every finding, not only the first 40 |
+
+Its checks: *hard* are `file`, `flash`, `code`, `captions`, `placeholder` (captions) and `place` (with `--for`); *soft* are `code-print`, `reading`,
+`bars` (Shorts, YouTube) and `start` (YouTube, web).
 
 ## How it works
 
@@ -572,6 +596,15 @@ files again and compares them element by element with the list of what each fix 
 4. When a passing number may not cover every letter (boxes over each other, words that do not fit their box, a patch in the colour of the letters),
    the text is listed as not measured instead of passed. A failing number still fails.
 
+`check-video` decodes every picture with the WebCodecs of your browser:
+
+1. The container (MP4, MOV, WebM) is read by the kit itself, so a file that is cut short is reported even when a player hides it. HEVC, the format of many
+   phones, needs a graphics card that decodes it; without one the video is listed as not measured. HDR video is measured except for flashing.
+2. Flashing is counted on a grid of about half a degree as seen full screen: pairs of opposite changes in brightness, or to and from saturated red, that
+   more than three times in one second cover a quarter of the central field of view. Stripes or squares that swap in place look like scrolling text to this
+   count, so they are listed for a person to watch. A flash that moves across the screen is not seen. This is a count, not a certificate.
+3. A picture is taken from the middle of each scene. Codes are read there, and once more a moment earlier and later before one is called broken.
+
 Thresholds, how each is measured and its source (a standard, research or a convention) are in
 [`docs/tieu-chi.md`](docs/tieu-chi.md) and, for documents, [`docs/tieu-chi-tai-lieu-va-hinh.md`](docs/tieu-chi-tai-lieu-va-hinh.md); the quoted sources are in [`docs/nguon.md`](docs/nguon.md). Design decisions
 and their reasons are in [`docs/quyet-dinh.md`](docs/quyet-dinh.md) (Vietnamese).
@@ -612,7 +645,8 @@ src/               the CLI (check, probe, copy, steps, browser, impeccable, colo
 src/mod/           check-mod: shim and generic test, test runner, Ink terminal, desktop page, engine rules
 src/image/         check-image: canvas rendering, shape, color, sharpness, scoring, contact sheets
 src/doc/           check-doc and fix-doc: zip and XML readers, Word, PowerPoint and Excel rules, page drawing, repairs, comparison
-src/art/           check-art: Photoshop and CorelDRAW readers, telling letters from background, rules, places, review sheet
+src/art/           check-art: Photoshop and CorelDRAW readers, telling letters from background, QR codes and barcodes, charts, rules, places, review sheet
+src/video/         check-video: MP4 and WebM readers, decoding in the browser, scenes, flashing, captions, rules
 data/              copy-tells.json (copy check), NOTICE-third-party.md, themes.json (theme seeds), claude-themes.json (Claude Code theme colors for check-mod),
                    font-du-phong.json (measured fallback font metrics)
 skills/, hooks/    the Claude Code plugin; .claude-plugin/ holds its manifest and marketplace

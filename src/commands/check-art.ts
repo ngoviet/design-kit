@@ -3,7 +3,9 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import type { Page } from "playwright-core";
 import { type FlagSpec, parseCommandArgs } from "../args.js";
 import { CdrError, isOldCdr, readCdr } from "../art/cdr.js";
+import { judgeCharts } from "../art/charts.js";
 import { ART_CHECKS, type ArtCheck, type ArtKind } from "../art/checks.js";
+import { type Code, findCodes, findInCut, judgeCodes, nameOf, overlaps } from "../art/codes.js";
 import { type Box, inkByColour, inkByMask, isInk, look, type Read } from "../art/ink.js";
 import { type ArtPage, fontFindings, judge, type Judged, piled, placeFindings, plainFont, printFindings, type Show, type Words } from "../art/judge.js";
 import { type Place, PLACES } from "../art/places.js";
@@ -40,7 +42,7 @@ const NO_REGIONS = "nobody has said where the text is";
 /** Trang mà Illustrator đặt vào phần PDF khi tệp lưu không kèm bản PDF. */
 const EMPTY_AI = /saved without PDF Content/i;
 
-const list = (gate: ArtCheck["gate"]): string => ART_CHECKS.filter((c) => c.gate === gate).map((c) => `${c.id}${c.with ? ` (with --${c.with})` : ""}`).join(", ");
+const list = (gate: ArtCheck["gate"]): string => ART_CHECKS.filter((c) => c.gate === gate).map((c) => `${c.id}${c.with === "charts" ? " (for charts you box)" : c.with ? ` (with --${c.with})` : ""}`).join(", ");
 
 export const CHECK_ART_HELP = `usage: design-kit check-art <file|dir>... [flags]
 description: Check ads, posts, covers, banners and flyers, and the design files they come from: PNG, JPEG, WebP, AVIF, GIF, BMP, Photoshop (.psd, .psb), Illustrator (.ai) and PDF, such as an export from Canva; CorelDRAW (.cdr) is read but not drawn. Live text is found in the file. Text that is only pixels has to be pointed at in a regions file: you read the words and box them, the command measures. It reports contrast, size on a phone, margins, fonts and the rules of the place it is posted, names the nearest colour that passes, and saves a review sheet
@@ -106,7 +108,7 @@ function expand(inputs: string[], cwd: string, unread: string[]): string[] {
     } else {
       const ext = extname(p).toLowerCase();
       if (EXPORT[ext]) fail(`${basename(p)}: ${ext} is not read`, "VALIDATION_ERROR", [`${EXPORT[ext]}, then check that file`]);
-      if (!READS.has(ext)) fail(`${basename(p)}: not a picture or a design file this command reads`, "VALIDATION_ERROR", ["Word, PowerPoint, Excel: `design-kit check-doc`; logos and icons: `design-kit check-image`; pages: `design-kit check`"]);
+      if (!READS.has(ext)) fail(`${basename(p)}: not a picture or a design file this command reads`, "VALIDATION_ERROR", ["Word, PowerPoint, Excel: `design-kit check-doc`; video and captions: `design-kit check-video`; logos and icons: `design-kit check-image`; pages: `design-kit check`"]);
       out.push(p);
     }
   }
@@ -157,6 +159,8 @@ interface Drawn {
   /** Số trên thước ứng với một điểm của bức hình. */
   unit: number;
   unitName: string;
+  /** Mã đã tìm sẵn, khi phải tìm trước lúc bỏ trang đo. */
+  codes?: Code[];
   /** Khổ giấy của riêng trang này, khi soát như bản in. */
   paper?: { w: number; h: number };
 }
@@ -176,10 +180,11 @@ interface Row {
 /** Khung ghi theo một hình dạng khác thì mọi khung đều lệch chỗ: đo ra số của chỗ khác. */
 function fits(r: Regions | undefined, w: number, h: number, pages: number, refuse: (what: string, how: string) => never): void {
   if (!r) return;
-  const beyond = [...r.text, ...r.items].find((t) => t.page > pages);
+  const extra = [...(r.codes ?? []), ...r.charts];
+  const beyond = [...r.text, ...r.items, ...extra].find((t) => t.page > pages);
   if (beyond) refuse(`the regions file has a box on page ${beyond.page}, and this file has ${count(pages, "page")}`, "Correct \"page\", or leave it out for a picture");
   if (r.size && Math.abs(r.size[0] / r.size[1] / (w / h) - 1) > 0.02) refuse(`the regions file is for a ${r.size.join(" × ")} picture, and this one is ${Math.round(w)} × ${Math.round(h)}`, "Give the size you read the boxes from; its shape must match the picture");
-  const out = r.size ? undefined : [...r.text.map((t) => ({ name: quote(t.text, 28), box: t.box })), ...r.items].find((t) => t.box.x + t.box.w > w * 1.02 || t.box.y + t.box.h > h * 1.02);
+  const out = r.size ? undefined : [...r.text.map((t) => ({ name: quote(t.text, 28), box: t.box })), ...r.items, ...extra].find((t) => t.box.x + t.box.w > w * 1.02 || t.box.y + t.box.h > h * 1.02);
   if (out) refuse(`the box of ${out.name} reaches outside the ${Math.round(w)} × ${Math.round(h)} file`, "The numbers were read off a picture of another size: add \"size\": [width, height] of the picture you read them from");
 }
 /** Tệp khoanh vùng hay dùng chung cho ảnh đã xuất và tệp nguồn cùng tên: chữ nào tệp nguồn đã cho biết chính xác thì bỏ bản khoanh tay của nó. */
@@ -311,6 +316,28 @@ export async function checkArtCommand(args: string[], rt: Runtime): Promise<Reco
     });
   };
 
+  /** Ảnh lớn đã thu nhỏ để đo màu thì ô của mã nhỏ có thể nhoè mất: hỏi lại trên từng mảnh cắt ở cỡ thật. */
+  const codesOf = async (src: string, bm: Bitmap, size: { w: number; h: number }, wanted: Box[]): Promise<Code[]> => {
+    const out = await findCodes(bm);
+    const k = bm.w / size.w;
+    if (k > 0.99) return out;
+    const cut = async (b: Box): Promise<void> => {
+      const [x, y] = [Math.max(0, Math.floor(b.x / k)), Math.max(0, Math.floor(b.y / k))];
+      const [w, h] = [Math.min(size.w - x, Math.ceil(b.w / k)), Math.min(size.h - y, Math.ceil(b.h / k))];
+      const [piece] = (await renderImage(await page(), await redraw(src, { x, y, w, h }, { w, h }), [{ w, h }])).bitmaps;
+      for (const c of await findInCut(piece!, x * k, y * k, k)) {
+        const same = out.findIndex((o) => overlaps(o.box, c.box));
+        if (same < 0) out.push(c);
+        else if (out[same]!.broken && !c.broken) out[same] = c;
+      }
+    };
+    for (const b of wanted) if (!out.some((c) => !c.broken && overlaps(c.box, b))) await cut({ x: b.x - b.w * 0.2, y: b.y - b.h * 0.2, w: b.w * 1.4, h: b.h * 1.4 });
+    // Còn hơn sáu phần mười cỡ thật thì ô nhỏ nhất in được vẫn đủ điểm ảnh.
+    const tile = 3200 * k;
+    if (k < 0.6) for (let y = 0; y < bm.h; y += tile * 0.8) for (let x = 0; x < bm.w; x += tile * 0.8) await cut({ x, y, w: tile, h: tile });
+    return out;
+  };
+
   const rows: Row[] = [];
   try {
     for (const file of files) {
@@ -393,7 +420,7 @@ export async function checkArtCommand(args: string[], rt: Runtime): Promise<Reco
             }));
             const live = words.length;
             // Trang nào người khoanh chưa nhắc tới thì chưa ai xem trang đó. Danh sách chữ trống là nói cả tệp không có chữ nào ngoài chữ sống.
-            const seen = !!said && (doc.total === 1 || said.pages?.includes(x.n) || [...said.text, ...said.items].some((t) => t.page === x.n) || (!said.text.length && !said.pages));
+            const seen = !!said && (doc.total === 1 || said.pages?.includes(x.n) || [...said.text, ...said.items, ...(said.codes ?? []), ...said.charts].some((t) => t.page === x.n) || (!said.text.length && !said.pages));
             if (said) words.push(...unlisted(await pointed(said, bm, x.n, bm.w / (said.size?.[0] ?? x.w)), words));
             const art: ArtPage = { n: x.n, w: bm.w, h: bm.h, words, items: said ? inPage(said.items, x.n, bm.w / (said.size?.[0] ?? x.w)) : [] };
             const which = doc.total > 1 ? `page ${x.n}` : "the artwork";
@@ -439,7 +466,7 @@ export async function checkArtCommand(args: string[], rt: Runtime): Promise<Reco
             const j = judge(art, { display, ...(onPaper ? { print: onPaper } : {}), ...(place ? { place } : {}) }, (id) => (id ? `text ${id}` : "picture"));
             row.findings.push(...j.findings);
             for (const [id, why] of j.gaps) row.gaps.set(id, why);
-            row.gaps.set("contrast", blind!);
+            for (const id of ["contrast", "code", "chart"]) row.gaps.set(id, blind!);
           }
           for (const t of d.texts) if (t.fonts.length > 1) row.notes.push(`${quote(t.text)} mixes ${places(t.fonts)}`);
           row.findings.push(...fontFindings(d.texts.flatMap((t) => t.fonts.map((font) => ({ font, text: t.text, where: `layer ${quote(t.layer, 28)}` })))).findings);
@@ -478,10 +505,11 @@ export async function checkArtCommand(args: string[], rt: Runtime): Promise<Reco
           const art: ArtPage = { n: 1, w: bm.w, h: bm.h, words: said ? await pointed(said, bm, 1, k) : [], items: said ? inPage(said.items, 1, k) : [] };
           if (!said) art.blind = NO_REGIONS;
           art.unit = w / bm.w;
-          if (state.frames > 1) for (const id of ["contrast", "placeholder", ...(place ? ["safe-zone"] : [])]) row.gaps.set(id, `the picture moves (${state.frames} frames) and only its first frame was measured: save the other frames as PNG and check them too`);
+          if (state.frames > 1) for (const id of ["contrast", "placeholder", "code", ...(place ? ["safe-zone"] : [])]) row.gaps.set(id, `the picture moves (${state.frames} frames) and only its first frame was measured: save the other frames as PNG and check them too`);
           // Tờ soát mở trong trang khác: ảnh nặng thì đưa bản đã vẽ lại, không đưa địa chỉ chỉ có ở trang đo.
           const picture = bytes.length < HEAVY ? src : await redraw(src, { x: 0, y: 0, w, h }, { w: bm.w, h: bm.h });
-          drawn.push({ page: art, bitmap: bm, picture, unit: w / bm.w, unitName: "pixels", ...(onPaper ? { paper: onPaper } : {}) });
+          const codes = await codesOf(src, bm, { w, h }, inPage(said?.codes ?? [], 1, k).map((c) => c.box));
+          drawn.push({ page: art, bitmap: bm, picture, unit: w / bm.w, unitName: "pixels", codes, ...(onPaper ? { paper: onPaper } : {}) });
           if (bytes.length >= HEAVY) await leave();
         }
 
@@ -502,10 +530,22 @@ export async function checkArtCommand(args: string[], rt: Runtime): Promise<Reco
         if (["pdf", "psd"].includes(is.kind) && !drawn.some((d) => d.page.words.some((t) => t.font)) && !row.gaps.has("fonts")) row.gaps.set("fonts", "the file has no live text");
         const many = drawn.length > 1;
         for (const d of drawn) {
+          const spot = many ? `page ${d.page.n}` : "";
+          const scale = d.bitmap.w / (said?.size?.[0] ?? (is.kind === "pdf" ? d.page.w * d.unit : facts.w));
+          const wanted = inPage(said?.codes ?? [], d.page.n, scale);
+          const found = (d.codes ?? (await findCodes(d.bitmap))).filter((c) => !(c.broken && said?.codes && !wanted.some((w) => overlaps(w.box, c.box))));
+          // Mã cũng là thứ không được để nút bấm che, dù người khoanh có nhắc tới hay không.
+          if (place?.covered) for (const c of found) if (!d.page.items.some((x) => overlaps(x.box, c.box))) d.page.items.push({ name: nameOf(c.format), box: c.box });
           const show: Show = { display, ...(d.paper ? { print: d.paper } : {}), ...(place ? { place } : {}) };
           const j = judge(d.page, show, (id) => [many ? `page ${d.page.n}` : "", id ? `text ${id}` : many ? "" : "picture"].filter(Boolean).join(" "));
-          row.findings.push(...j.findings);
+          const codes = await judgeCodes(d.bitmap, found, wanted, { display, unit: d.unit, ...(d.paper ? { mm: d.paper.w / d.bitmap.w } : {}) }, spot);
+          const charts = judgeCharts(d.bitmap, inPage(said?.charts ?? [], d.page.n, scale).map((c) => ({ ...c, values: c.values.map((v) => (v.box ? { ...v, box: { x: v.box.x * scale, y: v.box.y * scale, w: v.box.w * scale, h: v.box.h * scale } } : v)) })), spot);
+          row.findings.push(...j.findings, ...codes.findings, ...charts.findings);
+          if (!found.length && !wanted.length && said && !said.codes) row.notes.push(`${spot ? `${spot}: ` : ""}no QR code or barcode was found; if you see one, box it in "codes", and if there is none, write "codes":[]`);
+          row.notes.push(...codes.notes.map((n) => (spot ? `${spot}: ${n}` : n)));
           for (const [id, why] of j.gaps) if (!row.gaps.has(id)) row.gaps.set(id, why);
+          if (charts.gaps.length && !row.gaps.has("chart")) row.gaps.set("chart", charts.gaps.join("; "));
+          j.marks.push(...codes.marks, ...charts.marks);
           const l = look(d.bitmap, [...d.page.words.map((t) => t.box), ...d.page.items.map((x) => x.box)]);
           if (!many) row.notes.push(...lookNotes(d.page, l, j));
           if (shotsDir) {
@@ -515,7 +555,7 @@ export async function checkArtCommand(args: string[], rt: Runtime): Promise<Reco
               const path = join(shotsDir, `${slugOf(row.label)}${many ? `-${d.page.n}` : ""}.png`);
               await shootArt(lazy.browser, {
                 title: `${row.label}${many ? ` · page ${d.page.n}` : ""}`, sub: `${row.size}${place ? ` · for ${place.name}` : ""}${d.paper ? ` · printed ${d.paper.w} × ${d.paper.h} mm` : ""}${d.page.blind ? ` · ${d.page.blind}: read the boxes off the ruler` : ""}`,
-                picture: d.picture, w: d.bitmap.w, h: d.bitmap.h, unit: d.unit, unitName: d.unitName, marks: j.marks, rows: j.rows, ...(place?.covered ? { covered: place.covered } : {}), display, map: l.map,
+                picture: d.picture, w: d.bitmap.w, h: d.bitmap.h, unit: d.unit, unitName: d.unitName, marks: j.marks, rows: [...j.rows, ...codes.rows, ...charts.rows], ...(place?.covered ? { covered: place.covered } : {}), display, map: l.map,
               }, path);
               row.sheets.push(path);
             } catch (e) {
@@ -538,7 +578,7 @@ export async function checkArtCommand(args: string[], rt: Runtime): Promise<Reco
     await lazy.close();
   }
 
-  const measured = (c: ArtCheck, r: Row): boolean => (!c.only || c.only.includes(r.kind)) && (c.with !== "for" || (!!place && (c.id !== "safe-zone" || !!place.covered))) && (c.with !== "print" || print !== undefined);
+  const measured = (c: ArtCheck, r: Row): boolean => (!c.only || c.only.includes(r.kind)) && (c.with !== "for" || (!!place && (c.id !== "safe-zone" || !!place.covered))) && (c.with !== "print" || print !== undefined) && (c.with !== "charts" || !!regions.get(r.file)?.charts.length);
   const hardOf = (r: Row): DocFinding[] => r.findings.filter((f) => f.gate === "hard");
   const failing = rows.filter((r) => hardOf(r).length);
   const soft = rows.reduce((a, r) => a + r.findings.length - hardOf(r).length, 0);
@@ -591,10 +631,10 @@ function tallest(high: number, text: string): number {
 }
 
 /** Thư mục mặc định nằm ngoài git của dự án đang mở: tờ soát hiện nội dung chưa công bố. Thư mục người dùng chọn thì để yên. */
-function keepOut(dir: string, own: boolean): void {
+export function keepOut(dir: string, own: boolean): void {
   if (own && !existsSync(join(dir, ".gitignore"))) writeFileSync(join(dir, ".gitignore"), "*\n");
 }
-function save(dir: string, name: string, data: Buffer, own: boolean): string {
+export function save(dir: string, name: string, data: Buffer, own: boolean): string {
   mkdirSync(dir, { recursive: true });
   keepOut(dir, own);
   writeFileSync(join(dir, name), data);

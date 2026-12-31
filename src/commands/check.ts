@@ -537,6 +537,16 @@ function onlyHere(r: PageReport, errs: string[], when: string, at: string): void
   }
 }
 
+/**
+ * Tệp không tải được và lỗi script tới trước tới sau là do mạng nhanh chậm: in theo thứ tự tới thì cùng một trang cho hai bảng khác nhau (CI đỏ
+ * 31/12/2026). Tệp hỏng đứng trước vì hay là nguyên nhân; lỗi script giữ thứ tự lúc ném, vì lỗi sau thường do lỗi đầu mà ra.
+ */
+function inOrder(errs: string[]): string[] {
+  const all = [...new Set(errs)];
+  const thrown = (e: string): boolean => e.startsWith("uncaught ");
+  return [...all.filter((e) => !thrown(e)).sort(), ...all.filter(thrown)];
+}
+
 /** Ghi phát hiện mềm của các mô-đun đo phụ. */
 function addSoft(r: PageReport, list: Array<{ check: string; where: string; detail: string }>, render: string): void {
   for (const f of list) add(r, "soft", f.check, f.where, f.detail, render);
@@ -808,7 +818,7 @@ async function measureRender(
   // Có phần đo ở mọi lần vẽ, nên một phần khác của chúng hỏng (mật độ, dán, manifest) chỉ là thiếu một khổ.
   // Bốn phép đầu còn có ở lượt quét: quét bị bỏ thì chỉ thiếu khổ quét, không phải cả trang chưa đo.
   for (const c of ["overflow", "text-covered", "measure", ...(at.actions ? [] : ["sticky" as const]), "css", "orientation"] as const) r.done.add(c);
-  for (const e of new Set(L.errs)) add(r, "hard", "errors", "page", e.slice(0, 200), render);
+  for (const e of inOrder(L.errs)) add(r, "hard", "errors", "page", e.slice(0, 200), render);
 
   if (p.scrollW > p.clientW + 1) add(r, "hard", "overflow", `${vw}px`, `page is ${p.scrollW}px wide, viewport ${p.clientW}px`, render);
   // Mọi khổ đều đo đủ. Trước 15/11/2026 khổ 320 chỉ đo tràn ngang, nên khối hero hiện "Camer", "23/2" ở đó mà cổng
@@ -1313,7 +1323,7 @@ async function checkReuse(browser: Browser, url: string, label: string, widths: 
       try {
         if ((await fingerprint(F)).hash !== fpMain.get(narrowW)) return `layout at ${narrowW}px after resizing differs from a fresh load`;
         // Lỗi script chỉ xảy ra khi trang nạp ở khổ hẹp (khởi tạo menu điện thoại) không đổi bố cục vẫn phải báo.
-        for (const e of new Set(F.errs)) add(r, "hard", "errors", "page", e.slice(0, 200), `${first}/${narrowW}`);
+        for (const e of inOrder(F.errs)) add(r, "hard", "errors", "page", e.slice(0, 200), `${first}/${narrowW}`);
         for (const w of [...focusAt].filter((x) => x !== widestW)) {
           if (w !== narrowW) {
             await switchTo(F, w, vhOf(opts, w), first);

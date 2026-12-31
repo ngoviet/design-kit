@@ -212,3 +212,49 @@ export const line = (text: string, x: number, y: number, pt: number, ink: string
 };
 /** Hình chữ nhật tô màu. */
 export const block = (x: number, y: number, w: number, h: number, ink: string): string => `${ink} rg ${x} ${y} ${w} ${h} re f\n`;
+
+/** Mã QR mức M của "https://github.com/ngoviet/design-kit", do thư viện `qrcode` 1.5.4 (một thư viện khác bộ đọc) sinh ra và chép lại ở đây. */
+export const QR_REPO = [
+  "#######.......#.#..##.#######",
+  "#.....#...#.#.####..#.#.....#",
+  "#.###.#.#...#..#..###.#.###.#",
+  "#.###.#.#####....#.#..#.###.#",
+  "#.###.#.##..##..#####.#.###.#",
+  "#.....#.#########.#.#.#.....#",
+  "#######.#.#.#.#.#.#.#.#######",
+  "........#.####.....##........",
+  "#.#####....#..#..#....#####..",
+  "...#...##...#...#.###.###...#",
+  "#.#..###...#...##.......#....",
+  "#...##.#..#...###..##....#.#.",
+  "..#...#....##....#.#.....##..",
+  "#..##..#.....##....######...#",
+  "..#..###.#.#####....##..###..",
+  ".##.#..##...##..#.#######..#.",
+  "..#.#######.#.#..###.#.#.##..",
+  "##.#......#.....####.####.#.#",
+  "#.###.##.#.#...###..#.###.#..",
+  "#..##...###.#.#.#...###....#.",
+  "#..#.##.###....#.#.######.###",
+  "........##..###.#.#.#...#####",
+  "#######..##..####..##.#.###..",
+  "#.....#.##..##.#..###...#....",
+  "#.###.#.#####.#..#..#####.#..",
+  "#.###.#.###.#...#.###....####",
+  "#.###.#.#.#.##.##..#########.",
+  "#.....#.....#.#.....##.#.#.#.",
+  "#######.######.###.#..###.#..",
+];
+export const plain = (w: number, h: number, bg: C): Bitmap => {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < data.length; i += 4) data.set([...bg, 255], i);
+  return { w, h, data };
+};
+export function fill(bm: Bitmap, x: number, y: number, w: number, h: number, c: C): void {
+  for (let v = Math.max(0, Math.round(y)); v < Math.min(bm.h, Math.round(y + h)); v++) for (let u = Math.max(0, Math.round(x)); u < Math.min(bm.w, Math.round(x + w)); u++) bm.data.set([...c, 255], (v * bm.w + u) * 4);
+}
+/** Vẽ một ma trận ô ("#" là ô đậm), mỗi ô `cell` điểm. `light` để trống thì ô sáng là nền có sẵn. */
+export function cells(bm: Bitmap, rows: string[], x: number, y: number, cell: number, dark: C, light?: C): void {
+  if (light) fill(bm, x, y, rows[0]!.length * cell, rows.length * cell, light);
+  rows.forEach((r, j) => [...r].forEach((ch, i) => ch === "#" && fill(bm, x + i * cell, y + j * cell, cell, cell, dark)));
+}

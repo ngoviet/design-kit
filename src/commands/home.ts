@@ -67,6 +67,7 @@ export async function homeView(args: string[], rt: Runtime): Promise<Record<stri
       "Run `design-kit check <file|dir|url>` before calling a page done",
       "Word, PowerPoint, Excel or PDF: `design-kit check-doc <file|dir>`, then `design-kit fix-doc <file> --ra <new file>` for a repaired copy",
       "An ad, post, cover, flyer or its design file (PNG, Photoshop, Illustrator, PDF from Canva): `design-kit check-art <file>`",
+      "A video, an animated GIF or captions: `design-kit check-video <file>`",
       ...(existsSync(join(rt.cwd, "DESIGN.md")) ? [] : [`Copy a direction: ${copyHint(root)}`]),
     ],
   };

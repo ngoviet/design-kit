@@ -503,6 +503,6 @@ describe("lệnh check-doc", () => {
   it("trợ giúp liệt kê đủ phép đo, mỗi loại tệp có phép đo của nó", async () => {
     const { out } = await run(["check-doc", "--help"]);
     for (const c of DOC_CHECKS) expect(out).toContain(`  ${c.id}: `);
-    expect((["docx", "pptx", "xlsx", "pdf"] as const).map((k) => checksFor(k).length)).toEqual([12, 13, 17, 8]);
+    expect((["docx", "pptx", "xlsx", "pdf"] as const).map((k) => checksFor(k).length)).toEqual([14, 15, 19, 8]);
   });
 });

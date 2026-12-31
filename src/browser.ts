@@ -59,11 +59,17 @@ export function watchStops(): void {
   for (const [name, code] of Object.entries(STOPS)) process.on(name as NodeJS.Signals, () => stop(code));
 }
 
+/**
+ * Video HEVC (điện thoại quay) chỉ giải mã được trên card đồ hoạ, và Edge bỏ đường đó khi ghép hình bằng CPU: hỏi thì trả lời là được, giải thì báo lỗi (đo 31/12/2026,
+ * Edge 159). `check-video` mở trình duyệt với danh sách cờ này.
+ */
+export const WITH_CARD = { args: [] as string[] };
+
 /** Mở một trình duyệt. Mọi lệnh đều mở qua đây, để lúc được bảo dừng thì đóng đủ và không mở thêm cái nào. */
-export async function launchBrowser(env: Record<string, string | undefined>, engine: Engine = "chromium", args: string[] = []): Promise<{ browser: Browser; via: string }> {
+export async function launchBrowser(env: Record<string, string | undefined>, engine: Engine = "chromium", args: string[] = [], base: { args: string[] } = INSTALLED_LAUNCH): Promise<{ browser: Browser; via: string }> {
   if (stopping) return new Promise(() => undefined);
   watchStops();
-  const o = start(env, engine, args);
+  const o = start(env, engine, args, base);
   opened.add(o);
   const gone = (): void => void opened.delete(o);
   void o.then(({ browser }) => browser.on("disconnected", gone), gone);
@@ -77,7 +83,7 @@ export async function launchBrowser(env: Record<string, string | undefined>, eng
 /**
  * `args`: cờ dòng lệnh thêm cho Chromium (hồ sơ TV: không con trỏ, đi bằng phím mũi tên). WebKit bỏ qua.
  */
-async function start(env: Record<string, string | undefined>, engine: Engine, args: string[]): Promise<{ browser: Browser; via: string }> {
+async function start(env: Record<string, string | undefined>, engine: Engine, args: string[], base: { args: string[] }): Promise<{ browser: Browser; via: string }> {
   // Playwright đợi `document.fonts.ready` trước mỗi ảnh chụp, không có hạn: cổng đã tự đợi font (src/settle.ts), và font treo thì ảnh cũng treo.
   process.env["PW_TEST_SCREENSHOT_NO_FONTS_READY"] ??= "1";
   const { chromium, webkit } = await import("playwright-core");
@@ -91,12 +97,12 @@ async function start(env: Record<string, string | undefined>, engine: Engine, ar
   const exe = env["DK_BROWSER"];
   if (exe) {
     if (!existsSync(exe)) fail(`DK_BROWSER does not exist: ${exe}`, "BROWSER_MISSING", ["Unset DK_BROWSER or point it at chrome.exe / msedge.exe"]);
-    return { browser: await chromium.launch({ ...OWN_STOPS, executablePath: exe, args: [...INSTALLED_LAUNCH.args, ...args] }), via: exe };
+    return { browser: await chromium.launch({ ...OWN_STOPS, executablePath: exe, args: [...base.args, ...args] }), via: exe };
   }
   const errors: string[] = [];
   for (const channel of CHANNELS.filter((c) => !absent.has(c))) {
     try {
-      return { browser: await chromium.launch({ ...OWN_STOPS, channel, args: [...INSTALLED_LAUNCH.args, ...args] }), via: channel };
+      return { browser: await chromium.launch({ ...OWN_STOPS, channel, args: [...base.args, ...args] }), via: channel };
     } catch (e) {
       const why = (e as Error).message.split("\n")[0]!;
       if (/ is not (?:found|supported)/.test(why)) absent.add(channel);

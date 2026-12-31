@@ -78,6 +78,13 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   của nơi đăng (Reels, Instagram, YouTube, Zalo, Google Play…). Lệnh nói luôn màu gần nhất đạt chuẩn và lưu một tờ soát: ảnh có khung đánh
   số, ảnh ở cỡ thật trên điện thoại, bản xám, bản nhoè, và chỗ khác màu nhất. Không sửa tệp nào, không chấm điểm đẹp xấu. Tệp CorelDRAW
   thì chỉ đọc (phông, ảnh liên kết, chữ giữ chỗ còn sót).
+- **Đọc mã QR, mã vạch và biểu đồ.** `check-art` và `check-video` giải mã mọi mã có trong hình: có đọc ra không, có đủ viền trắng không, địa chỉ có phải
+  địa chỉ mẫu bỏ quên không, mã kiểm của VietQR có đúng không, ở cỡ lúc xem còn quét được không. `check-doc` đọc biểu đồ trong tệp Word, PowerPoint, Excel:
+  cột không bắt đầu từ 0, lát bánh không cộng đủ hay có cả lát "Tổng", nhãn gõ tay khác dữ liệu, 3D, màu quá gần nhau. Biểu đồ chỉ còn là ảnh thì đo được khi
+  agent khoanh từng cột, từng lát và ghi con số trên đó.
+- **Soát video và phụ đề.** `design-kit check-video <tệp|thư mục>` giải mã MP4, MOV, WebM, GIF bằng trình duyệt ngay trên máy: chớp nháy có thể gây co giật
+  (WCAG 2.3.1), tệp bị cụt, mã trong hình, quy định của Reels, Shorts, TikTok, YouTube. Phụ đề (.srt, .vtt) được soát độ dài, tốc độ đọc và mốc giờ. Lệnh
+  lấy ra mỗi cảnh một ảnh để `check-art` đo chữ trong đó. Âm lượng và lời nói thì chưa đo.
 - **Đo cả trạng thái sau một cú bấm.** Tệp `<trang>.steps.json` đặt cạnh trang liệt kê các trạng thái như lỗi form,
   bước 3 của trình hướng dẫn hay menu đang mở. Mỗi trạng thái là một lần nạp trang mới cộng các thao tác, rồi được đo
   đủ mọi tiêu chí. Thông báo tự ẩn, lời xin xác nhận tự hết hạn thì được giữ yên trong lúc đo.
@@ -141,7 +148,7 @@ Yêu cầu:
 Từ bản phát hành mới nhất (không cần clone):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.9.0/design-kit-0.9.0.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.10.0/design-kit-0.10.0.tgz
 design-kit setup
 ```
 
@@ -184,6 +191,7 @@ design-kit check-image brand/logo.svg icons/ # chấm một logo và một bộ 
 design-kit check-doc bao-gia.docx slides/  # soát Word, PowerPoint, Excel, PDF; lưu tờ soát
 design-kit fix-doc bao-gia.docx --ra bao-gia-sua.docx # ghi một bản đã sửa
 design-kit check-art sale.png --for reels  # soát quảng cáo, tờ rơi, tệp .psd hay .ai; lưu tờ soát
+design-kit check-video clip.mp4 --for shorts # soát video, GIF hay phụ đề; lưu mỗi cảnh một ảnh
 ```
 
 Bắt đầu một dự án: chép DESIGN.md của hướng gần nhất vào dự án (dòng `kit:` của lệnh `design-kit` cho biết kit nằm
@@ -353,7 +361,8 @@ Chưa có tệp khoanh vùng thì lệnh nói chữ chưa được đo và chỉ
 | `design-kit check-doc <tệp\|thư mục>...` | Soát tệp Word, PowerPoint, Excel, PDF: cấu trúc đọc từ tệp, tương phản đo trên trang đã vẽ, tờ soát để nhìn. `--strict` thoát 1 nếu có lỗi cứng, hoặc khi một phép đo cứng chưa đo được |
 | `design-kit fix-doc <tệp> --ra <tệp mới>` | Ghi một bản đã sửa của tệp Word, PowerPoint hay Excel, kèm danh sách những chỗ chỉ người đọc quyết được. Không bao giờ ghi lên bản gốc |
 | `design-kit inline <trang.html> [--ra <tệp-ra.html>] [--dry-run]` | Đưa stylesheet liên kết tương đối vào các thẻ `<style>` ngay tại chỗ, giữ link font, để trang mở được khi không có máy chủ |
-| `design-kit check-art <tệp\|thư mục>...` | Soát quảng cáo, bài đăng, ảnh bìa, tờ rơi và tệp thiết kế của chúng (PNG, JPEG, WebP, Photoshop, Illustrator, PDF; CorelDRAW chỉ đọc): tương phản, cỡ chữ trên điện thoại, lề, phông, quy định nơi đăng, độ phân giải khi in; có tờ soát để nhìn. `--strict` thoát 1 nếu có lỗi cứng, hoặc khi một phép đo cứng chưa đo được |
+| `design-kit check-art <tệp\|thư mục>...` | Soát quảng cáo, bài đăng, ảnh bìa, tờ rơi và tệp thiết kế của chúng (PNG, JPEG, WebP, Photoshop, Illustrator, PDF; CorelDRAW chỉ đọc): tương phản, cỡ chữ trên điện thoại, lề, phông, mã QR và mã vạch, biểu đồ đã khoanh, quy định nơi đăng, độ phân giải khi in; có tờ soát để nhìn. `--strict` thoát 1 nếu có lỗi cứng, hoặc khi một phép đo cứng chưa đo được |
+| `design-kit check-video <tệp\|thư mục>...` | Soát video (MP4, MOV, WebM), ảnh động GIF và phụ đề (.srt, .vtt): chớp nháy, tệp nguyên vẹn, mã QR, phụ đề, quy định nơi đăng; mỗi cảnh một ảnh để nhìn. `--strict` thoát 1 nếu có lỗi cứng, hoặc khi một phép đo cứng chưa đo được |
 | `design-kit setup [--download] [--no-browser] [--docs]` | Tìm trình duyệt và engine Impeccable; tải engine ghim khi không thấy engine nào (`--download`: luôn tải). `--docs` còn tải pdf.js cho `check-doc`, `check-art` và tìm LibreOffice |
 | `design-kit update` | In phiên bản đang cài và lệnh cài một bản phát hành từ GitHub; không cài gì |
 | `design-kit doi-mau --huong <dem\|giay\|dam\|kinh\|net\|vui> --nhan <0-360> [--trung-tinh <0-360>] --ra <tệp.css> [--force]` | Đổi sắc màu nhấn (và trung tính) theo thương hiệu; mọi cặp màu vẫn đạt WCAG. Tệp không do nó sinh thì chỉ ghi đè khi có `--force` |
@@ -460,9 +469,9 @@ Các phép đo (`design-kit check-doc --help` nói rõ từng cái):
 
 | Tệp | Cứng | Mềm |
 | --- | --- | --- |
-| Word | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `sums` | `table-simple`, `fonts`, `doc-title`, `language`, `heading`, `spacing` |
-| PowerPoint | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `slide-title`, `sums` | `table-simple`, `fonts`, `doc-title`, `language`, `text-size`, `geometry` |
-| Excel | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `number-text`, `sum-range`, `formula-error`, `negative-red` | `table-simple`, `fonts`, `doc-title`, `sums`, `number-format`, `column-width`, `sheet-name`, `print` |
+| Word | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `sums`, `chart` | `table-simple`, `fonts`, `doc-title`, `language`, `heading`, `spacing`, `chart-colour` |
+| PowerPoint | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `slide-title`, `sums`, `chart` | `table-simple`, `fonts`, `doc-title`, `language`, `text-size`, `geometry`, `chart-colour` |
+| Excel | `kept`, `placeholder`, `alt`, `table-header`, `contrast`, `chart`, `number-text`, `sum-range`, `formula-error`, `negative-red` | `table-simple`, `fonts`, `doc-title`, `sums`, `chart-colour`, `number-format`, `column-width`, `sheet-name`, `print` |
 | PDF | `placeholder`, `alt`, `doc-title`, `language`, `contrast`, `text-layer`, `tags`, `fonts-embedded` | — |
 Cờ của `fix-doc`:
 
@@ -489,8 +498,23 @@ Cờ của `check-art`:
 | `--strict` | Thoát 1 khi có lỗi cứng, khi một phép đo cứng chưa đo được, hoặc khi thư mục có tệp thiết kế mà lệnh không đọc |
 | `--limit <n>` / `--full` | Số phát hiện hiện ra (mặc định 40) / hiện hết |
 
-Các phép đo: *cứng* là `contrast`, `placeholder`, `place` và `safe-zone` (khi có `--for`), `resolution` (khi có `--print`); *mềm* là `text-size`, `edge`,
-`fonts`, `sharpness` (ảnh phẳng) và `links` (CorelDRAW).
+Các phép đo: *cứng* là `contrast`, `placeholder`, `code`, `chart` (biểu đồ đã khoanh), `place` và `safe-zone` (khi có `--for`), `resolution` (khi có `--print`);
+*mềm* là `text-size`, `edge`, `code-print`, `chart-colour` (biểu đồ đã khoanh), `fonts`, `sharpness` (ảnh phẳng) và `links` (CorelDRAW).
+
+Cờ của `check-video`:
+
+| Cờ | Ý nghĩa |
+| --- | --- |
+| `--for <nơi đăng>` | Kiểm tỉ lệ, cỡ, độ dài, dung lượng, định dạng cho `reels`, `shorts`, `tiktok`, `youtube` hay `web` |
+| `--frames <n>` | Số ảnh lấy ra, mỗi cảnh một ảnh (mặc định 12) |
+| `--seconds <n>` | Giải mã tối đa n giây đầu (mặc định 600); phần sau ghi là chưa đo |
+| `--display <px>` | Bề rộng lúc người ta xem video, để tính cỡ mã (mặc định 360, một chiếc điện thoại) |
+| `--shots <thư mục>` / `--no-shots` | Chỗ lưu ảnh và tờ soát (mặc định `.design-kit/shots/video`) / không lưu |
+| `--strict` | Thoát 1 khi có lỗi cứng, hoặc khi một phép đo cứng chưa đo được |
+| `--full` | Hiện mọi phát hiện, không chỉ 40 cái đầu |
+
+Các phép đo: *cứng* là `file`, `flash`, `code`, `captions`, `placeholder` (phụ đề) và `place` (khi có `--for`); *mềm* là `code-print`, `reading`,
+`bars` (Shorts, YouTube) và `start` (YouTube, web).
 
 ## Cách hoạt động
 
@@ -564,6 +588,15 @@ danh sách những gì mỗi việc sửa được phép đổi. Còn khác ở 
 4. Con số đạt mà có thể không nói về mọi chữ (khung đè lên nhau, chữ không hợp với khung, có miếng cùng màu chữ trong khung) thì chữ đó ghi là
    chưa đo chứ không cho đạt. Con số trượt thì vẫn trượt.
 
+`check-video` giải mã từng khung hình bằng WebCodecs của trình duyệt:
+
+1. Vỏ tệp (MP4, MOV, WebM) do kit tự đọc, nên tệp bị cụt được báo cả khi trình phát che đi. HEVC, định dạng của nhiều điện thoại, cần card đồ hoạ
+   giải mã được; không có thì video ghi là chưa đo. Video HDR đo được, trừ phần chớp nháy.
+2. Chớp được đếm trên lưới ô khoảng nửa độ khi xem cả màn hình: từng cặp đổi sáng tối ngược chiều nhau, hay sang đỏ rực rồi trở lại, quá ba
+   lần trong một giây trên một phần tư vùng nhìn giữa. Sọc hay ô cờ đảo màu tại chỗ thì bộ đếm
+   không phân biệt được với chữ cuộn, nên được kể ra cho người xem lại. Vệt chớp chạy ngang màn hình thì không thấy. Đây là bộ đếm, không phải chứng nhận.
+3. Mỗi cảnh lấy một ảnh ở giữa. Mã đọc ở ảnh đó, và đọc lại ở khung sớm hơn, muộn hơn một chút trước khi báo là hỏng.
+
 Ngưỡng, cách đo và nguồn của từng tiêu chí (chuẩn, nghiên cứu hay quy ước) nằm trong
 [`docs/tieu-chi.md`](docs/tieu-chi.md), riêng tài liệu thì ở [`docs/tieu-chi-tai-lieu-va-hinh.md`](docs/tieu-chi-tai-lieu-va-hinh.md); nguồn và câu trích nằm trong [`docs/nguon.md`](docs/nguon.md). Các quyết định
 thiết kế và lý do nằm trong [`docs/quyet-dinh.md`](docs/quyet-dinh.md).
@@ -604,7 +637,8 @@ src/               CLI (check, probe, copy, steps, trình duyệt, impeccable, l
 src/mod/           check-mod: lớp chặn và test chung, chạy test, terminal bằng Ink, trang desktop, luật engine
 src/image/         check-image: vẽ trên canvas, đo hình dạng, màu, độ sắc, chấm điểm, tờ soát
 src/doc/           check-doc và fix-doc: đọc zip và XML, luật cho Word, PowerPoint, Excel, vẽ trang, sửa, so hai tệp
-src/art/           check-art: đọc Photoshop và CorelDRAW, tách chữ khỏi nền, luật, nơi đăng, tờ soát
+src/art/           check-art: đọc Photoshop và CorelDRAW, tách chữ khỏi nền, mã QR và mã vạch, biểu đồ, luật, nơi đăng, tờ soát
+src/video/         check-video: đọc MP4 và WebM, giải mã trong trình duyệt, chia cảnh, đếm chớp, phụ đề, luật
 data/              copy-tells.json (phép đo copy), NOTICE-third-party.md, themes.json (màu gốc của các bộ), claude-themes.json (màu theme
                    Claude Code cho check-mod), font-du-phong.json (số đo font dự phòng)
 skills/, hooks/    plugin Claude Code; .claude-plugin/ chứa manifest và marketplace
