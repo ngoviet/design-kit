@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.1] - 2027-01-01
+
+### Changed
+
+- **The skill costs about 4,800 tokens each time it is used, down from about 7,000.** The table of blocks moved to `reference/blocks.md`; what a run opens, the profiles, `check-image` and `check-mod` to
+  `reference/gate.md`; choosing a brand color to `reference/themes.md`. `SKILL.md` keeps the rules, the steps format and the thresholds, and says when to open each file.
+
 ## [0.11.0] - 2026-12-31
 
 Five things `check` used to pass and no longer does. A page that passed `--strict` on 0.10.0 can now exit 1; each line says what to do.

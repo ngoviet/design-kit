@@ -9,13 +9,19 @@ paths:
 # Plugin Claude Code: skill và hook
 
 - Đóng gói:
-  - Plugin Claude Code: `.claude-plugin/` (plugin và marketplace), `skills/design-kit/SKILL.md` (mục Rules ở đầu, giữ quanh 5 nghìn token vì sau khi nén ngữ cảnh Claude Code chỉ giữ 5.000 token đầu; đo bằng `claude plugin details design-kit@design-kit`), `skills/design-kit/reference/traps.md` (toàn bộ bẫy, 11 nhóm), `reference/philosophies.md` (triết lý, 26/12/2026: con số nào không có nguồn thì đánh dấu †), `reference/documents.md` (Word, PowerPoint, Excel, PDF, 29/12/2026: cách trả lời `fix-doc` và cách làm đẹp mà không đổi nội dung), `reference/artwork.md` (quảng cáo, tệp thiết kế, 30/12/2026: cách khoanh vùng, cách góp ý khi chỉ còn tấm ảnh), `reference/video.md` (video, phụ đề, 31/12/2026), `hooks/`. Phần `description` giữ dưới 1.536 ký tự, dài hơn thì danh sách skill cắt mất đuôi.
+  - Plugin Claude Code: `.claude-plugin/` (plugin và marketplace), `skills/design-kit/SKILL.md` (mục Rules ở đầu; thân dưới 5 nghìn token, cách đo và cách giữ: mục "Độ dài của SKILL.md" dưới đây), `skills/design-kit/reference/traps.md` (toàn bộ bẫy, 11 nhóm), `reference/philosophies.md` (triết lý, 26/12/2026: con số nào không có nguồn thì đánh dấu †), `reference/documents.md` (Word, PowerPoint, Excel, PDF, 29/12/2026: cách trả lời `fix-doc` và cách làm đẹp mà không đổi nội dung), `reference/artwork.md` (quảng cáo, tệp thiết kế, 30/12/2026: cách khoanh vùng, cách góp ý khi chỉ còn tấm ảnh), `reference/video.md` (video, phụ đề, 31/12/2026), `reference/blocks.md` (khối nào cho thấy gì) và `reference/gate.md` (chi tiết của cổng, `check-image`, `check-mod`; cả hai tách từ SKILL.md ngày 01/01/2027), `hooks/`. Phần `description` giữ dưới 1.536 ký tự, dài hơn thì danh sách skill cắt mất đuôi.
   - Trên PC1 plugin cài từ marketplace thư mục `D:\code\design-kit` (`claude plugin marketplace add D:/code/design-kit`, `claude plugin install design-kit@design-kit`). Claude Code đọc thẳng repo, nên sửa skill hay hook là có hiệu lực ở phiên mới. Không còn junction trong `~/.claude/skills/`, đừng tạo lại, vì skill sẽ bị nạp hai lần.
 - `hooks/nhac-giao-dien.mjs`: hook của plugin, không phụ thuộc gói nào.
   - PostToolUse: nhắc khi có sửa tệp giao diện, tối đa 15 phút một lần.
   - Stop: đọc transcript, chặn đúng một lần nếu sau lần sửa giao diện cuối chưa chạy `design-kit check`. Tệp không còn tồn tại thì bỏ qua.
   - Hình (svg, png, jpg, webp, avif, ico có tên tệp hay thư mục là logo, icon, favicon, brand, ký hiệu…): hai sự kiện trên đòi `design-kit check-image` trên tệp hay thư mục chứa nó. Mẫu nhận lần chạy cổng trang không được khớp `check-image`/`check-mod` (từng khớp, vì dấu gạch là ranh giới từ).
   - Mod Claude Code: tệp `.tsx`/`.jsx` trong `hooks/` của plugin gần nhất có `hooks/hooks.json` vẽ bằng `ui.render`, nên hai sự kiện trên đòi `claude plugin test` (hoặc `tools/check.sh` của repo) thay cho cổng. Phải xét "nằm trong `hooks/`", vì chính design-kit cũng là plugin có `hooks/hooks.json`: chỉ xét "thuộc plugin" thì `blocks/react/src/*.tsx` bị miễn kiểm nhầm.
+
+## Độ dài của SKILL.md (01/01/2027)
+
+- Sau khi nén ngữ cảnh, Claude Code chỉ giữ khoảng 5.000 token đầu của một skill, và mỗi lần gọi đều trả đủ giá của cả thân. Từ 0.5.0 tới 0.11.0 thân dài dần, mỗi bản thêm vài câu, tới khoảng 7 nghìn mà không ai thấy: `test/skill.test.ts` nay canh số ký tự.
+- Đo bản đang sửa, không cần cài: `claude --plugin-dir D:/code/design-kit plugin details design-kit`, đọc cột `on-invoke`. Phải là máy đã đăng nhập: chạy với một `CLAUDE_CONFIG_DIR` trống thì nó lấy số ký tự chia bốn, ra 4,3 nghìn cho bản 7 nghìn.
+- Thêm một điều vào skill thì hỏi trước: agent cần nó ở **mọi** lần gọi, hay chỉ khi gặp một loại việc? Loại sau ghi vào `reference/`, và bảng ở mục Rules phải nói rõ lúc nào thì mở tệp đó. Tệp khác dẫn tới số mục (§1, §2, §2b, §2c, §3): đừng đổi số.
 
 ## Bẫy
 

@@ -62,7 +62,7 @@ Bẫy mới: ghi vào rule của phần mã đó. Không gắn với phần mã 
 - `lệnh | tail` nuốt mã thoát: dùng `set -o pipefail`, hoặc ghi ra tệp rồi đọc mã thoát.
 - Sau mỗi lần `shadcn add`: grep `from "cn"`, sửa về `@/lib/utils`, rồi `npm uninstall cn`.
 - Plugin trên PC1 đọc thẳng `D:\code\design-kit`: sửa `skills/` hay `hooks/` ở checkout đó là đổi luôn phiên mới của mọi dự án. Không tạo junction trong `~/.claude/skills/`, skill sẽ bị nạp hai lần.
-- `SKILL.md` giữ quanh 5 nghìn token và ghi xuống dòng LF; có CRLF thì Claude Code không đọc được `description`.
+- `SKILL.md` giữ dưới 5 nghìn token (`test/skill.test.ts` canh số ký tự; phần tra cứu để ở `reference/`) và ghi xuống dòng LF; có CRLF thì Claude Code không đọc được `description`.
 
 ## Bẫy làm hỏng bản phát hành
 

@@ -719,3 +719,10 @@ Nhìn lại 0.10.0 với con mắt người mới, dựng năm trang hỏng mà 
 - **Bấm mà trang không đổi là lỗi cứng, không phải ghi chú.** So trang lúc bấm với trang lúc đã yên. Trả lời ngoài trang thì không tính là im lặng: hộp thoại của trình duyệt, in, chép, phát tiếng, mở thẻ mới, chọn tệp, ô bắt buộc còn trống, mục đang chọn sẵn.
 - **Nhãn của ô đã giấu là lỗi cứng, còn các phát hiện `keyboard` khác vẫn mềm.** Chỗ này chắc chắn: ô `hidden` không nhận focus, nhãn cũng không. Có nút thay thế đứng gần thì vẫn mềm.
 - **Chữ in chồng lên chữ là lỗi cứng khi giữa hai dòng không có gì được sơn.** Hộp có nền đặt tuyệt đối lên trên chữ thì vẫn chưa báo: không phân biệt được với menu, thẻ nổi đang mở có chủ ý.
+
+## 01/01/2027: skill dưới 5 nghìn token
+
+Thân `SKILL.md` đã dài lại tới khoảng 7 nghìn token (P9 từng đưa nó từ 8,2 về 5 nghìn), nay còn khoảng 4,8 nghìn.
+
+- **Giữ ở lại thứ cần ở mọi lần gọi:** luật, cách chọn hướng và tệp phải chép, bản đồ việc, mẫu `steps.json`, `data-assumed`, ngưỡng số. Chuyển đi thứ chỉ cần khi gặp một loại việc: bảng mô tả 21 khối (`reference/blocks.md`), chi tiết của cổng cùng `check-image`, `check-mod` (`reference/gate.md`), đổi màu theo thương hiệu (`reference/themes.md`).
+- **Canh bằng số ký tự, không bằng token:** số token chỉ đo được trên máy đã đăng nhập Claude Code, CI thì không. `test/skill.test.ts` còn kiểm mọi khối, lệnh và tệp mà skill nhắc tới đều có thật.
