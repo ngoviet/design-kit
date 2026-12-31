@@ -83,3 +83,9 @@ Việc từng tệp trong `src/`, thứ tự chạy các phép đo và chỗ ph�
     - Số `wait` đếm trong trang, từ sự kiện chuột hay phím cuối cùng: lệnh bấm của Playwright trả về muộn tới gần một giây khi trang bận.
     - Hẹn giờ vừa chạy thì đợi mạng im rồi mới hỏi (`settleAfterChange`): nó có thể đang gọi dữ liệu hay mở trang khác.
   - **Gỡ một báo oan thì thử luôn một trang sai đứng ngay cạnh nó**, và để lại test cho cả hai phía. Bốn chỗ gỡ báo oan của đợt này từng làm lọt lỗi cứng mà bản trước bắt được, trong khi hơn một nghìn test đều xanh. Rồi gỡ từng chỗ sửa ra, test của nó phải đỏ: 5 trong 35 lần gỡ đầu tiên vẫn xanh, vì trang thử chưa dựng đúng cảnh.
+- **Năm chỗ đạt oan (31/12/2026):**
+  - Hẹn giờ do chính cổng đặt trong trang (`fontsReady`, `settleAnimations`) phải tự xoá khi xong việc: `answer.ts` nhìn hẹn giờ đang chờ để biết trang còn định đổi gì không, và từng tha nút chết vì hẹn giờ của cổng.
+  - `answer.ts` so trang lúc bấm với trang lúc đã yên, nên gợn sóng của nút (ripple) phải tan rồi mới so, còn thứ trả lời ở ngoài trang thì phải kể tên từng loại. Thêm loại mới thì thêm vào cả hai phía của `test/check-answer.test.ts`.
+  - Tên `__dk…` đặt trên trang là dùng chung cho mọi phép đo: grep trước khi đặt tên mới. `answer.ts` từng đặt `__dkLook`, trùng tên của `emulate.ts`, và `forced-colors` mất ở 426 trên 618 trang. Mọi bài thử vẫn xanh; chỉ so cả bộ khối với bản trước, kể cả các dòng "not measured", mới thấy.
+  - Trang tự chuyển hướng không bao giờ vào bộ đệm (không đọc được thân của trang được hỏi). Test về bộ đệm phải dùng trang đổi địa chỉ bằng `replaceState`.
+  - `clash.ts` lấy vùng từ đỉnh chữ hoa tới chân chữ, không lấy cả hộp dòng: hộp gồm cả chỗ cho dấu và chân chữ, nên tiêu đề ba dòng sát nhau cũng "chồng".
