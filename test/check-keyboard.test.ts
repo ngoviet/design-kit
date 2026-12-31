@@ -48,7 +48,7 @@ describe("keyboard", () => {
   it("reports every kind of thing a mouse can press and Tab cannot reach, grouped, in shadow roots too", async () => {
     const list = await on("ban-phim-sai.html", (p) => keyboardPass(p, 20));
     expect(list.every((f) => f.check === "keyboard")).toBe(true);
-    expect(ids(list)).toEqual(["thuoc-tinh", "trinh-nghe", "con-tro", "khong-href", "nhan-tep", "tab-am", "lua-chon", "hang", 'div.the "Thẻ một"', "trong-bong", "ten-nut", "tab-am-xa", "the-bai"]);
+    expect(ids(list)).toEqual(["nhan-tep", "thuoc-tinh", "trinh-nghe", "con-tro", "khong-href", "tab-am", "lua-chon", "hang", 'div.the "Thẻ một"', "trong-bong", "ten-nut", "tab-am-xa", "the-bai"]);
     const t = text(list);
     expect(t).toMatch(/#thuoc-tinh .*has onclick but Tab/);
     expect(t).toMatch(/#trinh-nghe .*has a click listener but Tab/);
@@ -56,6 +56,43 @@ describe("keyboard", () => {
     expect(t).toMatch(/div\.the .*\(3 like this\)/);
     expect(t).toMatch(/#nhan-tep .*label of a control that Tab cannot reach/);
     expect(t).toMatch(/the-bam::shadow div#trong-bong/);
+  });
+  it("the label of a hidden file, checkbox or radio input is a hard finding, with or without a hand cursor; what may have a stand-in stays soft (31/12/2026)", async () => {
+    // [thân trang, nơi báo, cứng hay mềm]; undefined: không báo gì.
+    const nut = 'style="display:inline-block;padding:12px;border:1px solid #555;cursor:pointer"';
+    const thu = async (body: string): Promise<Array<[string, boolean]>> => (await on(`<main><h1>Hồ sơ</h1>${body}<button type="submit">Gửi</button></main>`, (p) => keyboardPass(p), true)).map((f) => [/#([\w-]+)/.exec(f.where)?.[1] ?? f.where, !!f.sure]);
+    const cung = [["n", true]];
+    const mem = [["n", false]];
+    // Sai: chỉ còn chuột mới tải được ảnh, chọn được giờ. Nút "Gửi" ngay cạnh không làm thay.
+    expect(await thu(`<div><label id="n" ${nut}>Tải ảnh lên<input type="file" hidden></label></div>`)).toEqual(cung);
+    expect(await thu(`<div><label id="n">Tải ảnh lên<input type="file" hidden></label> <button>Gửi ảnh</button></div>`)).toEqual(cung);
+    expect(await thu('<div><input type="radio" name="g" id="r" style="display:none"><label id="n" for="r">8 giờ</label></div>')).toEqual(cung);
+    expect(await thu('<div><input type="checkbox" id="c" tabindex="-1"><label id="n" for="c">Nhận tin</label></div>')).toEqual(cung);
+    expect(await thu(`<div><label ${nut}><span id="n">Tải ảnh lên</span><input type="file" hidden></label></div>`)).toEqual([['label "Tải ảnh lên"', true]]);
+    // Có thứ khác làm thay ngay cạnh, hay ô giấu đi là ô chọn: vẫn nói, nhưng mềm.
+    expect(await thu(`<div><label id="n" ${nut} for="t">Thả ảnh vào đây</label><button>Chọn tệp</button><input type="file" id="t" hidden></div>`)).toEqual(mem);
+    expect(await thu(`<div><label id="n" ${nut} for="c">Nhận tin</label><button role="switch" aria-checked="false" aria-label="Nhận tin"></button><input type="checkbox" id="c" hidden></div>`)).toEqual(mem);
+    expect(await thu(`<div><label id="n" ${nut} for="s">Tỉnh</label><select id="s" hidden><option>Huế</option></select><div role="combobox" tabindex="0" aria-expanded="false" aria-label="Tỉnh">Huế</div></div>`)).toEqual(mem);
+    expect(await thu(`<div><label id="n" ${nut} for="ng">Ngày sinh</label><input id="ng" hidden></div>`)).toEqual(mem);
+    // Đúng: ô chỉ trong suốt hay thu nhỏ thì Tab vẫn tới; ô đang khoá; đã ghi lý do; nhãn cũng đang ẩn.
+    for (const body of [
+      `<label ${nut}>Tải ảnh lên<input type="file" style="position:absolute;opacity:0;width:1px"></label>`,
+      '<input type="radio" name="g" id="r" style="position:absolute;clip-path:inset(50%);width:1px;height:1px"><label for="r">8 giờ</label>',
+      `<label ${nut}>Tải ảnh lên<input type="file" hidden disabled></label>`,
+      `<label ${nut} data-keyboard-ok="nút Chọn ảnh ở đầu trang">Tải ảnh lên<input type="file" hidden></label>`,
+      '<div hidden><label>Tải ảnh lên<input type="file" hidden></label></div>',
+      '<label for="s">Tỉnh</label><select id="s" hidden><option>Huế</option></select>',
+      '<label for="ng">Ngày sinh</label><input id="ng" hidden>',
+    ]) expect(await thu(body), body).toEqual([]);
+  });
+  it("a hard row is never the one the cap hides", async () => {
+    const nhieu = Array.from({ length: 7 }, (_, i) => `<div class="o${i}" style="cursor:pointer">Việc ${i}</div>`).join("");
+    const list = await on(`<main>${nhieu}<label>Tải ảnh lên<input type="file" hidden></label></main>`, (p) => keyboardPass(p, 2), true);
+    expect(list.map((f) => [f.where, !!f.sure])).toEqual([['label "Tải ảnh lên"', true], ['div.o0 "Việc 0"', false], ["+6 more", false]]);
+  });
+  it("the line that sums up what was cut is hard when a hard row is in it", async () => {
+    const list = await on(`<main>${Array.from({ length: 5 }, (_, i) => `<label id="t${i}">Tải ảnh ${i}<input type="file" hidden></label>`).join(" ")}</main>`, (p) => keyboardPass(p, 2), true);
+    expect(list.map((f) => [f.where.slice(0, 7), !!f.sure])).toEqual([["label#t", true], ["label#t", true], ["+3 more", true]]);
   });
   it("caps the list and says how many are left", async () => {
     const list = await on("ban-phim-sai.html", (p) => keyboardPass(p));

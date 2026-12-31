@@ -902,7 +902,9 @@ async function measureRender(
       addSoft(r, await pixelContrastPass(page, left), render);
     });
     if (!at.actions) await optional(r, "contrast-more", render, async () => addSoft(r, await contrastMorePass(page, opts.axeSource), render));
-    if (at.first) await optional(r, "keyboard", render, async () => addSoft(r, await keyboardPass(page), render));
+    if (at.first) await optional(r, "keyboard", render, async () => {
+      for (const f of await keyboardPass(page)) add(r, f.sure ? "hard" : "soft", f.check, f.where, f.detail, render);
+    });
   }
   // WCAG 2.2.2: chuyển động tự chạy quá 5 giây không có nút dừng. Một lần, ở trạng thái đầu (N4, 19/11/2026).
   if (at.first && at.widest && !at.actions) hits(r, "soft", "pause", await page.evaluate(probePause), "", render, 4);
