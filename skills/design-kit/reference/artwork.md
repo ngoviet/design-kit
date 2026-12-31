@@ -18,7 +18,11 @@ You read the words, say where they are, and judge what no number shows. † mark
 { "size": [1080, 1350],
   "text": [ { "text": "SALE CUỐI NĂM", "box": [120, 130, 712, 112], "color": "#ffe600", "bold": true },
             { "text": "Giảm 20%\nđến hết 31/01", "box": [560, 440, 380, 104], "color": "#00a651" } ],
-  "items": [ { "name": "nồi cơm điện", "box": [60, 770, 225, 300] } ] }
+  "items": [ { "name": "nồi cơm điện", "box": [60, 770, 225, 300] } ],
+  "codes": [ { "name": "mã đặt hàng", "box": [800, 1080, 200, 200], "says": "0912 000 000" } ],
+  "charts": [ { "name": "điện mỗi tháng", "kind": "column", "box": [80, 420, 600, 300], "unit": "kWh",
+                "values": [ { "label": "Cũ", "value": 30, "color": "#9aa4ad", "box": [120, 440, 120, 260] },
+                            { "label": "Mới", "value": 18, "color": "#00a651", "box": [300, 544, 120, 156] } ] } ] }
 ```
 
 - `size` is the picture **you** read the numbers from, so a scaled-down view is fine; its shape must match. Numbers read off the ruler of the sheet are pixels of the
@@ -27,6 +31,10 @@ You read the words, say where they are, and judge what no number shows. † mark
   tall, and the command then says that the text does not fit its box.
 - Close around the letters, accents included, and inside the panel or button they sit on. `color` is the letters, not the outline or the shadow.
 - `items`: the product, the face, the button, the code. They are held against the parts a place covers, and their share of the colour difference is listed.
+- `codes`: codes that read are found without help. Box every one **you see**, so that one that does not read is a finding instead of silence. `says` is what the picture
+  claims it holds (an account number, an address): it is compared with the content. You looked and there is none: `"codes": []`.
+- `charts`: copy the numbers printed on the chart (`1290000`, not `"1.290.000"`), the machine measures the shapes. `kind`: `column` stands up, `bar` lies down, both need
+  a `box` for each value; `pie` and `line` do not. No numbers on the chart: that is your finding, do not guess them.
 - No words at all: `{"text": []}`. Never write that to silence the command.
 - Several pages: give each entry its `page`, and list the pages you have looked at in `"pages": [1, 2]`. A page you never mention counts as not looked at.
 - **"Not measured" with a reason is an instruction**, not an obstacle: a box that lies over another box, words that do not fit their box, a gap, a patch in the colour of
@@ -41,6 +49,10 @@ You read the words, say where they are, and judge what no number shows. † mark
 | `text-size` | Cut words first, then enlarge. An ad that needs 11 px text says too much: move terms to the caption or the page it links to |
 | `edge`, `safe-zone` | Move the words, not the frame |
 | `place` | Recompose for the new shape. Do not stretch, and do not add bars |
+| `code` | Does not read: make the code again from its content and place it as a vector or at full size, never a screenshot of a screenshot. Margin: four cells of plain light colour on every side. Holds an example address or not what the picture says: **stop and ask the user which one is right**, above all for a bank account |
+| `code-print` | Dark cells on a light ground, not the reverse; a smaller logo in the middle; shorter content makes bigger cells |
+| `chart` | Start the columns at 0. If the difference then looks too small to matter, it is small: write the difference as a number, or use a dot or line chart. Slices that do not add up: find out what is missing, do not scale them |
+| `chart-colour` | One colour for the point that matters, grey for the rest; write names on the shapes instead of a legend |
 | `fonts` | One family, or one for the headline and one for the rest. A pre-Unicode font (VNI-…, .Vn…): retype in a Unicode font, then read every accent |
 | `sharpness`, `resolution` | Find the larger original. Enlarging does not add detail |
 | `links` | CorelDRAW: embed the pictures, or send the PDF |

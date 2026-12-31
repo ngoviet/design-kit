@@ -459,8 +459,10 @@ describe("tệp khoanh vùng", () => {
     return "";
   };
   it("đọc đủ trường, màu ba số, mặc định trang 1", () => {
-    expect(parseRegions(JSON.stringify({ size: [100, 50], ...ok, items: [{ name: "nồi", box: [0, 0, 9, 9], page: 2 }] }), "a")).toEqual({ size: [100, 50], text: [{ text: "SALE", box: { x: 1, y: 2, w: 3, h: 4 }, color: [255, 238, 0], bold: false, page: 1 }], items: [{ name: "nồi", box: { x: 0, y: 0, w: 9, h: 9 }, page: 2 }] });
-    expect(parseRegions('{"text":[]}', "a")).toEqual({ text: [], items: [] });
+    expect(parseRegions(JSON.stringify({ size: [100, 50], ...ok, items: [{ name: "nồi", box: [0, 0, 9, 9], page: 2 }] }), "a")).toEqual({ size: [100, 50], text: [{ text: "SALE", box: { x: 1, y: 2, w: 3, h: 4 }, color: [255, 238, 0], bold: false, page: 1 }], items: [{ name: "nồi", box: { x: 0, y: 0, w: 9, h: 9 }, page: 2 }], charts: [] });
+    expect(parseRegions('{"text":[]}', "a")).toEqual({ text: [], items: [], charts: [] });
+    expect(parseRegions('{"text":[],"codes":[]}', "a").codes).toEqual([]);
+    expect(parseRegions('{"text":[],"codes":[{"box":[1,2,3,4],"says":"0912"}]}', "a").codes).toEqual([{ name: "QR code", box: { x: 1, y: 2, w: 3, h: 4 }, page: 1, says: "0912" }]);
     expect(parseRegions('{"text":[],"pages":[1,3]}', "a").pages).toEqual([1, 3]);
   });
   it("sai chỗ nào nói chỗ đó", () => {
