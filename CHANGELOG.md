@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
 Five things `check` used to pass and no longer does. A page that passed `--strict` on 0.10.0 can now exit 1; each line says what to do.
 
 ### Changed
