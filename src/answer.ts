@@ -12,7 +12,7 @@
  */
 import type { Page } from "playwright-core";
 import type { NetWatch } from "./settle.js";
-import { type ActionWatch, describeAction, type StepAction } from "./steps.js";
+import { type ActionWatch, describeAction, lastPress, type StepAction } from "./steps.js";
 
 /** Hẹn giờ ngắn hơn một giây là phản hồi của chính thao tác (hold.ts): đợi qua chúng rồi mới nói là không có gì đổi. */
 const ANSWER_MS = 1500;
@@ -206,8 +206,7 @@ const WAYS = 'Make the control answer, end the steps on something that changes t
  * hẹn giờ của trang chưa bị bỏ (hold.ts). Trạng thái không bấm gì, hay còn điền, chọn, rê sau cú bấm cuối: không xét.
  */
 export function answerWatch(actions: StepAction[]): { watch: ActionWatch; verdict: (page: Page, net: NetWatch) => Promise<string | undefined> } {
-  const last = actions.findLastIndex((a) => a.click !== undefined || a.press !== undefined);
-  const pressed = last < 0 || actions.slice(last + 1).some((a) => a.wait === undefined && a.expect === undefined) ? undefined : actions[last]!;
+  const pressed = lastPress(actions);
   let start: Look | undefined;
   let armed = 0;
   return {

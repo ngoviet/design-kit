@@ -181,6 +181,25 @@ describe("trinh-tu: keyboard and motion", () => {
       await expect.poll(async () => await at(page)).toMatchObject({ chu: "Bước 2/4", focus: "ten", loi: ["ten-loi", "sdt-loi", "dc-loi"] });
     }, "", reducedMotion ? { reducedMotion } : {});
   });
+  it("the last view opens with its heading on screen, also on a phone held sideways", async () => {
+    // Trình duyệt đặt lại chỗ cuộn cũ trước hay sau khi trang cuộn là tuỳ lúc: chưa sửa thì gần một nửa số lượt hỏng, nên chạy nhiều lượt cùng lúc.
+    const tops = await Promise.all(Array.from({ length: 12 }, async () => {
+      const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } });
+      try {
+        const page = await ctx.newPage();
+        await page.goto(`${server.origin}/blocks/html/trinh-tu.html`);
+        await toStep3(page);
+        await page.click("#tiep");
+        await page.click("#tiep");
+        await expect.poll(async () => (await at(page)).focus).toBe("h5b");
+        await page.waitForTimeout(600);
+        return await page.evaluate(() => { const r = document.getElementById("h5b")!.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+      } finally {
+        await ctx.close();
+      }
+    }));
+    expect(tops).toEqual(tops.map(() => true));
+  }, 60_000);
   it("while the step slides, a press still reaches the button under it", async () => {
     await open(async (page) => {
       expect(await page.evaluate(async () => {

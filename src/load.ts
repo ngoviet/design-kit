@@ -92,7 +92,8 @@ export function watchDocs(page: Page, onMoved?: (m: Moved) => void): DocWatch {
   let count = 0;
   let at = "";
   let since = 0;
-  let asked = false;
+  /** Yêu cầu chuyển trang đang chờ. Nhớ đích danh: trang chuyển đi lúc còn tải dở thì tin nó bị huỷ tới sau tin hỏi trang mới. */
+  let asked: Request | undefined;
   let moved: Moved | undefined;
   const mine = (q: Request): boolean => {
     try {
@@ -101,12 +102,12 @@ export function watchDocs(page: Page, onMoved?: (m: Moved) => void): DocWatch {
       return false; // yêu cầu của service worker không có khung
     }
   };
-  page.on("request", (q) => void (asked ||= mine(q)));
+  page.on("request", (q) => void (mine(q) && (asked = q)));
   // Tải tệp xuống, HTTP 204: trang ở nguyên.
-  page.on("requestfailed", (q) => void (asked &&= !mine(q)));
+  page.on("requestfailed", (q) => void (q === asked && (asked = undefined)));
   page.on("framenavigated", (f) => {
     if (f !== page.mainFrame() || !asked) return;
-    asked = false;
+    asked = undefined;
     count++;
     at = f.url();
     if (!since || moved) return;

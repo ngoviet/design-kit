@@ -726,3 +726,13 @@ Thân `SKILL.md` đã dài lại tới khoảng 7 nghìn token (P9 từng đưa 
 
 - **Giữ ở lại thứ cần ở mọi lần gọi:** luật, cách chọn hướng và tệp phải chép, bản đồ việc, mẫu `steps.json`, `data-assumed`, ngưỡng số. Chuyển đi thứ chỉ cần khi gặp một loại việc: bảng mô tả 21 khối (`reference/blocks.md`), chi tiết của cổng cùng `check-image`, `check-mod` (`reference/gate.md`), đổi màu theo thương hiệu (`reference/themes.md`).
 - **Canh bằng số ký tự, không bằng token:** số token chỉ đo được trên máy đã đăng nhập Claude Code, CI thì không. `test/skill.test.ts` còn kiểm mọi khối, lệnh và tệp mà skill nhắc tới đều có thật.
+
+## 01/01/2027: cổng nhìn xem người dùng rơi vào đâu sau cú bấm
+
+Chấm mù 20 trang dựng thử thì người chấm thấy một lỗi mà cổng cho qua: bấm "Gửi" ở cuối form dài, màn "Đã gửi" hiện ra nhưng người dùng đứng ở giữa màn, tiêu đề nằm phía trên. `expect` vẫn đạt vì tiêu đề có trên trang. Thêm `view-title`.
+
+- **Dựa vào focus, không chỉ dựa vào chữ của tiêu đề.** Trang tự đưa focus tới một tiêu đề mà người dùng không thấy là bằng chứng chắc nhất. So chữ tiêu đề trước và sau thì báo oan "Còn 6 phiếu" đổi thành "Còn 5 phiếu", và form báo lỗi đã đưa người dùng tới ô sai.
+- **Trang quên cả focus thì vẫn báo, với điều kiện chặt hơn:** đúng một tiêu đề mất, đúng một tiêu đề mới, quanh nó hơn nửa là chữ mới, và nó nằm phía trên. Chưa gặp trang thật nào thuộc loại này; có trang thử cho cả hai phía.
+- **Mềm.** Ở một trang thật, hai lượt chạy giống nhau cho hai kết quả: trình duyệt đặt lại chỗ cuộn trước hay sau lệnh cuộn của trang là tuỳ lúc.
+- **Nguyên nhân ở cả 5 trang là `history.go(-n)`** gọi lúc gửi xong để nút Quay lại rời trang. Mẫu này chép từ khối `trinh-tu`, và chính khối đó cũng khuất tiêu đề ở 26 trong 60 lượt trên màn thấp. Đặt `history.scrollRestoration = "manual"` lúc nạp trang thì còn 0 trong 60; đặt ngay trước `history.go` thì vô ích (32 trong 60), vì giá trị đó nằm ở từng mục lịch sử. Đã sửa khối.
+- **Chưa làm.** Tiêu đề nằm dưới thanh dính, màn mới không có tiêu đề, màn chỉ đi qua mà không có trạng thái riêng trong tệp steps.

@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2027-01-01
+
+### Added
+
+- **`view-title`** (soft): after the last click or key of a state opens a new view, its heading has to be on screen. People who press "Send" at the bottom of a long form used to land in the middle of the
+  confirmation, and the gate passed it, because the heading was on the page. The finding says why it happens: focus moved with `preventScroll` and nothing scrolled, a view swapped in place, or
+  `history.go()` making the browser put the old scroll position back. `data-view-ok="<why>"` marks a deliberate exception.
+
+### Fixed
+
+- **Block `trinh-tu`: the "booked" view could open with its heading out of sight** on a phone with a low screen or held sideways (26 of 60 runs). If you copied this block, add `history.scrollRestoration = "manual"`
+  where its script starts; right before `history.go()` it has no effect.
+- **A page that sends people elsewhere while it is still downloading is now named where it lands.** The gate measured the page it ended on but reported it under the first address, with nothing to say so; on a fast
+  machine with small files it rarely happened.
+
 ## [0.11.2] - 2027-01-01
 
 ### Changed

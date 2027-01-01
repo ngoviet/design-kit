@@ -36,7 +36,7 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
 - **Cổng đo, không phải cảm tính.** Không có hướng dẫn thì mô hình chọn lựa chọn phổ biến nhất (font Inter, gradient
   tím, các thẻ giống hệt nhau), và mô hình tự chấm giao diện thì lệch nhiều so với người. Vì vậy design-kit chia việc:
   gì đo được thì thành phép đo trong CLI, còn thẩm mỹ để người xem trên ảnh chụp mà công cụ lưu lại.
-- **67 phép đo, 6 lần render mỗi trang cộng một lần mở như điện thoại thật.** Lỗi *cứng* chặn "báo xong": trang
+- **68 phép đo, 6 lần render mỗi trang cộng một lần mở như điện thoại thật.** Lỗi *cứng* chặn "báo xong": trang
   trắng (cổng đợi tối đa 5 giây cho nội dung đến muộn), lỗi script chưa bắt hoặc script/stylesheet không tải được,
   trang mà điện thoại dàn rộng hơn màn hình (thiếu thẻ meta viewport), tràn ngang ở bất kỳ khổ nào, axe-core mức
   serious/critical, chữ dưới 12 px, chữ tiếng Việt mà thiếu
@@ -47,8 +47,8 @@ diện tiếng Việt (font, chiều cao dòng, `lang="vi"`), và dùng được
   line-clamp giấu chữ, overflow cắt ngang chữ hoặc cắt mất dấu tiếng Việt), chữ bị hộp bên cạnh vẽ đè, ô gõ chữ dưới
   16 px trên điện thoại, hơn 12 ô nhập trên một màn, nhãn đứng gần ô trước ngang với ô của nó, hơn hai nút chính tranh
   nhau trong một màn, ô đồng ý bật sẵn, dẫn đường, chữ trên trang, LCP, CLS, và trang mất CSS (hoặc vỡ
-  dấu tiếng Việt) khi mở trong trình duyệt của app Claude, chữ vẫn nhỏ trên màn 4K hay 8K, và hộp thoại đang mở mà
-  nút không nằm vừa màn. Bố cục, chữ và axe được đo ở mọi khổ, kể cả 320 px; focus bàn phím ở khổ rộng nhất và 390 px;
+  dấu tiếng Việt) khi mở trong trình duyệt của app Claude, chữ vẫn nhỏ trên màn 4K hay 8K, hộp thoại đang mở mà
+  nút không nằm vừa màn, và cú bấm mở ra màn mới mà tiêu đề của màn đó bị cuộn khuất. Bố cục, chữ và axe được đo ở mọi khổ, kể cả 320 px; focus bàn phím ở khổ rộng nhất và 390 px;
   thứ không phụ thuộc khổ (chữ trên trang, ngôn ngữ, phóng chữ) đo một lần, ở khổ rộng nhất.
 - **Nhìn được vào shadow DOM.** Card Lit và Home Assistant được đo bên trong shadow root mở, ở mọi phép đo.
 - **Chữ trên kính, xét ở chỗ xấu nhất.** Với mỗi mặt `backdrop-filter`, phép đo `glass` tính tương phản khi phía sau trắng
@@ -149,7 +149,7 @@ Yêu cầu:
 Từ bản phát hành mới nhất (không cần clone):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.11.2/design-kit-0.11.2.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.12.0/design-kit-0.12.0.tgz
 design-kit setup
 ```
 
@@ -211,7 +211,7 @@ status: "fail: 1 of 1 pages have hard failures"
 renders: "light+dark × 320/390/1280 px via msedge, impeccable on"
 pages[1]{page,verdict,hard,soft}:
   test/fixtures/loi.html,fail,11,19
-checks[67]{check,gate,result}:
+checks[68]{check,gate,result}:
   overflow,hard,3 hard
   axe,hard,2 hard
   text-min,hard,1 hard

@@ -26,6 +26,8 @@ sign in with a test account in the steps and end on `expect` for something only 
   `marked-*.png` numbers them on the page.
 - `assumed` lists what `data-assumed` marks. `copy` works from the lists in `data/copy-tells.json`: stock phrases, template openers, chatbot residue
   ("Chắc chắn rồi!"), placeholders, markdown shown as text, a stat row under the hero, headings in fragments, a bare "Xem thêm".
+- `view-title` (soft): a click opened a new view and its heading is off screen. Moving focus is not enough with `preventScroll`: scroll to the heading too. If the
+  page scrolls and still ends at the bottom, `history.go()` or Back put the old position back: set `history.scrollRestoration = "manual"` when the page loads.
 - `guide` (soft) flags a bare "Tiếp" or "Next", an empty state with no next action, and a tour or "Chào mừng" modal on load.
 - A waiver in `.design-kit/waivers.json`: `[{"page":"index.html","check":"standalone","where":"data: URL","reason":"only ever served over http"}]`. Soft
   findings only, at most 5 per page, a reason of 12 characters or more; the run lists them under `waived`.
