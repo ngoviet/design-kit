@@ -21,7 +21,9 @@ paths:
 
 - Sau khi nén ngữ cảnh, Claude Code chỉ giữ khoảng 5.000 token đầu của một skill, và mỗi lần gọi đều trả đủ giá của cả thân. Từ 0.5.0 tới 0.11.0 thân dài dần, mỗi bản thêm vài câu, tới khoảng 7 nghìn mà không ai thấy: `test/skill.test.ts` nay canh số ký tự.
 - Đo bản đang sửa, không cần cài: `claude --plugin-dir D:/code/design-kit plugin details design-kit`, đọc cột `on-invoke`. Phải là máy đã đăng nhập: chạy với một `CLAUDE_CONFIG_DIR` trống thì nó lấy số ký tự chia bốn, ra 4,3 nghìn cho bản 7 nghìn.
-- Thêm một điều vào skill thì hỏi trước: agent cần nó ở **mọi** lần gọi, hay chỉ khi gặp một loại việc? Loại sau ghi vào `reference/`, và bảng ở mục Rules phải nói rõ lúc nào thì mở tệp đó. Tệp khác dẫn tới số mục (§1, §2, §2b, §2c, §3): đừng đổi số.
+- Thêm một điều vào skill thì hỏi trước: agent cần nó ở **mọi** lần gọi, hay chỉ khi gặp một loại việc? Loại sau ghi vào `reference/`, và mục Rules phải nói rõ lúc nào thì mở tệp đó. Tệp khác dẫn tới số mục (§1, §2, §2b, §2c, §3): đừng đổi số.
+- **Bảng ở quy tắc 7 chỉ chứa tệp phải đọc trước khi dựng.** Agent đọc cả bảng trong một lệnh ngay đầu việc, không xét điều kiện từng hàng: khi `gate.md` và `blocks.md` còn nằm trong bảng, 8/8 lượt dựng trang mở cả hai trước lần kiểm đầu tiên. Dời ra thành câu "Two files are for later" thì còn 1/4 và 0/4 (đo 01/01/2027, mỗi đề một lượt), bớt khoảng 10 nghìn ký tự mỗi trang. Tệp chỉ cần về sau thì ghi vào câu đó.
+- Câu "only those" ở quy tắc 7 còn làm vài lượt đọc `traps.md`, `philosophies.md` theo nhóm thay vì cả tệp, bớt thêm khoảng 6 nghìn ký tự. Bốn trang đo không thấy hỏng gì vì thế, nhưng bốn trang là ít: gặp trang dính một bẫy đã ghi trong `traps.md` thì xem lượt đó có đọc nhóm ấy không.
 
 ## Bẫy
 

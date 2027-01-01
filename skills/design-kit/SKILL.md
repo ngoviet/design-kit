@@ -21,17 +21,18 @@ which gives direction and critique; design-kit gives the numbers, tokens, blocks
    Never call a UI task done on "it renders".
 6. Your report gives the verdict line, the task map with the pattern for each hesitation point, the `assumed` list for the user to
    confirm, and every soft finding you left with its reason.
-7. Read what matches **before** you build:
+7. **Before you build**, read the rows your job matches, and only those:
 
 | Work | In `reference/` |
 | --- | --- |
 | a new page, app or flow | `ux-patterns.md`: page types, 8 questions, 32 patterns |
 | Vietnamese text and fonts, phones and narrow widths, tables, focus, states and tips, the Claude app's browser pane, shadcn/Tailwind, web components and host apps, players and late loads, new platform features and older browsers, glass | that group in `traps.md` |
 | "works on every device", 320px to 8K, foldables, TV | `multi-screen.md` |
-| themes people choose; a brand color | `themes.md` |
+| an app where people choose the theme; a palette of your own | `themes.md` |
 | language learning (subtitles, sound, words, children) | `language-apps.md` |
-| which block shows what | `blocks.md` |
-| a finding, flag or waiver that is not clear, steps for a URL, a logo or icon, a Claude Code mod (`check-mod`) | `gate.md` |
+
+**Two files are for later.** `gate.md`: **after** a check, when `check --help` does not explain a finding, flag or waiver (also: steps for a
+URL, a logo or icon, a Claude Code mod, `check-mod`). `blocks.md`: only when the list in §2 leaves you unsure which block to open.
 
 **Files that are not pages**: read the reference first, and run every `check-…` with `--strict`:
 
@@ -65,7 +66,7 @@ which gives direction and critique; design-kit gives the numbers, tokens, blocks
 - Text in the accent color uses `--accent-text`; fills use `--accent` with `--on-accent` text.
 - **Color comes from the brand, not the surface type.** A brand hue wins; else food and craft 25–70 on neutrals 50–70, health
   145–185, finance and tools 240–260, kids 25–45 or 300–330:
-  `design-kit doi-mau --huong <x> --nhan <hue> --trung-tinh <neutral hue> --ra ./<x>.css` (`themes.md`).
+  `design-kit doi-mau --huong <x> --nhan <hue> --trung-tinh <neutral hue> --ra ./<x>.css`, linked instead of `tokens/<x>.css`.
 - **A new app ships several themes** to pick from (`tokens/themes.css`, block `chon-mau`, `themes.md`).
 
 ## 2. Start from a gated block
