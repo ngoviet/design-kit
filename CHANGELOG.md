@@ -17,6 +17,8 @@ All notable changes to this project are documented here. The format follows
 
 - **Block `trinh-tu`: the "booked" view could open with its heading out of sight** on a phone with a low screen or held sideways (26 of 60 runs). If you copied this block, add `history.scrollRestoration = "manual"`
   where its script starts; right before `history.go()` it has no effect.
+- **A page that sends people elsewhere while it is still downloading is now named where it lands.** The gate measured the page it ended on but reported it under the first address, with nothing to say so; on a fast
+  machine with small files it rarely happened.
 
 ## [0.11.2] - 2027-01-01
 

@@ -34,6 +34,32 @@ describe("a page that navigates or reloads itself", () => {
     for (const id of ["motion", "viewport", "touch", "image-density", "hover-only"]) expect(cell(out, id), id).toBe("ok");
   }, 180_000);
 
+  it("a page that leaves while it is still downloading is named where it lands; one that only asks for a file stays itself", async () => {
+    // Trang chưa tải xong đã chuyển đi: tin nó bị huỷ tới sau tin hỏi trang mới. Cổng từng đo trang đích dưới tên trang này, tuỳ máy nhanh hay chậm (CI, 01/01/2027).
+    const web = createServer((req, res) => {
+      const path = req.url ?? "";
+      if (path.startsWith("/tep")) return void res.writeHead(204).end();
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      if (path.startsWith("/a.html")) {
+        res.write(`<!doctype html><script>location.replace("b.html")</script>${" ".repeat(2048)}`);
+        return void setTimeout(() => res.end("<p>Đang đưa bạn đi.</p>"), 1500);
+      }
+      // Hỏi một tệp, máy chủ trả 204 nên trang ở nguyên, rồi tự đổi địa chỉ: không có tài liệu nào mới.
+      const ask = '<script>addEventListener("load",()=>{location.href="/tep";setTimeout(()=>history.replaceState(null,"","/c-moi.html"),300)})</script>';
+      res.end(html(`<p>Trang chủ của xưởng.</p>${path.startsWith("/c.html") ? ask : ""}`));
+    });
+    await new Promise<void>((ok) => web.listen(0, "127.0.0.1", ok));
+    try {
+      const origin = `http://127.0.0.1:${(web.address() as AddressInfo).port}`;
+      const { out } = await run(["check", `${origin}/a.html`, `${origin}/c.html`, ...QUIET]);
+      expect(out).toMatch(/a\.html"?,pass \(on \/b\.html\),0,/);
+      expect(out).toMatch(/c\.html"?,pass,0,/);
+      expect(out).not.toMatch(/the page went to \/c-moi/);
+    } finally {
+      web.close();
+    }
+  }, 120_000);
+
   it("a page that moves while it is being measured is measured where it lands, on a slow machine as on a fast one", async () => {
     const d = own("chuyen-muon");
     writeFileSync(join(d, "a.html"), html('<p style="font-size:10px">Phiên đã hết hạn, đang đưa bạn về trang đăng nhập.</p><script>setTimeout(()=>location.replace("b.html"),700)</script>'));
