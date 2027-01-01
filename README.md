@@ -153,7 +153,7 @@ Requirements:
 From the latest release (no clone needed):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.11.2/design-kit-0.11.2.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.12.0/design-kit-0.12.0.tgz
 design-kit setup
 ```
 
