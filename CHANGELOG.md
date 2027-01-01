@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.2] - 2027-01-01
+
+### Changed
+
+- **The skill says which reference files to read before building and which to leave for later.** In 0.11.1 agents opened `gate.md`, `blocks.md` and `themes.md` at the start of nearly every page, so the shorter
+  `SKILL.md` saved nothing. `gate.md` is now for a finding that `check --help` does not explain, `blocks.md` for when the list in §2 is not enough, `themes.md` for apps with a theme picker or your own palette. In four
+  test pages agents read about a quarter less of the skill; all four passed the gate.
+
 ## [0.11.1] - 2027-01-01
 
 ### Changed
