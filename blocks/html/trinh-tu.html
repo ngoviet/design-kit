@@ -274,6 +274,9 @@
     }
 
     // Lịch sử trình duyệt: mỗi bước một mục, nên Quay lại của trình duyệt lùi một bước chứ không rời trang. sau = số mục đã thêm.
+    // Gửi xong thì lùi về mục đầu (gui, dưới): để "auto" thì trình duyệt đặt lại chỗ cuộn cũ của mục đó, và màn "Đã đặt lịch" hiện ra với tiêu đề nằm khuất.
+    // Đặt lúc nạp, không đặt ngay trước history.go: giá trị này nằm ở từng mục, pushState chép nó sang mục mới.
+    history.scrollRestoration = "manual";
     const ghi = (n, them) => { const sau = history.state?.sau ?? 0; try { history[them ? "pushState" : "replaceState"]({ buoc: n, sau: sau + (them ? 1 : 0) }, ""); } catch { /* bỏ qua */ } };
     function go(n, { lichSu = true, xongThi } = {}) {
       const chieu = n < step ? "lui" : "toi";
