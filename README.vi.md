@@ -149,7 +149,7 @@ Yêu cầu:
 Từ bản phát hành mới nhất (không cần clone):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.11.1/design-kit-0.11.1.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.11.2/design-kit-0.11.2.tgz
 design-kit setup
 ```
 
