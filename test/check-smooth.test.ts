@@ -5,10 +5,12 @@ import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { launchBrowser, startServer, urlFor } from "../src/browser.js";
+import { type ArrivalFinding, arrivalWatch } from "../src/arrival.js";
 import { DENSITY_SIZES, densityPass } from "../src/density.js";
 import { hoverOnlyPass } from "../src/hover.js";
 import { withPage } from "../src/load.js";
 import { safeInsetPass } from "../src/safearea.js";
+import { runActions } from "../src/steps.js";
 import { onscreenKeyboardPass } from "../src/vkeyboard.js";
 import { root } from "./gate.js";
 
@@ -59,4 +61,21 @@ it("safe-inset sees the bar that sticks one screen down a smooth page", async ()
 
 it("hover-only tries a card that is far below the first screen of a smooth page", async () => {
   expect((await hoverOnlyPass(browser, url("hover-muot-sai"), new Map())).findings).toHaveLength(1);
+}, 60_000);
+
+it("view-title waits for the heading the page is scrolling to, and does not guess while the page never stops", async () => {
+  const press = (id: string): Promise<{ y: number; list: ArrivalFinding[] | string }> => on("man-moi-muot", 390, 844, async (page, { net }) => {
+    const actions = [{ click: `#${id}` }];
+    const arrival = arrivalWatch(actions);
+    expect(await runActions(page, actions, net, [arrival.watch])).toBeUndefined();
+    const y = await page.evaluate(() => document.getElementById("t2")!.getBoundingClientRect().bottom);
+    return { y, list: await arrival.findings(page).catch((e: Error) => e.message) };
+  });
+  const ok = await press("dung");
+  expect(ok.y, "the heading must still be out of sight when the steps end").toBeLessThan(0);
+  expect(ok.list).toEqual([]);
+  expect((await press("sai")).list).toHaveLength(1);
+  expect((await press("khung")).list, "a log that scrolls by itself is not the page").toHaveLength(1);
+  expect((await press("troi")).list).toMatch(/still scrolling/);
+  expect((await press("giat")).list, "asked at a fixed pace it looks still").toMatch(/still scrolling/);
 }, 60_000);

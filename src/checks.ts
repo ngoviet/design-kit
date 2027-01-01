@@ -13,7 +13,7 @@ export const CHECKS = [
   ["focus", "soft"], ["inner-scroll", "soft"], ["text-clip", "soft"], ["text-covered", "soft"], ["long-form", "soft"], ["input-zoom", "soft"], ["guide", "soft"], ["copy", "soft"], ["lcp", "soft"], ["cls", "soft"], ["standalone", "soft"], ["axe-bp", "soft"], ["pause", "soft"], ["reveal", "soft"],
   ["sticky", "soft"], ["screen-scale", "soft"], ["dialog-fit", "soft"], ["orientation", "soft"], ["autoplay", "soft"], ["permission", "soft"], ["touch", "soft"], ["text-zoom", "soft"], ["text-scale", "soft"], ["virtual-keyboard", "soft"], ["image-density", "soft"], ["hover-only", "soft"], ["safe-inset", "soft"], ["fold", "soft"], ["tv-text", "soft"], ["tv-safe", "soft"], ["tv-nav", "soft"], ["tv-engine", "soft"], ["text-spacing", "soft"], ["font-unit", "soft"], ["nfc", "soft"], ["lang-part", "soft"],
   ["word-break", "soft"], ["glass", "soft"], ["label-gap", "soft"], ["primary-count", "soft"], ["consent-default", "soft"],
-  ["stress", "soft"], ["contrast-px", "soft"], ["keyboard", "soft"], ["tab-trap", "soft"], ["skip-link", "soft"], ["dialog-focus", "soft"], ["contrast-more", "soft"], ["forced-colors", "soft"], ["offline", "soft"], ["aria-state", "soft"], ["css", "soft"],
+  ["stress", "soft"], ["contrast-px", "soft"], ["keyboard", "soft"], ["tab-trap", "soft"], ["skip-link", "soft"], ["dialog-focus", "soft"], ["contrast-more", "soft"], ["forced-colors", "soft"], ["offline", "soft"], ["aria-state", "soft"], ["view-title", "soft"], ["css", "soft"],
 ] as const satisfies ReadonlyArray<readonly [string, Gate]>;
 export type CheckId = (typeof CHECKS)[number][0];
 
@@ -25,7 +25,7 @@ export const ONLY: Partial<Record<CheckId, "first" | "state">> = {
   viewport: "first", impeccable: "first", lcp: "first", cls: "first", standalone: "first", pause: "first", sticky: "first", autoplay: "first", permission: "first",
   "text-zoom": "first", "text-scale": "first", "virtual-keyboard": "first", "text-spacing": "first", stress: "first", "tab-trap": "first", "skip-link": "first",
   "contrast-more": "first", offline: "first", "hover-only": "first", fold: "first", "tv-text": "first", "tv-safe": "first", "tv-nav": "first", "tv-engine": "first", "consent-default": "first",
-  steps: "state", "dialog-focus": "state", "aria-state": "state",
+  steps: "state", "dialog-focus": "state", "aria-state": "state", "view-title": "state",
 };
 
 /** Phép đo đã chạy mà không cho kết quả ở một lần vẽ (`render`, như cột `renders`; "sweep": cả lượt quét), hay ở cả trang (không có `render`). */

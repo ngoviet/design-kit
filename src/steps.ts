@@ -104,6 +104,12 @@ export function describeAction(a: StepAction): string {
   return `${k} ${Array.isArray(v) ? v.join(" → ") : String(v)}`;
 }
 
+/** Cú bấm hay phím cuối mà sau nó chỉ còn `wait`, `expect`: trạng thái là thứ trang bày ra sau đúng thao tác đó. */
+export function lastPress(actions: StepAction[]): StepAction | undefined {
+  const last = actions.findLastIndex((a) => a.click !== undefined || a.press !== undefined);
+  return last < 0 || actions.slice(last + 1).some((a) => a.wait === undefined && a.expect === undefined) ? undefined : actions[last];
+}
+
 /**
  * Móc quan sát quanh các thao tác (aria-state, sổ focus của dialog-focus): phép đo cần thấy trang ngay trước và ngay sau một
  * lần bấm, mà runActions chỉ trả trang sau thao tác cuối. Móc hỏng thì bỏ qua: phép đo mềm không được làm hỏng trạng thái.

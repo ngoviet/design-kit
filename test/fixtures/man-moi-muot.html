@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Màn mới, cuộn mượt</title>
+    <style>
+      html { scroll-behavior: smooth; }
+      body { margin: 0; padding: 24px; font: 16px/1.6 system-ui; color: #111; background: #fff; }
+      button { min-height: 44px; font: inherit; }
+      .cao { height: 2400px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Học bơi</h1>
+      <section id="b1">
+        <h2>Chọn lớp</h2>
+        <p>Lớp cơ bản</p>
+        <div class="cao"></div>
+        <!-- dung: đợi chuyển cảnh rồi mới cuộn mượt lên. sai: không cuộn. troi: trang tự trôi mãi. giat: lệch đi một khung hình rồi về đúng chỗ cũ, hỏi theo nhịp thì như đứng yên. khung: không cuộn, còn một khung khác tự cuộn mãi. -->
+        <button type="button" id="dung">Cuộn lên</button>
+        <button type="button" id="sai">Đứng yên</button>
+        <button type="button" id="troi">Trôi mãi</button>
+        <button type="button" id="giat">Giật mãi</button>
+        <button type="button" id="khung">Khung tự cuộn</button>
+      </section>
+      <section id="b2" hidden>
+        <h2 id="t2" tabindex="-1">Đã nhận đơn</h2>
+        <p>Mã đơn HB</p>
+        <div id="nk" style="height: 60px; overflow: auto"><div style="height: 600px">Nhật ký</div></div>
+        <div class="cao"></div>
+        <p>Hết</p>
+      </section>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const sang = () => {
+        $("b1").hidden = true;
+        $("b2").hidden = false;
+        $("t2").focus({ preventScroll: true });
+      };
+      $("sai").onclick = sang;
+      $("dung").onclick = () => {
+        sang();
+        setTimeout(() => $("t2").scrollIntoView(), 300);
+      };
+      $("troi").onclick = () => {
+        sang();
+        let len = false;
+        setInterval(() => scrollBy({ top: (len = !len) ? -40 : 40, behavior: "instant" }), 60);
+      };
+      $("giat").onclick = () => {
+        sang();
+        setInterval(() => {
+          scrollBy({ top: -40, behavior: "instant" });
+          requestAnimationFrame(() => scrollBy({ top: 40, behavior: "instant" }));
+        }, 200);
+      };
+      $("khung").onclick = () => {
+        sang();
+        setInterval(() => $("nk").scrollTo({ top: $("nk").scrollTop ? 0 : 50, behavior: "instant" }), 60);
+      };
+    </script>
+  </body>
+</html>

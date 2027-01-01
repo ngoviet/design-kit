@@ -36,7 +36,7 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
 - **A gate, not a vibe check.** Without guidance a model picks the most common choice (Inter, a purple gradient,
   identical cards), and models grading UI agree poorly with people. So design-kit splits the work: everything
   measurable is a check in the CLI, and taste is left to a person looking at the screenshots it saves.
-- **67 checks, 6 renders per page plus one as a real phone.** *Hard* failures block "done": a blank page (the gate
+- **68 checks, 6 renders per page plus one as a real phone.** *Hard* failures block "done": a blank page (the gate
   waits up to 5 s for content that arrives late), an uncaught script error or a script/stylesheet that fails to load, a
   page a phone lays out wider than its screen (no viewport meta), horizontal overflow at any width, axe-core
   serious/critical, text under 12 px, Vietnamese text without `lang="vi"`, animation that
@@ -47,8 +47,8 @@ that does not say where it goes. Made for Vietnamese UI (fonts, line height, `la
   words, overflow cutting letters or Vietnamese accents), text painted over by the next box, typing fields under
   16 px on phones, more than 12 fields on one screen, a label as near to the field above as to its own, more than two main buttons
   competing in one screen, consent already switched on, guidance, copy, LCP, CLS, and a page that loses its CSS (or its
-  Vietnamese letters) when opened in the Claude app's browser pane, text that stays small on a 4K or 8K screen, and an
-  open dialog whose buttons do not fit. Layout, text and axe are measured at every width, 320 px included; keyboard
+  Vietnamese letters) when opened in the Claude app's browser pane, text that stays small on a 4K or 8K screen, an
+  open dialog whose buttons do not fit, and a click that opens a new view with its heading scrolled out of sight. Layout, text and axe are measured at every width, 320 px included; keyboard
   focus at the widest and at 390 px; what does not depend on the width (copy, language, text zoom) once, at the widest.
 - **Sees inside shadow DOM.** Lit and Home Assistant cards are measured inside open shadow roots, by every check.
 - **Text on glass, judged at its worst.** For every `backdrop-filter` surface the `glass` check works out the contrast with
@@ -215,7 +215,7 @@ status: "fail: 1 of 1 pages have hard failures"
 renders: "light+dark × 320/390/1280 px via msedge, impeccable on"
 pages[1]{page,verdict,hard,soft}:
   test/fixtures/loi.html,fail,11,19
-checks[67]{check,gate,result}:
+checks[68]{check,gate,result}:
   overflow,hard,3 hard
   axe,hard,2 hard
   text-min,hard,1 hard
