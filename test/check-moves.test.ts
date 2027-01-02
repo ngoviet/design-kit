@@ -6,8 +6,8 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { lazyBrowser, serveRoot, startServer } from "../src/browser.js";
-import { sameAddress, signInInstead } from "../src/load.js";
+import { launchBrowser, lazyBrowser, serveRoot, startServer } from "../src/browser.js";
+import { sameAddress, signInInstead, watchDocs } from "../src/load.js";
 import { cell, own, root, rows, run } from "./gate.js";
 
 const NARROW = ["--no-cache", "--no-shots", "--no-impeccable", "--no-standalone", "--no-copy", "--full", "--viewports", "390", "--schemes", "light"];
@@ -38,27 +38,60 @@ describe("a page that navigates or reloads itself", () => {
     // Trang chưa tải xong đã chuyển đi: tin nó bị huỷ tới sau tin hỏi trang mới. Cổng từng đo trang đích dưới tên trang này, tuỳ máy nhanh hay chậm (CI, 01/01/2027).
     const web = createServer((req, res) => {
       const path = req.url ?? "";
-      if (path.startsWith("/tep")) return void res.writeHead(204).end();
+      if (path.startsWith("/tep")) return void setTimeout(() => res.writeHead(204).end(), 600);
+      if (path.startsWith("/cham")) return void setTimeout(() => res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html("<p>Trang đích.</p>")), 600);
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       if (path.startsWith("/a.html")) {
         res.write(`<!doctype html><script>location.replace("b.html")</script>${" ".repeat(2048)}`);
         return void setTimeout(() => res.end("<p>Đang đưa bạn đi.</p>"), 1500);
       }
-      // Hỏi một tệp, máy chủ trả 204 nên trang ở nguyên, rồi tự đổi địa chỉ: không có tài liệu nào mới.
-      const ask = '<script>addEventListener("load",()=>{location.href="/tep";setTimeout(()=>history.replaceState(null,"","/c-moi.html"),300)})</script>';
-      res.end(html(`<p>Trang chủ của xưởng.</p>${path.startsWith("/c.html") ? ask : ""}`));
+      // Hỏi một tệp, máy chủ trả 204 nên trang ở nguyên; đổi địa chỉ trong lúc đợi cũng không phải là tài liệu mới. Từng bị coi là mới khi 204 tới chậm
+      // (máy bận, 02/01/2027), và ở trang đi thật (d.html) thì cú chuyển sau đó không ai đếm: trang đích mang tên địa chỉ tạm.
+      const go = (to: string): string => `<script>addEventListener("load",()=>{location.href="${to}";setTimeout(()=>history.replaceState(null,"","/tam.html"),100)})</script>`;
+      res.end(html(`<p>Trang chủ của xưởng.</p>${path.startsWith("/c.html") ? go("/tep") : path.startsWith("/d.html") ? go("/cham.html") : ""}`));
     });
     await new Promise<void>((ok) => web.listen(0, "127.0.0.1", ok));
     try {
       const origin = `http://127.0.0.1:${(web.address() as AddressInfo).port}`;
-      const { out } = await run(["check", `${origin}/a.html`, `${origin}/c.html`, ...QUIET]);
+      const { out } = await run(["check", `${origin}/a.html`, `${origin}/c.html`, `${origin}/d.html`, ...QUIET]);
       expect(out).toMatch(/a\.html"?,pass \(on \/b\.html\),0,/);
       expect(out).toMatch(/c\.html"?,pass,0,/);
-      expect(out).not.toMatch(/the page went to \/c-moi/);
+      expect(out).toMatch(/d\.html"?,pass \(on \/cham\.html\),0,/);
+      expect(out).not.toMatch(/tam\.html/);
     } finally {
       web.close();
     }
   }, 120_000);
+
+  it("a change of #anchor while a reload is still waiting for its answer is not that reload", async () => {
+    // Cùng một địa chỉ, nên chỉ nhìn địa chỉ thì không phân biệt được: phải đợi máy chủ trả lời.
+    let answer: (() => void) | undefined;
+    let asks = 0;
+    const web = createServer((req, res) => {
+      // Trình duyệt còn tự hỏi biểu tượng của trang, lúc trước lúc sau.
+      if (!req.url?.startsWith("/e.html")) return void res.writeHead(404).end();
+      const send = (script: string) => (): void => void res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html(`<p>Bảng giờ làm.</p>${script}`));
+      if (++asks === 1) send('<script>addEventListener("load",()=>setTimeout(()=>{location.reload();setTimeout(()=>{location.hash="gio"},100)},50))</script>')();
+      else answer = send("");
+    });
+    await new Promise<void>((ok) => web.listen(0, "127.0.0.1", ok));
+    const { browser } = await launchBrowser(process.env);
+    try {
+      const page = await browser.newPage();
+      const docs = watchDocs(page);
+      const url = `http://127.0.0.1:${(web.address() as AddressInfo).port}/e.html`;
+      await page.goto(url);
+      await expect.poll(() => page.url(), { timeout: 10_000 }).toBe(`${url}#gio`);
+      await expect.poll(() => answer, { timeout: 10_000 }).toBeDefined();
+      expect(docs.count()).toBe(1);
+      answer!();
+      await expect.poll(() => docs.count(), { timeout: 10_000 }).toBe(2);
+    } finally {
+      web.closeAllConnections();
+      web.close();
+      await browser.close();
+    }
+  }, 60_000);
 
   it("a page that moves while it is being measured is measured where it lands, on a slow machine as on a fast one", async () => {
     const d = own("chuyen-muon");

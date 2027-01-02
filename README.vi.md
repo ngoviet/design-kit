@@ -138,8 +138,8 @@ Yêu cầu:
   `npx playwright install chromium`. Cổng mở nó với `--font-render-hinting=none` để chữ xuống dòng như trong Chrome và
   Edge.
 - **Engine Impeccable** (bật mặc định, bỏ qua bằng `--no-impeccable`). `design-kit setup` tìm
-  engine, không thấy thì tải bản ghim (0.1.55) và kiểm sha256. Cổng dùng engine đã ghim trước, không có thì dùng engine đi
-  kèm skill Impeccable, bất kể phiên bản: máy có skill đó thì `design-kit setup --download` để lấy bản ghim. Engine tự mở
+  engine, không thấy thì tải bản ghim (0.1.59) và kiểm sha256. Cổng dùng engine đã ghim trước, không có thì dùng engine đi
+  kèm skill Impeccable, bất kể phiên bản, và nói ra điều đó: máy có skill đó, hay vừa cập nhật sang bản đổi ghim, thì `design-kit setup --download` để lấy bản ghim. Engine tự mở
   Chromium riêng: Chrome, Edge hay Brave đã cài; máy không có thì cổng đưa nó `DK_BROWSER` hay bản Chromium đầy đủ
   của Playwright (`IMPECCABLE_BROWSER` để tự chọn).
 - **Cần cho `check-doc`, và cho PDF, .ai trong `check-art`:** `design-kit setup --docs` tải bản pdf.js đã ghim (khoảng 10 MB, kiểm sha512). Tệp Office do LibreOffice
@@ -149,7 +149,7 @@ Yêu cầu:
 Từ bản phát hành mới nhất (không cần clone):
 
 ```bash
-npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.12.0/design-kit-0.12.0.tgz
+npm install -g https://github.com/ngoviet/design-kit/releases/download/v0.12.1/design-kit-0.12.1.tgz
 design-kit setup
 ```
 

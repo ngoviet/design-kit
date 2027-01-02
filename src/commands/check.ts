@@ -13,7 +13,7 @@ import { CHECKS, type CheckId, type Gap, type GapCount, type Gate, mergeNotes, O
 import { primaryFinding, probeConsent, probeLabelGap, probePrimaries } from "../choices.js";
 import { type AssumedHit, type CopyRules, loadCopyRules, probeCopy } from "../copy.js";
 import { holdState, installHold, runTimers, type View, viewWatch } from "../hold.js";
-import { ENGINE_BROWSER_VARS, acrossModal, engineBrowserEnv, findImpeccable, runImpeccable } from "../impeccable.js";
+import { ENGINE_BROWSER_VARS, ENGINE_VERSION, acrossModal, engineBrowserEnv, findImpeccable, runImpeccable, unpinnedEngine } from "../impeccable.js";
 import { ENTRANCE_MS, installSchemeWatch, installVitals, probeFingerprint, probeFocus, probeMotion, probePage, probePause, probeStandalone, probeVisible, rememberUnfocused, schemeReadOnce, settleAnimations, STANDALONE_TOKENS, type ProbeHit } from "../probe.js";
 import { revealPass, showScrolled } from "../reveal.js";
 import { addDep, BlankPageError, type DepBook, type DocWatch, EARLY_MOVE_MS, landed, type Moved, openUrl, PageMovedError, sameAddress, shortUrl, signInInstead, uncaught, waitedForMove, waitForMove, watchDeps, watchDocs, withPage } from "../load.js";
@@ -96,7 +96,7 @@ notes[6]:
   standalone: the Claude app's browser pane opens file:///page.html as data:text/html,… so relative <link>s never load; fix with \`design-kit inline <page>\`
   Exit 0 whenever at least one page loaded: read \`status\`. Exit 1 when no page loads, or with --strict when a page has a hard failure or a hard check was not measured; exit 2 for a wrong command
   A page that goes to another address by itself (a splash screen, a language prefix) is measured where it lands, and its verdict names that address. When it lands on a sign-in page the page you asked for reads "not measured" and --strict exits 1: give steps that sign in, or check the sign-in page under its own address. A page that never stays put fails alone
-  Browser: DK_BROWSER, else Edge, else Chrome (channel), else Playwright's Chromium. Impeccable: IMPECCABLE_BIN, else the pinned engine (~/.impeccable, ~/.design-kit), else the skill's bundled engine; the engine opens its own Chromium (IMPECCABLE_BROWSER; else, when the gate runs on DK_BROWSER or Playwright's Chromium, the gate hands it that browser, the full Chromium; else Chrome, Edge or Brave where installed), and a page where it fails at every size reads "not measured"
+  Browser: DK_BROWSER, else Edge, else Chrome (channel), else Playwright's Chromium. Impeccable: IMPECCABLE_BIN, else the pinned engine (~/.impeccable, ~/.design-kit), else the skill's bundled engine (the \`renders\` line and a note say so when it is not the pinned version); the engine opens its own Chromium (IMPECCABLE_BROWSER; else, when the gate runs on DK_BROWSER or Playwright's Chromium, the gate hands it that browser, the full Chromium; else Chrome, Edge or Brave where installed), and a page where it fails at every size reads "not measured"
 examples[4]:
   design-kit check index.html
   design-kit check blocks/html --query dk=dem,dk=giay,dk=dam --strict
@@ -1544,16 +1544,20 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
   const impBin = p.bool("no-impeccable") ? undefined : findImpeccable(rt.env);
   const noEngine = !impBin && !p.bool("no-impeccable");
+  const strayEngine = unpinnedEngine(impBin, rt.env);
   const copy = p.bool("no-copy") ? undefined : loadCopyRules();
   const engine = (p.str("engine") ?? "chromium") as Engine;
   if (engine !== "chromium" && engine !== "webkit") fail("--engine: chromium or webkit", "VALIDATION_ERROR");
   const wantSweep = plan ? plan.items.some((i) => i.sweep) : p.bool("sweep") || profile?.sweep === true;
   if (wantSweep && p.bool("fresh")) fail(`${profile?.sweep ? "--profile devices includes --sweep, which" : "--sweep"} needs resize in place: drop --fresh`, "VALIDATION_ERROR");
-  const optsOf = (swept: boolean): string => `sweep ${swept ? "on" : "off"}, focus ${focusStops}, touch ${touchMin}, ${engine}${p.bool("fresh") ? ", fresh" : ""}${p.bool("no-density") ? ", no density" : ""}`;
+  const optsOf = (swept: boolean): string => `sweep ${swept ? "on" : "off"}, focus ${focusStops}, touch ${touchMin}, ${engine}${p.bool("fresh") ? ", fresh" : ""}${p.bool("no-density") ? ", no density" : ""}${strayEngine ? `, ${strayEngine}` : ""}`;
   if (plan) {
-    // Đo ít hơn lượt trước (15 điểm dừng thay vì 30) thì "vắng" không phải là "đã sửa". Khổ quét thì tự bật theo mã.
+    // Đo ít hơn lượt trước (15 điểm dừng thay vì 30) thì "vắng" không phải là "đã sửa", engine cũ không thấy lỗi cũng vậy. Khổ quét thì tự bật theo mã.
     const rest = (o: string): string => o.replace(/^sweep \w+, /, "");
-    if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", ["Use the same --focus, --touch, --engine, --fresh and --no-density as that run"]);
+    if (rest(optsOf(false)) !== rest(prevRun!.opts)) fail(`--recheck: the last run used other flags (${rest(prevRun!.opts)} then, ${rest(optsOf(false))} now)`, "VALIDATION_ERROR", [
+      "Use the same --focus, --touch, --engine, --fresh and --no-density as that run",
+      ...(strayEngine ? [`This run would use ${strayEngine}: \`design-kit setup --download\` gets the pinned ${ENGINE_VERSION}`] : /Impeccable skill/.test(prevRun!.opts) ? ["That run used another Impeccable engine: run the same command without --recheck first"] : []),
+    ]);
   }
   const { browser: main, via } = await launchBrowser(rt.env, engine);
   const another = async (): Promise<Browser> => {
@@ -1998,7 +2002,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
   const pageOpen = (r: PageReport): boolean => r.gaps.some((g) => hardIds.has(g.check) && !isSkipped(g.check) && (g.render === undefined || g.where !== undefined));
   const out: Record<string, unknown> = {
     status: `${hardPages ? `fail: ${hardPages} of ${measured} pages have hard failures${ofStates}` : `${open || shut.size ? "not fully measured" : "pass"}: ${measured} pages${ofStates}, 0 hard failures${open || shut.size ? " where measured" : ""}`}${open}${shut.size ? `; ${shut.size} not measured, only the sign-in page in front of ${shut.size > 1 ? "them" : "it"}` : ""}${elsewhere ? `; ${elsewhere} measured at another address, see pages` : ""}${off ? `; ${off} state${off > 1 ? "s" : ""} not rendered at these sizes` : ""}`,
-    renders: `${schemes.join("+")} × ${given.map((v) => (v.h === heightFor(v.w) ? String(v.w) : `${v.w}x${v.h}`)).join("/")} px${sweep.length ? ` + ${sweep.length} swept sizes` : ""} via ${via}${p.bool("no-impeccable") ? "" : impRow.result === "not measured" ? ", impeccable not measured" : ", impeccable on"}`,
+    renders: `${schemes.join("+")} × ${given.map((v) => (v.h === heightFor(v.w) ? String(v.w) : `${v.w}x${v.h}`)).join("/")} px${sweep.length ? ` + ${sweep.length} swept sizes` : ""} via ${via}${p.bool("no-impeccable") ? "" : impRow.result === "not measured" ? ", impeccable not measured" : ", impeccable on"}${strayEngine ? ` (${strayEngine}, not the pinned ${ENGINE_VERSION})` : ""}`,
   };
   out["pages"] = reports.map((r) => ({
     page: r.target,
@@ -2071,6 +2075,7 @@ export async function checkCommand(args: string[], rt: Runtime): Promise<Record<
       : "";
     notes.push(`impeccable: not measured on ${failed.length} of ${impRow.gaps.due} page${impRow.gaps.due > 1 ? "s" : ""}${which}, the engine failed at every size (${error})${noBrowser}`);
   }
+  if (strayEngine) notes.push(`impeccable ran with ${strayEngine}, not the pinned ${ENGINE_VERSION}: it may miss what the pinned one reports, so its "ok" says less. Run \`design-kit setup --download\`, then the same command again`);
   if (notes.length || ignored.length) out["notes"] = [...ignored, ...notes];
   // Dữ kiện agent tự điền (data-assumed): không phải lỗi, nhưng chủ phải duyệt từng mục trước khi trang ra ngoài.
   // Một mục xuất hiện ở nhiều trạng thái, hay nhiều --query, của cùng trang chỉ ghi một lần.

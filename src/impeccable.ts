@@ -8,17 +8,17 @@ import type { Browser } from "playwright-core";
 import { fail } from "./errors.js";
 
 /**
- * Engine ghim: phiên bản và sha256 chép từ các tệp <tên>.sha256 của bản phát hành engine-v<phiên bản> (22/12/2026: 0.1.55, ra 21/12/2026;
- * trước đó 0.1.27). Từ 0.1.29 engine ghim chế độ sáng (trước đó theo máy), từ 0.1.35 thấy trong shadow DOM, 0.1.47 thêm luật
+ * Engine ghim: phiên bản và sha256 chép từ các tệp <tên>.sha256 của bản phát hành engine-v<phiên bản> (02/01/2027: 0.1.59, ra 01/01/2027;
+ * trước đó 0.1.55, 0.1.27). Từ 0.1.29 engine ghim chế độ sáng (trước đó theo máy), từ 0.1.35 thấy trong shadow DOM, 0.1.47 thêm luật
  * hover-layout-shift. Nâng phiên bản: sửa ENGINE_VERSION và bảng dưới theo bản mới.
  */
-export const ENGINE_VERSION = "0.1.55";
+export const ENGINE_VERSION = "0.1.59";
 const ENGINE_SHA256: Record<string, string> = {
-  "impeccable-darwin-arm64": "2c3042a8ec4323a961a10d389292af8ef33b1daf6fea481385dc557965944d1e",
-  "impeccable-darwin-x64": "ab1ac8b8ab936e70e437d9a2481fdce9aac84859c6172e141fa64fd9072a61af",
-  "impeccable-linux-x64": "54f0abcb38e1c05e61af8374ecec9bb9e44138f7f7defa1b63d9ebec0669c295",
-  "impeccable-linux-arm64": "0f10c0d601c03a673aef0659578a238e6464abbcb89ae6893d8212e4b5e961b7",
-  "impeccable-windows-x64.exe": "bc89110b0b6667b989c73ceb54d4239521c771fc9e3e8dcc9d8e1a41f8bb5fa7",
+  "impeccable-darwin-arm64": "78b304b722ac5269bb90bc8ff4925855a98b9e8c2b30059ee5735de8b274b94d",
+  "impeccable-darwin-x64": "60a1828a2455da194e6714b0d9abb737a09efb8e540702aab6907c5dd7d49116",
+  "impeccable-linux-x64": "56245f6cd11fa27d0199f4c42a76b398bcc2b8fffcc271c065eddcb29b834e74",
+  "impeccable-linux-arm64": "4240d3f39da6a93ff5511e81026abab96742989b3ee150330c32966653cc643c",
+  "impeccable-windows-x64.exe": "89c785fcfc08e048e54fb5a39cec7282e47b9ac3d677b1fa69549326df8eee72",
 };
 const RELEASES = "https://github.com/pbakaus/impeccable/releases/download";
 
@@ -56,13 +56,32 @@ export function findImpeccable(env: Record<string, string | undefined>): string 
     if (!existsSync(fromEnv)) fail(`IMPECCABLE_BIN does not exist: ${fromEnv}`, "VALIDATION_ERROR", ["Unset IMPECCABLE_BIN or point it at an engine binary"]);
     return fromEnv;
   }
-  const arch = plat() === "windows" ? "x64" : process.arch;
-  const candidates = [
-    join(env["IMPECCABLE_HOME"] || join(homedir(), ".impeccable"), "bin", ENGINE_VERSION, exeName()),
-    dkCache(env),
-    join(homedir(), ".claude", "skills", "impeccable", "scripts", "bin", `${plat()}-${arch}`, exeName()),
-  ];
+  const candidates = [join(env["IMPECCABLE_HOME"] || join(homedir(), ".impeccable"), "bin", ENGINE_VERSION, exeName()), dkCache(env), skillEngine()];
   return candidates.find((p) => existsSync(p));
+}
+
+const skillScripts = (): string => join(homedir(), ".claude", "skills", "impeccable", "scripts");
+/** Engine đi kèm skill impeccable. */
+export const skillEngine = (): string => join(skillScripts(), "bin", `${plat()}-${plat() === "windows" ? "x64" : process.arch}`, exeName());
+
+/**
+ * Tên của engine đi kèm skill khi nó không phải bản ghim; không có gì phải nói thì undefined. Tới design-kit 0.12.0 cổng lặng lẽ dùng nó: nâng ghim mà quên
+ * `setup --download` thì engine 0.1.16 chấm "ok" một trang mà bản ghim báo hai lỗi cứng (02/01/2027). So bằng nội dung, vì skill mới có thể mang đúng bản
+ * ghim. IMPECCABLE_BIN là người dùng tự chọn: không nói. Số bản đọc ở scripts/VERSION: `--version` của engine cũ in số của skill.
+ */
+export function unpinnedEngine(bin: string | undefined, env: Record<string, string | undefined>, want = ENGINE_SHA256[engineAsset()]): string | undefined {
+  if (!bin || bin === env["IMPECCABLE_BIN"] || bin !== skillEngine()) return undefined;
+  const read = (path: string): Buffer | undefined => {
+    try {
+      return readFileSync(path);
+    } catch {
+      return undefined;
+    }
+  };
+  const body = read(bin);
+  if (body && createHash("sha256").update(body).digest("hex") === want) return undefined;
+  const version = /^\d+(?:\.\d+)+/.exec(read(join(skillScripts(), "VERSION"))?.toString("utf8").trim() ?? "")?.[0];
+  return `${version ? `engine ${version}` : "an engine of unknown version"} from the Impeccable skill`;
 }
 
 /** Tải engine ghim về bộ nhớ đệm của design-kit, kiểm sha256 trước khi đặt vào chỗ. */
