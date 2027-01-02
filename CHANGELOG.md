@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
   used the skill's own copy and never mentioned it: engine 0.1.16 read "ok" on a page where the pinned one reports two hard failures. The `renders` line, a note, `design-kit` and `setup` now name that engine and
   the command that fixes it. The verdict and the exit code do not change. An engine you set with `IMPECCABLE_BIN`, or a skill that ships the pinned build, is left alone.
 - **A finding the older engine cannot see is no longer called "fixed".** `since_last` and `--recheck` do not compare two runs that used different engines this way.
+- **A page that changes its own address while the server is still answering is no longer taken for the next page.** The gate could report "pass (on /other)" for a page that never left (a slow file download, HTTP 204), and
+  name a page that did leave after the address it only showed in passing. It depended on how fast the server answered.
 
 ## [0.12.0] - 2027-01-01
 
