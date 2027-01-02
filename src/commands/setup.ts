@@ -9,7 +9,7 @@ import type { Runtime } from "../runtime.js";
 import { tilde } from "./home.js";
 
 export const SETUP_HELP = `usage: design-kit setup [--download] [--no-browser] [--docs]
-description: Make the gate run fully on this machine: find a browser and the Impeccable engine; when the engine is missing, download the pinned version (${ENGINE_VERSION}, about 20 MB) from github.com/pbakaus/impeccable releases into ~/.design-kit (or DK_HOME) and verify its sha256 before installing it. Without the engine the gate still runs and marks Impeccable "skipped"
+description: Make the gate run fully on this machine: find a browser and the Impeccable engine; when the engine is missing, download the pinned version (${ENGINE_VERSION}, about 30 MB) from github.com/pbakaus/impeccable releases into ~/.design-kit (or DK_HOME) and verify its sha256 before installing it. Without the engine the gate still runs and marks Impeccable "skipped"
 flags[3]:
   --download: download the pinned engine even when one is already found (into the design-kit cache)
   --no-browser: skip the browser check

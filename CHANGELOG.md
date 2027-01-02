@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Impeccable engine 0.1.55 → 0.1.59.** Same rules, and the same findings on the kit's blocks and test pages. Run `design-kit setup --download` once after updating: until then the gate uses the older engine bundled
+  with the Impeccable skill, or reads "not measured" on a machine without that skill.
+
 ## [0.12.0] - 2027-01-01
 
 ### Added

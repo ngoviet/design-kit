@@ -622,7 +622,7 @@ loại còn thiếu và đưa vào tiêu chí.
   0,9 mm trong đó là định nghĩa hàng nhỏ, không phải cỡ chữ tối thiểu chung.
 - **Engine Impeccable giữ 0.1.55.** Đã chạy thử 0.1.57 (27/12/2026) qua `IMPECCABLE_BIN`: cùng 7 dòng trên 672 trang khối, cùng 207 dòng trên 317 trang mẫu; chỉ hai dòng ở
   `focus-kieu-sai.html` lệch số đo, vì màu ở đó đang chuyển động. Giữa hai bản chỉ thấy một PR chạm phần soi trang: thứ tự `@layer` ở chế độ đọc tệp tĩnh, chế độ mà cổng
-  không dùng. Nâng cùng lần phát hành sau.
+  không dùng. Nâng cùng lần phát hành sau. (Bị bỏ sót qua bảy bản, 0.8.0 tới 0.12.0; nâng lên 0.1.59 ngày 02/01/2027, xem cuối tệp.)
 
 ## 29/12/2026: lệnh soát và sửa Word, PowerPoint, Excel, PDF
 
@@ -736,3 +736,12 @@ Chấm mù 20 trang dựng thử thì người chấm thấy một lỗi mà c�
 - **Mềm.** Ở một trang thật, hai lượt chạy giống nhau cho hai kết quả: trình duyệt đặt lại chỗ cuộn trước hay sau lệnh cuộn của trang là tuỳ lúc.
 - **Nguyên nhân ở cả 5 trang là `history.go(-n)`** gọi lúc gửi xong để nút Quay lại rời trang. Mẫu này chép từ khối `trinh-tu`, và chính khối đó cũng khuất tiêu đề ở 26 trong 60 lượt trên màn thấp. Đặt `history.scrollRestoration = "manual"` lúc nạp trang thì còn 0 trong 60; đặt ngay trước `history.go` thì vô ích (32 trong 60), vì giá trị đó nằm ở từng mục lịch sử. Đã sửa khối.
 - **Chưa làm.** Tiêu đề nằm dưới thanh dính, màn mới không có tiêu đề, màn chỉ đi qua mà không có trạng thái riêng trong tệp steps.
+
+## 02/01/2027: engine Impeccable lên 0.1.59
+
+Chủ hỏi design-kit đã dùng Impeccable mới nhất chưa. Chưa: ghim vẫn ở 0.1.55, trong khi 27/12/2026 đã ghi là nâng cùng lần phát hành sau.
+
+- **Đo trước khi nâng.** Hai bản in cùng danh sách luật. Trên 150 trang khối: cùng 7 phát hiện. Trên 299 trang mẫu: chỉ khác ở `focus-kieu-sai.html` (màu đang chuyển động) và `tu-nap-lai-sai.html` (trang tự nạp lại; chạy thêm 24 lượt mỗi bản thì hai bên ra như nhau).
+- **Cổng đầy đủ với bản mới,** 678 trang và trạng thái, sáng và tối: vẫn 7 phát hiện mềm của Impeccable như mốc trong `khoi-mau.md`.
+- **Skill Impeccable không bắt buộc.** Cổng chỉ cần engine, và `design-kit setup` tự tải. Skill cho hướng thẩm mỹ và lời phê bình; chưa đo nó có làm trang đẹp hơn khi đi cùng design-kit hay không.
+- **Máy có skill thì sau khi cập nhật phải chạy `design-kit setup --download`.** `setup` không có cờ thấy engine cũ của skill là thôi không tải, và cổng dùng engine cũ đó.

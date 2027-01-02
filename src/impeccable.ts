@@ -8,17 +8,17 @@ import type { Browser } from "playwright-core";
 import { fail } from "./errors.js";
 
 /**
- * Engine ghim: phiên bản và sha256 chép từ các tệp <tên>.sha256 của bản phát hành engine-v<phiên bản> (22/12/2026: 0.1.55, ra 21/12/2026;
- * trước đó 0.1.27). Từ 0.1.29 engine ghim chế độ sáng (trước đó theo máy), từ 0.1.35 thấy trong shadow DOM, 0.1.47 thêm luật
+ * Engine ghim: phiên bản và sha256 chép từ các tệp <tên>.sha256 của bản phát hành engine-v<phiên bản> (02/01/2027: 0.1.59, ra 01/01/2027;
+ * trước đó 0.1.55, 0.1.27). Từ 0.1.29 engine ghim chế độ sáng (trước đó theo máy), từ 0.1.35 thấy trong shadow DOM, 0.1.47 thêm luật
  * hover-layout-shift. Nâng phiên bản: sửa ENGINE_VERSION và bảng dưới theo bản mới.
  */
-export const ENGINE_VERSION = "0.1.55";
+export const ENGINE_VERSION = "0.1.59";
 const ENGINE_SHA256: Record<string, string> = {
-  "impeccable-darwin-arm64": "2c3042a8ec4323a961a10d389292af8ef33b1daf6fea481385dc557965944d1e",
-  "impeccable-darwin-x64": "ab1ac8b8ab936e70e437d9a2481fdce9aac84859c6172e141fa64fd9072a61af",
-  "impeccable-linux-x64": "54f0abcb38e1c05e61af8374ecec9bb9e44138f7f7defa1b63d9ebec0669c295",
-  "impeccable-linux-arm64": "0f10c0d601c03a673aef0659578a238e6464abbcb89ae6893d8212e4b5e961b7",
-  "impeccable-windows-x64.exe": "bc89110b0b6667b989c73ceb54d4239521c771fc9e3e8dcc9d8e1a41f8bb5fa7",
+  "impeccable-darwin-arm64": "78b304b722ac5269bb90bc8ff4925855a98b9e8c2b30059ee5735de8b274b94d",
+  "impeccable-darwin-x64": "60a1828a2455da194e6714b0d9abb737a09efb8e540702aab6907c5dd7d49116",
+  "impeccable-linux-x64": "56245f6cd11fa27d0199f4c42a76b398bcc2b8fffcc271c065eddcb29b834e74",
+  "impeccable-linux-arm64": "4240d3f39da6a93ff5511e81026abab96742989b3ee150330c32966653cc643c",
+  "impeccable-windows-x64.exe": "89c785fcfc08e048e54fb5a39cec7282e47b9ac3d677b1fa69549326df8eee72",
 };
 const RELEASES = "https://github.com/pbakaus/impeccable/releases/download";
 

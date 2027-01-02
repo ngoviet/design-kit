@@ -138,7 +138,7 @@ Yêu cầu:
   `npx playwright install chromium`. Cổng mở nó với `--font-render-hinting=none` để chữ xuống dòng như trong Chrome và
   Edge.
 - **Engine Impeccable** (bật mặc định, bỏ qua bằng `--no-impeccable`). `design-kit setup` tìm
-  engine, không thấy thì tải bản ghim (0.1.55) và kiểm sha256. Cổng dùng engine đã ghim trước, không có thì dùng engine đi
+  engine, không thấy thì tải bản ghim (0.1.59) và kiểm sha256. Cổng dùng engine đã ghim trước, không có thì dùng engine đi
   kèm skill Impeccable, bất kể phiên bản: máy có skill đó thì `design-kit setup --download` để lấy bản ghim. Engine tự mở
   Chromium riêng: Chrome, Edge hay Brave đã cài; máy không có thì cổng đưa nó `DK_BROWSER` hay bản Chromium đầy đủ
   của Playwright (`IMPECCABLE_BROWSER` để tự chọn).
