@@ -744,4 +744,8 @@ Chủ hỏi design-kit đã dùng Impeccable mới nhất chưa. Chưa: ghim v�
 - **Đo trước khi nâng.** Hai bản in cùng danh sách luật. Trên 150 trang khối: cùng 7 phát hiện. Trên 299 trang mẫu: chỉ khác ở `focus-kieu-sai.html` (màu đang chuyển động) và `tu-nap-lai-sai.html` (trang tự nạp lại; chạy thêm 24 lượt mỗi bản thì hai bên ra như nhau).
 - **Cổng đầy đủ với bản mới,** 678 trang và trạng thái, sáng và tối: vẫn 7 phát hiện mềm của Impeccable như mốc trong `khoi-mau.md`.
 - **Skill Impeccable không bắt buộc.** Cổng chỉ cần engine, và `design-kit setup` tự tải. Skill cho hướng thẩm mỹ và lời phê bình; chưa đo nó có làm trang đẹp hơn khi đi cùng design-kit hay không.
-- **Máy có skill thì sau khi cập nhật phải chạy `design-kit setup --download`.** `setup` không có cờ thấy engine cũ của skill là thôi không tải, và cổng dùng engine cũ đó.
+- **Máy có skill thì sau khi cập nhật phải chạy `design-kit setup --download`.** `setup` không có cờ thấy engine của skill là thôi không tải.
+- **Cổng nói ra khi engine không phải bản ghim** (`unpinnedEngine`). Trước đó nó lặng lẽ dùng engine của skill: bản 0.1.16 chấm "ok" một trang có lỗi trong shadow DOM mà bản ghim báo hai lỗi cứng.
+  - Chỉ báo, không đổi phán quyết và mã thoát: engine cũ vẫn đo được phần lớn, và chủ chọn "báo".
+  - So nội dung tệp chứ không so chỗ nằm, vì skill mới có thể mang đúng bản ghim. `IMPECCABLE_BIN` là người dùng tự chọn nên không nói.
+  - Tên engine lạ đi vào `opts` của lượt chạy, nên `since_last` và `--recheck` không gọi lỗi mà engine cũ không thấy là "đã sửa".

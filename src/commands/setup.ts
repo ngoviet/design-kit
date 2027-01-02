@@ -4,12 +4,12 @@ import { chromiumForTools, launchBrowser } from "../browser.js";
 import { downloadPdfjs, findPdfjs, PDFJS_VERSION } from "../doc/pdfjs.js";
 import { findSoffice } from "../doc/render.js";
 import { fail } from "../errors.js";
-import { downloadEngine, ENGINE_BROWSER_VARS, engineAsset, ENGINE_VERSION, findImpeccable } from "../impeccable.js";
+import { downloadEngine, ENGINE_BROWSER_VARS, engineAsset, ENGINE_VERSION, findImpeccable, unpinnedEngine } from "../impeccable.js";
 import type { Runtime } from "../runtime.js";
 import { tilde } from "./home.js";
 
 export const SETUP_HELP = `usage: design-kit setup [--download] [--no-browser] [--docs]
-description: Make the gate run fully on this machine: find a browser and the Impeccable engine; when the engine is missing, download the pinned version (${ENGINE_VERSION}, about 30 MB) from github.com/pbakaus/impeccable releases into ~/.design-kit (or DK_HOME) and verify its sha256 before installing it. Without the engine the gate still runs and marks Impeccable "skipped"
+description: Make the gate run fully on this machine: find a browser and the Impeccable engine; when the engine is missing, download the pinned version (${ENGINE_VERSION}, about 30 MB) from github.com/pbakaus/impeccable releases into ~/.design-kit (or DK_HOME) and verify its sha256 before installing it. Without the engine the gate still runs, Impeccable reads "not measured" and --strict exits 1
 flags[3]:
   --download: download the pinned engine even when one is already found (into the design-kit cache)
   --no-browser: skip the browser check
@@ -33,9 +33,9 @@ export async function setupCommand(args: string[], rt: Runtime): Promise<Record<
   // Tìm cả khi --download: IMPECCABLE_BIN trỏ sai thì tải xong cổng vẫn hỏng, đừng báo "ready".
   const found = findImpeccable(rt.env);
   let engine = p.bool("download") ? undefined : found;
-  // Bản trong thư mục skill là bản skill mang theo, không phải bản đã ghim.
-  const pinned = !!engine && (engine.includes(ENGINE_VERSION) || engine === rt.env["IMPECCABLE_BIN"]);
-  if (engine) out["impeccable"] = `found: ${tilde(engine, homedir())}${pinned ? "" : ` (whatever version the skill ships; --download gets the pinned ${ENGINE_VERSION})`}`;
+  // Bản trong thư mục skill là bản skill mang theo, thường không phải bản đã ghim.
+  const stray = unpinnedEngine(engine, rt.env);
+  if (engine) out["impeccable"] = `found: ${tilde(engine, homedir())}${stray ? ` (${stray}; --download gets the pinned ${ENGINE_VERSION})` : ""}`;
   else {
     try {
       const d = await downloadEngine(rt.env);
@@ -44,7 +44,7 @@ export async function setupCommand(args: string[], rt: Runtime): Promise<Record<
     } catch (e) {
       fail(`impeccable: ${(e as Error).message}`, "IO_ERROR", [
         "Check the network, or set IMPECCABLE_BIN to an engine binary",
-        "The gate still runs without it: Impeccable is reported as skipped",
+        "The gate still runs without it: Impeccable reads \"not measured\" and --strict exits 1",
       ]);
     }
   }

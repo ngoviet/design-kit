@@ -139,7 +139,7 @@ Yêu cầu:
   Edge.
 - **Engine Impeccable** (bật mặc định, bỏ qua bằng `--no-impeccable`). `design-kit setup` tìm
   engine, không thấy thì tải bản ghim (0.1.59) và kiểm sha256. Cổng dùng engine đã ghim trước, không có thì dùng engine đi
-  kèm skill Impeccable, bất kể phiên bản: máy có skill đó thì `design-kit setup --download` để lấy bản ghim. Engine tự mở
+  kèm skill Impeccable, bất kể phiên bản, và nói ra điều đó: máy có skill đó, hay vừa cập nhật sang bản đổi ghim, thì `design-kit setup --download` để lấy bản ghim. Engine tự mở
   Chromium riêng: Chrome, Edge hay Brave đã cài; máy không có thì cổng đưa nó `DK_BROWSER` hay bản Chromium đầy đủ
   của Playwright (`IMPECCABLE_BROWSER` để tự chọn).
 - **Cần cho `check-doc`, và cho PDF, .ai trong `check-art`:** `design-kit setup --docs` tải bản pdf.js đã ghim (khoảng 10 MB, kiểm sha512). Tệp Office do LibreOffice

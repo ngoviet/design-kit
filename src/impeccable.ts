@@ -56,13 +56,32 @@ export function findImpeccable(env: Record<string, string | undefined>): string 
     if (!existsSync(fromEnv)) fail(`IMPECCABLE_BIN does not exist: ${fromEnv}`, "VALIDATION_ERROR", ["Unset IMPECCABLE_BIN or point it at an engine binary"]);
     return fromEnv;
   }
-  const arch = plat() === "windows" ? "x64" : process.arch;
-  const candidates = [
-    join(env["IMPECCABLE_HOME"] || join(homedir(), ".impeccable"), "bin", ENGINE_VERSION, exeName()),
-    dkCache(env),
-    join(homedir(), ".claude", "skills", "impeccable", "scripts", "bin", `${plat()}-${arch}`, exeName()),
-  ];
+  const candidates = [join(env["IMPECCABLE_HOME"] || join(homedir(), ".impeccable"), "bin", ENGINE_VERSION, exeName()), dkCache(env), skillEngine()];
   return candidates.find((p) => existsSync(p));
+}
+
+const skillScripts = (): string => join(homedir(), ".claude", "skills", "impeccable", "scripts");
+/** Engine đi kèm skill impeccable. */
+export const skillEngine = (): string => join(skillScripts(), "bin", `${plat()}-${plat() === "windows" ? "x64" : process.arch}`, exeName());
+
+/**
+ * Tên của engine đi kèm skill khi nó không phải bản ghim; không có gì phải nói thì undefined. Tới design-kit 0.12.0 cổng lặng lẽ dùng nó: nâng ghim mà quên
+ * `setup --download` thì engine 0.1.16 chấm "ok" một trang mà bản ghim báo hai lỗi cứng (02/01/2027). So bằng nội dung, vì skill mới có thể mang đúng bản
+ * ghim. IMPECCABLE_BIN là người dùng tự chọn: không nói. Số bản đọc ở scripts/VERSION: `--version` của engine cũ in số của skill.
+ */
+export function unpinnedEngine(bin: string | undefined, env: Record<string, string | undefined>, want = ENGINE_SHA256[engineAsset()]): string | undefined {
+  if (!bin || bin === env["IMPECCABLE_BIN"] || bin !== skillEngine()) return undefined;
+  const read = (path: string): Buffer | undefined => {
+    try {
+      return readFileSync(path);
+    } catch {
+      return undefined;
+    }
+  };
+  const body = read(bin);
+  if (body && createHash("sha256").update(body).digest("hex") === want) return undefined;
+  const version = /^\d+(?:\.\d+)+/.exec(read(join(skillScripts(), "VERSION"))?.toString("utf8").trim() ?? "")?.[0];
+  return `${version ? `engine ${version}` : "an engine of unknown version"} from the Impeccable skill`;
 }
 
 /** Tải engine ghim về bộ nhớ đệm của design-kit, kiểm sha256 trước khi đặt vào chỗ. */

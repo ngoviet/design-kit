@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseCommandArgs } from "../args.js";
-import { findImpeccable } from "../impeccable.js";
+import { ENGINE_VERSION, findImpeccable, unpinnedEngine } from "../impeccable.js";
 import type { Runtime } from "../runtime.js";
 
 export const HOME_HELP = `usage: design-kit home
@@ -44,8 +44,10 @@ export async function homeView(args: string[], rt: Runtime): Promise<Record<stri
   // IMPECCABLE_BIN trỏ sai thì màn này vẫn phải hiện, kèm đúng câu báo lỗi.
   let imp: string | undefined;
   let impError: string | undefined;
+  let stray: string | undefined;
   try {
     imp = findImpeccable(rt.env);
+    stray = unpinnedEngine(imp, rt.env);
   } catch (e) {
     impError = (e as Error).message;
   }
@@ -53,7 +55,7 @@ export async function homeView(args: string[], rt: Runtime): Promise<Record<stri
     kit: root.replace(/\\/g, "/"),
     directions: directions.length ? directions.map((d) => `${d} (design/${d}/DESIGN.md)`).join(", ") : "0 directions found",
     blocks: `${html.length} html: ${html.join(", ") || "none"}; ${react.length} react: ${react.join(", ") || "none"}`,
-    impeccable: impError ?? (imp ? tilde(imp, rt.home) : "not found: run `design-kit setup`, or set IMPECCABLE_BIN"),
+    impeccable: impError ?? (imp ? `${tilde(imp, rt.home)}${stray ? ` (${stray}: run \`design-kit setup --download\` for the pinned ${ENGINE_VERSION})` : ""}` : "not found: run `design-kit setup`, or set IMPECCABLE_BIN"),
     browser: rt.env["DK_BROWSER"] ? `DK_BROWSER=${rt.env["DK_BROWSER"]}` : "Edge, else Chrome (playwright-core channel), else Playwright's Chromium",
     project: `${rt.cwd.replace(/\\/g, "/")}: DESIGN.md ${existsSync(join(rt.cwd, "DESIGN.md")) ? "yes" : "no"}, PRODUCT.md ${existsSync(join(rt.cwd, "PRODUCT.md")) ? "yes" : "no"}`,
     // Chủ yêu cầu 09/11/2026: mọi quy trình, phức tạp đến mấy, phải dễ như phần hướng dẫn trong game.

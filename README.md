@@ -143,8 +143,8 @@ Requirements:
   Chrome and Edge.
 - **The Impeccable detector engine** (on by default, skip with `--no-impeccable`). `design-kit setup` looks for
   one and, when it finds none, downloads the pinned version (0.1.59) and verifies its sha256. The gate uses the pinned
-  engine first and falls back to the one bundled with the Impeccable skill, whatever its version: with that skill
-  installed, `design-kit setup --download` gets the pinned one. The engine opens its own Chromium: Chrome, Edge or Brave where installed;
+  engine first and falls back to the one bundled with the Impeccable skill, whatever its version, and then says so: with that skill
+  installed, or after an update that moves the pin, `design-kit setup --download` gets the pinned one. The engine opens its own Chromium: Chrome, Edge or Brave where installed;
   without them the gate hands it `DK_BROWSER` or Playwright's full Chromium (`IMPECCABLE_BROWSER` chooses one).
 - **For `check-doc`, and for PDF and .ai files in `check-art`:** `design-kit setup --docs` downloads the pinned pdf.js (about 10 MB, sha512 verified). Office files are drawn
   by LibreOffice, which you install yourself (`DK_SOFFICE` points at a copy in an unusual place). Without them the structure of

@@ -131,7 +131,8 @@ Contents:
 ## 8. Web components and host apps
 
 - **An old Impeccable engine does not see inside shadow DOM** (before 0.1.35 it missed 9.9 px text and 1.55:1 contrast in an open
-  shadow root). The kit pins a newer one since 22/12/2026; the `impeccable` skill may still ship an older binary.
+  shadow root). The kit pins a newer one since 22/12/2026; the `impeccable` skill may still ship an older binary;
+  when the gate runs on that one, the `renders` line says so: run `design-kit setup --download`.
 - **A component that lives inside a host app** (a Home Assistant card, a widget) needs a test page that provides what
   the host provides: its custom elements (`ha-card` as a block element, `ha-icon` at `--mdc-icon-size`), the data
   (`hass`), `lang="vi"`, the viewport meta and a width that follows the viewport. Findings caused by the test page are

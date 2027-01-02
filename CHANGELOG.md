@@ -7,8 +7,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- **Impeccable engine 0.1.55 → 0.1.59.** Same rules, and the same findings on the kit's blocks and test pages. Run `design-kit setup --download` once after updating: until then the gate uses the older engine bundled
-  with the Impeccable skill, or reads "not measured" on a machine without that skill.
+- **Impeccable engine 0.1.55 → 0.1.59.** Same rules, and the same findings on the kit's blocks and test pages. Run `design-kit setup --download` once after updating.
+
+### Fixed
+
+- **The gate says so when it runs an Impeccable engine other than the pinned one.** On a machine with the Impeccable skill and without the pinned engine, which is what every engine update left behind, `check`
+  used the skill's own copy and never mentioned it: engine 0.1.16 read "ok" on a page where the pinned one reports two hard failures. The `renders` line, a note, `design-kit` and `setup` now name that engine and
+  the command that fixes it. The verdict and the exit code do not change. An engine you set with `IMPECCABLE_BIN`, or a skill that ships the pinned build, is left alone.
+- **A finding the older engine cannot see is no longer called "fixed".** `since_last` and `--recheck` do not compare two runs that used different engines this way.
 
 ## [0.12.0] - 2027-01-01
 
