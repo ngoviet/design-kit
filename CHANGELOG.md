@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.1] - 2027-01-02
+
 ### Changed
 
 - **Impeccable engine 0.1.55 → 0.1.59.** Same rules, and the same findings on the kit's blocks and test pages. Run `design-kit setup --download` once after updating.
